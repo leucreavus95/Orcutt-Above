@@ -189,38 +189,48 @@ function width(g){const c=part.setFromMatrixPosition(g.matrixWorld),x=c.x,y=c.y,
     if(o.geometry&&o.material){if(o.isSkinnedMesh)r=Math.max(r,6);else{if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();let s=o.geometry.boundingSphere;if(o.isInstancedMesh){if(!o.boundingSphere)o.computeBoundingSphere();s=o.boundingSphere}
       mid.copy(s).applyMatrix4(o.matrixWorld);r=Math.max(r,Math.hypot(mid.center.x-x,mid.center.y-y,mid.center.z-z)+mid.radius)}}
     else if(o.isSprite)r=Math.max(r,6);for(const k of o.children)go(k)};go(g);return Number.isFinite(r)?r:1e6}
-export function drawNear(renderer,scene,camera,now){const all=scene.children,L=[],off=[];let one=false;tick++;
+export function drawNear(renderer,scene,camera,now){const all=scene.children,L=[],off=[];let one=false;tick++;eyes.copy(camera.position);reached=camera.far;
   lens.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);looks.setFromProjectionMatrix(lens);
   for(const g of all){const u=g.userData;if(!g.isGroup||!g.visible||!g.position.x&&!g.position.z){L.push(g);continue}
     if(!one&&!(now-u.spanAt<AGAIN)){one=true;u.span=width(g);u.spanAt=now}
-    u.out=false;if(u.span!==undefined){bulk.center.copy(g.position);bulk.radius=u.span+SPARE;u.out=!looks.intersectsSphere(bulk)}
+    u.out=false;if(u.span!==undefined){bulk.center.copy(g.position);bulk.radius=u.span+SPARE;u.out=!looks.intersectsSphere(bulk)||evenHaze&&bulk.center.distanceTo(eyes)-u.span>reached}
     // far bodies move every other picture: from FARTHER metres on nobody can tell, and their bones are half the work of a busy village
     const x=g.position.x-camera.position.x,z=g.position.z-camera.position.z;u.rests=!u.out&&u.drawn&&x*x+z*z>FARTHER*FARTHER&&!((g.id+tick)&1);u.drawn=!u.out;
     if(!u.out)L.push(g);else if(!u.nap&&!((g.id+tick)&3))off.push(g)}
   scene.children=L;calmly=true;try{renderer.render(scene,camera)}finally{scene.children=all;calmly=false}for(const g of off)g.updateMatrixWorld()}
-let tick=0;const FARTHER=30;   // the camera stands 11 m behind the student
+let tick=0,reached=0;const FARTHER=30;   // the camera stands 11 m behind the student
 // a body that rests in this picture keeps its bones as they were drawn last
 const bend=THREE.Skeleton.prototype.update;THREE.Skeleton.prototype.update=function(){
   if(calmly&&this.boneTexture&&this.bent){let t=this.top;if(!t||!t.parent||!t.parent.isScene){t=this.bones[0];while(t&&t.parent&&!t.parent.isScene)t=t.parent;this.top=t}if(t&&t.userData.rests)return}
   this.bent=true;return bend.call(this)};
 
+/* ---------- one drawing program for many ----------
+   Making a drawing program stops a small graphics card for up to 90 ms (measured on Albert's Chromebook, Dec 24). Every kind of house and every tiled floor had one of
+   its own, only because the numbers in it differ. So the numbers go beside the program: glsl comes back with a place in the list `name` for each
+   number with a point in it (its minus too, right after a bracket or a comma), and N holds them. Two texts that are the same then share one program. */
+export function numbered(glsl,name,N){return glsl.replace(/(?<![\w.])(?:(?<=[(,])-)?(?:\d+\.\d*|\.\d+)(?![\w.])/g,s=>{const i=N.push(+s)-1;return`${name}[${i>>2}].${'xyzw'[i&3]}`})}
+export const fours=N=>{const L=[];for(let i=0;i<N.length;i+=4)L.push(new THREE.Vector4(N[i],N[i+1]||0,N[i+2]||0,N[i+3]||0));return L};
+
 /* ---------- on the graphics card before it is seen ----------
    The first time a shape, its picture and its drawing program are needed, sending them to the graphics card takes long. A student who turned around met all
    that stood behind them at once: 7 pictures a second on a Chromebook (Albert, Dec 23). So on a slow computer whatever stands within view distance, on every
-   side, goes up ahead of time: all of it under a loading picture, afterwards one thing in every other picture. It is drawn for real, into a single point that is painted over right after. */
+   side, goes up ahead of time: all of it under a loading picture, afterwards in every other picture one large thing or a few small ones, the nearest first. It is drawn for real, into a single point that is painted over right after. */
 const sent=new WeakSet(),MAPS4=['map','emissiveMap','alphaMap','normalMap'],eyes=new THREE.Vector3();let lap=0,lapN=0,queue=[],coming=[],lapped=false;
+// about how many KB of it are not there yet
+function heavy(renderer,o){let kb=0;if(!sent.has(o.geometry))for(const k in o.geometry.attributes)kb+=(o.geometry.attributes[k].array||0).byteLength/1024||0;
+  for(const m of [].concat(o.material))for(const k of MAPS4){const t=m[k];if(t&&t.image&&!renderer.properties.get(t).__webglTexture)kb+=t.image.width*t.image.height/256||0}return kb}
 export const sendingAhead=()=>lapped?queue.length+coming.length:1;
 export function sendAhead(renderer,scene,camera,far){const L=scene.children,quick=hid();
   if(eyes.distanceToSquared(camera.position)>400){lap=0;coming=[];queue=[];lapped=false}eyes.copy(camera.position);
   const late=o=>{if(!sent.has(o.geometry))return true;for(const m of Array.isArray(o.material)?o.material:[o.material])for(const k of MAPS4){const t=m[k];if(t&&t.isTexture&&t.image&&!renderer.properties.get(t).__webglTexture)return true}return false};
-  const go=o=>{if(!o.visible)return;if(o.isMesh&&o.geometry&&o.material&&late(o)){const g=o.geometry;if(!o.boundingSphere&&!g.boundingSphere)g.computeBoundingSphere();
-      if(!o.isInstancedMesh||o.count){mid.copy(o.boundingSphere||g.boundingSphere).applyMatrix4(o.matrixWorld);if(!(mid.center.distanceTo(eyes)>mid.radius+far))coming.push(o)}}
+  const go=o=>{if(!o.visible)return;if((o.isMesh||o.isSprite)&&o.geometry&&o.material&&late(o)&&![].concat(o.material).some(m=>m.map&&tooFine(m.map))){const g=o.geometry;if(!o.boundingSphere&&!g.boundingSphere)g.computeBoundingSphere();
+      if(!o.isInstancedMesh||o.count){mid.copy(o.boundingSphere||g.boundingSphere).applyMatrix4(o.matrixWorld);if(!(mid.center.distanceTo(eyes)>mid.radius+far)){o.away=mid.center.distanceTo(eyes)-mid.radius;coming.push(o)}}}
     for(const c of o.children)go(c)};
-  for(let i=quick?L.length:12;i--;){if(lap>=L.length){lap=0;queue=coming;coming=[];lapped=true;break}go(L[lap++])}
+  for(let i=quick?L.length:12;i--;){if(lap>=L.length){lap=0;queue=coming.sort((a,b)=>b.away-a.away);coming=[];lapped=true;break}go(L[lap++])}
   if(!queue.length||!quick&&(++lapN&1||full))return;
   const end=performance.now()+(quick?14:0),lights=L.filter(o=>o.isLight);
-  do{const some=[];while(queue.length&&some.length<(quick?6:1)){const o=queue.pop();let p=o;while(p&&p!==scene&&p.visible)p=p.parent;
-        if(p===scene&&late(o)&&[].concat(o.material).every(m=>MAPS4.every(k=>!m[k]||!m[k].image||ready(m[k]))))some.push(o)}
+  do{const some=[];let kb=0;while(queue.length&&some.length<6&&(quick||kb<150)){const o=queue.pop();let p=o;while(p&&p!==scene&&p.visible)p=p.parent;
+        if(p===scene&&late(o)&&[].concat(o.material).every(m=>MAPS4.every(k=>!m[k]||!m[k].image||ready(m[k])))){const w=heavy(renderer,o);if(some.length&&!quick&&kb+w>150){queue.push(o);break}kb+=w;some.push(o)}}
     if(!some.length)break;const cull=some.map(o=>o.frustumCulled),kids=some.map(o=>o.children),back=scene.background,auto=scene.matrixWorldAutoUpdate;
     for(const o of some){o.frustumCulled=false;o.children=NONE}scene.children=lights.concat(some);scene.background=null;scene.matrixWorldAutoUpdate=false;renderer.setScissor(0,0,1,1);renderer.setScissorTest(true);
     try{renderer.render(scene,camera)}finally{renderer.setScissorTest(false);scene.children=L;scene.background=back;scene.matrixWorldAutoUpdate=auto;some.forEach((o,i)=>{o.frustumCulled=cull[i];o.children=kids[i]})}
@@ -303,10 +313,15 @@ function sizes(E){if(halver===undefined)try{halver=new Worker(new URL('./realm-h
     halver.onmessage=e=>{const ok=asks.get(e.data.id);asks.delete(e.data.id);if(ok)ok(e.data.out||[])};halver.onerror=()=>{halver=null;for(const ok of asks.values())ok([]);asks.clear()}}catch(e){halver=null}
   if(!halver)return Promise.resolve([]);const S=pack(E.t[0]);
   return(S&&!S.full?S.make():createImageBitmap(E.t[0].image)).then(image=>new Promise(ok=>{const id=++askN;asks.set(id,ok);halver.postMessage({id,image,dots:E.dots},[image])}))}
+/* A picture of 1024 points is 5.6 MB, and a small graphics card stands still while it comes. A slow computer draws about 500 lines of picture in all,
+   so there 512 points are the most (coarse(true)), and the large one is never sent if there is time to make the smaller one. */
+let rough=false;export const coarse=v=>{rough=v};
+const least=E=>rough&&E.large>=1024&&halver!==null&&!E.bad?1:0;
+function tooFine(t){const E=entries.get(t);return!!E&&E.at<least(E)&&E.t[E.at]===t}
 function smaller(E){E.asked=true;E.dots=fits.filter(f=>f.E===E).flatMap(f=>dabs.get(f.o.geometry.attributes.position)||[]);
   // unpacked again later, a smaller one is made anew from the large one
   const again=n=>()=>sizes(E).then(out=>{out.forEach((b,i)=>{if(i!==n)b.close()});if(!out[n])throw 0;return out[n]});
-  sizes(E).then(out=>out.forEach((b,i)=>{const t=E.t[0].clone();t.source=new THREE.Source(b);t.needsUpdate=true;pack(t,again(i));E.t.push(t);entries.set(t,E)})).catch(()=>{})}
+  sizes(E).then(out=>out.forEach((b,i)=>{const t=E.t[0].clone();t.source=new THREE.Source(b);t.needsUpdate=true;pack(t,again(i));E.t.push(t);entries.set(t,E)})).catch(()=>{}).then(()=>{if(E.t.length<2)E.bad=true})}
 // a picture this can be done for: one from a model file, drawn the usual way
 function entry(t){let E=entries.get(t);if(E===undefined){const i=t.image,ok=typeof ImageBitmap==='function'&&i instanceof ImageBitmap&&wide(t)>=512&&tall(t)>=512&&!t.flipY&&t.anisotropy===1&&t.generateMipmaps&&t.minFilter===THREE.LinearMipmapLinearFilter&&t.colorSpace===THREE.SRGBColorSpace;
     E=ok?{t:[t],at:0,since:0,large:Math.min(wide(t),tall(t))}:null;if(i)entries.set(t,E)}
@@ -344,14 +359,14 @@ export function fitPictures(scene,camera,renderer,now,on=true){const L=scene.chi
     const g=o.geometry;if(on&&(o.isSkinnedMesh&&!o.boundingSphere||!grain.has(g.attributes.position))&&late()){E.skip=true;continue}
     if(o.isSkinnedMesh&&!o.boundingSphere){o.computeBoundingSphere();o.boundingSphere.radius*=1.5}   // room to move
     if(!g.boundingSphere)g.computeBoundingSphere();ball.copy(o.boundingSphere||g.boundingSphere).applyMatrix4(o.matrixWorld);
-    const d=ball.center.distanceTo(camera.position)-ball.radius-SLACK,one=d>0?fine(o)*E.large/(k*f):0,fit=d=>one*d>=4?2:one*d>=2?1:0;E.want=Math.min(E.want,fit(d));E.soon=Math.min(E.soon,fit(d-AHEAD))}
+    const d=ball.center.distanceTo(camera.position)-ball.radius-SLACK,one=d>0?fine(o)*E.large/(k*f):0,fit=d=>one*d>=4?2:one*d>=2?1:0;const low=least(E);E.want=Math.max(low,Math.min(E.want,fit(d)));E.soon=Math.max(low,Math.min(E.soon,fit(d-AHEAD)))}
   // t: is it there to be drawn? If not, it is asked for, and the one in use stays until then
   const got=(E,i,now)=>{const t=E.t[i];if(!t||ready(t))return true;unpack(pack(t),now);return false};
   for(const{q,k,E}of fits){if(E.skip){if(q[k]!==E.t[E.at])q[k]=E.t[E.at];continue}
     if(E.soon<E.at&&E.soon<E.want)got(E,E.soon);
     if(E.want<E.at){if(got(E,E.want,true)||!ready(E.t[E.at]))E.at=E.want}
     else if(E.want===E.at)E.since=now;
-    else if(now-E.since>EASE){if(!E.asked){if(shrunk++>0)continue;smaller(E)}const to=Math.min(E.want,E.t.length-1);if(to>E.at&&got(E,to)){E.at=to;E.since=now;E.gone=walked+2}}
+    else if(now-E.since>EASE||E.at<least(E)){if(!E.asked){if(shrunk++>0)continue;smaller(E)}const to=Math.min(E.want,E.t.length-1);if(to>E.at&&got(E,to)){E.at=to;E.since=now;E.gone=walked+2}}
     const t=E.t[E.at];if(q[k]!==t)q[k]=t}
   for(const{E}of fits)if(E.gone&&walked>=E.gone){E.gone=0;for(let i=0;i<E.at;i++){E.t[i].dispose();pics.delete(E.t[i])}}}   // by now nothing uses the larger one
 
@@ -385,6 +400,14 @@ export function easyShadows(whole){let slow=false;try{slow=!whole&&+localStorage
         mix( ${at('-1.0','0.0')}, ${at('2.0','0.0')}, f.x ) + mix( ${at('-1.0','1.0')}, ${at('2.0','1.0')}, f.x ) +
         mix( ${at('0.0','-1.0')}, ${at('0.0','2.0')}, f.y ) + mix( ${at('1.0','-1.0')}, ${at('1.0','2.0')}, f.y ) +
         mix( mix( eA0, eB0, f.x ), mix( eA1, eB1, f.x ), f.y ) ) * ( 1.0 / 9.0 );`+s.slice(j+'( 1.0 / 9.0 );'.length)}
+/* Three.js measures the haze straight ahead. At the sides of a wide screen a thing twice as far away still showed: with a view of 65 m, houses 130 m away were
+   drawn there, and turning the camera brought many of them in at once. On a slow computer the haze is as far away on every side, and what lies wholly behind it
+   isn't drawn (drawNear). Call it before the first material is drawn. */
+let evenHaze=false;
+export function roundHaze(){if(!keptStep())return;const C=THREE.ShaderChunk;evenHaze=true;for(const k of['fog_pars_vertex','fog_pars_fragment'])C[k]=C[k].replace('float vFogDepth','vec3 vFogDepth');
+  C.fog_vertex=C.fog_vertex.replace('- mvPosition.z','mvPosition.xyz');C.fog_fragment=C.fog_fragment.replaceAll('vFogDepth','length( vFogDepth )')}
+const hits=THREE.Frustum.prototype.intersectsSphere;
+THREE.Frustum.prototype.intersectsSphere=function(s){return(!evenHaze||!calmly||s.center.distanceTo(eyes)-s.radius<=reached)&&hits.call(this,s)};
 // three.js sorts by material and then by distance. Rings of distance come first now, so walls and trees nearby hide what lies behind them before it is painted
 const ring=z=>z<12?0:z<25?1:z<50?2:3;
 export function nearFirst(renderer){renderer.setOpaqueSort((a,b)=>a.groupOrder-b.groupOrder||a.renderOrder-b.renderOrder||ring(a.z)-ring(b.z)||a.material.id-b.material.id||a.z-b.z||a.id-b.id)}
