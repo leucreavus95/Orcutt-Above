@@ -413,11 +413,14 @@ setInterval(()=>{const o=document.getElementById('rlb-mathov');if(o&&(!document.
 const rlQSecs=q=>Math.max(5,Math.round(rlCfg().mathTime*(q.slow?1.5:1)));
 // the teacher previewing a student, and the test student, get full strength on auto so fights can be tested quickly
 const rlFullAuto=()=>(typeof isTeach==='function'&&isTeach())||(!!rlCfg().tester&&rlCfg().tester===ui.sId);
+// choosing one of their own on an upright phone: the skill's text stands above the team's names and health, not over them
+function rlbAllyTip(){const el=document.getElementById('rlb-panel'),k=el&&el.querySelector('.rlb-sk.on');if(!k||innerWidth>700||innerHeight<=500)return;
+  const T=[...document.querySelectorAll('.rlb-u.targetable :is(.rlb-tag,.rlb-nm,.rlb-hp,.rlb-fx)')].map(e=>e.getBoundingClientRect()).filter(r=>r.height).map(r=>r.top);if(T.length)el.style.setProperty('--lift',Math.max(88,Math.round(k.getBoundingClientRect().top-Math.min(...T)+8))+'px')}
 function rlbPanel(){const R=rlUI(),b=R.b,el=document.getElementById('rlb-panel');if(!el||!b)return;const B=b.B;
   const stage=document.getElementById('rlb-stage');let ov=document.getElementById('rlb-mathov');
   if(!b.math&&ov)ov.remove();
   if(b.res){el.classList.remove('skillbar');el.innerHTML=rlbResult(b);if(!STILL)el.scrollIntoView({behavior:'smooth',block:'nearest'});return}
-  el.classList.add('skillbar');
+  el.classList.add('skillbar');el.classList.remove('ally');
   if(b.math){const m=b.math,html=`<div class="rlb-math"><div class="rlb-mh"><p class="rl-kicker">${m.cb?'Fill your points to use':'Power up'} ${esc(m.sk.n)}</p><div class="rlb-clock" role="timer" aria-label="Seconds left"><b class="num" id="rlb-ms">${m.secs}</b><span>seconds</span></div><div class="rlb-mt"><i id="rlb-mt" style="width:100%"></i></div></div><div class="rlb-mg"><div class="q"><small>${esc(m.q.topic)}</small>${mathHTML(m.q.q)}</div><div class="choices">${m.q.choices.map((c,i)=>`<button class="choice" data-a="rlbAns" data-v="${i}"><kbd>${i+1}</kbd><span>${mathHTML(esc(c))}</span></button>`).join('')}</div><p class="muted rlb-note">${m.cb?rlCbNote(m.i):`<b class="good">Right:</b> +${Math.round((RL_QA.right-1)*100)}% power, faster turn · <b class="bad">Wrong:</b> ${Math.round(RL_QA.weak*100)}% power, no effects, slower turn · <b>Late:</b> ${Math.round(RL_QA.weak*100)}% power`}</p><rl-pad k="b${m.t0}"></rl-pad></div></div>`;
     // the question floats over the battlefield, so nothing below has to be scrolled to
     if(stage){const sheet=innerWidth<=700&&innerHeight>500;if(!ov){ov=document.createElement('div');ov.id='rlb-mathov';ov.className='rlb-mathov'+(sheet?' sheet':'');(sheet?document.body:stage).appendChild(ov)}if(ov.dataset.k!==String(m.t0)){ov.dataset.k=String(m.t0);ov.innerHTML=html}
@@ -425,7 +428,7 @@ function rlbPanel(){const R=rlUI(),b=R.b,el=document.getElementById('rlb-panel')
     else el.innerHTML=html;return}
   const u=b.phase==='pick'&&B.find(b.actor);
   if(!u){const a=b.actor!=null&&B.find(b.actor);el.innerHTML=`<div class="rlb-hint wide"><span>${b.auto?(rlFullAuto()?'Auto battle: full power for testing. Students get half power.':'Auto battle: skills fire at half power without questions.'):a&&a.alive?`${esc(a.name)} is acting…`:'…'}</span></div>`;return}
-  const H=RL_H[u.id],tip=i=>esc(rlSkillText(H,u.sk[i],u.skl[i],u.stats)),pk=b.pick,cb=rlbCombo();
+  const H=RL_H[u.id],tip=i=>esc(rlSkillText(H,u.sk[i],u.skl[i],u.stats)),pk=b.pick,cb=rlbCombo();if(pk!=null&&u.sk[pk].tg==='a1')el.classList.add('ally');
   el.innerHTML=`<div class="rlb-who"><div class="rl-pframe r${H.r}">${rlHeroSVG(u.id,{motes:false})}</div><div class="rlb-hint"><b>${esc(u.name)}'s turn</b><span id="rlb-hint">${pk!=null?`Tap a target for ${esc(u.sk[pk].n)}.`:'Choose a skill.'}</span>${cb?rlCbBar(B):''}</div></div>
    <div class="rlb-skills">${u.sk.map((k,i)=>{if(k.pas)return`<div class="rlb-sk pas"><b>${esc(k.n)}</b><span class="st">Passive</span></div>`;const ok=rlUsable(u,i),st=!ok?(u.fx.some(f=>f.k==='erased'&&f.i===i)?'Erased':rlHas(u,'seal')&&i>0?'Sealed':`Ready in ${u.cds[i]}`):cb?rlCbAsks(B,i)?'⚡ Question':rlCbSt(B,i):i===0?'Basic':rlCfg().mathSkills?'⚡ Question':'Skill';
      return`<button class="rlb-sk${pk===i?' on':''}${ok?'':' cd'}${rlSkIcon(u.id,u.lv,i)?' ic':''}" data-a="rlbSkill" data-v="${i}" ${ok?'':'disabled'} aria-label="${esc(k.n)}: ${tip(i)}">${rlSkIcon(u.id,u.lv,i)}<kbd>${'QWE'[i]}</kbd><b>${esc(k.n)}</b><span class="st">${st}</span>${rlSkFx(k)}<span class="tip" role="tooltip">${tip(i)}</span></button>`}).join('')}</div>`;
@@ -527,7 +530,7 @@ const REALM_ACTIONS={
   rlbSpeed(d){const R=rlUI(),v=+d.v;if(v>rlSpeedMax())return rlSpeedTip();R.b.speed=R.lastSpeed=v;document.querySelectorAll('[data-a="rlbSpeed"]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.v===v))},
   rlbAuto(el){const b=rlUI().b;b.auto=!b.auto;const btn=document.querySelector('[data-a="rlbAuto"]');if(btn){btn.textContent='Auto '+(b.auto?'on':'off');btn.classList.toggle('pri',b.auto)}if(b.auto&&b.phase==='pick'){b.phase='go';rlbPanel();rlbStep()}else rlbPanel()},
   rlbSkill(d){const b=rlUI().b;if(b.phase!=='pick')return;const u=b.B.find(b.actor),i=+d.v,s=u.sk[i];if(!rlUsable(u,i))return;
-    if(s.tg==='e1'||s.tg==='a1'){b.pick=i;rlbPanel();document.querySelectorAll('[id^="rlu-"]').forEach(x=>x.classList.remove('targetable'));const side=s.tg==='e1'?1-u.side:u.side;b.B.side[side].filter(x=>x.alive||(s.res&&b.B.side[side].some(y=>!y.alive))?(s.res?!x.alive||!b.B.side[side].some(y=>!y.alive):x.alive):false).filter(x=>x.side===u.side||!rlHas(x,'veil')).filter(x=>{const tn=u.fx.find(f=>f.k==='taunt');return x.side===u.side||!tn||!b.B.side[x.side].some(y=>y.uid===tn.src&&y.alive&&!rlHas(y,'veil'))||x.uid===tn.src}).forEach(x=>{const e=document.getElementById('rlu-'+x.uid);if(e)e.classList.add('targetable')});return}
+    if(s.tg==='e1'||s.tg==='a1'){b.pick=i;rlbPanel();document.querySelectorAll('[id^="rlu-"]').forEach(x=>x.classList.remove('targetable'));const side=s.tg==='e1'?1-u.side:u.side;b.B.side[side].filter(x=>x.alive||(s.res&&b.B.side[side].some(y=>!y.alive))?(s.res?!x.alive||!b.B.side[side].some(y=>!y.alive):x.alive):false).filter(x=>x.side===u.side||!rlHas(x,'veil')).filter(x=>{const tn=u.fx.find(f=>f.k==='taunt');return x.side===u.side||!tn||!b.B.side[x.side].some(y=>y.uid===tn.src&&y.alive&&!rlHas(y,'veil'))||x.uid===tn.src}).forEach(x=>{const e=document.getElementById('rlu-'+x.uid);if(e)e.classList.add('targetable')});if(s.tg==='a1')rlbAllyTip();return}
     b.phase='busy';rlbUse(i)},
   rlbTarget(d){const b=rlUI().b;if(!b||b.phase!=='pick'||b.pick==null)return;const u=b.B.find(b.actor),s=u.sk[b.pick],t=b.B.find(+d.v);if(!t||(!t.alive&&!s.res))return;if(t.side!==u.side&&rlHas(t,'veil'))return;
     if((s.tg==='e1'&&t.side===u.side)||(s.tg==='a1'&&t.side!==u.side))return;document.querySelectorAll('[id^="rlu-"]').forEach(x=>x.classList.remove('targetable'));const i=b.pick;b.phase='busy';rlbUse(i,t.uid)},
@@ -606,6 +609,8 @@ const REALM_TCHANGE={
 .rl-sname{display:flex;gap:8px;align-items:center;font-size:18px}.rl-sdesc{font-size:14px}
 .rl3d-wrap{overflow:hidden;display:none}
 .rl3d-frame{width:100%;height:100%;border:0;display:block}
+/* walking on an upright phone: messages stand under the quest box and never catch the finger on the walking circle */
+@media(max-width:600px) and (min-height:501px){body:has(.rl3d-frame):not(:has(.modal,.rlm-win,.rlb)) .toast{top:196px;bottom:auto;left:12px;right:72px;max-width:none;width:fit-content;font-size:14px;line-height:1.35}body:has(.rl3d-frame) .toast:not(:has(button)){pointer-events:none}}
 .rl3d-panel{position:absolute;right:12px;top:12px;width:min(340px,calc(100% - 24px));max-height:calc(100% - 24px);display:flex;flex-direction:column;gap:8px;pointer-events:none}
 .rl3d-panel>*{pointer-events:auto}
 .rl3d-panel .rl-npanel{position:static;width:auto;max-height:none;overflow:auto}
@@ -738,7 +743,9 @@ const REALM_TCHANGE={
 .rlb-mt{grid-column:1/-1;height:12px;background:rgba(255,255,255,.1);border-radius:99px;overflow:hidden}.rlb-mt i{display:block;height:100%;background:var(--tc)}
 .rlb-verdict{font-family:var(--display);font-size:26px;line-height:1.1;margin:0}
 @media(max-height:500px){.rlb-mathov .rlb-math{gap:7px;padding-bottom:8px}.rlb-mathov .rlb-mh{padding:8px 14px 4px;gap:4px 12px}.rlb-clock b{font-size:28px}.rlb-mt{height:8px}.rlb-mathov .rlb-math .q{font-size:23px;padding:8px}.rlb-mathov .q small{margin-bottom:3px;font-size:11px}.rlb-mathov .choices{grid-template-columns:1fr 1fr}.rlb-mg{gap:7px 10px}.rlb-mg>rl-pad{min-height:0;--ph:120px}.rlb-mathov .choice:has(.frac){padding:3px}.rlb-note{font-size:11.5px;line-height:1.25}.rlb-mathov .choice{font-size:20px;padding:8px 4px;min-height:44px}.rlb-mathov .choice kbd{display:none}.rlb-verdict{font-size:20px}}
-@media(max-width:700px) and (min-height:501px){.rlb-mg{grid-template:"q" auto "p" auto "c" auto "n" auto/minmax(0,1fr)}.rlb-mg>rl-pad{min-height:0;--ph:clamp(110px,100vh - 590px,260px)}.rlb-mathov.sheet .rlb-math{max-height:94vh}.rlb-mathov .choices{grid-template-columns:1fr 1fr}.rlb-mathov .choice{padding:12px 8px}}
+@media(max-width:700px) and (min-height:501px){.rlb-mg{grid-template:"q" auto "p" auto "c" auto "n" auto/minmax(0,1fr)}.rlb-mg>rl-pad{min-height:0;--ph:clamp(110px,100dvh - 590px,260px)}.rlb-mathov.sheet .rlb-math{max-height:94vh;max-height:94dvh}.rlb-mathov .choices{grid-template-columns:1fr 1fr}.rlb-mathov .choice{padding:12px 8px}}
+/* the smallest upright phones: all four answers in sight, fractions too */
+@media(max-width:700px) and (min-height:501px) and (max-height:620px){.rlb-mg>rl-pad{--ph:80px}.rlb-mathov .choice{padding:7px 8px}}
 .rlb-res{display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center}.rlb-res h2{font-size:56px}
 .rl-ritems{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.rl-ritem{display:flex;flex-direction:column;align-items:center;gap:2px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:8px 14px;min-width:90px;animation:rlReveal .5s both}.rl-ritem.gear{border-left:3px solid #6f6a7a}.rl-ritem.gear.rare{border-left-color:#4aa8ff}.rl-ritem.gear.epic{border-left-color:#b970ff}.rl-ritem.gear.legendary{border-left-color:#ff8a1f}
 @media(prefers-reduced-motion:reduce){.rl *{animation:none!important;transition:none!important}}

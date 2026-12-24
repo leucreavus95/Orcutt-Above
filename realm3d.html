@@ -10,6 +10,8 @@
   .hud{position:fixed;inset:0;pointer-events:none}
   /* the yellow F button keeps one place at the bottom, between the team and the map; on narrow screens just above them. Stamina and messages stand over it */
   :root{--use:14px}@media(max-width:900px){:root{--use:84px}}@media(max-width:600px){:root{--use:128px}}
+  /* an upright phone: the button stands above the walking circle and left of Jump, a long text takes two lines */
+  @media(max-width:600px) and (min-height:481px){body.touch{--use:178px}body.touch .mzu{left:12px;right:102px;transform:none;margin:auto;width:max-content;max-width:calc(100vw - 114px);white-space:normal}}
   .reg{position:absolute;top:18%;left:50%;transform:translate(-50%,-10px);text-align:center;opacity:0;transition:opacity .6s,transform .6s;text-shadow:0 2px 12px #000}
   .reg.on{opacity:1;transform:translate(-50%,0)}
   .reg b{display:block;font:900 clamp(24px,4vw,44px) Georgia,serif;letter-spacing:.06em}

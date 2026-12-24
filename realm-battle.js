@@ -414,10 +414,12 @@ html:has(#rlb){overflow:hidden}
 .rlb-mh .rl-kicker{letter-spacing:.04em}.rlb-mathov.sheet .q{padding:12px}.rlb-mathov .rlb-verdict{font-size:18px}.rlb .rlb-hint.wide{justify-content:center}.rlb-clock span{display:none}}
 @media(max-width:700px) and (min-height:501px){
 /* the description of a skill stands above the whole panel, not over the points */
-.rlb .rlb-sk .tip{bottom:calc(100% + 88px)}.rlb .rlb-sk.ic{padding:8px 4px 7px;min-height:78px}.rlb .rlb-sk b{font-size:13px}.rlb .rlb-sk .st{font-size:12px;align-self:center}.rlb .rlb-sk .rl-skfx{top:6px;right:5px;bottom:auto}
+.rlb .rlb-sk .tip{bottom:calc(100% + 88px)}.rlb .ally .rlb-sk .tip{bottom:calc(100% + var(--lift,88px))}.rlb .rlb-sk.ic{padding:8px 4px 7px;min-height:78px}.rlb .rlb-sk b{font-size:13px}.rlb .rlb-sk .st{font-size:12px;align-self:center}.rlb .rlb-sk .rl-skfx{top:6px;right:5px;bottom:auto}
 .rlb .rlb-top .row{gap:6px}.rlb .rlb-order{top:92px}.rlb .tw-chips{top:140px}
 .rlb .rlb-panel:has(.rlb-res){padding:18px 14px 0}.rlb-res>.row:last-child{margin:0 -14px;padding:10px 14px 14px}.rlb-res>.row:last-child .btn{flex:1;min-width:0;min-height:46px}.rlb-res h2{font-size:48px}
 .rlb-res .rl-ritems{align-self:stretch}.rlb-res .rl-ritem{width:calc((100% - 16px)/3)}.rlb-xps{display:grid;grid-template-columns:1fr 1fr;align-self:stretch}}
+/* choosing one of their own there: the skills are low, so the whole team stands above them */
+@media(max-width:700px) and (min-height:501px) and (max-height:700px){.rlb .ally .rlb-sk.ic .rl-skic,.rlb .ally .rl-skfx{display:none}.rlb .ally .rlb-sk.ic{min-height:44px;padding:4px}}
 @media(max-height:500px) and (max-width:700px){
 .rlb .rlb-panel.skillbar{flex-direction:row;align-items:center;gap:8px}.rlb .rlb-who{flex:0 0 178px}.rlb .rlb-who .rl-pframe{display:none}.rlb .rlb-sk.ic{align-items:flex-start;text-align:left}.rlb .rlb-sk.ic .rl-skic{position:absolute;margin:0;transform:translateY(-50%)}.rlb .rlb-sk .rl-skfx{height:auto;flex-flow:row;top:auto;--c:16px}
 .rlb-mathov .rlb-mg{grid-template:"q p" auto "c p" auto "n p" auto/minmax(0,1fr) minmax(0,1.15fr)}}
