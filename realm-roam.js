@@ -6,6 +6,7 @@
        hear(fn)   fn gets every message {k:'rb', e:...}      say(m)   sends one      me()   this student's id
        ask()      a new question {topic, q, c: [answers as HTML], a: index of the right one, slow}
        card(on)   the scores are up or not
+       now()      the time by the clock of whoever keeps the fight: he walks by it
        told(ok)   the answer, for the student's own math count   fight(on)   they are in it or not, so the page can tidy its own things away
    A.boss: a line of ROAMERS
    Nothing here decides anything, except whether this student stood in the way.
@@ -15,7 +16,7 @@ import {redCircles} from './realm-danger.js?v=202612240928';
 import {makeZones} from './realm-roamzones.js?v=202612240928';
 import {makeHelpers} from './realm-helpers.js?v=202612240928';
 import {RB,ROAMERS,roamAt,LANE,lanes} from './realm-roamrules.js?v=202612240928';
-const {min,max,hypot,atan2,sin,cos,abs,PI,round,random}=Math,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),ease=x=>{x=min(1,max(0,x));return x*x*(3-2*x)};
+const {min,max,hypot,atan2,sin,cos,abs,PI,round,ceil,random}=Math,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),ease=x=>{x=min(1,max(0,x));return x*x*(3-2*x)};
 const GLOW=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,1,32,32,31);g.addColorStop(0,'#fff');g.addColorStop(.25,'rgba(255,255,255,.85)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})();
 const DUST=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');for(let i=0;i<14;i++){const a=i*2.4,r=i*1.1,g=x.createRadialGradient(32+cos(a)*r,32+sin(a)*r,1,32+cos(a)*r,32+sin(a)*r,15);g.addColorStop(0,'rgba(255,255,255,.3)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64)}return new THREE.CanvasTexture(c)})();
 const COLORS=['#6fd8ff','#ffd23f','#ff8ad4','#8dff9a','#c79bff','#ff9d5c'],TALL=5,BODY=2.1;
@@ -43,7 +44,7 @@ const CSS=`.rb{position:fixed;inset:0;pointer-events:none;font:600 15px/1.3 syst
 .rb-loot .rl-mi .g1{fill:color-mix(in srgb,var(--sc) 62%,#fff)}.rb-loot .rl-mi .g2{fill:var(--sc)}.rb-loot .rl-mi .g3{fill:color-mix(in srgb,var(--sc) 62%,#120d1c)}.rb-loot .rl-gi .g1{fill:var(--g1)}.rb-loot .rl-gi .g2{fill:var(--g2)}.rb-loot .rl-gi .g3{fill:var(--g3)}.rb-loot .rl-gi .g4{fill:var(--g4)}
 .rb-end button{margin-top:16px;min-height:46px;padding:0 26px;border:0;border-radius:12px;background:#ffd23f;color:#1c1604;font:800 16px system-ui,sans-serif;cursor:pointer}
 .touch .rb-a kbd{display:none}
-@media(max-width:760px){.rb-top{left:12px;right:12px;top:150px;right:64px;width:auto;transform:none}.rb.fight .rb-top{left:64px;right:56px;top:8px;width:auto}.rb-top{min-width:0}.rb-top b{font-size:16px}.rb-top span{font-size:14px;line-height:18px}.rb-note{font-size:14px;line-height:1.25;margin-top:2px}.rb-list{display:none}}
+@media(max-width:760px){.rb-top{left:12px;right:12px;top:var(--rbtop,150px);right:64px;width:auto;transform:none}.rb.fight .rb-top{left:64px;right:56px;top:8px;width:auto}.rb-top{min-width:0}.rb-top b{font-size:16px}.rb-top span{font-size:14px;line-height:18px}.rb-note{font-size:14px;line-height:1.25;margin-top:2px}.rb-list{display:none}}
 .touch .rb-a,.rb-q.long .rb-a{grid-template-columns:1fr 1fr}.touch .rb-q.brief .rb-a{grid-template-columns:repeat(4,1fr);gap:6px}.touch .rb-q{top:80px;bottom:auto;padding:8px 10px 10px}.touch .rb-q p{font-size:18px;margin:5px 0 7px}.touch .rb-a button{min-height:44px;font-size:17px}.touch .rb-warn{top:52%;font-size:26px}
 @media(max-width:760px) and (min-height:481px){.touch .rb.stone .rb-q{top:100px}}   /* the class test's line can take two rows */
 /* sideways: the health between the menu button and the ones at the right, its line beside the question, and the jump button below the question */
@@ -53,7 +54,7 @@ const CSS=`.rb{position:fixed;inset:0;pointer-events:none;font:600 15px/1.3 syst
 @media(max-height:480px) and (max-width:760px){.touch .rb.fight .rb-note{width:calc(100vw - 86px - min(330px,46vw))}}
 /* a boss in sight: his name and health come first, the bars for the tide, the cold and the flame stand below them */
 @media(min-width:761px){body.bossnear:not(.roam) :is(.tide,.cold,.flm){top:148px}}
-@media(max-width:760px) and (min-height:481px){body.bossnear:not(.roam):not(.card) :is(.tide,.cold,.flm).hudbar{top:236px}}
+@media(max-width:760px) and (min-height:481px){body.bossnear:not(.roam):not(.card) :is(.tide,.cold,.flm).hudbar{top:calc(var(--rbtop,150px) + 86px)}}
 @media(max-height:480px){.rb:not(.fight) .rb-top{top:58px}.rb:not(.fight) .rb-note{white-space:nowrap}body.bossnear:not(.roam) :is(.tide,.cold,.flm){top:136px}body.card .rb:not(.fight) .rb-top{top:104px}body.card .rb:not(.fight) .rb-note{display:none}}
 @media(max-height:480px) and (min-width:761px){.rb:not(.fight) .rb-top{width:400px}body.card .rb:not(.fight) .rb-top{left:calc(100vw - 519px);width:300px}body.card.bossnear:not(.roam) :is(.tide,.cold,.flm){top:62px}}
 @media(max-height:480px) and (max-width:760px){.rb:not(.fight) .rb-top{left:205px;right:100px}body.card .rb:not(.fight) .rb-top{left:12px;right:376px}body.card.bossnear:not(.roam) :is(.tide,.cold,.flm){top:154px}}
@@ -70,9 +71,11 @@ export function makeRoams(A){const made=new Map();let cur=null;const near=b=>{co
     step(dt,now,hide,card){for(const[k,b]of Object.entries(ROAMERS))if(!made.has(k)&&near(b)<SEEN)made.set(k,makeRoam({...A,boss:b,door:A.door(k)}));
       const all=[...made.values()];cur=all.find(r=>r.on)||all.reduce((a,r)=>!a||to(r)<to(a)?r:a,null);for(const r of all)r.step(dt,now,hide,r!==cur||!!card&&!r.on)}}}
 let styled=false;
+// ms before he sets off from a meadow: from then on his fight isn't offered, because the answer would reach the server too late
+const LEAVES=600;
 const STONE={on:'Stone skin! {n} more right answers to crack it',off:'It is open! Double damage for {s} s',hit:'Crack!',skin:['#5b6b88',.28]};
 export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:boss0,door,act,ride,turnCam,say,folk,helpers}){
-  const name=boss0.n,test=boss0.test||STONE,tall=boss0.tall||TALL,own=boss0.clips,SLAM=own?[.9,1]:[1.2,.75];let came=false,on=null,skew=0,S=null,fight=false,boss=null,M=null,got=0,down=0,mode='',modeT=0,yaw=0,bx=0,bz=0,flash=0,left=0,weak=0,shake=0,Q=null,lock=0,cam=0,ended=null,off=null;
+  const name=boss0.n,test=boss0.test||STONE,tall=boss0.tall||TALL,own=boss0.clips,SLAM=own?[.9,1]:[1.2,.75];let came=false,on=null,S=null,fight=false,boss=null,M=null,got=0,down=0,mode='',modeT=0,yaw=0,bx=0,bz=0,flash=0,left=0,weak=0,shake=0,Q=null,lock=0,cam=0,ended=null,off=null;
   const el=document.createElement('div'),st=document.createElement('style');if(!styled){styled=true;st.textContent=CSS;document.head.append(st)}el.className='rb';
   el.innerHTML='<div class="rb-red"></div><div class="rb-list"></div><div class="rb-top"><span></span><b></b><div class="rb-hp" role="progressbar" aria-label="Boss health"><u></u><i></i><s style="left:66.7%"></s><s style="left:33.3%"></s><em></em></div><div class="rb-note" aria-live="polite"></div></div><div class="rb-warn" aria-live="assertive"></div><div class="rb-q"><div class="bar"><i></i></div><small><span></span><span></span></small><p></p><div class="rb-a"></div></div><div class="rb-end" role="dialog" aria-label="How the fight went"></div>';document.body.append(el);
   const $=q=>el.querySelector(q),bodyOf=id=>id===door.me()?me:help&&help.body(id)||friends&&friends.crowd.all.get(id),color=id=>{let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))|0;return COLORS[Math.abs(h)%COLORS.length]};
@@ -112,7 +115,7 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
   function land(m,c){if(!boss)return;if(isNpc(m.id)){const p=V(bx+sin(yaw)*1.2+(random()-.5),heightAt(bx,bz)+tall*(.4+random()*.2),bz+cos(yaw)*1.2),f=glow(c,1);f.position.copy(p);add(f,.25,k=>{f.material.opacity=1-k});number(p,m.d,'#cfd6e2');return}const p=V(bx+sin(yaw)*1.2,heightAt(bx,bz)+tall*.55,bz+cos(yaw)*1.2),f=glow(c,3.4);f.position.copy(p);add(f,.32,k=>{f.scale.setScalar(2+k*3.4);f.material.opacity=1-k});for(let i=0;i<7;i++){const s=glow(c,.5),v=V((random()-.5)*7,random()*5,(random()-.5)*7);s.position.copy(p);add(s,.6,(k,dt)=>{v.y-=9*dt;s.position.addScaledVector(v,dt);s.material.opacity=1-k})}
     const mine=m.id===door.me(),at=mine?-1:S.who.filter(w=>w.id!==door.me()).findIndex(w=>w.id===m.id),side=at<0?0:(at%2?1:-1)*(1+(at>>1))*74;if(m.stone){number(p,mine?test.hit:test.hit.toLowerCase().replace('!',''),'#d9dee8',mine,side);stones(p.x,p.y,p.z,3,.2,3)}else{number(p,m.d,mine?'#ffe27a':'#ffffff',mine&&(m.weak||m.boost),side);if(mode===''&&M&&!hold&&!aloft)play('hit',1.1)}}
   /* ---------- the boss ---------- */
-  function make(){const p=S.go?{x:S.go.b[0],z:S.go.b[1]}:roamAt(boss0,Date.now()+skew);bx=p.x;bz=p.z;boss=new THREE.Group();scene.add(boss);API.enemyModel(boss,boss0,tall/boss0.size,boss0.reg);M=null}
+  function make(){const p=S.go?{x:S.go.b[0],z:S.go.b[1]}:roamAt(boss0,door.now());bx=p.x;bz=p.z;boss=new THREE.Group();scene.add(boss);API.enemyModel(boss,boss0,tall/boss0.size,boss0.reg);M=null}
   function away(){if(boss){scene.remove(boss);boss=null;M=null}for(const f of shards.values())scene.remove(f);shards.clear()}
   // n: a clip, ts: its speed, stay: it holds its last pose, go: it goes on while he is under way
   let hold=null,through=false,aloft=false;
@@ -120,8 +123,8 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
   // the big ones shine through their own paint, so a glow never hides what they look like, and a little of it is always there: they are seen from far away
   const LIFT=.3,skin=(c,k)=>{if(M)M.piv.traverse(o=>{if(o.isMesh&&o.material.emissive){const m=o.material;if(own&&m.map&&!m.emissiveMap){m.emissiveMap=m.map;m.needsUpdate=true}m.emissive.set(own&&!k?'#ffffff':c);m.emissiveIntensity=own?k*3||LIFT:k}})};
   const hopOn=l=>l.up&&hypot(l.b[0]-l.a[0],l.b[1]-l.a[1])<1.5;   // a leap almost on the spot: he keeps his eyes on the student instead of spinning round for it
-  function place(dt){const now=performance.now(),R=S.go?null:roamAt(boss0,Date.now()+skew),g=S.go||{a:R.a,b:R.b,ms:R.walks?1e3:0,t0:now};on=R;const k=R?(R.walks?.5:1):g.ms?max(0,min(1,(performance.now()-g.t0)/g.ms)):1,nx=R?R.x:g.a[0]+(g.b[0]-g.a[0])*k,nz=R?R.z:g.a[1]+(g.b[1]-g.a[1])*k,v=hypot(nx-bx,nz-bz)/max(dt,.001),go=k<1&&k>0&&g.ms>50&&(mode===''||v>5);if(go&&mode&&!through)mode='';let to=yaw;const soon=!R&&(g.ms>50&&g.t0>now?g:leaps.find(h=>h.t0>now));   // the way he sets off next: he looks there before he does
-    const next=R&&roamAt(boss0,Date.now()+skew+700);   // it turns before it sets off or rounds a corner, so it never walks sideways
+  function place(dt){const now=performance.now(),R=S.go?null:roamAt(boss0,door.now()),g=S.go||{a:R.a,b:R.b,ms:R.walks?1e3:0,t0:now};on=R;const k=R?(R.walks?.5:1):g.ms?max(0,min(1,(performance.now()-g.t0)/g.ms)):1,nx=R?R.x:g.a[0]+(g.b[0]-g.a[0])*k,nz=R?R.z:g.a[1]+(g.b[1]-g.a[1])*k,v=hypot(nx-bx,nz-bz)/max(dt,.001),go=k<1&&k>0&&g.ms>50&&(mode===''||v>5);if(go&&mode&&!through)mode='';let to=yaw;const soon=!R&&(g.ms>50&&g.t0>now?g:leaps.find(h=>h.t0>now));   // the way he sets off next: he looks there before he does
+    const next=R&&roamAt(boss0,door.now()+700);   // it turns before it sets off or rounds a corner, so it never walks sideways
     if(next&&next.walks)to=atan2(next.b[0]-next.a[0],next.b[1]-next.a[1]);else if(!R&&k<1&&k>0&&g.ms>50&&!hopOn(g))to=atan2(g.b[0]-g.a[0],g.b[1]-g.a[1]);else if(soon&&!hopOn(soon))to=atan2(soon.b[0]-soon.a[0],soon.b[1]-soon.a[1]);else if(face)to=atan2(face[0]-bx,face[1]-bz);else if(fight||hypot(me.x-bx,me.z-bz)<22)to=atan2(me.x-bx,me.z-bz);
     bx=nx;bz=nz;{const e=abs(atan2(sin(to-yaw),cos(to-yaw)));turns=e>(turns?.12:.45)}yaw+=atan2(sin(to-yaw),cos(to-yaw))*min(1,dt*(!R&&(k>0&&k<1||soon)?7:3));{const T=S.stone&&test,near=boss0.fly&&R&&R.meadow<0?min(...boss0.stops.map(s=>hypot(bx-s.at[0],bz-s.at[1]))):0,want=(near?boss0.fly*ease((near-1)/9):S.on==='gone'&&boss0.fly||0)+(T&&(T.up||-T.sink)||0);air+=(want-air)*min(1,dt*3);pool.step(T&&T.sink?1:0,dt);
       aloft=air>.6;boss.position.set(bx,heightAt(bx,bz)+air+(!R&&g.up&&k>0&&k<1?sin(k*PI)*g.up:0),bz)}M=boss.userData.model;if(!M)return;M.yaw=yaw;
@@ -152,7 +155,9 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
   addEventListener('pointerdown',()=>{cam=performance.now()+2500},true);addEventListener('keydown',e=>{if(e.code==='KeyQ'||e.code==='KeyE')cam=performance.now()+2500});
   /* ---------- the words on the screen ---------- */
   let hid=false,mut=false,listed='',told=false;const small=()=>innerWidth<760||innerHeight<=480;
-  function hud(now){const near=!hid&&!mut&&boss&&S&&/roam|fight/.test(S.on)&&hypot(me.x-bx,me.z-bz)<34;el.classList.toggle('on',!!(near||fight||ended));el.classList.toggle('fight',fight);document.body.classList.toggle('bossnear',!!near);if(fight!==told){told=fight;document.body.classList.toggle('roam',fight);door.fight(fight);
+  // upright, his name stands below the quest box, however many lines that has
+  let looked=0,low=150;const below=now=>{if(now<looked||innerWidth>760||innerHeight<=480)return;looked=now+400;const q=document.querySelector('.next'),b=q?ceil(q.getBoundingClientRect().bottom)+6:0,y=max(150,b);if(y!==low){low=y;document.body.style.setProperty('--rbtop',y+'px')}};
+  function hud(now){const near=!hid&&!mut&&boss&&S&&/roam|fight/.test(S.on)&&hypot(me.x-bx,me.z-bz)<34;el.classList.toggle('on',!!(near||fight||ended));el.classList.toggle('fight',fight);document.body.classList.toggle('bossnear',!!near);if(near&&!fight)below(now);if(fight!==told){told=fight;document.body.classList.toggle('roam',fight);door.fight(fight);
       // on an upright phone the question is at the top, so the picture moves down and the boss stays in view
       if(fight&&document.body.classList.contains('touch')&&innerHeight>innerWidth)camera.setViewOffset(innerWidth,innerHeight,0,-round(innerHeight*.13),innerWidth,innerHeight);else camera.clearViewOffset()}if(!S)return;
     el.classList.toggle('stone',!!S.stone);el.classList.toggle('weak',weak>0);$('.rb-top').style.display=near||fight?'':'none';if(near||fight){{const b=$('.rb-top b'),t=small()?short:name;if(b.textContent!==t)b.textContent=t}const s=max(0,left/1000|0);$('.rb-top span').textContent=S.on==='fight'?(s/60|0)+':'+String(s%60).padStart(2,'0'):'';if(fight&&small()){const i=[...S.who].sort((a,b)=>b.dmg-a.dmg).findIndex(w=>w.id===door.me())+1;if(S.who.length>1)$('.rb-top span').prepend(`#${i} · `)}const k=max(0,S.hp/S.top);$('.rb-hp i').style.transform=$('.rb-hp u').style.transform=`scaleX(${k})`;$('.rb-hp').setAttribute('aria-valuenow',round(k*100));$('.rb-hp em').textContent=S.hp.toLocaleString('en-US')+' / '+S.top.toLocaleString('en-US')}
@@ -173,7 +178,7 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
     e.classList.add('on');door.card(true);e.querySelector('button').onclick=()=>{e.classList.remove('on');door.card(false);ended=null}}
   $('.rb-end').addEventListener('pointerdown',e=>e.stopPropagation());
   /* ---------- messages ---------- */
-  const hear=m=>{const now=performance.now();if(m.e==='s'){const old=S;S=m;skew=m.t-Date.now();   // not performance.now: it stops while a laptop sleeps
+  const hear=m=>{const now=performance.now();if(m.e==='s'){const old=S;S=m;
     if(m.go)m.go.t0=now-m.go.gone;
       // the leap or run he is in goes on as it is, with how it looks; and once the fight is over he stays where he is seen
       if(m.go&&old&&old.go&&(/beaten|gone/.test(m.on)||hypot(m.go.b[0]-old.go.b[0],m.go.b[1]-old.go.b[1])<.1))m.go=old.go;left=m.left;weak=m.weak/1000;const mine=m.who.find(w=>w.id===door.me()),was=fight;fight=m.on==='fight'&&!!mine&&mine.in;
@@ -213,7 +218,7 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
   return{help,red,get on(){return fight},get safe(){return fight||beside(me.x,me.z)},beside,get down(){return performance.now()<down},get state(){return S},get at(){return boss?{x:bx,z:bz}:null},hud:el,pick,stop(){if(off)off()},
     key(code){const i=/^(?:Digit|Numpad)([1-9])$/.exec(code);return fight&&i?(pick(+i[1]-1),true):false},
     // mine: how far off the tree, rock or bush in reach is (9: none). The nearer one gets F, so a boss that passes by doesn't take it; a fight that is on always does
-    use(mine=9){const far=hypot(me.x-bx,me.z-bz);if(hid||fight||!S||!boss||!M||!/roam|fight/.test(S.on)||S.on==='roam'&&on&&on.meadow<0||far>RB.join||S.on==='roam'&&mine<9&&mine<far)return null;return[S.on==='fight'?'Join the fight':'Fight '+short,()=>door.say({a:'in'})]},
+    use(mine=9){const far=hypot(me.x-bx,me.z-bz);if(hid||fight||!S||!boss||!M||!/roam|fight/.test(S.on)||S.on==='roam'&&on&&(on.meadow<0||on.left<LEAVES)||far>RB.join||S.on==='roam'&&mine<9&&mine<far)return null;return[S.on==='fight'?'Join the fight':'Fight '+short,()=>door.say({a:'in'})]},
     step(dt,now,hide,mute){hid=hide;mut=mute;if(blind()){later=[];leaps=[];hold=null;for(const k of marks.splice(0))k.off=true;zones.clear()}seen=performance.now();
       while(later.length&&later.some(l=>l.t<=now)){const i=later.findIndex(l=>l.t<=now),l=later.splice(i,1)[0];l.f()}
       zoned=zones.step(dt);if(zoned.hit&&fight&&now>after){hurt();after=down+1500}   // time to get off the hot ground

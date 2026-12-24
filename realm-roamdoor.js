@@ -44,6 +44,8 @@ async function rlRbAlone(F){const n=++F.made,sid=ui.sId,{Roam,ROAMERS}=await imp
 function rlRbAsk(){const s=S(ui.sId),q=genQuestion((C(s.classId)||{level:2}).level);return{topic:q.topic,q:mathHTML(q.q),c:q.choices.map(c=>mathHTML(c)),a:q.choices.indexOf(q.answer),slow:q.slow}}
 // the way in for the 3D world, one for each boss
 const rlRbDoor=r=>{const F=rlRbOf(r);return{me:()=>F.live?RLLV.me:'me',
+  // the server's clock as rlLvTime measured it. Not the time in its messages: a page that is busy building a world reads those seconds late, and would show the boss where he no longer is
+  now:()=>Date.now()+(F.live&&RLLV.skew||0),
   hear(f){F.ear=f;if(F.live&&rlLvSay({k:F.k,a:'look'}))return()=>{F.ear=null};F.live=false;rlRbAlone(F);rlLvSay({k:F.k,a:'look'});return()=>{F.ear=null}},
   say(m){const p=RLS.cache[ui.sId];if(m.a==='in'){m={...m,p:p?rlRbGear(p):0};
       if(F.live&&RLLV.pos){RLLV.last=null;rlLvMe(...RLLV.pos)}}   // the server has to know they are beside it
