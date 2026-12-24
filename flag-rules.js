@@ -1,4 +1,4 @@
-/* What happens in Flag Raid: two teams of four, two flags, two halves. Steal their flag and run home; whoever is caught in the other half goes to jail until a friend comes. Nothing here draws; flag3d.js does.
+/* What happens in Flag Raid: two teams of four, two flags, two halves. Steal their flag and run home; whoever is caught in the other half waits in time out until a friend comes. Nothing here draws; flag3d.js does.
    Metres and seconds. Your half is z > 0, theirs is z < 0. */
 export const HW=11.5,HL=18,FZ=14.2,RING=2.3,JX=8.6,JZ=13.6,HEARTS=3,DASH=.3,HOME=.0;
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),near=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -8,15 +8,15 @@ export const POWERS={
   slime:{n:'Slime trail',d:'Your dash leaves slime. Everyone who chases you slips.'},
   spring:{n:'Spring shoes',d:'Your dash becomes a high leap over hay and heads.'},
   wind:{n:'Tailwind',d:'You run faster while you carry the flag.'},
-  key:{n:'Jail key',d:'Nobody on your team stays in jail for long.'}};
+  key:{n:'Short break',d:'Nobody on your team stays in time out for long.'}};
 export const TEAMS=[
   {n:'The Snack Pack',s:'They mostly think of lunch',lv:.12,run:4.35,need:2},
   {n:'The Night Owls',s:'They watch everything',lv:.28,run:4.5,need:2},
-  {n:'The Roadrunners',s:'Very, very quick',lv:.4,run:4.65,need:3},
-  {n:'The Brick Wall',s:'Three of them stay at home',lv:.7,run:4.7,need:3,home:3},
-  {n:'The Sneaky Foxes',s:'They all come at once',lv:.8,run:4.8,need:3,home:1},
+  {n:'The Roadrunners',s:'Very, very quick',lv:.4,run:4.65,need:2},
+  {n:'The Brick Wall',s:'Three of them stay at home',lv:.7,run:4.7,need:2,home:3},
+  {n:'The Sneaky Foxes',s:'They all come at once',lv:.8,run:4.8,need:2,home:1},
   {n:'The Champions',s:'They have never lost',lv:1,run:5.05,need:3}];
-export const RUN=5.2,TIME=80;
+export const RUN=5.2,TIME=60;
 // hay, tires and bushes: round things to run behind. The same on both halves
 const SET=[[[0,5.6,1.15,'hay'],[-5.6,8.4,1.05,'bush'],[5.6,8.4,1.05,'bush'],[-7.8,3.2,.95,'tire'],[7.8,3.2,.95,'tire']],[[-3.4,4.4,1.1,'hay'],[3.4,4.4,1.1,'hay'],[0,9.2,1.05,'bush'],[-7.4,7.4,1,'tire'],[7.4,7.4,1,'tire']],[[0,3.4,1,'tire'],[-4.6,6.4,1.15,'hay'],[4.6,6.4,1.15,'hay'],[-9,4.2,.95,'bush'],[9,4.2,.95,'bush'],[0,9.6,.95,'tire']]];
 export const blocks=round=>SET[round%3].flatMap(([x,z,r,k])=>[{x,z,r,k},{x:-x,z:-z,r,k}]);
