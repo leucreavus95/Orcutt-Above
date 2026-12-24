@@ -33,11 +33,11 @@ export function newGame(rnd=Math.random){
   G.jump=()=>{if(G.phase!=='play'||me.out)return;want=.13};
   const count=()=>{G.score=Math.floor(G.s)+G.got*10+G.extra};
   function crash(o){if(me.safe>0)return;if(has('shield')&&o.k!=='crack'){G.power.shield=0;me.safe=1.3;o.gone=.001;ev.push({k:'saved',x:me.x});return}
-    G.hearts--;me.out=1.15;me.flip=0;me.why=o.k;me.vx=0;if(o.k!=='crack'&&o.k!=='ball')o.hit=true;ev.push({k:'crash',o,x:me.x})}
+    G.hearts--;me.out=1.15;me.flip=0;me.why=o.k;me.vx=0;G.v=o.k==='crack'?8:-9.5;if(o.k!=='crack'&&o.k!=='ball')o.hit=true;ev.push({k:'crash',o,x:me.x})}
   G.step=(dt,inp)=>{if(G.phase!=='play')return;G.t+=dt;const d=clamp(inp?.x||0,-1,1);want=Math.max(0,want-dt);me.dir=d;
     for(const k in G.power)if(G.power[k]>0){G.power[k]-=dt;if(G.power[k]<=0){G.power[k]=0;if(k==='rocket')me.safe=1.2;ev.push({k:'spent',p:k})}}
     for(const o of G.things)if(o.gone)o.gone+=dt;
-    if(me.out>0){me.out-=dt;G.v=Math.max(0,G.v-dt*22);G.s+=G.v*dt*.5;me.y=Math.max(0,me.y+(me.vy-=GRAV*dt)*dt);if(me.why==='crack')me.y=0;if(me.out<=0){if(G.hearts<=0){G.phase='over';count();ev.push({k:'over'});return}me.out=0;me.y=me.vy=0;me.air=false;me.safe=2.2;G.v=7;const near=G.things.find(o=>o.k==='crack'&&o.s<G.s+1.5&&o.s+o.len>G.s-1);if(near)G.s=near.s+near.len+1.2;G.things=G.things.filter(o=>!(o.s>G.s-3&&o.s<G.s+15));ev.push({k:'back'})}count();return}
+    if(me.out>0){me.out-=dt;G.v+=clamp(-G.v,-22*dt,22*dt);G.s+=G.v*dt;me.y=Math.max(0,me.y+(me.vy-=GRAV*dt)*dt);if(me.why==='crack')me.y=0;if(me.out<=0){if(G.hearts<=0){G.phase='over';count();ev.push({k:'over'});return}me.out=0;me.y=me.vy=0;me.air=false;me.safe=2.2;G.v=7;const near=G.things.find(o=>o.k==='crack'&&o.s<G.s+1.5&&o.s+o.len>G.s-1);if(near)G.s=near.s+near.len+1.2;G.things=G.things.filter(o=>!(o.s>G.s-3&&o.s<G.s+15));ev.push({k:'back'})}count();return}
     me.safe=Math.max(0,me.safe-dt);me.slow=Math.max(0,me.slow-dt);me.squash=Math.max(0,me.squash-dt);
     const goal=speedAt(G.s)*(has('rocket')?1.45:1)*(me.slow>0?.6:1);G.v+=clamp(goal-G.v,-16*dt,9*dt);
     me.vx+=clamp(d*SIDE-me.vx,-46*dt,46*dt)*(me.air?.62:1);me.x+=me.vx*dt;if(Math.abs(me.x)>WIDE){me.x=Math.sign(me.x)*WIDE;if(Math.abs(me.vx)>3)ev.push({k:'bank',x:me.x});me.vx*=-.45}
