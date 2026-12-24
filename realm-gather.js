@@ -228,7 +228,7 @@ export function makeGather(A){
         const r=tryAt(t,W,a,d),e=r.point?r.stop-AIM[t.job]:.5;r.e=Math.abs(e);if(!best||r.e<best.e)best=r;if(r.e<.06)break;d=clamp(d-clamp(e*(k<4?.8:.45),-.3,.3),.5,3)}
       if(best.point&&clear(best)){tryAt(t,W,a,best.d);return best}}
     if(plain){tryAt(t,W,plain.a,plain.d)}return plain}
-  function start(t){if(work||!t)return;if(t.job==='craft'){B.bench&&B.bench();return}if(t.job==='cook'){B.cook&&B.cook();return}if(t.job==='trade'){B.market&&B.market();return}if(t.job==='sail'){B.island&&B.island();return}
+  function start(t){if(work||!t)return;if(t.job==='craft'){B.bench&&B.bench();return}if(t.job==='cook'){B.cook&&B.cook();return}if(t.job==='trade'){B.market&&B.market(t.node);return}if(t.job==='sail'){B.island&&B.island();return}
     const G=mats();if(G.used>=G.bag&&t.o.ore!=='shard'&&!(t.job==='pick'&&G.reg[t.reg].food)){A.say('Your bag is full. The workbench in a smithy stores what you carry.',3600);return}
     if(t.job!=='pick'&&!G.tools){A.say('You need tools for this. Bram the miller, in Orcutt Village, knows where some are.',3800);return}
     if(t.job==='pick'){const b=plants.get(t.id);if(!b)return;const W={s:b.s,mid:V(t.x,0,t.z)},sp=findSpot(t,W);if(!sp){A.say('There’s no room to pick here.');return}go(t,W,sp);return}
