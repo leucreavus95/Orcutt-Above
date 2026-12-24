@@ -34,12 +34,13 @@ const LessonPage=(()=>{
   const num=v=>String(v).replace('-','−');
   function graph(b,late){
     const W=320,H=300,wide=Math.max(...every(...b.y,nice(b.y[1]-b.y[0],7)).map(v=>num(v).length))*7.2+8,l=Math.max(b.yl?48:30,wide+(b.yl?20:0)),r=14,t=16,m=b.xl?44:28,[x0,x1]=b.x,[y0,y1]=b.y,f=f1,E=R.esc,X=x=>l+(x-x0)/(x1-x0)*(W-l-r),Y=y=>H-m-(y-y0)/(y1-y0)*(H-t-m);
+    const side=!!b.dots;   // among dots, the numbers go on the outer edges
     const gx=nice(x1-x0,12),gy=nice(y1-y0,12),ax=Math.min(Math.max(0,x0),x1),ay=Math.min(Math.max(0,y0),y1);   // the axes sit at 0, or at the edge when 0 is off the grid
     const g=every(x0,x1,gx).map(x=>`<path d="M${f(X(x))} ${t}V${H-m}"/>`).join('')+every(y0,y1,gy).map(y=>`<path d="M${l} ${f(Y(y))}H${W-r}"/>`).join('');
-    const nx=nice(x1-x0,7),ny=nice(y1-y0,7),nums=every(x0,x1,nx).filter(v=>v||x0===0).map(v=>`<text x="${f(X(v))}" y="${f(Y(ay)+15)}" text-anchor="middle">${num(v)}</text>`).join('')+every(y0,y1,ny).filter(v=>v||y0===0&&x0!==0).map(v=>`<text x="${f(X(ax)-6)}" y="${f(Y(v)+4)}" text-anchor="end">${num(v)}</text>`).join('');
+    const nx=nice(x1-x0,7),ny=nice(y1-y0,7),nums=every(x0,x1,nx).filter(v=>v||x0===0||side).map(v=>`<text x="${f(X(v))}" y="${f((side?H-m:Y(ay))+15)}" text-anchor="middle">${num(v)}</text>`).join('')+every(y0,y1,ny).filter(v=>v||y0===0&&x0!==0||side&&x0!==0).map(v=>`<text x="${f((side?l:X(ax))-6)}" y="${f(Y(v)+4)}" text-anchor="end">${num(v)}</text>`).join('');
     const names=(b.xl?`<text x="${f((l+W-r)/2)}" y="${H-6}" text-anchor="middle">${E(b.xl)}</text>`:'')+(b.yl?`<text transform="translate(13 ${f((t+H-m)/2)}) rotate(-90)" text-anchor="middle">${E(b.yl)}</text>`:'');
     // a name beside a spot, on the side with more room
-    const ink=[],taken=[[X(ax)-26,t,X(ax)+2,H-m],[l,Y(ay)-2,W-r,Y(ay)+18]];   // ink: spots a label should stay off. taken: boxes that hold words already
+    const ink=[],taken=side?[]:[[X(ax)-26,t,X(ax)+2,H-m],[l,Y(ay)-2,W-r,Y(ay)+18]];   // ink: spots a label should stay off. taken: boxes that hold words already
     const draw=(a,z)=>{for(let k=0;k<=1;k+=.02)ink.push([X(a[0]+(z[0]-a[0])*k),Y(a[1]+(z[1]-a[1])*k)])};
     (b.lines||[]).forEach(q=>{for(let k=0;k<=1;k+=.01){const x=x0+(x1-x0)*k,y=q.m*x+q.b;if(y>=y0&&y<=y1)ink.push([X(x),Y(y)])}});
     (b.paths||[]).forEach(k=>k.points.forEach((p,i)=>i&&draw(k.points[i-1],p)));

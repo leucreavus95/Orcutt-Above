@@ -16,9 +16,23 @@ const LessonRules=(()=>{
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   // [[word]] is a blank, **word** is bold, {3/4} is a stacked fraction
   const blanksIn=t=>[...String(t??'').matchAll(/\[\[(.+?)\]\]/g)].map(m=>m[1]);
+  // Exponents are written in lessons as small characters: 10⁻³
+  const UP={'⁰':0,'¹':1,'²':2,'³':3,'⁴':4,'⁵':5,'⁶':6,'⁷':7,'⁸':8,'⁹':9,'⁻':'−','⁺':'+','ⁿ':'n','ᵐ':'m','ˣ':'x'},up=s=>[...s].map(c=>UP[c]).join('');
   // A minus stays on the line with its number.
-  const inline=t=>esc(t).replace(/−(?:\[\[.+?\]\]|\{[^{}]+\}|\$?[\w.,]*\w)|\?π/g,'<span class="nb">$&</span>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\{([^{}/]+)\/([^{}/]+)\}/g,'<span class="frac"><span>$1</span><span class="sr">/</span><span>$2</span></span>');
+  const inline=t=>esc(t).replace(/−(?:\[\[.+?\]\]|\{[^{}]+\}|\$?[\w.,]*\w)|\?π/g,'<span class="nb">$&</span>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\{([^{}/]+)\/([^{}/]+)\}/g,'<span class="frac"><span>$1</span><span class="sr">/</span><span>$2</span></span>')
+    .replace(/\(([^()]*?class="frac"[^()]*)\)/g,'<span class="tp">(</span>$1<span class="tp">)</span>')   // parentheses as tall as the fraction in them
+    .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺ⁿᵐˣ]+/g,m=>`<sup><span class="sr">^</span>${up(m)}</sup>`);
   const plain=t=>String(t??'').replace(/\*\*/g,'').replace(/\[\[(.+?)\]\]/g,'$1').replace(/\{([^{}/]+)\/([^{}/]+)\}/g,'$1/$2');
+
+  // The way a math sentence is said out loud, for the browser's reading voice
+  const FRAC={'1/2':'one half','1/3':'one third','2/3':'two thirds','1/4':'one fourth','3/4':'three fourths','1/5':'one fifth'};
+  const spoken=t=>String(t??'').replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺ⁿᵐˣ]+/g,m=>m==='²'?' squared ':m==='³'?' cubed ':` to the power of ${up(m).replace('−','negative ').replace('+',' plus ')} `).replace(/\*\*/g,'').replace(/\[\[(.+?)\]\]/g,'blank').replace(/\{([^{}/]+)\/([^{}/]+)\}/g,(m,a,b)=>` ${FRAC[a+'/'+b]||`${a} over ${b}`} `)
+    .replace(/_{2,}/g,'blank').replace(/\?\s*π/g,'what number times pi').replace(/=\s*\?/g,'equals what?').replace(/([\w)π.%])\s+−\s+/g,'$1 minus ').replace(/([\w)π])−(?=[\w({])/g,'$1 minus ').replace(/−/g,' negative ')
+    .replace(/\)\s*\(/g,') times (').replace(/\((\s*(?:negative )?[\w.]+),(\s*(?:negative )?[\w.]+)\)/g,'the point $1, $2').replace(/[×·]/g,' times ').replace(/÷/g,' divided by ').replace(/\+/g,' plus ').replace(/=/g,' equals ').replace(/≤/g,' is less than or equal to ').replace(/≥/g,' is greater than or equal to ').replace(/</g,' is less than ').replace(/>/g,' is greater than ').replace(/≈/g,' is about ').replace(/→/g,' goes to ')
+    .replace(/π/g,' pi ').replace(/°\s*C\b/g,' degrees Celsius').replace(/°\s*F\b/g,' degrees Fahrenheit').replace(/°/g,' degrees').replace(/(\d)\s*([a-z])\b(?!')/g,'$1 $2').replace(/\b(\d[\d.,]*) (cm|mL|ft|kg|mpg|mph|km)\b/g,(m,n,u)=>`${n} ${{cm:'centimeters',mL:'milliliters',ft:'feet',kg:'kilograms',mpg:'miles per gallon',mph:'miles per hour',km:'kilometers'}[u]}`)
+    .replace(/\s+([.,?!])/g,'$1').replace(/\s+/g,' ').trim();
+  // a whole question: its words, then what there is to pick from
+  const aloud=q=>[spoken(q.q),...(q.choices||q.items||[]).map(c=>spoken(typeof c==='string'?c:c&&c.label||''))].filter(Boolean).map(s=>/[.?!…]$/.test(s)?s:s+'.').join(' ');
 
   // Every place the pen can write or mark in a block: address -> what is written there ('' when it is only marked).
   function spots(b){
@@ -222,6 +236,6 @@ const LessonRules=(()=>{
     for(const part of['practice','quiz']){const ids=new Set();for(const q of L[part]||[]){checkQ(q,part,bad);if(q.page!=null&&!steps.has(q.page))bad.push(`${part} question ${q.id}: there is no page "${q.page}"`);if(ids.has(q.id))bad.push(`${part}: question id "${q.id}" is used twice`);ids.add(q.id)}}
     return{bad,note,words};
   }
-  return{KINDS,WHO,SOLIDS,esc,asQ,inline,plain,blanksIn,spots,pageSpots,readCue,toNum,isBlank,isRight,whyWrong,showAnswer,markQuiz,split,records,minutes,progress,teaches,inOrder,classDays,ofGrade,sum,check};
+  return{KINDS,WHO,SOLIDS,esc,asQ,inline,plain,spoken,aloud,blanksIn,spots,pageSpots,readCue,toNum,isBlank,isRight,whyWrong,showAnswer,markQuiz,split,records,minutes,progress,teaches,inOrder,classDays,ofGrade,sum,check};
 })();
 if(typeof module!=='undefined')module.exports=LessonRules;
