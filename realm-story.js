@@ -20,7 +20,7 @@
 const RL_CAST={
   odette:{n:'Odette',r:'Librarian of Orcutt Village',g:'f'},
   miller:{n:'Bram',r:'The miller',g:'m'},
-  jory:{n:'Jory',r:'Another Keeper',g:'m'},
+  jory:{n:'Jory',r:'Another Keeper',g:'f'},
   farmer:{n:'Hazel',r:'Shepherd',g:'f'},
   flora:{n:'Flora',r:'Head gardener of Sprout Grove',g:'f'},
   otto:{n:'Otto',r:'Potter of Bramble Thicket',g:'m'},
