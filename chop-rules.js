@@ -8,7 +8,7 @@ export function newGame(rnd=Math.random,{teach=false}={}){
   function tower(k){const l=[],n=TOWERS[k].len,p=mix(.42,.66,k/4);let last=0,run=0;for(let i=0;i<n;i++){let arm=0;if(i>2&&i<n-1&&rnd()<p){arm=rnd()<(last&&run<3?.5:.5)?-1:1;if(run>=3)arm=-last;
         // never a branch on the other side right after one: there must be time to change sides
         if(l[i-1].arm&&l[i-1].arm!==arm)arm=0}if(arm){run=arm===last?run+1:1;last=arm}l.push({id:k*1000+i,arm,hard:k>1&&!arm&&i>4&&rnd()<.07+.02*k?2:1,gold:i>3&&rnd()<.06})}g.blocks=l;g.gone=0}
-  tower(0);g.drain=()=>[.075,.106,.142,.18,.228][g.k]*(g.teach&&g.k===0?.8:1);g.hot=()=>g.row>=30;
+  tower(0);g.drain=()=>[.075,.106,.142,.18,.226][g.k]*(g.teach&&g.k===0?.8:1);g.hot=()=>g.row>=30;
   function hurt(why){g.hearts--;g.row=0;g.T=0;g.time=Math.max(g.time,.55);g.mode='ouch';say('hurt',{why,side:g.side});if(g.hearts<=0){g.phase='over';say('over')}}
   g.step=(dt,I)=>{g.t+=dt;g.T+=dt;if(g.phase==='over')return;
     if(g.mode==='ouch'){if(g.T>.75){g.mode='chop';g.T=0;say('back')}return}

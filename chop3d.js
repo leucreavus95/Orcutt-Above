@@ -149,8 +149,8 @@ function draw(G,dt,t){const p=me,asp=camera.aspect,wide=asp>1,over=G.phase==='ov
   // the student
   jumpT=Math.min(1,jumpT+dt/.1);let y=0,X;const want=G.side*SX;if(walk){const from=(k-1)*GAP+overX,to=x0-SX,e=clamp(G.T/1.7);X=mix(from,to,e);sx=-SX;fromX=-SX;jumpT=1}else{sx=mix(fromX,want,ease(jumpT));X=x0+sx;y=Math.sin(jumpT*PI)*.35;overX=sx}
   const near=jumpT<1?1:0,wantY=walk?PI/2:save?0:G.side<0?PI/2:-PI/2;yaw+=(wantY-yaw)*(1-Math.exp(-dt*(jumpT<1?26:16)));p.at.position.set(X,y,walk?1.5*Math.sin(clamp(G.T/1.7)*PI):near?1.35*Math.sin(jumpT*PI):0);p.at.rotation.set(0,yaw,0);p.at.visible=true;
-  if(walk&&G.T<1.7){const v=((GAP-SX-overX)/1.7)/SIZE;p.ph=(p.ph+K.gait(Math.max(v,.05)).f*dt)%1;act(p,'run',.26,dt,q=>K.run(q,{v,ph:p.ph,t,turn:0,push:0}))}
-  else if(over&&!won||mode==='ouch')act(p,'ouch',.08,dt,q=>bonked(q,t));else if(save)act(p,'joy',.16,dt,q=>hooray(q,t));else if(jumpT<1)act(p,'leap',.05,dt,q=>leap(q,t));else if(hitT>0)act(p,'hit'+hand,.05,dt,q=>(hand?hitL:hitR)(q,t));else act(p,'guard',.14,dt,q=>guard(q,t));
+  if(walk&&G.T<1.7){const v=((GAP-SX-overX)/1.7)/SIZE;p.ph=(p.ph+K.gait(Math.max(v,.05)).f*dt)%1;act(p,'run',.25,dt,q=>K.run(q,{v,ph:p.ph,t,turn:0,push:0}))}
+  else if(over&&!won||mode==='ouch')act(p,'ouch',.08,dt,q=>bonked(q,t));else if(save&&(won||G.T<SHOW-.4))act(p,'joy',.16,dt,q=>hooray(q,t));else if(save)act(p,'calm',.36,dt,q=>breathe(q,t));else if(jumpT<1)act(p,'leap',.05,dt,q=>leap(q,t));else if(hitT>0)act(p,'hit'+hand,.05,dt,q=>(hand?hitL:hitR)(q,t));else act(p,'guard',.14,dt,q=>guard(q,t));
   const hot=G.hot()&&!over&&!save||won;if(hot)rays.put(X,1.1,-.7,0,0,0,3.2+Math.sin(t*12)*.2,3.2,1,cF);if(hot&&dt&&Math.random()<.8)scrap(X+J(.6),1.2+J(.8),J(.4),Math.random()<.5?'#ffd23a':'#ff6a2e',1,.16,.4,0,0,1.6);
   if(mode==='ouch'||over&&!won)for(let i=0;i<4;i++){const q=i/4*TAU+t*5;starM.put(X+Math.cos(q)*.55,2.25+Math.sin(t*6+i)*.05,Math.sin(q)*.45,0,-q,0,1)}
   // the branch that comes next on this side
