@@ -89,6 +89,10 @@ for (const [name, re] of [['camp3d.html', /(src="\.\/camp3d\.js)(\?v=\d+)?/g], [
   const file2 = path.join(__dirname, name);
   fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));
 }
+for (const [name, re] of [['dodge3d.html', /(src="\.\/dodge3d\.js)(\?v=\d+)?/g], ['dodge3d.js', /(from '\.\/(?:student3d|rumble-pose|dodge-rules)\.js)(\?v=\d+)?/g]]) {
+  const file2 = path.join(__dirname, name);
+  fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));
+}
 for (const [name, re] of [['kart3d.html', /(src="\.\/kart3d\.js)(\?v=\d+)?/g], ['kart3d.js', /(from '\.\/(?:student3d|student-light|realm-light|rumble-pose|kart-rules)\.js)(\?v=\d+)?/g]]) {
   const file2 = path.join(__dirname, name);
   fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));

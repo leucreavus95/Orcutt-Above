@@ -72,7 +72,7 @@ function rlLvMonOn(k,x,z){const o=rlLvMon(k);if(o.by||o.rest)return;RLLV.fight=k
 function rlLvMonEnd(won){const k=RLLV.fight,o=k&&rlLvMon(k);if(!k)return;RLLV.fight='';if(!o.by||o.mine)RLLV.mon.set(k,{n:o.n+(won?1:0),by:'',x:0,z:0,end:won?Date.now()+RLLV_REST:0});rlLvSay({k:'mon',m:k,s:won?'won':'lost'})}
 // what the 3D pages get
 // clock: the server's time in ms, so what goes by the time (villagers) is the same on every screen, also where a computer's clock is wrong
-const rlLvDoor={mon:rlLvMon,clock:()=>Date.now()+(RLLV.skew||0),day:()=>{const s=S(ui.sId);return(s?rlHmIsle(s.classId):'')+rlDay()},all:()=>[...RLLV.all.values()],me:rlLvMe,card:(id,shut)=>rlMateShow(id,shut),hear(f){RLLV.ears.add(f);return()=>RLLV.ears.delete(f)}};
+const rlLvDoor={mon:rlLvMon,clock:()=>Date.now()+(RLLV.skew||0),day:()=>{const s=S(ui.sId);return(s?rlHmIsle(s.classId):'')+rlDay()},all:()=>[...RLLV.all.values()],id:()=>RLLV.me,me:rlLvMe,card:(id,shut)=>rlMateShow(id,shut),hear(f){RLLV.ears.add(f);return()=>RLLV.ears.delete(f)}};
 const _rlBridgeV=rl3dBridge;rl3dBridge=function(){RLLV.ears.clear();_rlBridgeV();rlLvRide(null);window.__rlWorld.live=rlLvDoor;window.__rlWorld.ride=rlLvRide};
 const _rlHmMountV=rlHmMount;rlHmMount=function(){if(!RLHM.wrap)RLLV.ears.clear();_rlHmMountV();if(window.__rlHome&&!window.__rlHome.ride){rlLvRide(null);window.__rlHome.live=rlLvDoor;window.__rlHome.ride=rlLvRide}};
 const _rl3dSyncV=rl3dSync;rl3dSync=function(){_rl3dSyncV();rlLvSync();if(RLLV.fight&&!rlUI().b)rlLvMonEnd(false);if(RLLV.me&&RLLV.pos)rlLvMe(...RLLV.pos)};   // also tells the class that a battle began or ended

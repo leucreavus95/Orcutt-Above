@@ -173,8 +173,8 @@ const RL_STONES={
  epics:{n:'epic summon stone',pic:'summon-epic',rates:{3:0,4:80,5:20}}};
 const _rlSummonViewPass=rlSummonView;
 rlSummonView=function(s,p){const L=Object.keys(RL_STONES).filter(k=>p[k]>0),h=_rlSummonViewPass(s,p);if(!L.length)return h;
-  return h.replace('<div class="rates">',`<div class="row">${L.map(k=>{const T=RL_STONES[k];return`<button class="btn pri" data-a="rlSummonStone" data-v="${k}"><img src="art/items/${T.pic}.webp" alt="" style="width:26px;height:26px"> Use ${/^[aeiou]/.test(T.n)?'an':'a'} ${T.n} (${p[k]})</button>`}).join('')}</div>${p.epics>0?`<p class="muted">Epic summon stone: ${RL_STONES.epics.rates[4]}% epic, ${RL_STONES.epics.rates[5]}% legendary.</p>`:''}<div class="rates">`)};
-REALM_ACTIONS.rlSummonStone=d=>{const p=P_(),T=RL_STONES[d.v];if(!T||!(p[d.v]>0))return;p[d.v]--;const out=rlSummon(p,1,T.rates);rlQ(p,'summon',{n:1});rlSave(ui.sId);rlUI().sum=out;render();rlRise(out)};
+  return h.replace('<div class="rates">',`<div class="row">${L.map(k=>{const T=RL_STONES[k];return`<button class="btn pri" data-a="rlSummonStone" data-v="${k}"><img src="art/items/${T.pic}.webp" alt="" style="width:26px;height:26px"> ${T.n[0].toUpperCase()+T.n.slice(1).replace('ummon stone','tone').replace(' summon','')} (${p[k]})</button>`}).join('')}</div>${p.epics>0?`<p class="muted">Epic summon stone: ${RL_STONES.epics.rates[4]}% epic, ${RL_STONES.epics.rates[5]}% legendary.</p>`:''}<div class="rates">`)};
+REALM_ACTIONS.rlSummonStone=d=>{const p=P_(),T=RL_STONES[d.v];if(!T||!(p[d.v]>0))return;p[d.v]--;const out=rlSummon(p,1,T.rates);rlQ(p,'summon',{n:1});rlSave(ui.sId);render();rlPull(out)};
 // the road opens at the first reward that waits, or at the tier that comes next, and stays put while the window is open
 const _rlMenuMountPass=rlMenuMount;
 let passAt=null;
