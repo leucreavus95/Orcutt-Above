@@ -375,7 +375,7 @@ function refundOld(s,first){const gone=(s.owned||[]).filter(id=>id in OLD2D_P&&(
   s.owned=s.owned.filter(id=>!gone.includes(id));s.old2d=[...new Set([...(s.old2d||[]),...gone])];s.coins+=n;save();return[gone.length,n,gone.every(id=>id.startsWith('pet-'))]}
 
 /* ---------- pictures: drawn once per look, kept on this device, and dropped into the page when ready ---------- */
-const AVP={v:10,have:new Map(),jobs:new Map(),busy:false,fails:0,after:new Map(),mod:null,db:null,dead:false,
+const AVP={v:11,have:new Map(),jobs:new Map(),busy:false,fails:0,after:new Map(),mod:null,db:null,dead:false,
   unsaved:new Set(),fetched:new Set(),doing:new Set(),fetching:0};   // looks not kept on this device, looks whose files were asked for, pictures being made
 // the 3D code and the bare body are asked for together, so the body doesn't wait until the code has arrived
 const avAhead=()=>{for(const u of['three.module.min.js','three-gltf.js','three-meshopt.js','models/student-body.glb']){const l=document.createElement('link');l.href=u;if(/glb$/.test(u)){l.rel='preload';l.as='fetch';l.crossOrigin='anonymous'}else l.rel='modulepreload';document.head.append(l)}};
