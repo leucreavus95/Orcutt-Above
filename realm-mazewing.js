@@ -27,7 +27,7 @@ export const WING={X0:7000,LAY,NICHES,MAPS,look:{stone:'#c9b391',floor:'#b98d5e'
   map:[42,0],tall:92,tablets:[['in',1.6,1.9],['red',5.8,1.8],['cut',6.2,1.9]],noteName:'Notes',
   gold:[['gold1','store',1.6,2.2],['gold2','red',1.4,5.6],['gold3','gate',6,1.4]],
   pack(k,o){if(k==='guard')o.yaw=0;if(k==='store')o.z+=1;if(k==='blue')o.yaw=Math.PI/2;if(k==='cut')o.yaw=.4},
-  setup(K){const{A,Z,THREE,G,tile,mid,seg,mat,say,me,floorAt,act,touch}=K,O=new THREE.Object3D(),flat=(c,o)=>new THREE.MeshBasicMaterial(o?{color:c,transparent:true,opacity:o,depthWrite:false}:{color:c});
+  setup(K){const{oddBook,A,Z,THREE,G,tile,mid,seg,mat,say,me,floorAt,act,touch}=K,O=new THREE.Object3D(),flat=(c,o)=>new THREE.MeshBasicMaterial(o?{color:c,transparent:true,opacity:o,depthWrite:false}:{color:c});
     const dark=mat('#4a3324',{flatShading:true}),brass=mat('#c9973a',{flatShading:true}),CASE=[[1.7,1.6,1.55],[1.45,1.5,1.75]],white=flat('#fffdf6');
     const st=()=>Z.M.st,here=k=>{const[a,b]=mid(Z.M.rooms[k]);return[me.x-a,me.z-b]},put0=(k,x,z,yaw)=>{const[a,b]=mid(Z.M.rooms[k]);A.moveTo(a+x,b+z,yaw)},told=r=>{if(r&&r.msg)say(r.msg,4200)};
     // words written on the floor
@@ -60,7 +60,10 @@ export const WING={X0:7000,LAY,NICHES,MAPS,look:{stone:'#c9b391',floor:'#b98d5e'
         {const T=[],busy=(x,z,m)=>Object.values(Z.paths).some(L=>L.some((q,n)=>n&&seg(x,z,L[n-1],q)<m))||Object.values(Z.props).some(p=>Math.hypot(p.position.x-x,p.position.z-z)<2.4)||T.some(q=>Math.hypot(q[0]-x,q[1]-z)<3.1),
           spots=[];for(const k in M.rooms){if(['hush','ink','green','nook','under'].includes(k))continue;const[cx,cz]=mid(M.rooms[k]);for(let i=0;i<64;i++){const a=i/64*6.283;let r=0;for(let d=3;d<11;d+=.12)if(floorAt(cx+Math.sin(a)*d,cz+Math.cos(a)*d)>-.62){r=d;break}if(!r)continue;const x=cx+Math.sin(a)*r,z=cz+Math.cos(a)*r;if(busy(x,z,3.6)||Z.pillars.some(q=>Math.hypot(q[0]-x,q[1]-z)<3.2)||k==='cut'&&Math.abs(x-cx)<2.6&&z<cz)continue;const e=.4,yaw=Math.atan2(floorAt(x-e,z)-floorAt(x+e,z),floorAt(x,z-e)-floorAt(x,z+e));
               if(floorAt(x+Math.cos(yaw)*1.1,z-Math.sin(yaw)*1.1)>-.2||floorAt(x-Math.cos(yaw)*1.1,z+Math.sin(yaw)*1.1)>-.2)continue;T.push([x,z,yaw])}}
-          T.forEach(([x,z,y])=>A.solidB(x,z,2.3,.7,y));CASE.forEach((col,n)=>g.add(many('camp-bookcase',T.filter((_,i)=>(i*2+(i>>2))%3?!n:n).map(([x,z,a])=>[x,0,z,a]),{col,shape:b=>b.scale(.98,.95,.84)})));
+          T.forEach(([x,z,y])=>A.solidB(x,z,2.3,.7,y));
+          // two cases almost side by side leave a pocket that a student walks into and never leaves: it is closed
+          T.forEach(([x,z],i)=>T.slice(0,i).forEach(([u,v])=>{const d=Math.hypot(u-x,v-z);if(d<3.6)A.solidC((x+u)/2,(z+v)/2,(d-2.3)/2)}));
+          CASE.forEach((col,n)=>g.add(many('camp-bookcase',T.filter((_,i)=>(i*2+(i>>2))%3?!n:n).map(([x,z,a])=>[x,0,z,a]),{col,shape:b=>b.scale(.98,.95,.84)})));
           O.scale.setScalar(1);const blot=new THREE.InstancedMesh(new THREE.CircleGeometry(1,11).rotateX(-Math.PI/2),white,150),page=new THREE.InstancedMesh(new THREE.PlaneGeometry(.34,.46).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:'#fff8e6',side:THREE.DoubleSide}),150);let b=0,p=0;
           for(const k in M.rooms){const[cx,cz]=mid(M.rooms[k]);for(let i=0;i<30;i++){const a=R()*6.283,r=3+R()*6,x=cx+Math.sin(a)*r,z=cz+Math.cos(a)*r,f=floorAt(x,z);if(f>-.1)continue;if(f>-1&&b<150&&!['hush','ink','green'].includes(k)){O.position.set(x,.02+b*.0001,z);O.rotation.set(0,a*3,0);O.scale.set(.3+R()*.75,1,.25+R()*.6);O.updateMatrix();blot.setMatrixAt(b++,O.matrix)}else if(p<150&&!['hush','ink','green'].includes(k)){O.position.set(x,.03,z);O.rotation.set(0,a*5,0);O.scale.setScalar(1);O.updateMatrix();page.setMatrixAt(p++,O.matrix)}}}
           blot.count=b;page.count=p;blot.frustumCulled=page.frustumCulled=false;g.add(blot,page);O.rotation.set(0,0,0);O.scale.setScalar(1)}
@@ -92,7 +95,7 @@ export const WING={X0:7000,LAY,NICHES,MAPS,look:{stone:'#c9b391',floor:'#b98d5e'
         {const[x,z]=mid(M.rooms.fire);for(const a of[.9,2.6,4.2]){const s=1.05-(a%1)*.25,q=real('camp-bookheap',{col:CASE[0],shape:b=>b.scale(s,s,s)});q.position.set(x+Math.sin(a)*3.4,0,z+Math.cos(a)*3.4);q.rotation.y=a;g.add(q);A.solidC(q.position.x,q.position.z,.75)}}
         {const[x,z]=mid(M.rooms.warden),q=real('maze-a-firstpage',{see:1,col:CASE[0]});q.position.set(x,0,z-5);g.add(q);A.solidC(x,z-5,1.45)}
         // one book in front of the secret room sticks out of the wall
-        {const d=Z.doors.crack,q=new THREE.Group(),b=G(new THREE.BoxGeometry(.12,.42,.26),mat('#e9dfc8'),.4,1.4,.2);b.rotation.z=.22;q.add(b,real('camp-bookcase',{col:CASE[0],shape:b=>b.scale(1.13,.95,.55)}));q.position.set(d.x,0,d.z+.82);g.add(q);Z.odd=q}
+        {const d=Z.doors.crack,q=new THREE.Group(),b=oddBook();q.add(b,real('camp-bookcase',{col:CASE[0],shape:b=>b.scale(1.13,.95,.55)}));q.position.set(d.x,0,d.z+.82);g.add(q);Z.odd=q}
         P.i=-1;fresh();rack()},
       spots(k,s,add,p){if(k==='green'&&!s.shelf&&!S.mv){add(p.cord.position,1.9,'Pull the cord: every shelf rolls back',()=>{rack();return null});const q=grip();if(q&&q.back)add({x:me.x,z:me.z},1,'Pull the shelf',()=>move(q,true))}},
       sync(s){Z.sheet.visible=Z.stand.visible=!s.cross;paint();if(s.shelf)Z.shelves.forEach(q=>{if(q.solid){A.dropSolid(q.solid);q.solid=null}});if(Z.odd)Z.odd.visible=!s.crack},
