@@ -21,7 +21,7 @@
       const d=AR.cv.contentDocument;return d&&d.readyState==='complete'&&d.body&&d.URL!=='about:blank'?{host:d.body,win:AR.cv.contentWindow}:null;
     }
     // the Realm fills the window, and its fights and the island lie over the world
-    if(typeof RL3!=='undefined'&&(RL3.wrap||RLHM.wrap))return{host:document.body,win:window};
+    if(typeof RL3!=='undefined'&&RL3.wrap||typeof RLHM!=='undefined'&&RLHM.wrap)return{host:document.body,win:window};
     return null;
   }
   function start(p){

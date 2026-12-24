@@ -58,7 +58,8 @@ Object.assign(RL_CAMPS,{
 /* ---------- the Glacier Vault ----------
    Four fire bowls. RL_ICEWAYS: every way between them has a wall of ice with two coloured stones on it, and is open while exactly one of those two
    bowls burns (one thaws it, both flood it, and the flood freezes). The gate wants the green and the white bowl and no other. The shortest way there
-   takes twenty moves, and there is a way on from every state that can be reached (checked by trying them all). */
+   takes twenty moves, and there is a way on from every state that can be reached (checked by trying them all). The warm corner is the exception for
+   whoever wakes up or comes back there: with both its walls frozen he would be locked in, so he starts at the blue door then (shut below). */
 const RL_FIRES={red:1,blue:2,green:4,cut:8},RL_FIREN={red:'red',blue:'blue',green:'green',cut:'white'},RL_FIREGATE=12;
 const RL_ICEWAYS=[['fire','red',6],['fire','blue',5],['red','green',9],['blue','green',3],['green','cut',6]];
 /* The frozen lake: 7 squares across and 8 up. Whoever steps on it slides until something stops them. The student comes in at the left of row 4 and has
@@ -66,6 +67,7 @@ const RL_ICEWAYS=[['fire','red',6],['fire','blue',5],['red','green',9],['blue','
 const RL_LAKES=[{map:['...o...','..o#..#','.....#.','..#.#o.','......#','.......','#......','#...##.'],end:[6,0]},{map:['.#.....','.....#.','.o#....','.#.....','.......','.......','.#....#','.#o#..#'],end:[6,3]}],RL_LAKEIN=[0,4];
 function rlFrostNew(o){return{v:2,k:{},hp:{},seen:{in:1},page:0,lit:0,...o}}
 RL_MAZE.s6={n:'Glacier Vault',cost:6,lv:32,key:'key6',locked:'Ylva, Howling Ridge',make:rlFrostNew,
+  shut:z=>!z.open&&!RL_ICEWAYS.some(([a,,need])=>{const on=z.lit&need;return a==='fire'&&on&&!(on&on-1)}),
   notes:()=>['He breathes in his sleep. Stand behind a pillar, and he will not find you. But no pillar holds his breath twice.','Two stones on every wall of ice. One fire thaws it. No fire leaves it frozen. Two fires flood it, and the flood freezes.','The gate opens for the green fire and the white fire, burning alone. Put out the others.'],
   rooms:{in:{c:3,r:0,n:'The blue door'},hush:{c:3,r:1,n:'The breath'},guard:{c:3,r:2,n:'Guard room'},ink:{c:4,r:2,n:'The frozen lake'},chest:{c:4,r:1,n:'Treasure'},red:{c:2,r:0,n:'The red fire'},fire:{c:1,r:0,n:'A warm corner'},
     blue:{c:1,r:1,n:'The blue fire'},green:{c:2,r:1,n:'The green fire'},cut:{c:2,r:2,n:'The white fire'},store:{c:0,r:1,n:'The lost sledges'},gate:{c:1,r:2,n:'Gate keepers'},warden:{c:1,r:3,n:'Under the glacier'},nook:{c:2,r:9,n:'Secret: the listening room'},under:{c:0,r:9,n:'Secret: the first winter'}},
