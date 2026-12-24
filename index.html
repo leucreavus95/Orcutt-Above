@@ -722,6 +722,44 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 .apics{display:flex;gap:8px;flex-wrap:wrap}.apics button,.aup{width:60px;height:60px;padding:4px;border:2px solid transparent;border-radius:10px;background:#2b2635}.apics button[aria-pressed="true"],.aup.on{border-color:var(--accent)}
 .aup{position:relative;display:grid;place-items:center;text-align:center;font-size:13px;line-height:1.1;overflow:hidden;cursor:pointer;color:var(--muted)}.aup input{position:absolute;inset:0;opacity:0;cursor:pointer}.aup:focus-within{outline:3px solid var(--accent)}
 @media(max-width:560px){.acard{grid-template-columns:60px minmax(0,1fr) auto;padding:10px}.acard .apic{width:60px;height:60px}.arow{width:100%;justify-content:space-between}.arow .btn{flex:1}.trow{grid-template-columns:56px minmax(0,1fr) auto}.trow .abtns{grid-column:1/-1}.trow.done .abtns{justify-content:space-between}}
+/* ---------- student pages: one neat layout on a Chromebook, a phone and a sideways phone ---------- */
+.dock{height:calc(100vh - 60px)}
+.ptabs .pgroups{grid-template-columns:repeat(var(--n),auto)}.pparts{align-items:baseline}
+.figbar{flex-wrap:nowrap;gap:8px}.figbar .btn{white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
+@media(min-width:701px){.locker>.showcase{top:74px}}   /* below the top bar, which stays in place */
+.arc-grid{grid-auto-rows:auto}.ropt{flex:1 1 auto}.ropt .btn{padding-left:6px;padding-right:6px}
+@media(max-width:760px){
+  .dock{height:auto}.dock button span{font-size:11px;letter-spacing:0}
+  .hud{gap:8px}.hud-me{position:relative;gap:12px;padding-right:0}.hud-id b{white-space:nowrap}
+  .hud-lv{position:absolute;left:32px;bottom:-2px;width:26px;height:26px}.hud-lv::before{inset:3px}.hud-lv span{font-size:12px}
+  .hud-stats{flex:none;gap:6px}.hud-stat{padding:6px 9px;gap:5px}
+}
+@media(max-width:700px){
+  .home:not(.locker)>.showcase{padding-top:4px}.home .showcase .float{max-width:290px;margin:0 auto}
+  .locker .showcase .float{max-width:200px}.locker .showcase:not(.figcase){padding:4px 10px 20px}
+  .items{grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}.item{padding:6px}
+  .ledger{text-align:left}
+}
+/* phones: the game's picture beside its name, the buttons under both */
+@media(max-width:700px),(max-height:460px){
+  .arc-grid{gap:12px}
+  .arc-card{display:grid;grid-template-columns:132px minmax(0,1fr);grid-template-rows:auto auto 1fr auto;gap:2px 12px;min-height:0;text-align:left;align-items:start}
+  .arc-card .arc-frame{grid-row:1/4}
+  .arc-card h3{margin:0}.arc-s{min-height:0}.arc-best{justify-content:flex-start;flex-wrap:wrap;gap:0 12px}
+  .arc-card .arc-go{grid-column:1/-1;margin-top:8px}.arc-go .btn{min-height:40px}.arc-go>.row,.arc-go>.row .btn{width:100%}
+  .arc-new{top:auto;bottom:4px;left:4px;padding:2px 5px;letter-spacing:.02em}.arc-info{top:4px;right:4px}
+}
+/* a phone held sideways: everything beside each other fits its low screen */
+@media(max-height:460px){
+  .home:not(.locker){grid-template-columns:156px minmax(0,1fr)}.home:not(.locker) .showcase{padding:0 0 12px}
+  .swrap{padding-top:14px}.hud{padding-top:8px;padding-bottom:8px}
+  .locker{grid-template-columns:minmax(270px,36%) minmax(0,1fr);gap:16px}.locker .fig3{aspect-ratio:auto;height:calc(100dvh - 150px);min-height:180px}
+  .locker>.showcase{top:70px}.locker .showcase:not(.figcase){padding:0 0 10px}.locker .showcase .float{max-width:150px;margin:0 auto}.showcase .pcard h3{font-size:19px}.showcase .pcard .meta{padding:8px 10px}
+  .locker>.figcase .figbar{position:absolute;left:8px;right:8px;bottom:8px;margin:0;justify-content:space-between;gap:4px}.locker>.figcase .figbar .btn{font-size:11px;padding:6px 7px;letter-spacing:0}
+  .items{grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}.item{padding:6px}
+  .dock{padding-top:6px;padding-bottom:6px;gap:2px}.dock button{padding:7px 4px;gap:3px}
+  .crate{max-width:min(300px,calc(100dvh - 220px))}.crate::after{font-size:64px}.drop .panel{padding:10px 14px;gap:8px}
+}
 </style>
 </head>
 <body>
@@ -729,78 +767,78 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 <div id="modal"></div>
 <div id="vdhost"></div>
 <div id="toast"></div>
-<script src="comic.js?v=202612240326"></script>
-<script src="student.js?v=202612240326"></script>
-<script src="realm-load.js?v=202612240326"></script>
-<script src="realm-passes.js?v=202612240326"></script>
+<script src="comic.js?v=202612240335"></script>
+<script src="student.js?v=202612240335"></script>
+<script src="realm-load.js?v=202612240335"></script>
+<script src="realm-passes.js?v=202612240335"></script>
 <!-- the Realm's own files. They load when somebody opens it: realm-load.js -->
-<script src="realm-data.js?v=202612240326" type="text/realm"></script>
-<script src="realm-art.js?v=202612240326" type="text/realm"></script>
-<script src="realm-core.js?v=202612240326" type="text/realm"></script>
-<script src="realm-combo.js?v=202612240326" type="text/realm"></script>
-<script src="realm-people.js?v=202612240326" type="text/realm"></script>
-<script src="realm-pad.js?v=202612240326" type="text/realm"></script>
-<script src="realm-ui.js?v=202612240326" type="text/realm"></script>
-<script src="realm-battle.js?v=202612240326" type="text/realm"></script>
-<script src="realm-creature.js?v=202612240326" type="text/realm"></script>
-<script src="realm-roster.js?v=202612240326" type="text/realm"></script>
-<script src="realm-images.js?v=202612240326" type="text/realm"></script>
-<script src="realm-view.js?v=202612240326" type="text/realm"></script>
-<script src="realm-fx3.js?v=202612240326" type="text/realm"></script>
-<script src="realm-arenafx.js?v=202612240326" type="text/realm"></script>
-<script src="realm-foefx.js?v=202612240326" type="text/realm"></script>
-<script src="realm-bossfx.js?v=202612240326" type="text/realm"></script>
-<script src="realm-elemfx.js?v=202612240326" type="text/realm"></script>
-<script src="realm-captains.js?v=202612240326" type="text/realm"></script>
-<script src="realm-worldart.js?v=202612240326" type="text/realm"></script>
-<script src="realm-icons.js?v=202612240326" type="text/realm"></script>
-<script src="realm-rise.js?v=202612240326" type="text/realm"></script>
-<script src="realm-craft.js?v=202612240326" type="text/realm"></script>
-<script src="realm-story.js?v=202612240326" type="text/realm"></script>
-<script src="realm-goals.js?v=202612240326" type="text/realm"></script>
-<script src="realm-ember.js?v=202612240326" type="text/realm"></script>
-<script src="realm-tide.js?v=202612240326" type="text/realm"></script>
-<script src="realm-lumen.js?v=202612240326" type="text/realm"></script>
-<script src="realm-mere.js?v=202612240326" type="text/realm"></script>
-<script src="realm-frost.js?v=202612240326" type="text/realm"></script>
-<script src="realm-archive.js?v=202612240326" type="text/realm"></script>
-<script src="realm-menu.js?v=202612240326" type="text/realm"></script>
-<script src="realm-music.js?v=202612240326" type="text/realm"></script>
-<script src="realm-battlesound.js?v=202612240326" type="text/realm"></script>
-<script src="realm-bag.js?v=202612240326" type="text/realm"></script>
-<script src="realm-meals.js?v=202612240326" type="text/realm"></script>
-<script src="realm-market.js?v=202612240326" type="text/realm"></script>
-<script src="realm-mail.js?v=202612240326" type="text/realm"></script>
-<script src="realm-merchant.js?v=202612240326" type="text/realm"></script>
-<script src="realm-orders.js?v=202612240326" type="text/realm"></script>
-<script src="realm-home.js?v=202612240326" type="text/realm"></script>
-<script src="realm-races.js?v=202612240326" type="text/realm"></script>
-<script src="realm-mate.js?v=202612240326" type="text/realm"></script>
-<script src="realm-live.js?v=202612240326" type="text/realm"></script>
-<script src="realm-coop.js?v=202612240326" type="text/realm"></script>
-<script src="realm-pvp.js?v=202612240326" type="text/realm"></script>
-<script src="realm-roamdoor.js?v=202612240326" type="text/realm"></script>
-<script src="realm-roamcard.js?v=202612240326" type="text/realm"></script>
-<script src="realm-lesson.js?v=202612240326" type="text/realm"></script>
-<script src="realm-door.js?v=202612240326" type="text/realm"></script>
-<script src="realm-voice.js?v=202612240326" type="text/realm"></script>
-<script src="realm-tower.js?v=202612240326" type="text/realm"></script>
-<script src="realm-tips.js?v=202612240326" type="text/realm"></script>
-<script src="realm-pass.js?v=202612240326" type="text/realm"></script>
-<script src="realm-guide.js?v=202612240326" type="text/realm"></script>
-<script src="meter.js?v=202612240326"></script>
-<script src="steady.js?v=202612240326"></script>
-<script src="game-fps.js?v=202612240326"></script>
-<script src="voice.js?v=202612240326"></script>
-<script src="video.js?v=202612240326"></script>
-<script src="auction.js?v=202612240326"></script>
-<script src="backup.js?v=202612240326"></script>
+<script src="realm-data.js?v=202612240335" type="text/realm"></script>
+<script src="realm-art.js?v=202612240335" type="text/realm"></script>
+<script src="realm-core.js?v=202612240335" type="text/realm"></script>
+<script src="realm-combo.js?v=202612240335" type="text/realm"></script>
+<script src="realm-people.js?v=202612240335" type="text/realm"></script>
+<script src="realm-pad.js?v=202612240335" type="text/realm"></script>
+<script src="realm-ui.js?v=202612240335" type="text/realm"></script>
+<script src="realm-battle.js?v=202612240335" type="text/realm"></script>
+<script src="realm-creature.js?v=202612240335" type="text/realm"></script>
+<script src="realm-roster.js?v=202612240335" type="text/realm"></script>
+<script src="realm-images.js?v=202612240335" type="text/realm"></script>
+<script src="realm-view.js?v=202612240335" type="text/realm"></script>
+<script src="realm-fx3.js?v=202612240335" type="text/realm"></script>
+<script src="realm-arenafx.js?v=202612240335" type="text/realm"></script>
+<script src="realm-foefx.js?v=202612240335" type="text/realm"></script>
+<script src="realm-bossfx.js?v=202612240335" type="text/realm"></script>
+<script src="realm-elemfx.js?v=202612240335" type="text/realm"></script>
+<script src="realm-captains.js?v=202612240335" type="text/realm"></script>
+<script src="realm-worldart.js?v=202612240335" type="text/realm"></script>
+<script src="realm-icons.js?v=202612240335" type="text/realm"></script>
+<script src="realm-rise.js?v=202612240335" type="text/realm"></script>
+<script src="realm-craft.js?v=202612240335" type="text/realm"></script>
+<script src="realm-story.js?v=202612240335" type="text/realm"></script>
+<script src="realm-goals.js?v=202612240335" type="text/realm"></script>
+<script src="realm-ember.js?v=202612240335" type="text/realm"></script>
+<script src="realm-tide.js?v=202612240335" type="text/realm"></script>
+<script src="realm-lumen.js?v=202612240335" type="text/realm"></script>
+<script src="realm-mere.js?v=202612240335" type="text/realm"></script>
+<script src="realm-frost.js?v=202612240335" type="text/realm"></script>
+<script src="realm-archive.js?v=202612240335" type="text/realm"></script>
+<script src="realm-menu.js?v=202612240335" type="text/realm"></script>
+<script src="realm-music.js?v=202612240335" type="text/realm"></script>
+<script src="realm-battlesound.js?v=202612240335" type="text/realm"></script>
+<script src="realm-bag.js?v=202612240335" type="text/realm"></script>
+<script src="realm-meals.js?v=202612240335" type="text/realm"></script>
+<script src="realm-market.js?v=202612240335" type="text/realm"></script>
+<script src="realm-mail.js?v=202612240335" type="text/realm"></script>
+<script src="realm-merchant.js?v=202612240335" type="text/realm"></script>
+<script src="realm-orders.js?v=202612240335" type="text/realm"></script>
+<script src="realm-home.js?v=202612240335" type="text/realm"></script>
+<script src="realm-races.js?v=202612240335" type="text/realm"></script>
+<script src="realm-mate.js?v=202612240335" type="text/realm"></script>
+<script src="realm-live.js?v=202612240335" type="text/realm"></script>
+<script src="realm-coop.js?v=202612240335" type="text/realm"></script>
+<script src="realm-pvp.js?v=202612240335" type="text/realm"></script>
+<script src="realm-roamdoor.js?v=202612240335" type="text/realm"></script>
+<script src="realm-roamcard.js?v=202612240335" type="text/realm"></script>
+<script src="realm-lesson.js?v=202612240335" type="text/realm"></script>
+<script src="realm-door.js?v=202612240335" type="text/realm"></script>
+<script src="realm-voice.js?v=202612240335" type="text/realm"></script>
+<script src="realm-tower.js?v=202612240335" type="text/realm"></script>
+<script src="realm-tips.js?v=202612240335" type="text/realm"></script>
+<script src="realm-pass.js?v=202612240335" type="text/realm"></script>
+<script src="realm-guide.js?v=202612240335" type="text/realm"></script>
+<script src="meter.js?v=202612240335"></script>
+<script src="steady.js?v=202612240335"></script>
+<script src="game-fps.js?v=202612240335"></script>
+<script src="voice.js?v=202612240335"></script>
+<script src="video.js?v=202612240335"></script>
+<script src="auction.js?v=202612240335"></script>
+<script src="backup.js?v=202612240335"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-database-compat.js"></script>
-<script src="abyss.js?v=202612240326"></script>
-<script src="live.js?v=202612240326"></script>
+<script src="abyss.js?v=202612240335"></script>
+<script src="live.js?v=202612240335"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -1519,11 +1557,11 @@ function sLocker(s){
     const part=(n,l)=>l.length?`<h4 class="phead">${n} <span class="num">${l.length}</span></h4><div class="items">${l.map(card).join('')}</div>`:'';
     body=(ui.shopHide?'':part('Yours',mine))+part('Shop',sale)+part('From drops',rare)||'<p class="muted">You own everything here.</p>';
   }
-  const dr=state.settings.drops,drop=dr.on?`<button class="btn sm pri" data-a="dropWin">🎁 Drop · <span class="coin num">${dr.cost}</span></button>`:'';
-  const left=FIG_AT[ui.slot]?`${figHTML(lookOf(s.equip),figFrame(s.equip,ui.slot))}<div class="row figbar"><button class="btn sm" data-a="figAll">${ui.figAll?'Move closer':'Show whole body'}</button><button class="btn sm" data-a="lookRand">🎲 Random look</button>${drop}</div>`:`<div class="float">${playerCard(s)}</div>${drop?`<div class="row figbar">${drop}</div>`:''}`;
+  const dr=state.settings.drops,drop=dr.on?`<button class="btn sm pri" data-a="dropWin">🎁 Drop <span class="coin num">${dr.cost}</span></button>`:'';
+  const left=FIG_AT[ui.slot]?`${figHTML(lookOf(s.equip),figFrame(s.equip,ui.slot))}<div class="row figbar"><button class="btn sm" data-a="figAll">${ui.figAll?'Closer':'Whole body'}</button><button class="btn sm" data-a="lookRand">🎲 Random</button>${drop}</div>`:`<div class="float">${playerCard(s)}</div>${drop?`<div class="row figbar">${drop}</div>`:''}`;
   return`<div class="home locker"><div class="showcase${FIG_AT[ui.slot]?' figcase':''}">${left}</div><div class="stack">${partTabs(PART_GROUPS,'slot',ui.slot,groupOf(ui.slot)[0]==='look'?'':`<button class="phide" data-a="shopHide" aria-pressed="${!!ui.shopHide}">${ui.shopHide?'✓ ':''}Hide owned</button>`)}${body}</div></div>`;
 }
-const SLOTHINT={top:'Worn on your avatar. Drag to turn it around',bottom:'Worn on your avatar. Drag to turn it around',shoes:'Worn on your avatar. Drag to turn it around',hat:'Fits over every hairstyle. Drag to turn it around',eyewear:'Worn on your avatar. Drag to turn it around',extra:'Worn on your avatar. Drag to turn it around',banner:'The background of your card',frame:'The border around your card',title:'Shows above your name'};
+const SLOTHINT={top:'Drag to turn it around',bottom:'Drag to turn it around',shoes:'Drag to turn it around',hat:'Fits over every hairstyle. Drag to turn it around',eyewear:'Drag to turn it around',extra:'Drag to turn it around',banner:'The background of your card',frame:'The border around your card',title:'Shows above your name'};
 // Try-on and purchase sheet.
 function shopSheet(m){
   const s=S(ui.sId),i=ITEM[m.id];if(!s||!i)return'';
