@@ -1,6 +1,6 @@
 // What only Bus Rush can do, for tools/kit/play.js, site.js and card.js
-const kit='const R=await import("/grow-kit.js"),H=await import("/bus-rules.js");const go=(d=0,up={})=>{const g=fresh(R.seeded(4),d);T.A.bot=null;Object.assign(g.up,up);g.start(d);run(.05);return g},clear=g=>{g.cars=[]},face=(x,z,a)=>{const g=T.G;Object.assign(g,{x,z,a,v:0,vx:0,vz:0})},kid=(i,x,z)=>Object.assign(T.G.kids[i],{x,z,t:1}),still=()=>T.A.bot=()=>[0,0];';
-module.exports={page:'bus3d.html',test:'BUS',name:'Bus Rush',apart:'#goal,#seat',fits:'#goal,#seat',steer:{at:()=>[T.G.x,T.G.z],wait:0},
+const kit='const R=await import("/grow-kit.js"),H=await import("/busrush-rules.js");const go=(d=0,up={})=>{const g=fresh(R.seeded(4),d);T.A.bot=null;Object.assign(g.up,up);g.start(d);run(.05);return g},clear=g=>{g.cars=[]},face=(x,z,a)=>{const g=T.G;Object.assign(g,{x,z,a,v:0,vx:0,vz:0})},kid=(i,x,z)=>Object.assign(T.G.kids[i],{x,z,t:1}),still=()=>T.A.bot=()=>[0,0];';
+module.exports={page:'busrush3d.html',test:'BUSRUSH',name:'Bus Rush',apart:'#goal,#seat',fits:'#goal,#seat',steer:{at:()=>[T.G.x,T.G.z],wait:0},
  list:[['the pointer drives the bus',kit+'const g=go();clear(g);face(-6,0,1.57);run(.3);window.x0=g.x','T.G.x>x0+2','drive','mouse',async({p})=>{const s=await p.evaluate(()=>T.A.onScreen(3,0,0));await p.mouse.move(...s);await p.mouse.down();await p.evaluate(()=>run(1));await p.mouse.up()}],
  ['a classmate gets on',kit+'const g=go();clear(g);still();face(-8,6,0);kid(0,-11.6,5);window.s0=g.kids[0].id;run(.2)','T.G.on.length===1&&!T.G.kids.some(k=>k.id===s0)&&T.G.kids.length===4','on'],
  ['a full bus takes nobody else',kit+'const g=go();clear(g);still();g.on=[0,1,2,3];face(-8,6,0);kid(0,-11.6,5);run(.3)','T.G.on.length===4'],
