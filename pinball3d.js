@@ -77,7 +77,7 @@ for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{if(press.dele
 /* ---------- drawing one moment ---------- */
 let me=null;const look=[0,-6];
 function draw(G,dt,t){const T=innerHeight>innerWidth*1.02,sm=innerHeight<430,ti=K.title,Z=G.powers.has('gold');
-  K.fit([[-5.9,0,-8.6],[5.9,0,-8.6],[-5.9,0,8.7],[5.9,0,8.7],...(T?[[0,0,11.5]]:[])],[0,-1,-.62],ti?{top:innerHeight*(T?.13:.16),bottom:innerHeight*(T?.27:.31),left:4,right:4}:T?{top:118,bottom:4,left:3,right:3}:{top:sm?6:8,bottom:4,left:10,right:10});
+  K.fit([[-5.9,0,-8.6],[5.9,0,-8.6],[-5.9,0,8.7],[5.9,0,8.7],...(T?[[0,0,11.5]]:[])],[0,-1,T?-.62:-1.12],ti?{top:innerHeight*(T?.13:.16),bottom:innerHeight*(T?.27:.31),left:4,right:4}:T?{top:118,bottom:4,left:3,right:3}:{top:sm?12:22,bottom:4,left:innerWidth*.17,right:4});
   K.lamp([-7,19,6],[0,0,0],13,50);for(const m of ALL)m.begin();shootT=Math.max(0,shootT-dt*3);
   flip.forEach((g,i)=>{const s=HINGE[i][2],a=G.fl[i].a;g.rotation.y=s>0?a:Math.PI-a;const l=G.len()/FL;g.scale.set(l*FL/1.5,1,1)});
   BUMP.forEach(([x,y],i)=>{const h=G.hit[i]>0?Math.sin(G.hit[i]/.16*Math.PI):0;(Z||h>.1?bumpY:bumpM).put(tx(x),0,tz(y),0,Math.sin(t+i)*.2,0,1+h*.18,Z?'#ffe08a':null)});
@@ -88,6 +88,6 @@ function draw(G,dt,t){const T=innerHeight>innerWidth*1.02,sm=innerHeight<430,ti=
   for(const b of G.balls){const h=b.held>0?-.2+Math.max(0,.3-b.held)*1.4:R;ballM.put(tx(b.x),h+.02,tz(b.y),-b.y*2.2,0,-b.x*2.2,1);if(!CALM&&!K.paused&&Math.hypot(b.vx,b.vy)>7)trail.push([b.x,b.y,1])}for(let i=trail.length;i--;){const q=trail[i];if((q[2]-=dt*5)<=0){trail.splice(i,1);continue}trailM.put(tx(q[0]),R*.8,tz(q[1]),0,0,0,R*.8*q[2])}while(trail.length>48)trail.shift();
   for(const m of ALL)m.end();
   // the student leans over the table and follows the ball
-  const b=G.balls[0]||{x:5,y:4},z=T?4.4:7.4,X=T?-3.1:-9.3,Y=T?-1.4:-5.85,U=T?11.9:4.6;me.root.scale.setScalar(z);me.root.position.set(X,Y,U);me.root.rotation.y=T?.35:.7;look[0]=mix(look[0],clamp((T?-24:-4)+(7-b.y)*1.4,-34,14),1-Math.exp(-dt*7));look[1]=mix(look[1],clamp(b.x*3-(T?8:2),-20,34),1-Math.exp(-dt*7));me.act(dt,t,null,look)}
+  const b=G.balls[0]||{x:5,y:4},z=T?4.4:7.4,X=T?-3.1:-9.3,Y=T?-1.4:-5.85,U=T?11.9:3.2;me.root.scale.setScalar(z);me.root.position.set(X,Y,U);me.root.rotation.y=T?.35:.7;look[0]=mix(look[0],clamp((T?-24:-4)+(7-b.y)*1.4,-34,14),1-Math.exp(-dt*7));look[1]=mix(look[1],clamp(b.x*3-(T?8:2),-20,34),1-Math.exp(-dt*7));me.act(dt,t,null,look)}
 const lk=[0,0,0,0,0,0];
 K.start(async bar=>{me=await K.student(5);bar(.8);let s=9;const rnd=()=>((s=(s*16807)%2147483647)/2147483647),G=newGame({rnd});G.launch();for(let i=0;i<95;i++)G.step();G.events=[];return G});
