@@ -238,7 +238,7 @@ const MAT={};const mat=(c,o)=>MAT[c+(o?JSON.stringify(o):'')]||(MAT[c+(o?JSON.st
    near: what comes closer to the camera than this clears away too, from the second number to the first (metres).
    Camp gates and walls stay whole until they almost touch the camera, because dots on a door look like a fault. */
 const SEE={value:new THREE.Vector3(0,0,-1)};   // the student, in camera space
-const NEAR_ALL=[3,6.5],NEAR_CAMP=[1.2,2.4];
+const NEAR_ALL=[3,6.5],NEAR_CAMP=[1.2,2.4],NEAR_HOUSE=[.4,1.2];   // a house's walls stay whole next to the camera, or its hollow inside shows
 function seeThrough(m,near=NEAR_ALL){if(m.userData.see)return m;m.userData.see=1;const was=m.onBeforeCompile,key=(m.userData.key||'')+(near===NEAR_ALL?'':near);m.onBeforeCompile=sh=>{was(sh);sh.uniforms.uSee=SEE;
     sh.fragmentShader='uniform vec3 uSee;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
     {vec3 sp=-vViewPosition;float st=dot(sp,uSee)/dot(uSee,uSee);
@@ -634,11 +634,12 @@ function roomCut(k){const H=HOUSES[k],[w,d,z]=H.room,[cw,ch,cz]=H.clear||[.2,.7,
 function backCut(k){const B=HOUSES[k].back;if(!B)return'';const n=v=>v.toFixed(4),w=n(B[1]+.05),h=n(B[2]+.05),r=n(Math.min(B[1]+.05,(B[2]+.05)*.45));
   return`{float bx=abs(vHP.x+(${n(B[0])})),bu=max(0.,vHP.y-(${h}-${r}));if(vHP.z<-.02&&bx<${w}&&vHP.y<${h}&&bx/${w}*bx/${w}+bu*bu/(${r}*${r})<1.)discard;}`}
 function houseMat(k,parts,tint){const id=k+(tint||'');if(houseMats[id])return houseMats[id];const[x,w,h]=HOUSES[k].door.map((v,i)=>(i?v+.05:v).toFixed(4)),r=Math.min(+w,h*.45).toFixed(4);   // .05 wider than the wooden frame's own opening: at the same place the two flicker through each other
-  const m=new THREE.MeshLambertMaterial({map:parts.map,vertexColors:!parts.map,color:tint||'#fff',side:HOUSES[k].floors?THREE.DoubleSide:THREE.FrontSide});m.userData.key='house'+k;
-  m.onBeforeCompile=sh=>{sh.vertexShader='varying vec3 vHP;varying float vHF;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\nvHP=position;{vec4 o=modelMatrix*vec4(0.,0.,${HOUSES[k].room[2].toFixed(4)},1.);vHF=dot((modelMatrix*vec4(position,1.)).xz-o.xz,cameraPosition.xz-o.xz);}`);
-    sh.fragmentShader='varying vec3 vHP;varying float vHF;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
-    {float dx=abs(vHP.x-(${x})),up=max(0.,vHP.y-(${h}-${r}));if(vHP.z>.02&&dx<${w}&&vHP.y<${h}&&dx/${w}*dx/${w}+up*up/(${r}*${r})<1.)discard;${backCut(k)}${roomCut(k)}}`);lightWindows(k,sh)};
-  return houseMats[id]=seeThrough(m)}
+  const m=new THREE.MeshLambertMaterial({map:parts.map,vertexColors:!parts.map,color:tint||'#fff',side:HOUSES[k].floors?THREE.DoubleSide:THREE.FrontSide});m.userData.key='house'+k;m.userData.gone={value:0};
+  m.onBeforeCompile=sh=>{sh.uniforms.uGone=m.userData.gone;sh.vertexShader='varying vec3 vHP;varying float vHF;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\nvHP=position;{vec4 o=modelMatrix*vec4(0.,0.,${HOUSES[k].room[2].toFixed(4)},1.);vHF=dot((modelMatrix*vec4(position,1.)).xz-o.xz,cameraPosition.xz-o.xz);}`);
+    sh.fragmentShader='uniform float uGone;varying vec3 vHP;varying float vHF;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+    {float dx=abs(vHP.x-(${x})),up=max(0.,vHP.y-(${h}-${r}));if(vHP.z>.02&&dx<${w}&&vHP.y<${h}&&dx/${w}*dx/${w}+up*up/(${r}*${r})<1.)discard;${backCut(k)}${roomCut(k)}
+     if(uGone>0.&&fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584))))<uGone)discard;}`);lightWindows(k,sh)};
+  return houseMats[id]=seeThrough(m,NEAR_HOUSE)}
 const partOf=parts=>Object.entries(parts).find(([k])=>k!=='map')[1];
 
 /* ---------- decor ---------- */
@@ -865,9 +866,37 @@ function stepHomes(dt=0){let now=null,built=0;const sight=Math.min(150,scene.fog
     if(d>(friends&&friends.held.has(o.id)?40:28)&&!o.open||!o.shell.children.length&&!inRoom(o.q,me.x,me.z,-.1)){if(o.room)o.room.visible=false;continue}
     if(!o.leaves)doorway(o);
     const inside=inRoom(o.q,me.x,me.z,o===indoors?.5:-.1);if(inside)now=o;doors.step(o,dt,inside);if(o.room)o.room.visible=o.open>0&&(inside||!inRoom(o.q,camera.position.x,camera.position.z,.6))}   // the camera backed into a house: its walls would fill the picture
+  if(now!==indoors){if(indoors)showFloor(indoors,0);indoors=now}
+  clearView(dt);
   for(const o of homes)if(o.far)o.far.visible=o.open>0&&!o.room.visible;   // the grass never shows through a door
-  if(now!==indoors){if(indoors){indoors.shell.visible=true;showFloor(indoors,0)}indoors=now;if(now)now.shell.visible=false}
   me.fl=indoors?floorAt(indoors.q,me.x,me.z,me.fl):pieces.lift(me.x,me.z);if(indoors)showFloor(indoors,Math.floor((me.fl+1.2)/STOREY))}
+/* The camera never looks out of the inside of a house. A house a few steps behind the student (across the street from a door) stops the camera in front of it.
+   One right behind them, such as their own when they turn around at its door, leaves no room for that: it fades away while it stands in the view, as it does when they go in.
+   Beside a wall the camera moves a step out from under the roof. */
+const CAM=11,CAM_MIN=5,camOff=[0,0],camNow=[CAM,0,0];let camRoom=CAM;   // camNow: the same, eased, so the camera glides there
+// where the way from the student back to the camera goes into a house and out again, in metres. hw, hd: half its size
+function crossHouse(q,hw,hd){const c=Math.cos(q.rot),s=Math.sin(q.rot),dx=me.x-q.x,dz=me.z-q.z,ux=Math.sin(camYaw),uz=Math.cos(camYaw);let a=-1e9,b=1e9;
+  for(const[p,u,h]of[[dx*c-dz*s,ux*c-uz*s,hw],[dx*s+dz*c,ux*s+uz*c,hd]]){if(Math.abs(u)<1e-6){if(Math.abs(p)>h)return null;continue}
+    const m=(-h-p)/u,n=(h-p)/u;a=Math.max(a,Math.min(m,n));b=Math.min(b,Math.max(m,n))}
+  return b>Math.max(a,0)?[Math.max(a,0),b]:null}
+function clearView(dt){const L=camRoom=indoors?camera.aspect<1?9.5:7:CAM;camOff[0]=camOff[1]=0;
+  for(const o of homes){const q=o.q,H=HOUSES[q.k];let gone=false;
+    if(!maze.on&&!(map&&map.on)&&o!==indoors&&Math.hypot(q.x-me.x,q.z-me.z)<26){
+      const more=o.gone?.5:.2,wall=crossHouse(q,H.w*q.s+more,H.d*q.s+more),roof=crossHouse(q,H.out[0]*q.s+.8,H.out[1]*q.s+.8);   // a little more once it is gone, so it doesn't flicker at the edge
+      if(roof&&roof[0]>3&&(!wall||wall[0]>=CAM_MIN+1))camRoom=Math.min(camRoom,Math.max(CAM_MIN,roof[0]));
+      else if(wall&&wall[0]<L)gone=wall[1]>L-1.5||wall[0]<3&&wall[1]-wall[0]>2.5;
+      if(o.gone&&inRoom(q,camera.position.x,camera.position.z,.8))gone=true}   // it comes back once the camera has left it
+    o.gone=o===indoors?1:clamp((o.gone||0)+(gone?dt:-dt)*5,0,1);   // going out, the roof doesn't flash up on its way
+    const m=houseMats[q.k+(q.tint||'')];if(m)m.userData.gone.value=o.gone;
+    o.shell.visible=o!==indoors&&o.gone<1;if(o.room&&o!==indoors&&o.gone)o.room.visible=false}
+  if(!maze.on&&!indoors)for(const o of homes)if(!o.gone)besideRoof(o.q);
+  const x=me.x+Math.sin(camYaw)*camRoom+camOff[0],z=me.z+Math.cos(camYaw)*camRoom+camOff[1];if((camOff[0]||camOff[1])&&homes.some(o=>o!==indoors&&!o.gone&&inRoom(o.q,x,z,.8)))camOff[0]=camOff[1]=0;   // no room there: another house
+  const e=dt?1-Math.pow(.004,dt):1;camNow[0]+=(camRoom-camNow[0])*e;camNow[1]+=(camOff[0]-camNow[1])*e;camNow[2]+=(camOff[1]-camNow[2])*e}
+// the student stands close to a wall and looks along it: the camera goes out from under the roof, at most 2.8 m, or the roof would fill the picture
+function besideRoof(q){const H=HOUSES[q.k],c=Math.cos(q.rot),s=Math.sin(q.rot),loc=(x,z)=>[(x-q.x)*c-(z-q.z)*s,(x-q.x)*s+(z-q.z)*c],a=[H.out[0]*q.s+.9,H.out[1]*q.s+.9],w=[H.w*q.s,H.d*q.s],
+    m=loc(me.x,me.z);if(Math.abs(m[0])>a[0]||Math.abs(m[1])>a[1])return;
+  const k=Math.abs(m[0])-w[0]>Math.abs(m[1])-w[1]?0:1,g=Math.sign(m[k]),at=loc(me.x+Math.sin(camYaw)*camRoom,me.z+Math.cos(camYaw)*camRoom),n=clamp(a[k]-at[k]*g,0,2.8)*g;
+  camOff[0]+=k?n*s:n*c;camOff[1]+=k?n*c:-n*s}
 // the floors above the student are taken off, and the ones below show their outside
 function showFloor(o,n){if(o.levels)o.levels.forEach((l,k)=>{l.g.visible=k<=n;l.skirt.visible=k<n})}
 function houseSimple(h,s,wall,roof){const b=new THREE.Mesh(new THREE.BoxGeometry(2.4*s,1.8*s,2*s),mat(wall));b.position.y=.9*s;
@@ -1472,7 +1501,7 @@ function step(dt,now){
   // camera follows, keys Q and E turn it
   if(keys.KeyQ)camYaw+=dt*1.8;if(keys.KeyE)camYaw-=dt*1.8;
   // closer in while the student works, so the swing is easy to see
-  const gk=gather.camK,cd=lerp(maze.top?6:maze.on?9:indoors?(camera.aspect<1?9.5:7):11,5.4,gk),ch=lerp(maze.top?14+maze.far:maze.on?8.2:indoors?(camera.aspect<1?9:7):6.2,2.7,gk),cx=me.x+Math.sin(camYaw)*cd,cz=me.z+Math.cos(camYaw)*cd,cy=Math.max(y+ch,heightAt(cx,cz)+lerp(2,1.2,gk));
+  const gk=gather.camK,cd=lerp(maze.top?6:maze.on?9:camNow[0],5.4,gk),ch=lerp(maze.top?14+maze.far:maze.on?8.2:indoors?(camera.aspect<1?9:7):6.2,2.7,gk),cx=me.x+Math.sin(camYaw)*cd+camNow[1]*(1-gk),cz=me.z+Math.cos(camYaw)*cd+camNow[2]*(1-gk),cy=Math.max(y+ch,heightAt(cx,cz)+lerp(2,1.2,gk));
   const e=1-Math.pow(.002,dt),fk=gather.forge.k,fo=gather.forge.focus,near1=gather.forge.zoom;tmpV.set(cx,cy,cz);if(fk)tmpV.lerp(tmpW.set(fo.x+Math.sin(camYaw)*(2.7-near1),fo.y+1.05+near1*.18,fo.z+Math.cos(camYaw)*(2.7-near1)),fk);   // right up to the bench while crafting
   camera.position.lerp(tmpV,e);camera.lookAt(lerp(me.x,fo.x,fk),lerp(y+lerp(1.4,1,gk),fo.y,fk),lerp(me.z,fo.z,fk));
   camera.updateMatrixWorld();SEE.value.set(me.x,y+.9,me.z).applyMatrix4(camera.matrixWorldInverse);
