@@ -2,6 +2,8 @@
    student comes close, and butterflies over the grass. It only reads the houses (realm-village.js), so a new house
    works without a word here: it gets lit windows by itself, and smoke once its chimney is in CHIMNEY. */
 
+import {WIN} from './realm-village.js?v=202612240609';
+
 // where the smoke leaves each house, in the model's own measure, after houseGeo has turned it: [x, y, z, how wide]
 export const CHIMNEY={
   'house-g1':[.268,.893,-.022,.8],'house-g2':[.25,.69,-.148,.8],'house-e1':[-.031,.78,-.265,1.5],'house-e2':[-.003,.68,0,1.3],
@@ -19,14 +21,19 @@ const SMOKE={g:['#ffffff',.85],e:['#4a3e3c',.8],t:['#ffffff',.8],l:['#fff6e2',.8
 const LIT={g:.4,e:.95,t:.35,l:.4,d:1.25,s:.8,a:.6};
 // paint as yellow as a window: only what is below this height can be one
 const EAVES={'bld-g-home':3.2,'house-g2':.27,'house-l1':.56,'house-a2':.62,'bld-e-home':3,'bld-l-library':7,'bld-l-smithy':3.8,'bld-l-shop':3.6,'bld-l-bakery':4,'bld-l-home':3,'bld-a-library':6.4,'bld-a-inn':6.4,'bld-a-shop':4.2,'bld-a-bakery':4.6,'bld-d-bakery':3.4},SANDY={'house-a2':1,'house-a1':1,'bld-e-inn':1,'bld-e-bakery':1,'bld-e-healer':1,'bld-e-shop':1,'bld-e-home':1,'bld-t-library':1,'bld-t-inn':1,'bld-t-shop':1,'bld-t-bakery':1,'bld-t-healer':1,'bld-t-home':1,'bld-l-library':1,'bld-l-inn':1,'bld-l-healer':1,'bld-l-home':1,'bld-d-bakery':1,'bld-s-inn':1,'bld-s-home':1,'bld-s-bakery':1,'bld-a-library':1,'bld-a-shop':1,'bld-a-bakery':1,'bld-a-home':1};   // SANDY: pale walls close to the color of a window
+// walls painted partly in the very color of a window (sun on plaster, pale stones, a painted band): only the windows themselves, as WIN has them, are lit
+const PATCHY=['bld-e-shop','bld-e-inn','bld-e-bakery','bld-t-bakery','bld-t-library','bld-a-bakery'];
+const inWindow=k=>!PATCHY.includes(k)?'':WIN[k].split('|').map((s,i)=>{const u=['vHP.x','-vHP.z','-vHP.x','vHP.z'][i],on=`(abs(n.x)>abs(n.z)?${['0','step(0.,vHP.x)','0','step(vHP.x,0.)'][i]}:${['step(0.,vHP.z)','0','step(vHP.z,0.)','0'][i]})`.replace(/([?:])0(?=[:)])/g,'$10.');
+  return s.split(' ').filter(Boolean).map(q=>{const[x,y,w,h]=q.split(',').map(parseFloat),f=v=>v.toFixed(3);return`g=max(g,${on}*smoothstep(.08,-.08,max(abs(${u}-(${f(x)}))-${f(w/2)},abs(vHP.y-${f(y)})-${f(h/2)})));`}).join('')}).join('');
 const land=k=>k.replace(/^bld-/,'').replace(/^house-/,'')[0];
 
 // lights the windows of a house. Goes inside the house paint, which already hands over vHP (the spot on the model)
-export function lightWindows(k,sh){const v=(LIT[land(k)]||.4).toFixed(2),top=(EAVES[k]||99).toFixed(3),[r0,r1,b0,b1]=SANDY[k]?['.72','.88','.3','.18']:['.42','.62','.62','.38'];
+export function lightWindows(k,sh){const lit=inWindow(k),v=(LIT[land(k)]||.4).toFixed(2),top=(EAVES[k]||99).toFixed(3),[r0,r1,b0,b1]=SANDY[k]?['.72','.88','.3','.18']:['.42','.62','.62','.38'];
   sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
     #ifdef USE_MAP
     {vec3 c=sampledDiffuseColor.rgb,n=normalize(cross(dFdx(vHP),dFdy(vHP)));
      float w=smoothstep(${r0},${r1},c.r)*smoothstep(.2,.34,c.g)*smoothstep(${b0},${b1},c.b/max(c.r,.01))*smoothstep(.62,.4,abs(n.y))*step(vHP.y,${top});
+     ${lit?`float g=0.;${lit}w*=g;`:''}
      totalEmissiveRadiance+=mix(c,vec3(1.,.62,.2),.35)*w*${v};}
     #endif`)}
 

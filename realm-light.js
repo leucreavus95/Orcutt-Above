@@ -437,7 +437,7 @@ export function makePace({renderer,resize,base,less}){let step=0,n=0,t=0,bad=0,o
   return{get step(){return step},set,
     // before a picture is drawn
     shadows(){const s=renderer.shadowMap;s.autoUpdate=!s.none;if(s.none===2&&!odd){odd=1;freshBones(renderer)}},
-    // after it. A page in the background, or one still loading, tells nothing about the computer
+    // also before it, because a new size empties the picture. A page in the background, or one still loading, tells nothing about the computer
     count(now){if(!t||now-t>5000){t=now;n=0;return}n++;if(now-t<2000)return;const fps=n/((now-t)/1000);n=0;t=now;
       const s=run();bad=step<5&&fps<Math.min(SLOW[step],s&&s.capped?27:99)?bad+1:0;if(bad>1){bad=0;set(step+1);keep()}
       good=step>1&&backs<2&&fps>56?good+1:0;if(good>4){good=0;backs++;set(step-1);keep()}},
