@@ -78,7 +78,7 @@ export function newGame(rnd=Math.random){
   const sees=(ax,az,b)=>!tall.some(s=>cuts(s,ax,az,b.x,b.z));
 
   /* ---------- nights ---------- */
-  function spot(min=7){for(let i=0;i<200;i++){const x=rr(-W+1,W-1),z=rr(-D+1.4,D-1);if(!F.mouse[tile(x,z)]||G.homes().some(h=>hyp(h.x-x,h.z-z)<min)||G.snacks.some(s=>hyp(s.x-x,s.z-z)<2.6))continue;return{x,z}}return{x:rr(-8,8),z:14.8}}
+  function spot(min=7){for(let i=0;i<200;i++){const x=rr(-W+1,W-1),z=rr(-D+1.4,D-1);if(!F.mouse[tile(x,z)]||G.homes().some(h=>hyp(h.x-x,h.z-z)<min)||G.vac&&hyp(G.vac.x-x,G.vac.z-z)<2.4||G.snacks.some(s=>hyp(s.x-x,s.z-z)<2.6))continue;return{x,z}}return{x:rr(-8,8),z:14.8}}
   function snack(k,at){if(!k){const l=Object.entries(SNACKS).map(([k,s])=>[k,s.odds*(k==='cupcake'?G.kind==='party'?14:G.night>1?1:0:1)]);let q=rnd()*l.reduce((a,b)=>a+b[1],0);for(const[n,w]of l){q-=w;if(q<=0){k=n;break}}}
     // cupcakes lie where the cat sleeps, or far from home
     let p=at;if(!p&&k==='cupcake'&&G.kind!=='party')for(let i=0;i<40&&!p;i++){const x=G.den.x+rr(-4,4),z=G.den.z+rr(-4,4);if(Math.abs(x)<W-1&&Math.abs(z)<D-1&&F.mouse[tile(x,z)]&&hyp(x-G.den.x,z-G.den.z)>2.4)p={x,z}}p||=spot();const s={id:++G.id,k,...p,age:0,turn:rnd()*TAU};G.snacks.push(s);return s}
@@ -109,7 +109,7 @@ export function newGame(rnd=Math.random){
     let p=null;for(let i=0;i<30&&!p;i++){const o=rnd()<.62?me:pick(G.pals),k=rnd()<.7,x=k?o.x+rr(-9,9):rr(-W,W),z=k?o.z+rr(-8,8):rr(-D,D);if(Math.abs(x)<W-1&&Math.abs(z)<D-1&&F[c.k][tile(x,z)]&&hyp(x-c.x,z-c.z)>5&&G.homes().every(h=>hyp(h.x-x,h.z-z)>3.4))p={x,z}}go(c,p||{x:0,z:4.9})};
   const canSee=(c,o)=>{if(o.state==='jar'||o.safe>0||G.homeOf(o))return 0;const dx=o.x-c.x,dz=o.z-c.z,d=hyp(dx,dz),off=Math.abs(wrap(Math.atan2(dz,dx)-c.face));if(o.book&&!o.creeping&&!o.known)return 0;
     if(G.under(o)&&d>3.4)return 0;if(!(d<c.see&&off<c.K.half)&&!(d<2.3&&off<1.9&&!o.book))return 0;return sees(c.x,c.z,o)?Math.max(.15,1-d/c.see):0};
-  function moveCat(c,dt){const K=c.K,n=G.night,zoom=G.kind==='zoom'?1.17:1;c.t+=dt;c.cool-=dt;c.eye=0;const st=c.state,busy=st==='crouch'||st==='leap'||st==='land'||st==='play'||st==='sneeze';
+  function moveCat(c,dt){const K=c.K,n=G.night,zoom=G.kind==='zoom'?1.17:1;c.t+=dt;c.cool-=dt;c.eye=0;if(c.state!=='leap')c.lift=Math.max(0,(c.lift||0)-dt*6);const st=c.state,busy=st==='crouch'||st==='leap'||st==='land'||st==='play'||st==='sneeze';
     /* looking */
     if(!busy&&!(c.nap>0))for(const o of mice){const s=canSee(c,o),i=o.i;if(s){c.aw[i]=Math.min(1,c.aw[i]+dt*(1+2.6*s+.09*n)*(o.book?.7:1)*(1+.12*o.load.length)*(i?.8:1));if(c.aw[i]>=1&&st!=='hunt'||c.aw[i]>=1&&c.target!==o&&c.lost>.4){c.state='hunt';c.t=0;c.target=o;c.lost=0;c.bored=0;c.last={x:o.x,z:o.z};c.wayT=0;say('spot',{c,o})}else if(st==='walk'&&c.aw[i]>.2&&c.cool<=0){c.state='look';c.t=0;c.mind={x:o.x,z:o.z};say('huh',{c,o})}}else c.aw[i]=Math.max(0,c.aw[i]-dt*.4)}
     c.eye=Math.max(...c.aw);
@@ -130,9 +130,9 @@ export function newGame(rnd=Math.random){
         if(T.creeping&&T===me){c.aw[0]=1;T.known=true}
         if(!cosy&&c.sn>1.15){T.known=true;c.state='hunt';c.t=0;c.last={x:T.x,z:T.z};c.lost=0;c.cool=.2;say('spot',{c,o:T});return}
         if(c.sn>2.3){if(T===me){G.score+=20;G.stats.fooled++}say('fooled',{c,o:T});c.cool=6;roam(c)}}}
-    else if(c.state==='crouch'){turn=Math.atan2(T.z+T.vz*.2-c.z,T.x+T.vx*.2-c.x);if(c.t>K.crouch-.12)turn=null;if(c.t>=K.crouch){const d=hyp(T.x+T.vx*.18-c.x,T.z+T.vz*.18-c.z),l=clamp(d-K.r*.75,.6,K.leap);c.state='leap';c.t=0;c.from=[c.x,c.z];let q=l;while(q>.4&&!F[c.k][tile(c.x+Math.cos(c.face)*q,c.z+Math.sin(c.face)*q)])q-=.25;c.to=[c.x+Math.cos(c.face)*q,c.z+Math.sin(c.face)*q];c.air=.2+q*.055;say('leap',{c})}}
+    else if(c.state==='crouch'){turn=Math.atan2(T.z+T.vz*.2-c.z,T.x+T.vx*.2-c.x);if(c.t>K.crouch-.12)turn=null;if(c.t>=K.crouch){const d=hyp(T.x+T.vx*.18-c.x,T.z+T.vz*.18-c.z),l=clamp(d-K.r*.75,.6,K.leap);c.state='leap';c.t=0;c.from=[c.x,c.z];let q=l;const bad=q=>{const x=c.x+Math.cos(c.face)*q,z=c.z+Math.sin(c.face)*q;return!F[c.k][tile(x,z)]||taken(c,x,z)};for(let i=.5;i<q;i+=.25)if(taken(c,c.x+Math.cos(c.face)*i,c.z+Math.sin(c.face)*i)){q=i;break}while(q>.4&&bad(q))q-=.25;c.to=[c.x+Math.cos(c.face)*q,c.z+Math.sin(c.face)*q];c.air=.2+q*.055;say('leap',{c})}}
     else if(c.state==='leap'){const q=clamp(c.t/c.air);c.x=c.from[0]+(c.to[0]-c.from[0])*q;c.z=c.from[1]+(c.to[1]-c.from[1])*q;c.lift=Math.sin(Math.PI*q);c.v=hyp(c.to[0]-c.from[0],c.to[1]-c.from[1])/c.air;if(q>.55)grab(c,.32);if(c.state==='leap'&&q>=1){c.state='land';c.t=0;c.lift=0;say('land',{c})}return}
-    else if(c.state==='land'){c.lift=0;if(c.t<.1)grab(c,.25);if(c.t>K.rest){c.cool=.5;if(c.target&&canSee(c,c.target)){c.state='hunt';c.t=0;c.last={x:c.target.x,z:c.target.z};c.lost=0}else{c.state='look';c.t=0;c.mind=null;if(c.target)c.target.known=false;c.target=null}}}
+    else if(c.state==='land'){if(c.t<.1)grab(c,.25);if(c.t>K.rest){c.cool=.5;if(c.target&&canSee(c,c.target)){c.state='hunt';c.t=0;c.last={x:c.target.x,z:c.target.z};c.lost=0}else{c.state='look';c.t=0;c.mind=null;if(c.target)c.target.known=false;c.target=null}}}
     else if(c.state==='play'){const y=c.toy,d=hyp(y.x-c.x,y.z-c.z);if(d>c.K.nose-.55){tx=y.x;tz=y.z;v=K.run*.85;c.t-=dt}else turn=Math.atan2(y.z-c.z,y.x-c.x);c.near=d<c.K.nose-.2;if(c.t>(y.paper?4:5.2)||y.gone){y.gone=true;c.near=false;c.cool=1;c.state='look';c.t=0;c.mind=null}}
     else if(c.state==='sneeze'){if(c.t>.9){const s=c.x>0?-1:1,p=mid(nearest(F[c.k],s*rr(9,W-2),rr(-4,4)));go(c,{x:p[0],z:p[1]});c.fast=1;c.cool=5}}
     /* walking: he turns, and goes where he looks */
@@ -147,13 +147,25 @@ export function newGame(rnd=Math.random){
     if(c.state==='hunt'||c.state==='walk')grab(c,.05)}
   function grab(c,extra){for(const o of mice){if(o.state==='jar'||o.safe>0||o.book&&!o.known||G.homeOf(o)||G.under(o))continue;const fx=c.x+Math.cos(c.face)*c.K.r*.8,fz=c.z+Math.sin(c.face)*c.K.r*.8;if(Math.min(hyp(o.x-fx,o.z-fz),hyp(o.x-c.x,o.z-c.z))<c.K.r*.8+ME.r+extra){caught(o,c);return}}}
 
+  // where a cat's back is closest to a spot: chest at 0, hips behind it. Gives the way from him to the spot and how far that is
+  const spine=(c,x,z,front=.35)=>{const fx=Math.cos(c.face),fz=Math.sin(c.face),k=clamp((x-c.x)*fx+(z-c.z)*fz,-c.K.long*1.1,c.K.r*front),dx=x-c.x-fx*k,dz=z-c.z-fz*k,d=hyp(dx,dz)||.01;return[dx/d,dz/d,d]};
+  const gapOf=(a,b)=>{let g=[1,0,99];for(const k of[1,.5,0,-.6,-1.2,-1.7]){const q=spine(a,b.x+Math.cos(b.face)*b.K.r*k,b.z+Math.sin(b.face)*b.K.r*k,1);if(q[2]<g[2])g=q}return g};
+  // the cats keep out of each other and out of the vacuum. One in the air can't, so the other one makes room, and he never jumps at a spot that is taken
+  // (a push that would throw him to the other side of a shelf doesn't count)
+  const shove=(c,dx,dz)=>{const x=c.x,z=c.z;c.x+=dx;c.z+=dz;push(c,c.K.r,big);if(hyp(c.x-x,c.z-z)<=hyp(dx,dz)*1.5+.01)return true;c.x=x;c.z=z;return false};
+  function apart(dt){const v=G.vac,[a,b]=G.cats;
+    if(v)for(const c of G.cats){if(c.state==='leap')continue;const[x,z,d]=spine(c,v.x,v.z),q=Math.min(c.K.r*.6+.95-d,dt*7);if(q>0)shove(c,-(x-z*.5)*q,-(z+x*.5)*q)||shove(c,-(x+z*.5)*q,-(z-x*.5)*q)}
+    if(b){const[x,z,d]=gapOf(a,b),q=Math.min((a.K.r+b.K.r)*.75-d,dt*8);if(q>0){const w=b.state==='leap'?0:a.state==='leap'?1:.7,ok=w&&(shove(b,(x-z*.4)*q*w,(z+x*.4)*q*w)||shove(b,(x+z*.4)*q*w,(z-x*.4)*q*w));if(a.state!=='leap'){const k=ok?1-w:1;shove(a,-x*q*k,-z*q*k)}}}}
+  const taken=(c,x,z)=>G.vac&&hyp(G.vac.x-x,G.vac.z-z)<c.K.r*.6+1.05||G.cats.some(o=>o!==c&&spine(o,x,z,1)[2]<(o.K.r+c.K.r)*.8);
+
   /* ---------- the robot vacuum: it never sees anybody, but it bumps, eats snacks and makes noise ---------- */
-  function moveVac(dt){const v=G.vac;if(!v)return;if((v.wait-=dt)>0){v.v=0;v.a+=wrap(v.to??v.a)-0&&wrap((v.to??v.a)-v.a)*(1-Math.exp(-dt*5));return}v.v=2.5+.1*G.night;const x=v.x+Math.cos(v.a)*v.v*dt,z=v.z+Math.sin(v.a)*v.v*dt,cat=G.cats.find(c=>{const dx=c.x-x,dz=c.z-z;return hyp(dx,dz)<c.K.r+1.1&&dx*Math.cos(v.a)+dz*Math.sin(v.a)>0});
+  function moveVac(dt){const v=G.vac;if(!v)return;for(const s of G.snacks)if(s.age>.3&&!s.gone&&hyp(s.x-v.x,s.z-v.z)<1.25){s.gone=true;say('gulp',{x:s.x,z:s.z,s})}
+    if((v.wait-=dt)>0){v.v=0;v.a+=wrap(v.to??v.a)-0&&wrap((v.to??v.a)-v.a)*(1-Math.exp(-dt*5));return}v.v=2.5+.1*G.night;const x=v.x+Math.cos(v.a)*v.v*dt,z=v.z+Math.sin(v.a)*v.v*dt,cat=G.cats.find(c=>{const[dx,dz,d]=spine(c,x,z);return d<c.K.r*.6+1&&dx*Math.cos(v.a)+dz*Math.sin(v.a)<0});
     if(!F.vac[tile(x,z)]||cat){v.wait=.55;let a=v.a+Math.PI*rr(.35,1.65);for(let i=0;i<14&&!clear(F.vac,v.x,v.z,v.x+Math.cos(a)*2.2,v.z+Math.sin(a)*2.2);i++)a=rnd()*TAU;v.to=a;say('bonk',{x:v.x,z:v.z});return}v.x=x;v.z=z;
-    for(const s of G.snacks)if(s.age>.8&&!s.gone&&hyp(s.x-x,s.z-z)<.8){s.gone=true;say('gulp',{x:s.x,z:s.z,s})}
     for(const o of mice)if(o.state!=='jar'&&o.safe<=0&&hyp(o.x-x,o.z-z)<.8+ME.r){const dx=o.x-x,dz=o.z-z,d=hyp(dx,dz)||1;o.vx=dx/d*8;o.vz=dz/d*8;o.x+=dx/d*.15;o.z+=dz/d*.15;o.book=false;o.dizzy=.5;if(o===me)me.lock=true;spill(o,.9);o.safe=.9;say('bump',{o,x:o.x,z:o.z});noise(o.x,o.z,9)}}
   // nobody walks through a cat (a line from his chest to his tail), through a glass or through each other
-  function solid(o){if(o.state==='jar')return;for(const c of G.cats){if(c.state==='leap')continue;const fx=Math.cos(c.face),fz=Math.sin(c.face),k=clamp((o.x-c.x)*fx+(o.z-c.z)*fz,-c.K.long*1.15,c.K.r*.5),dx=o.x-c.x-fx*k,dz=o.z-c.z-fz*k,d=hyp(dx,dz)||.01,q=c.K.r*.62+ME.r-d;if(q>0){o.x+=dx/d*q;o.z+=dz/d*q}}
+  function solid(o){if(o.state==='jar')return;const v=G.vac;if(v&&(v.v===0||o.safe>0)){const dx=o.x-v.x,dz=o.z-v.z,d=hyp(dx,dz)||.01,q=.86+ME.r-d;if(q>0){o.x+=dx/d*q;o.z+=dz/d*q}}
+    for(const c of G.cats){if(c.state==='leap')continue;const fx=Math.cos(c.face),fz=Math.sin(c.face),k=clamp((o.x-c.x)*fx+(o.z-c.z)*fz,-c.K.long*1.15,c.K.r*.5),dx=o.x-c.x-fx*k,dz=o.z-c.z-fz*k,d=hyp(dx,dz)||.01,q=c.K.r*.62+ME.r-d;if(q>0){o.x+=dx/d*q;o.z+=dz/d*q}}
     for(const p of G.pals)if(p!==o&&p.state==='jar'){const dx=o.x-p.x,dz=o.z-p.z,d=hyp(dx,dz)||.01,q=1.42-d;if(q>0){o.x+=dx/d*q;o.z+=dz/d*q}}}
   function noise(x,z,r){for(const c of G.cats)if((c.state==='walk'||c.state==='look')&&c.cool<=0&&!c.mind&&hyp(c.x-x,c.z-z)<r){c.state='look';c.t=.35;c.mind={x,z};c.aw=c.aw.map(a=>Math.max(a,.31));c.cool=2;say('hear',{c})}}
 
@@ -192,8 +204,10 @@ export function newGame(rnd=Math.random){
     if(I.toss&&me.yarn>0&&!me.book){me.yarn--;const a=I.aim??me.face;let q=7;const y={id:++G.id,x:me.x,z:me.z,x0:me.x,z0:me.z,a,t:0};while(q>.6&&!clear(F.vac,...mid(nearest(F.vac,me.x,me.z)),me.x+Math.cos(a)*q,me.z+Math.sin(a)*q))q-=.4;y.q=q;G.yarns.push(y);say('toss',{y})}
     for(const y of G.yarns){y.t+=dt;const k=clamp(y.t/.75),e=1-(1-k)**2;if(k<1||!y.done){y.x=y.x0+Math.cos(y.a)*y.q*e;y.z=y.z0+Math.sin(y.a)*y.q*e}if(k>=1&&!y.done){y.done=true;push(y,.42,big);for(const c of G.cats)if(hyp(c.x-y.x,c.z-y.z)<11&&c.state!=='leap'&&c.state!=='sneeze'){if(c.target)c.target.known=false;c.target=null;c.state='play';c.t=0;c.wayT=0;c.toy=y;c.aw=[0,0,0,0];y.on=1;say('purr',{c})}if(!y.on)y.gone2=6}if(y.done&&!y.on&&(y.gone2-=dt)<=0)y.gone=true}G.yarns=G.yarns.filter(y=>!y.gone);
     /* everybody else */
-    for(const p of G.pals)movePal(p,dt);for(const c of G.cats){moveCat(c,dt);if(G.phase!=='night')return}moveVac(dt);
-    if(G.cats.length>1){const[a,b]=G.cats,dx=a.x-b.x,dz=a.z-b.z,d=hyp(dx,dz)||.01,q=a.K.r+b.K.r+.7-d;if(q>0&&a.state!=='leap'&&b.state!=='leap'){b.x-=dx/d*q*.5;b.z-=dz/d*q*.5;push(b,b.K.r,big)}}
+    for(const p of G.pals)movePal(p,dt);const was=G.cats.map(c=>[c.x,c.z]);for(const c of G.cats){moveCat(c,dt);if(G.phase!=='night')return}moveVac(dt);
+    apart(dt);
+    // whatever pushed a cat out of the way, he slides there and never jumps
+    G.cats.forEach((c,i)=>{const[x,z]=was[i],dx=c.x-x,dz=c.z-z,d=hyp(dx,dz),most=dt*(c.state==='leap'?40:8.5);if(d>most){c.x=x+dx/d*most;c.z=z+dz/d*most}});
     for(const s of G.snacks)s.age+=dt;G.snacks=G.snacks.filter(s=>!s.gone);if(G.snacks.length<Math.max(5,G.goal-G.got+3)&&(G.more=(G.more||0)-dt)<=0){G.more=2.5;const s=snack();say('new',{s})}
   };
   G.route=(ax,az,bx,bz)=>clear(F.mouse,ax,az,bx,bz)?[[bx,bz]]:[...route(F.mouse,ax,az,bx,bz),[bx,bz]];G.sees=sees;G.canSee=canSee;G.shelter=shelter;G.free=(x,z)=>!!F.mouse[tile(x,z)];G.tall=tall;G.small=small;G.big=big;G.floor=F;
