@@ -56,7 +56,7 @@ function rlEdgeStep(p){const q=rlEdgeQ(p),lv=rlEdgeLv(p),best=p.gear.filter(g=>g
   if(!best)return{d:'Craft a piece of gear at the workbench, then put it on a champion.',go:'bench'};
   const c=rlUpCost(best);if(p.gold<c)return{d:`Fight monsters for your next upgrade: Gold ${rlNum(p.gold)}/${rlNum(c)}`,go:'fight:'+rlMatLand(p,'coins')};
   return{look:true,d:q.a||lv?`Upgrade a piece of gear to +3. Your best is +${lv}.`:'Open Champions (C), pick a champion and tap a piece of gear they wear. Then press Upgrade.'}}
-function rlEdgeGo(p){const st=rlSt(p);st.side.edge={s:1};st.follow='edge';rlScene('edgehow');rlSave(ui.sId);rl3dPush()}
+function rlEdgeGo(p){const st=rlSt(p);st.side.edge={s:1};st.follow='edge';rlScene('edgehow');rlSave(ui.sId);rlTeachShow()}
 // looked at when the student is back in the world, so Bram never talks over an upgrade
 function rlEdgeCheck(p){const q=p&&rlEdgeQ(p),lv=q?rlEdgeLv(p):0;if(!q||!lv||lv<3&&q.a)return;q.a=1;
   if(lv<3)rlScene('edgeone');else{q.done=1;rlScene('edgedone');rlSidePay(p,'edge')}
