@@ -5,15 +5,16 @@
      makeRoam(A)  A.door: how the page talks to whoever keeps the fight
        hear(fn)   fn gets every message {k:'rb', e:...}      say(m)   sends one      me()   this student's id
        ask()      a new question {topic, q, c: [answers as HTML], a: index of the right one, slow}
+       card(on)   the scores are up or not
        told(ok)   the answer, for the student's own math count   fight(on)   they are in it or not, so the page can tidy its own things away
    A.boss: a line of ROAMERS
    Nothing here decides anything, except whether this student stood in the way.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {redCircles} from './realm-danger.js?v=202612240321';
-import {makeZones} from './realm-roamzones.js?v=202612240321';
-import {makeHelpers} from './realm-helpers.js?v=202612240321';
-import {RB,ROAMERS,roamAt,LANE,lanes} from './realm-roamrules.js?v=202612240321';
+import {redCircles} from './realm-danger.js?v=202612240415';
+import {makeZones} from './realm-roamzones.js?v=202612240415';
+import {makeHelpers} from './realm-helpers.js?v=202612240415';
+import {RB,ROAMERS,roamAt,LANE,lanes} from './realm-roamrules.js?v=202612240415';
 const {min,max,hypot,atan2,sin,cos,abs,PI,round,random}=Math,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),ease=x=>{x=min(1,max(0,x));return x*x*(3-2*x)};
 const GLOW=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,1,32,32,31);g.addColorStop(0,'#fff');g.addColorStop(.25,'rgba(255,255,255,.85)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})();
 const DUST=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');for(let i=0;i<14;i++){const a=i*2.4,r=i*1.1,g=x.createRadialGradient(32+cos(a)*r,32+sin(a)*r,1,32+cos(a)*r,32+sin(a)*r,15);g.addColorStop(0,'rgba(255,255,255,.3)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64)}return new THREE.CanvasTexture(c)})();
@@ -42,17 +43,21 @@ const CSS=`.rb{position:fixed;inset:0;pointer-events:none;font:600 15px/1.3 syst
 .rb-loot .rl-mi .g1{fill:color-mix(in srgb,var(--sc) 62%,#fff)}.rb-loot .rl-mi .g2{fill:var(--sc)}.rb-loot .rl-mi .g3{fill:color-mix(in srgb,var(--sc) 62%,#120d1c)}.rb-loot .rl-gi .g1{fill:var(--g1)}.rb-loot .rl-gi .g2{fill:var(--g2)}.rb-loot .rl-gi .g3{fill:var(--g3)}.rb-loot .rl-gi .g4{fill:var(--g4)}
 .rb-end button{margin-top:16px;min-height:46px;padding:0 26px;border:0;border-radius:12px;background:#ffd23f;color:#1c1604;font:800 16px system-ui,sans-serif;cursor:pointer}
 .touch .rb-a kbd{display:none}
-@media(max-width:760px){.rb-top{left:12px;right:12px;top:150px;right:64px;width:auto;transform:none}.rb.fight .rb-top{left:64px;right:12px;top:8px;width:auto}.rb-top b{font-size:16px}.rb-note{font-size:14px;line-height:1.25;margin-top:2px}.rb-list{display:none}}
+@media(max-width:760px){.rb-top{left:12px;right:12px;top:150px;right:64px;width:auto;transform:none}.rb.fight .rb-top{left:64px;right:56px;top:8px;width:auto}.rb-top{min-width:0}.rb-top b{font-size:16px}.rb-top span{font-size:14px;line-height:18px}.rb-note{font-size:14px;line-height:1.25;margin-top:2px}.rb-list{display:none}}
 .touch .rb-a,.rb-q.long .rb-a{grid-template-columns:1fr 1fr}.touch .rb-q.brief .rb-a{grid-template-columns:repeat(4,1fr);gap:6px}.touch .rb-q{top:80px;bottom:auto;padding:8px 10px 10px}.touch .rb-q p{font-size:18px;margin:5px 0 7px}.touch .rb-a button{min-height:44px;font-size:17px}.touch .rb-warn{top:52%;font-size:26px}
 @media(max-width:760px) and (min-height:481px){.touch .rb.stone .rb-q{top:100px}}   /* the class test's line can take two rows */
-@media(max-height:480px){.touch .rb-q{left:auto;right:12px;top:60px;transform:none;width:min(330px,46vw)}.touch .rb-list{display:none}}
+/* sideways: the health between the menu button and the ones at the right, its line beside the question, and the jump button below the question */
+@media(max-height:480px){.touch .rb-q{left:auto;right:12px;top:60px;transform:none;width:min(330px,46vw)}.touch .rb-list{display:none}.touch.roam .jump{top:auto;bottom:24px}.touch .rb.fight .rb-note{width:calc(100vw - 134px - min(330px,46vw))}
+.rb-end{padding:10px 16px;max-height:calc(100% - 12px);overflow:auto}.rb-end h2{font-size:20px}.rb-end>p{margin-bottom:4px}.rb-end td{padding:4px 6px}.rb-loot{margin-top:8px}.rb-end button{margin-top:8px}}
+@media(max-height:480px) and (min-width:761px){.touch .rb.fight .rb-top{left:112px;right:262px;width:auto;transform:none}}
+@media(max-height:480px) and (max-width:760px){.touch .rb.fight .rb-note{width:calc(100vw - 86px - min(330px,46vw))}}
 /* a boss in sight: his name and health come first, the bars for the tide, the cold and the flame stand below them */
 @media(min-width:761px){body.bossnear:not(.roam) :is(.tide,.cold,.flm){top:148px}}
 @media(max-width:760px) and (min-height:481px){body.bossnear:not(.roam):not(.card) :is(.tide,.cold,.flm).hudbar{top:236px}}
 @media(max-height:480px){.rb:not(.fight) .rb-top{top:58px}.rb:not(.fight) .rb-note{white-space:nowrap}body.bossnear:not(.roam) :is(.tide,.cold,.flm){top:136px}body.card .rb:not(.fight) .rb-top{top:104px}body.card .rb:not(.fight) .rb-note{display:none}}
 @media(max-height:480px) and (min-width:761px){.rb:not(.fight) .rb-top{width:400px}body.card .rb:not(.fight) .rb-top{left:calc(100vw - 519px);width:300px}body.card.bossnear:not(.roam) :is(.tide,.cold,.flm){top:62px}}
 @media(max-height:480px) and (max-width:760px){.rb:not(.fight) .rb-top{left:205px;right:100px}body.card .rb:not(.fight) .rb-top{left:12px;right:376px}body.card.bossnear:not(.roam) :is(.tide,.cold,.flm){top:154px}}
-body.roam .msg{top:auto;bottom:190px}body.roam.touch .msg{bottom:auto;top:270px}
+body.roam .msg{top:auto;bottom:190px}body.roam.touch .msg{bottom:auto;top:270px;width:max-content;box-sizing:border-box;max-width:min(420px,94vw)}
 body.roam .tide,body.roam .next,body.roam .mini,body.roam .keys,body.roam .emo-b,body.roam .jump.ride{visibility:hidden}`;
 export {ROAMERS,roamAt,LANE,lanes};
 /* All of them: one boss in each land, each made once the student comes within sight of it. Everything the world asks is asked of the
@@ -78,7 +83,8 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
   const rockG=new THREE.IcosahedronGeometry(1,0),rockM=new THREE.MeshLambertMaterial({color:'#6d6a5c',flatShading:true});
   const stones=(x,y,z,n,s,v=5)=>{for(let i=0;i<n;i++){const o=new THREE.Mesh(rockG,rockM),a=random()*6.283,r=random(),vx=cos(a)*r*v*.6,vz=sin(a)*r*v*.6;let vy=v*(.6+random()*.6);o.scale.set(s*(.5+random()),s*(.5+random()),s*(.5+random()));o.position.set(x+cos(a)*r,y,z+sin(a)*r);o.castShadow=true;const g=heightAt(x,z);
     add(o,1.5,(k,dt)=>{vy-=14*dt;o.position.x+=vx*dt;o.position.z+=vz*dt;o.position.y=max(g+s*.3,o.position.y+vy*dt);if(o.position.y>g+s*.35){o.rotation.x+=dt*6;o.rotation.z+=dt*4}if(k>.7)o.scale.multiplyScalar(1-dt*5)})}};
-  const number=(p,t,c,big)=>{const n=document.createElement('div');n.className='rb-n';n.textContent=t;n.style.color=c;if(big)n.style.fontSize='34px';el.append(n);const a=p.clone().add(V((random()-.5)*1.8,random()*.8,0)),o=new THREE.Object3D(),v=V();add(o,1.1,k=>{v.copy(a);v.y+=k*1.5;v.project(camera);n.style.opacity=v.z>1?0:k<.65?1:(1-k)/.35;n.style.transform=`translate(${(v.x*.5+.5)*innerWidth}px,${(-v.y*.5+.5)*innerHeight}px) translate(-50%,-50%)`},()=>n.remove())};
+  // side: how far beside the middle, in pixels, so that several students' numbers don't cover each other
+  const number=(p,t,c,big,side=0)=>{const n=document.createElement('div');n.className='rb-n';n.textContent=t;n.style.color=c;if(big)n.style.fontSize='34px';el.append(n);const a=p.clone().add(V((random()-.5)*1.8,random()*.8,0)),o=new THREE.Object3D(),v=V();add(o,1.1,k=>{v.copy(a);v.y+=k*1.5;v.project(camera);n.style.opacity=v.z>1?0:k<.65?1:(1-k)/.35;n.style.transform=`translate(${(v.x*.5+.5)*innerWidth+side}px,${(-v.y*.5+.5)*innerHeight}px) translate(-50%,-50%)`},()=>n.remove())};
   // a round sheet that lies on the ground, however uneven: r in steps, so it can be filled from the middle
   const matOf=(c,o)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
   function sheet(x,z,r0,r1,mat,rs=5){const N=44,P=[],I=[];for(let j=0;j<=rs;j++)for(let i=0;i<=N;i++){const a=i/N*2*PI,r=r0+(r1-r0)*j/rs,px=x+cos(a)*r,pz=z+sin(a)*r;P.push(px,heightAt(px,pz)+.09,pz)}
@@ -104,7 +110,7 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
     add(o,.85,k=>{const t=k*.85;if(t<.36){hand();return}if(!shot){shot=true;hand();o.visible=true;const f=glow(c,.7);f.position.copy(A);add(f,.25,q=>{f.material.opacity=1-q})}
       const q=(t-.36)/.49;B.set(bx,heightAt(bx,bz)+tall*.55,bz);const u=q*q*.4+q*.6;o.position.lerpVectors(A,B,u);o.position.y+=sin(u*PI)*1.3;if(tail.length<9){const s=glow(c,.75);s.position.copy(o.position);tail.push(s);add(s,.35,w=>{s.material.opacity=.7*(1-w);s.scale.setScalar(.75*(1-w*.7))})}},()=>land(m,c))}
   function land(m,c){if(!boss)return;if(isNpc(m.id)){const p=V(bx+sin(yaw)*1.2+(random()-.5),heightAt(bx,bz)+tall*(.4+random()*.2),bz+cos(yaw)*1.2),f=glow(c,1);f.position.copy(p);add(f,.25,k=>{f.material.opacity=1-k});number(p,m.d,'#cfd6e2');return}const p=V(bx+sin(yaw)*1.2,heightAt(bx,bz)+tall*.55,bz+cos(yaw)*1.2),f=glow(c,3.4);f.position.copy(p);add(f,.32,k=>{f.scale.setScalar(2+k*3.4);f.material.opacity=1-k});for(let i=0;i<7;i++){const s=glow(c,.5),v=V((random()-.5)*7,random()*5,(random()-.5)*7);s.position.copy(p);add(s,.6,(k,dt)=>{v.y-=9*dt;s.position.addScaledVector(v,dt);s.material.opacity=1-k})}
-    const mine=m.id===door.me();if(m.stone){number(p,mine?test.hit:test.hit.toLowerCase().replace('!',''),'#d9dee8',mine);stones(p.x,p.y,p.z,3,.2,3)}else{number(p,m.d,mine?'#ffe27a':'#ffffff',mine&&(m.weak||m.boost));if(mode===''&&M&&!hold&&!aloft)play('hit',1.1)}}
+    const mine=m.id===door.me(),at=mine?-1:S.who.filter(w=>w.id!==door.me()).findIndex(w=>w.id===m.id),side=at<0?0:(at%2?1:-1)*(1+(at>>1))*74;if(m.stone){number(p,mine?test.hit:test.hit.toLowerCase().replace('!',''),'#d9dee8',mine,side);stones(p.x,p.y,p.z,3,.2,3)}else{number(p,m.d,mine?'#ffe27a':'#ffffff',mine&&(m.weak||m.boost),side);if(mode===''&&M&&!hold&&!aloft)play('hit',1.1)}}
   /* ---------- the boss ---------- */
   function make(){const p=S.go?{x:S.go.b[0],z:S.go.b[1]}:roamAt(boss0,Date.now()+skew);bx=p.x;bz=p.z;boss=new THREE.Group();scene.add(boss);API.enemyModel(boss,boss0,tall/boss0.size,boss0.reg);M=null}
   function away(){if(boss){scene.remove(boss);boss=null;M=null}for(const f of shards.values())scene.remove(f);shards.clear()}
@@ -145,11 +151,11 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
   qb.addEventListener('pointerdown',e=>e.stopPropagation());qb.addEventListener('click',e=>{const b=e.target.closest('button');if(b){b.blur();pick(+b.dataset.i)}});
   addEventListener('pointerdown',()=>{cam=performance.now()+2500},true);addEventListener('keydown',e=>{if(e.code==='KeyQ'||e.code==='KeyE')cam=performance.now()+2500});
   /* ---------- the words on the screen ---------- */
-  let hid=false,mut=false,listed='',told=false;
+  let hid=false,mut=false,listed='',told=false;const small=()=>innerWidth<760||innerHeight<=480;
   function hud(now){const near=!hid&&!mut&&boss&&S&&/roam|fight/.test(S.on)&&hypot(me.x-bx,me.z-bz)<34;el.classList.toggle('on',!!(near||fight||ended));el.classList.toggle('fight',fight);document.body.classList.toggle('bossnear',!!near);if(fight!==told){told=fight;document.body.classList.toggle('roam',fight);door.fight(fight);
       // on an upright phone the question is at the top, so the picture moves down and the boss stays in view
       if(fight&&document.body.classList.contains('touch')&&innerHeight>innerWidth)camera.setViewOffset(innerWidth,innerHeight,0,-round(innerHeight*.13),innerWidth,innerHeight);else camera.clearViewOffset()}if(!S)return;
-    el.classList.toggle('stone',!!S.stone);el.classList.toggle('weak',weak>0);$('.rb-top').style.display=near||fight?'':'none';if(near||fight){{const b=$('.rb-top b'),t=innerWidth<760?short:name;if(b.textContent!==t)b.textContent=t}const s=max(0,left/1000|0);$('.rb-top span').textContent=S.on==='fight'?(s/60|0)+':'+String(s%60).padStart(2,'0'):'';if(fight&&innerWidth<760){const i=[...S.who].sort((a,b)=>b.dmg-a.dmg).findIndex(w=>w.id===door.me())+1;if(S.who.length>1)$('.rb-top span').prepend(`#${i} · `)}const k=max(0,S.hp/S.top);$('.rb-hp i').style.transform=$('.rb-hp u').style.transform=`scaleX(${k})`;$('.rb-hp').setAttribute('aria-valuenow',round(k*100));$('.rb-hp em').textContent=S.hp.toLocaleString('en-US')+' / '+S.top.toLocaleString('en-US')}
+    el.classList.toggle('stone',!!S.stone);el.classList.toggle('weak',weak>0);$('.rb-top').style.display=near||fight?'':'none';if(near||fight){{const b=$('.rb-top b'),t=small()?short:name;if(b.textContent!==t)b.textContent=t}const s=max(0,left/1000|0);$('.rb-top span').textContent=S.on==='fight'?(s/60|0)+':'+String(s%60).padStart(2,'0'):'';if(fight&&small()){const i=[...S.who].sort((a,b)=>b.dmg-a.dmg).findIndex(w=>w.id===door.me())+1;if(S.who.length>1)$('.rb-top span').prepend(`#${i} · `)}const k=max(0,S.hp/S.top);$('.rb-hp i').style.transform=$('.rb-hp u').style.transform=`scaleX(${k})`;$('.rb-hp').setAttribute('aria-valuenow',round(k*100));$('.rb-hp em').textContent=S.hp.toLocaleString('en-US')+' / '+S.top.toLocaleString('en-US')}
     const my=S.who.find(w=>w.id===door.me());
     const note=S.stone?test.on.replace('{n}',S.stone.need-S.stone.got):weak>0?test.off.replace('{s}',Math.ceil(weak)):!fight?(S.on==='fight'?'A fight is on. Come closer to join in':on&&on.meadow<0?`On the move. The next stop is in ${on.left>9e4?Math.round(on.left/6e4)+' minutes':round(on.left/1000)+' s'}`:'A boss for the whole class. Come closer to fight it'):my&&my.streak>1?`${my.streak} right in a row: +${round(min(RB.most,my.streak*RB.streak)*100)}% damage`:'',noteB=$('.rb-note');if(noteB.textContent!==note)noteB.textContent=note;   // written only when it changes: writing makes the page lay itself out again
     const L=S.on==='fight'?[...S.who].sort((a,b)=>b.dmg-a.dmg):[],h=L.slice(0,6).map((w,i)=>`<div class="${w.id===door.me()?'me':''}${w.in?'':' out'}"><i style="font-style:normal;opacity:.7">${i+1}</i><span></span><b>${w.dmg}</b></div>`).join('');const key=h+L.map(w=>w.n);if(key!==listed){listed=key;const l=$('.rb-list');l.innerHTML=h;l.style.display=h?'':'none';l.querySelectorAll('span').forEach((s,i)=>{s.textContent=L[i].n})}
@@ -164,7 +170,7 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
     e.querySelector('h2').textContent=m.won?short+' is beaten!':short+' walked off';e.querySelector('p').textContent=mine.again?'You were already paid for this boss a few minutes ago.':!mine.gold?`Gold needs at least ${m.least} right answers. You had ${mine.right}.`:m.won?(top.id===door.me()&&m.rows.length>1?'You did the most damage. That is worth extra gold.':`You earned ${mine.gold} gold.`):`${m.quit?'Nobody was left to fight it':'Time ran out'}. You still earned ${mine.gold} gold.`;if(mine.half)e.querySelector('p').textContent+=' That is half, because you already beat this boss today. The full gold is back tomorrow.';
     for(const r of m.rows){const tr=document.createElement('tr');if(r===mine)tr.className='me';for(const v of[r.n,r.right,r.dmg,r.gold||'0']){const td=document.createElement('td');td.textContent=v;tr.append(td)}e.querySelector('tbody').append(tr)}
     if(mine.loot&&mine.loot.length){const l=document.createElement('div');l.className='rb-loot';for(const x of mine.loot){const s=document.createElement('span');s.innerHTML=x.i;s.append(x.n);l.append(s)}e.querySelector('table').after(l)}
-    e.classList.add('on');e.querySelector('button').onclick=()=>{e.classList.remove('on');ended=null}}
+    e.classList.add('on');door.card(true);e.querySelector('button').onclick=()=>{e.classList.remove('on');door.card(false);ended=null}}
   $('.rb-end').addEventListener('pointerdown',e=>e.stopPropagation());
   /* ---------- messages ---------- */
   const hear=m=>{const now=performance.now();if(m.e==='s'){const old=S;S=m;skew=m.t-Date.now();   // not performance.now: it stops while a laptop sleeps
@@ -175,6 +181,7 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
       if(fight&&!was){if(ride().on)ride().toggle();miss=0;Q=null;ask();cam=0;say('Answer to attack. Walk to dodge!',3200)}
       if(was&&!fight&&m.on==='fight')say('You walked away from the fight. Go back and join again: your damage still counts.',4200);
       for(const s of m.shards)shard(s);for(const i of[...shards.keys()])if(!m.shards.some(s=>s.i===i)){scene.remove(shards.get(i));shards.delete(i)}return}
+    if(m.e==='end'&&m.ago!=null){const mine=m.rows.find(r=>r.id===door.me());if(mine)ended={t:now+600,m,mine};return}   // it ended while this student was not connected
     if(!S||!boss)return;
     if(m.e==='hit'){if(m.stone&&S.stone)S.stone=m.stone;if(m.hp!=null){S.hp=m.hp;S.top=m.top}if(!blind())bolt(m);if(help&&m.id===door.me())help.tell('right')}
     else if(m.e==='down'){if(help&&m.id===door.me())help.tell('fell');const o=m.id!==door.me()&&friends&&friends.crowd.all.get(m.id);if(o&&o.ready)friends.pose(o,'floor')}

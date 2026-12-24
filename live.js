@@ -511,6 +511,16 @@ async function duelAnswer2(fromUid,inv,ans){
 }
 function duelLeavePend(){const p=DUEL.pend;if(!p)return;if(p.off)p.off();DUEL.pend=null;
   LIVE.rt.ref('matches/'+p.mid+'/'+p.slot+'/st').set('no').catch(()=>{})}
+/* Before saying yes to someone else's challenge, take our own back. False if it was
+   accepted in the meantime: then that match starts, and saying yes as well would put
+   the two players in two matches and take the coins twice. */
+async function duelTakeBack(){
+  const o=DUEL.out;if(!o||o.mode)return true;
+  try{const r=await LIVE.rt.ref('matches/'+o.mid+'/st').transaction(cur=>cur==='wait'||cur===null?'cancel':undefined);
+    if(r&&r.snapshot&&r.snapshot.val()==='go')return false}catch(e){}
+  if(DUEL.out===o)await duelCancel();
+  return true;
+}
 async function duelCancel(){
   const o=DUEL.out;if(!o)return;DUEL.out=null;if(o.off)o.off();
   const db=LIVE.rt;
@@ -528,21 +538,47 @@ async function duelAnswer(fromUid,inv,ans){
   return ok;
 }
 // The live match connection used by the game.
+const DUEL_BACK_MS=10000;   // how long a player whose connection dropped may take to come back
 function duelChannel(mid,slot){
   const db=LIVE.rt,m=db.ref('matches/'+mid),me=DUEL.uid,ch={ev:null,opp:.5,gone:false,goneUids:{},dead:false,ins:{},insAt:{},offs:[]};
   const on=(ref,fn)=>{ref.on('value',fn,()=>{});ch.offs.push(()=>ref.off('value',fn))};
   on(m.child('ev'),s=>{const v=s.val();if(v&&(!ch.ev||v.n>ch.ev.n))ch.ev=v});
   on(m.child('p'),s=>{const v=s.val()||{};for(const k in v)if(k!==me)ch.opp=v[k]});
-  on(m.child('gone'),s=>{const v=s.val()||{};for(const k in v)if(k!==me&&v[k]){ch.gone=true;ch.goneUids[k]=true}});
+  /* gone/{uid}: true = left for good, 'drop' = the connection fell away. A drop is
+     not the end: school wifi often comes back within seconds, so the others wait
+     DUEL_BACK_MS. In a 1v1 the one who stayed then writes true, and that is what the
+     other reads on coming back: they lost. (Both used to be told they had won.) */
+  let up=true,downAt=0,left=false;const waits={};let two=false;
+  const lose=()=>{if(ch.lost||left||ch.gone||two||ch.ev&&ch.ev.k==='end')return;ch.lost=true;if(ch.onLost)ch.onLost()};
+  const goneFor=k=>{delete waits[k];ch.dropped=Object.keys(waits).length>0;ch.goneUids[k]=true;ch.gone=true;if(!two)m.child('gone/'+k).set(true).catch(()=>{})};
+  ch.many=()=>{two=true};                      // more than two players: nobody loses by being away, the match goes on
+  ch.quiet=()=>{if(up&&!ch.gone&&!ch.lost&&ch.oppUid)goneFor(ch.oppUid)};   // the game says the other one has stopped answering
+  ch.online=()=>up;
+  const armed=()=>m.child('gone/'+me).onDisconnect().set('drop');
+  on(db.ref('.info/connected'),s=>{const v=s.val()===true;if(v===up)return;up=v;if(!v){downAt=Date.now();return}downAt=Date.now();
+    armed().catch(()=>{});m.child('gone/'+me).transaction(cur=>cur===true?undefined:null).catch(()=>{})});
+  on(m.child('gone'),s=>{const v=s.val()||{};
+    if(v[me]===true)return lose();
+    if(v[me]==='drop'&&up){armed().catch(()=>{});m.child('gone/'+me).remove().catch(()=>{})}   // the old line was only now given up on, but we are back
+    for(const k in waits)if(!v[k]){clearTimeout(waits[k]);delete waits[k];ch.dropped=Object.keys(waits).length>0;if(ch.onDrop)ch.onDrop(k,false)}
+    for(const k in v){if(k===me||ch.goneUids[k])continue;
+      if(v[k]===true){clearTimeout(waits[k]);delete waits[k];ch.gone=true;ch.goneUids[k]=true}
+      else if(!waits[k]){const late=()=>{if(up)goneFor(k);else waits[k]=setTimeout(late,2000)};waits[k]=setTimeout(late,DUEL_BACK_MS);ch.dropped=true;if(ch.onDrop)ch.onDrop(k,true)}}});
+  ch.offs.push(()=>{for(const k in waits)clearTimeout(waits[k])});
   // the match being deleted: watched through its small status field, not the
   // whole match (which would download the streamed scene a second time)
   let seen=false;
-  on(m.child('st'),s=>{if(s.exists()){seen=true;return}if(seen){ch.dead=true;if(!ch.ev||ch.ev.k!=='end')ch.gone=true}});
-  m.child('gone/'+me).onDisconnect().set(true);
+  on(m.child('st'),s=>{if(s.exists()){seen=true;return}if(seen){ch.dead=true;
+    // cleared away while our own connection was down: the other one stopped waiting for us
+    if(!two&&!ch.gone&&(!up||Date.now()-downAt<15000))return lose();
+    if(!ch.ev||ch.ev.k!=='end')ch.gone=true}});
+  armed();
+  // closing the page is leaving: say so at once, so nobody waits for us
+  const bye=()=>ch.leave();addEventListener('pagehide',bye);ch.offs.push(()=>removeEventListener('pagehide',bye));
   let lastT=0,lastV=-1;
   ch.pad=v=>{const t=performance.now();if(t-lastT<35||Math.abs(v-lastV)<.003)return;lastT=t;lastV=v;m.child('p/'+me).set(Math.round(v*1000)/1000).catch(()=>{})};
   ch.emit=e=>{e.n=(ch.ev?ch.ev.n:0)+1;ch.ev=e;m.child('ev').set(e).catch(()=>{})};
-  ch.leave=()=>m.child('gone/'+me).set(true).catch(()=>{});
+  ch.leave=()=>{left=true;return m.child('gone/'+me).set(true).catch(()=>{})};
   ch.close=(removeLater)=>{ch.offs.forEach(f=>f());ch.offs=[];try{m.child('gone/'+me).onDisconnect().cancel()}catch(e){}if(removeLater)setTimeout(()=>m.remove().catch(()=>{}),4000)};
   // Games that stream the whole scene (Recess Rumble 3D): the host writes 's',
   // the guest writes its keys to 'in'. Each side reads the other's.

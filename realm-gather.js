@@ -9,12 +9,13 @@
    a workbench here, which opens the crafting screen; the scene
    that plays there is in realm-forge.js.
    ============================================================ */
-import {inTurn} from './realm-light.js?v=202612240321';
+import {inTurn} from './realm-light.js?v=202612240415';
 import * as THREE from './three.module.min.js';
-import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612240321';
-import {makeForge} from './realm-forge.js?v=202612240321';
-import {signPost} from './realm-village.js?v=202612240321';
-import {makeCook} from './realm-cook.js?v=202612240321';
+import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612240415';
+import {makeForge} from './realm-forge.js?v=202612240415';
+import {signPost} from './realm-village.js?v=202612240415';
+import {readRooms} from './realm-rooms.js?v=202612240415';
+import {makeCook} from './realm-cook.js?v=202612240415';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),UP=V(0,1,0);
 export const TALL=1.65;            // how tall the student stands
 const BACK=30*60*1000;             // how long things stay cut down
@@ -112,11 +113,12 @@ export function makeGather(A){
     return proto[r]={leaves,fruit,col,long:P.long,ball:join(BALLS.map(b=>new THREE.IcosahedronGeometry(b[3],1).translate(b[0],b[1],b[2]))),ballM:L(P.leaf[0],{flatShading:true}),leafM:L('#fff',{flatShading:true,side:THREE.DoubleSide}),fruitG:FRUIT[P.fruit](),fruitM:L(P.c,{emissive:P.glow,flatShading:P.fruit!=='berry'})}}
   const m4=new THREE.Matrix4(),q4=new THREE.Quaternion(),v3=V(),v4=V(),sc=V();
   function fruitSet(b,i,on){const f=b.p.fruit[i];b.fruit.setMatrixAt(i,m4.compose(f.p,f.q,sc.setScalar(on?1:0)));b.has[i]=on;b.fruit.instanceMatrix.needsUpdate=true}
-  function plantOn(t){const p=plantProto(t.reg),g=new THREE.Group(),in_=new THREE.Group(),s=clamp(t.s/1.2,.85,1.2),b={g,in_,p,s,has:[],off:null,tug:0,kick:0,ka:0};g.position.set(t.x,t.y-.04,t.z);g.rotation.y=t.rot;g.scale.setScalar(s);g.add(in_);
+  // the bush seen from afar gives way without a jump: this one grows out of it for half a second, and only then the other one goes. Close by, as after a jump, it is there at once
+  function plantOn(t,d){const p=plantProto(t.reg),g=new THREE.Group(),in_=new THREE.Group(),s=clamp(t.s/1.2,.85,1.2),b={g,in_,p,s,has:[],off:null,tug:0,kick:0,ka:0,grow:d<24?1:.6};g.position.set(t.x,t.y-.04,t.z);g.rotation.y=t.rot;g.scale.setScalar(s*b.grow);g.add(in_);
     b.lv=shadow(new THREE.InstancedMesh(LEAF,p.leafM,p.leaves.length));b.fruit=shadow(new THREE.InstancedMesh(p.fruitG,p.fruitM,13));in_.add(shadow(new THREE.Mesh(p.ball,p.ballM)),b.lv,b.fruit);
     p.leaves.forEach((l,i)=>{b.lv.setMatrixAt(i,m4.compose(l.home,l.q,sc.set(l.s,l.s*p.long,l.s)));b.lv.setColorAt(i,p.col[i])});
     const left=down.has(t.id)?0:Math.ceil(13*t.hp/t.max);for(let i=0;i<13;i++)fruitSet(b,i,i<left);
-    scene.add(g);plants.set(t.id,b);setProp(t.id,false)}
+    scene.add(g);plants.set(t.id,b);if(b.grow===1)setProp(t.id,false)}
   function plantOff(id){const b=plants.get(id);if(!b)return;scene.remove(b.g);b.lv.dispose();b.fruit.dispose();plants.delete(id);setProp(id,true)}
   // leaves near a hand are pushed away from it, and spring back when it has gone
   function rustle(b,dt,hands){if(!hands&&!b.live)return;if(!b.off)b.off=b.p.leaves.map(()=>({o:V(),v:V()}));b.live=0;b.in_.updateWorldMatrix(true,false);const hs=hands?hands.map(h=>b.in_.worldToLocal(h.clone())):[];
@@ -159,39 +161,39 @@ export function makeGather(A){
       else if(f.at>1.8){f.piv.position.y-=dt*1.1;if(f.at>4.2){scene.remove(f.piv);f.m.geometry.dispose();falling.splice(i,1)}}}
     for(let i=bits.length;i--;){const b=bits[i];b.life-=dt;b.v.y-=7*dt;b.m.position.addScaledVector(b.v,dt);if(b.m.position.y<b.y){b.m.position.y=b.y;b.v.set(0,0,0)}b.m.rotation.x+=b.w*dt;if(b.life<.3)b.m.scale.setScalar(Math.max(.001,b.s*b.life/.3));if(b.life<=0){scene.remove(b.m);bits.splice(i,1)}}}
 
-  /* ---------- a workbench in every town ---------- */
-  const benches=[];
+  /* ---------- where students work in a village ----------
+     The workbench is in the smithy between its forge and its water, the cooking pot beside the bakery's oven, and students trade at the shop's counter.
+     realm-rooms.js says where in the room. Their places are known as soon as the village is near; the things themselves are made once the door was opened, as all furniture is */
+  const benches=[],stands=[],WORK={smithy:['work','craft',.4],bakery:['cookpot','cook',.4],shop:['counter','trade',.375]};   // role: [piece in its room, job, how far its front is from its middle]
+  function station(q){const[k,job,deep]=WORK[q.role],L=readRooms(q.k)[0],at=L.find(p=>p.k===k);if(!at)return null;const c=Math.cos(q.rot),s=Math.sin(q.rot),y=heightAt(q.x,q.z)+.05,put=p=>({x:q.x+p.x*c+p.z*s,z:q.z-p.x*s+p.z*c,y,yaw:q.rot+p.t});
+    const b={...put(at),id:job+'-'+q.n.id,node:q.n.id,job,q,g:null,lab:null,r:.6},f=deep+.62;b.fx=b.x+Math.sin(b.yaw)*f;b.fz=b.z+Math.cos(b.yaw)*f;
+    if(job==='craft')for(const[to,p]of[['fire','forge'],['tub','water']]){const o=L.find(o=>o.k===p);if(o)b[to]=put(o)}   // where a weapon is heated and cooled
+    return b}
+  const home=b=>A.homes.find(o=>o.q===b.q),within=b=>!b.q||(o=>!!o&&o===A.inside())(home(b));   // within: the student is in the same room. The ferry's sign is outside
   // the bench is a model (models/realm/bench.glb: 1.9 m wide, tabletop at .79, anvil at .62, .08), with the hammer the student picks up lying on it
   function benchModel(){const g=A.piece('bench'),n0=g.children.length,B=(w,h,d,c,x,z)=>{const q=shadow(new THREE.Mesh(new THREE.BoxGeometry(w,h,d),L(c,{flatShading:true})));q.position.set(x,.79+h/2,z);q.rotation.y=.5;g.add(q)};
-    B(.32,.045,.045,'#6d4526',.08,.2);B(.09,.09,.15,'#59626b',-.06,.276);g.userData.ham=g.children.slice(n0);return g}
-  // the clearest spot around the square: the trading stand well away from the merchant's stall, everything out of the roads, off the houses and the paths to their doors, with room to stand in front
-  const spotIn=(n,far,hw,more)=>{for(const gap of[1.6,1.2,0]){const s=spotFor(n,far,hw,gap,more);if(s)return s}return null};   // gap: metres kept free beside a path to a door, less where a village has no other room
-  function spotFor(n,far=[4.9,5.6,6.4,7.4,8.6],hw=.9,gap=0,more=[]){const paths=A.VILLAGE.filter(q=>q.n.id===n.id).flatMap(q=>q.walk.slice(1).map((w,i)=>[...q.walk[i],...w])),[cx,cz]=A.W2(n.x,n.y),ST=A.data().story||{},folk=[...(ST.folk||[]),...(ST.spots||[]).filter(s=>s.kind==='npc').map(s=>[s.x,s.y])].map(q=>A.spotAt(...q)),stall=A.stallOf(n.id);let best=null,bs=-1;
+    B(.32,.045,.045,'#6d4526',.08,.2);B(.09,.09,.15,'#59626b',-.06,.276);g.userData.ham=g.children.slice(n0);g.scale.setScalar(.84);return g}
+  const SAYS={craft:['Workbench','#ffd96a',2.3,2.3],cook:['Cooking pot','#ffb35a',2.3,1.75],trade:['Trading stand','#ffd96a',2.6,2.1]};   // words, color, how wide and how high up
+  function raise(b){const g=b.g=b.job==='craft'?benchModel():b.job==='cook'?cook.model():new THREE.Group(),[words,c,w,h]=SAYS[b.job],T=A.labelTex(words,'',c),k=g.scale.x;g.position.set(b.x,b.y,b.z);g.rotation.y=b.yaw;scene.add(g);
+    b.lab=A.shy(new THREE.Sprite(new THREE.SpriteMaterial({map:T.t,transparent:true,depthTest:false})));b.lab.scale.set(w/k*.7,w/k*.7/T.a,1);b.lab.position.y=h/k;b.lab.renderOrder=5;g.add(b.lab)}
+  const stations=()=>[...benches,...cook.fires,...stands];
+  // they show while their room does, and their words while the student is in it
+  function showStations(){for(const b of stations()){const o=home(b),on=!!o&&!!o.room&&o.room.visible;if(on&&!b.g)raise(b);if(b.g){b.g.visible=on;b.lab.visible=within(b)&&!work&&!forge.on;if(b.fire&&on)solidForge(b,o)}}}
+  // the forge is whole while the student works beside it. When the finished piece is held up the camera looks from behind it, so it fades as everything else does
+  function solidForge(b,o){const m=b.forge||(b.forge=(at=>at&&at.children[0])(o.room.getObjectByName('forge')));if(m)m.material=m.userData.looks[+(smith.on&&within(b)&&smith.st!=='lift'&&smith.st!=='show')]}
+  // villagers bring what they gathered to the shop: its front wall beside the door
+  const goods=[];
+
+  // the ferry to the housing island leaves from Orcutt Village: a sign on a post, like the houses have. It takes the clearest spot around the square, out of the roads, off the houses and the paths to their doors
+  const ferries=[];
+  function spotFor(n,far,hw,gap){const paths=A.VILLAGE.filter(q=>q.n.id===n.id).flatMap(q=>q.walk.slice(1).map((w,i)=>[...q.walk[i],...w])),[cx,cz]=A.W2(n.x,n.y),ST=A.data().story||{},folk=[...(ST.folk||[]),...(ST.spots||[]).filter(s=>s.kind==='npc'&&s.id!=='dot').map(s=>[s.x,s.y])].map(q=>A.spotAt(...q)),stall=A.stallOf(n.id);let best=null,bs=-1;
     for(const d of far)for(let i=0;i<48;i++){const a=i/48*Math.PI*2,x=cx+Math.sin(a)*d,z=cz+Math.cos(a)*d;let room=9;
       if(gap&&paths.some(w=>A.segDist(x,z,...w)<gap+hw-.9))continue;
-      if(!A.walkable(x,z)||!A.walkable(x+Math.sin(a)*1.2,z+Math.cos(a)*1.2)||hw>1&&Math.hypot(x-cx-stall.x,z-cz-stall.z)<5.5||things.some(t=>Math.hypot(t.x-x,t.z-z)<2.6)||[...benches,...cook.fires,...stands,...ferries].some(b=>Math.hypot(b.x-x,b.z-z)<2.7+hw)||folk.some(([u,v])=>Math.hypot(u-x,v-z)<4||Math.hypot(u-x+Math.sin(a)*1.1,v-z+Math.cos(a)*1.1)<4.5))continue;   // people start talking at 2.3
-      for(const[u,v]of[[0,0],[-hw,0],[hw,0],[-hw,.5],[hw,.5],[0,.5],[0,-1.3],[-.6,-1.3],[.6,-1.3],...more]){if(!A.room(x+Math.sin(a)*v+Math.cos(a)*u,z+Math.cos(a)*v-Math.sin(a)*u,.48)){room=0;break}}
+      if(!A.walkable(x,z)||!A.walkable(x+Math.sin(a)*1.2,z+Math.cos(a)*1.2)||Math.hypot(x-cx-stall.x,z-cz-stall.z)<4||things.some(t=>Math.hypot(t.x-x,t.z-z)<2.6)||folk.some(([u,v])=>Math.hypot(u-x,v-z)<4||Math.hypot(u-x+Math.sin(a)*1.1,v-z+Math.cos(a)*1.1)<4.5))continue;   // people start talking at 2.3
+      for(const[u,v]of[[0,0],[-hw,0],[hw,0],[-hw,.5],[hw,.5],[0,.5],[0,-1.3],[-.6,-1.3],[.6,-1.3]]){if(!A.room(x+Math.sin(a)*v+Math.cos(a)*u,z+Math.cos(a)*v-Math.sin(a)*u,.48)){room=0;break}}
       if(!room)continue;const road=Math.min(3,A.roadDist(x,z));if(road<1.9)continue;const s=road-(d-4.9)*.9+Math.abs(heightAt(x,z)-heightAt(cx,cz))*-2;if(s>bs){bs=s;best={x,z,a}}}
     return best}
-  // beside the bench, where there is room: the fire (left) and the water (right) a weapon needs. u: metres along the bench, + is left
-  const FIRE={u:1.62,s:.66},TUB={u:-1.14,s:.8},WIDE=[[1.1,0],[1.7,0],[2,0],[1.1,.4],[2,.4],[1.6,-1.1],[-1.1,0],[-1.1,-.9]];
-  function benchIn(n){const wide=spotIn(n,undefined,.9,WIDE),best=wide||spotIn(n);if(!best)return;const g=benchModel(),S=.84,yaw=best.a+Math.PI;g.scale.setScalar(S);g.position.set(best.x,heightAt(best.x,best.z),best.z);g.rotation.y=yaw;
-    const T=A.labelTex('Workbench','','#ffd96a'),lab=new THREE.Sprite(new THREE.SpriteMaterial({map:T.t,transparent:true,depthTest:false}));lab.scale.set(2.3,2.3/T.a,1);lab.position.y=2.3;lab.renderOrder=5;g.add(lab);scene.add(g);
-    A.solidB(best.x,best.z,1.9*S,.95*S,yaw);benches.push({id:'bench-'+n.id,node:n.id,job:'craft',x:best.x,z:best.z,fx:best.x+Math.sin(yaw)*1.1,fz:best.z+Math.cos(yaw)*1.1,yaw,g,lab,r:.6});
-    if(wide){const b=benches[benches.length-1],put=(k,q,w,d)=>{const x=best.x+Math.cos(best.a)*q.u,z=best.z-Math.sin(best.a)*q.u,y=heightAt(x,z),m=A.piece(k);m.scale.setScalar(q.s);m.position.set(x,y,z);m.rotation.y=yaw;scene.add(m);A.solidB(x,z,w*q.s,d*q.s,yaw);return{x,z,y,g:m}};b.fire=put('bench-forge',FIRE,2.2,1.3);b.tub=put('bench-water',TUB,.72,.72)}}
-
-  // the campfire goes on the next clearest spot, in towns whose region has something to cook
-  function fireIn(n){const s=spotIn(n,[4.4,4.9,5.6,6.4,7.4,8.6,10]);if(s)cook.add(n,{p:V(s.x,heightAt(s.x,s.z),s.z),yaw:s.a+Math.PI})}
-
-  // the trading stand takes the next clearest spot after those two; it is wider than the bench
-  const stands=[];
-  function standIn(n){const s=spotIn(n,[5.4,6.2,7,8,9.2,10.6,12,13.5],1.5);if(!s)return;const g=A.piece('stall'),yaw=s.a+Math.PI;g.position.set(s.x,heightAt(s.x,s.z),s.z);g.rotation.y=yaw;
-    const T=A.labelTex('Trading stand','','#ffd96a'),lab=new THREE.Sprite(new THREE.SpriteMaterial({map:T.t,transparent:true,depthTest:false}));lab.scale.set(2.6,2.6/T.a,1);lab.position.y=3.05;lab.renderOrder=5;g.add(lab);scene.add(g);
-    A.solidB(s.x,s.z,2.6,1.4,yaw);stands.push({id:'stand-'+n.id,node:n.id,job:'trade',x:s.x,z:s.z,fx:s.x+Math.sin(yaw)*1.35,fz:s.z+Math.cos(yaw)*1.35,yaw,g,lab,r:.6})}
-
-  // the ferry to the housing island leaves from Orcutt Village: a sign on a post, like the houses have
-  const ferries=[];
-  function ferryIn(n){const s=spotIn(n,[5.4,6.2,7,8,9.2,10.6,12,13.5]);if(!s)return;const g=new THREE.Group(),yaw=s.a+Math.PI,y=heightAt(s.x,s.z);signPost({THREE,mat:c=>L(c)},g,{post:[0,0,0],role:'Island ferry'});g.position.set(s.x,y,s.z);g.rotation.y=yaw;scene.add(g);
+  function ferryIn(n){let s=null;for(const gap of[1.6,1.2,0])if(s=spotFor(n,[5.4,6.2,7,8,9.2,10.6,12,13.5],.9,gap))break;if(!s)return;const g=new THREE.Group(),yaw=s.a+Math.PI,y=heightAt(s.x,s.z);signPost({THREE,mat:c=>L(c)},g,{post:[0,0,0],role:'Island ferry'});g.position.set(s.x,y,s.z);g.rotation.y=yaw;scene.add(g);
     A.solidB(s.x,s.z,.5,.4,yaw);ferries.push({id:'ferry-'+n.id,node:n.id,job:'sail',x:s.x,z:s.z,fx:s.x+Math.sin(yaw)*1.1,fz:s.z+Math.cos(yaw)*1.1,yaw,g,r:.3})}
 
   /* ---------- working ---------- */
@@ -227,7 +229,7 @@ export function makeGather(A){
       if(best.point&&clear(best)){tryAt(t,W,a,best.d);return best}}
     if(plain){tryAt(t,W,plain.a,plain.d)}return plain}
   function start(t){if(work||!t)return;if(t.job==='craft'){B.bench&&B.bench();return}if(t.job==='cook'){B.cook&&B.cook();return}if(t.job==='trade'){B.market&&B.market();return}if(t.job==='sail'){B.island&&B.island();return}
-    const G=mats();if(G.used>=G.bag&&t.o.ore!=='shard'&&!(t.job==='pick'&&G.reg[t.reg].food)){A.say('Your bag is full. A workbench in town stores what you carry.',3600);return}
+    const G=mats();if(G.used>=G.bag&&t.o.ore!=='shard'&&!(t.job==='pick'&&G.reg[t.reg].food)){A.say('Your bag is full. The workbench in a smithy stores what you carry.',3600);return}
     if(t.job!=='pick'&&!G.tools){A.say('You need tools for this. Bram the miller, in Orcutt Village, knows where some are.',3800);return}
     if(t.job==='pick'){const b=plants.get(t.id);if(!b)return;const W={s:b.s,mid:V(t.x,0,t.z)},sp=findSpot(t,W);if(!sp){A.say('There’s no room to pick here.');return}go(t,W,sp);return}
     prop(fileOf(t),parts=>{if(!parts||work||down.has(t.id))return;const geo=partOf(parts),W={parts,geo,trunk:null};
@@ -267,31 +269,32 @@ export function makeGather(A){
   /* ---------- each frame ---------- */
   function tick(dt){// a few times a second: what is close, what grows back, and what needs drawing
     const now=Date.now();for(const[id,at]of down)if(now-at>BACK&&!propSeen(id)&&Math.hypot(byId.get(id).x-me.x,byId.get(id).z-me.z)>3)regrow(byId.get(id));
-    for(const t of things){const d=Math.hypot(t.x-me.x,t.z-me.z);if(t.job==='pick'){if(d<30){if(!plants.has(t.id))plantOn(t)}else if(d>36&&plants.has(t.id))plantOff(t.id)}
+    for(const t of things){const d=Math.hypot(t.x-me.x,t.z-me.z);if(t.job==='pick'){if(d<30){if(!plants.has(t.id))plantOn(t,d)}else if(d>36&&plants.has(t.id))plantOff(t.id)}
       else if(down.has(t.id)){if(d<75&&!stumps.has(t.id))stumpLoad(t);else if(d>95)stumpOff(t.id)}}
     for(const n of A.data().nodes)if(n.t==='town'&&Math.hypot(A.W2(n.x,n.y)[0]-me.x,A.W2(n.x,n.y)[1]-me.z)<90)settle(n)
-    if(mats()&&mats().island&&!ferries.length&&benches.some(b=>b.node==='g0'))ferryIn(A.data().nodes.find(n=>n.id==='g0'))}
-  // the workbench, the fire and the trading stand of a town, once
-  const settled=new Set();   // asked for; the three are put up in turn, each looks for its spot around the ones before
-  function settle(n){if(!n.seen||!A.places[n.id]||settled.has(n.id)||benches.some(b=>b.node===n.id))return;settled.add(n.id);
-    inTurn(()=>{benchIn(n);settled.delete(n.id)});if(mats()&&mats().reg[n.id[0]].food)inTurn(()=>fireIn(n));if(mats()&&mats().market)inTurn(()=>standIn(n))}
+    if(mats()&&mats().island&&!ferries.length&&settled.has('g0'))ferryIn(A.data().nodes.find(n=>n.id==='g0'))}
+  // the workbench, the cooking pot and the trading counter of a town, once
+  const settled=new Set();
+  function settle(n){if(!n.seen||!A.places[n.id]||settled.has(n.id))return;settled.add(n.id);
+    for(const q of A.VILLAGE){if(q.n.id!==n.id||!WORK[q.role])continue;const b=station(q);if(!b)continue;(b.job==='craft'?benches:b.job==='cook'?cook.fires:stands).push(b);
+      if(b.job==='trade')goods.push({node:n.id,x:q.dx,z:q.dz,yaw:q.rot})}}
   function look(){near=null;if(forge.on||!mats()||A.busy()||A.maze()||A.data().story&&A.data().story.calm)return;
-    {let bd=1.7;for(const b of[...benches,...cook.fires,...stands,...ferries]){const d=Math.hypot(b.fx-me.x,b.fz-me.z);if(d<bd){bd=d;near=b}}if(near)return}
+    {let bd=1.7;for(const b of[...stations(),...ferries]){if(!within(b))continue;const d=Math.hypot(b.fx-me.x,b.fz-me.z);if(d<bd){bd=d;near=b}}if(near)return}
     // of the things within reach, the one the student is facing: a rock beside a tree can still be picked out
     let bs=9;for(const t of things){const dx=t.x-me.x,dz=t.z-me.z,l=Math.hypot(dx,dz)||1,d=l-t.r;if(d>=1.7||down.has(t.id))continue;
       const s=d+(1-(dx*Math.sin(me.yaw||0)+dz*Math.cos(me.yaw||0))/l)*1.5;if(s<bs){bs=s;near=t}}}
   const smith=makeForge(A,{TALL,chips,ring,onScreen,float,benches,rigOf:()=>R&&R.r}),cook=makeCook(A,{TALL,chips,ring,onScreen,float,rigOf:()=>R&&R.r,busy:()=>!!work||forge.on});
-  // the workbench scene and the campfire scene, as one: whichever is playing (or still fading out) answers
+  // the workbench scene and the cooking scene, as one: whichever is playing (or still fading out) answers
   const at_=()=>cook.on||!smith.on&&(cook.k>smith.k||cook.fading)?cook:smith;
   const forge={get on(){return smith.on||cook.on},get st(){return at_().st},get state(){return at_().state},get k(){return at_().k},get zoom(){return at_().zoom||0},get focus(){return at_().focus},get sp(){return at_().sp},get side(){return at_().side},
     start:o=>!smith.on&&!cook.on&&(o.kind==='cook'?cook:smith).start(o),finish:r=>at_().finish(r),press:()=>at_().press(),end:()=>{smith.end();cook.end()},drive:(dt,il)=>at_().drive(dt,il),use:()=>at_().use(),body:(...a)=>at_().body(...a),after(dt,r){smith.after(dt,r);cook.after(dt,r)}};
-  // the nearest thing for a quest step: a job, the workbench or the campfire, in the first land unless go names another ('mine:e:iron', 'bench:e'). It stays on one thing until that is gone or another is much closer
+  // the nearest thing for a quest step: a job, the workbench or the cooking pot, in the first land unless go names another ('mine:e:iron', 'bench:e'). It stays on one thing until that is gone or another is much closer
   let led=null;
   // 'fight:e:golem,wolf' is the nearest of those monsters that is about, 'fight:e' any of them. One beside a roaming boss comes last: nobody attacks a student there.
   // When all were just beaten: the place where the first of them comes back, and how long that takes in ms
   function guide(want){const[go,reg='g',ore]=want.split(':');
     if(go==='fight'){let w=null,d=1e9,soon=null,left=1e9;for(const q of A.wild){if(q.r!==reg||q.off||ore&&!ore.split(',').includes(q.m.id))continue;const M=A.monAt(q.key);if(M.rest){if(M.back<left){left=M.back;soon=q}continue}const l=Math.hypot(q.x-me.x,q.z-me.z)+(A.bossBy(q.x,q.z)?1e4:0);if(l<d){d=l;w=q}}return w?[w.x,w.z]:soon?[soon.hx,soon.hz,left]:null}
-    if(go==='bench'||go==='fire'){const b=(go==='bench'?benches:cook.fires).find(b=>b.node===reg+'0')||(go==='bench'&&benches.find(b=>b.node[0]===reg))||(go==='fire'?cook.fires[0]:null);return b?[b.x,b.z]:null}
+    if(go==='bench'||go==='fire'){const L=go==='bench'?benches:cook.fires,b=L.find(b=>b.node[0]===reg)||(go==='fire'?L[0]:null);return!b?null:within(b)?[b.x,b.z]:[b.q.dx,b.q.dz]}   // to the door first, then to the place in the room
     let best=null,bd=1e9;for(const t of things)if(t.job===go&&t.reg===reg&&(!ore||matOf(t)===ore)&&!down.has(t.id)){const d=Math.hypot(t.x-me.x,t.z-me.z)+(t.o.plain?25:0);if(d<bd){bd=d;best=t}}
     if(led&&led.job===go&&led.reg===reg&&(!ore||matOf(led)===ore)&&!down.has(led.id)&&Math.hypot(led.x-me.x,led.z-me.z)<bd*1.4+2)best=led;led=best;return best?[best.x,best.z]:null}
   // what a villager needs to do the same work (realm-workers.js). They get no goods, and nothing of it is saved with a student
@@ -308,7 +311,7 @@ export function makeGather(A){
     again(t){const at=down.get(t.id);if(at&&Date.now()-at>BACK&&Math.hypot(t.x-me.x,t.z-me.z)>3)regrow(t)},
     // it is done: the tree falls, the rock breaks, the bush is bare. seen: somebody is near enough to watch; left: for how long (ms), when it was done a while ago
     take(t,W,by,seen,left=THEIRS){down.set(t.id,Date.now()-BACK+left);t.hp=0;if(t.job==='pick'){const b=plants.get(t.id);if(b)for(let i=0;i<13;i++)fruitSet(b,i,false);return}setProp(t.id,false);if(seen&&W&&W.pieces){if(t.job==='chop')fell(t,W,by);else shatter(t,W)}}};
-  const api={kit,settle,guide,forge,fires:cook.fires,dishes:cook.DISH,get on(){return!!work||forge.on},get camK(){return camK},get work(){return work},get near(){return near},things,down,stumps,plants,benches,stands,ferries,falling,press,start,byId,BACK,get rig(){return R&&R.r},tryAt,findSpot,
+  const api={kit,settle,guide,forge,fires:cook.fires,dishes:cook.DISH,get on(){return!!work||forge.on},get camK(){return camK},get work(){return work},get near(){return near},things,down,stumps,plants,benches,stands,goods,ferries,falling,press,start,byId,BACK,get rig(){return R&&R.r},tryAt,findSpot,
     // before the student moves: where gathering wants to take them. il: how hard they are pushing to walk themselves
     drive(dt,il){
       if(forge.on)return forge.drive(dt,il);
@@ -347,9 +350,9 @@ export function makeGather(A){
       if(s&&w)r.pose(s,w,job==='pick'?null:tools[job],give);
       if(sprig)sprig.visible=false;
       if(job==='pick'&&w>.5&&lastPose&&lastPose.p>2.5&&lastPose.p<3.92){sprig=sprigOf(lastPose.reg);const a=me.yaw,p=lastPose.p,k=p>3.4?Math.max(0,1-(p-3.4)/.5):1;sprig.visible=true;sprig.position.copy(r.fist(pk.left?'Left':'Right'));sprig.scale.setScalar(.55+.45*k);sprig.quaternion.setFromUnitVectors(UP,V(Math.sin(a)*.8*(2*k-1),.9*k+.12,Math.cos(a)*.8*(2*k-1)).normalize())}
-      for(const[id,b]of plants){if(b.kick>0)b.kick=Math.max(0,b.kick-dt*2.2);const on=work&&work.t.id===id&&work.st==='work';if(!on&&!b.live&&!b.kick&&!b.tug)continue;const a=b.kick>0?.17*b.kick*b.kick*Math.cos((1-b.kick)*19):b.tug,ka=b.ka-b.g.rotation.y;b.in_.quaternion.setFromAxisAngle(V(Math.cos(ka),0,-Math.sin(ka)),-a);rustle(b,dt,on&&w>.5?['Left','Right'].map(k=>r.fist(k)):null)}},
+      for(const[id,b]of plants){if(b.grow<1){b.grow=Math.min(1,b.grow+dt*.8);b.g.scale.setScalar(b.s*b.grow);if(b.grow===1)setProp(id,false)}if(b.kick>0)b.kick=Math.max(0,b.kick-dt*2.2);const on=work&&work.t.id===id&&work.st==='work';if(!on&&!b.live&&!b.kick&&!b.tug)continue;const a=b.kick>0?.17*b.kick*b.kick*Math.cos((1-b.kick)*19):b.tug,ka=b.ka-b.g.rotation.y;b.in_.quaternion.setFromAxisAngle(V(Math.cos(ka),0,-Math.sin(ka)),-a);rustle(b,dt,on&&w>.5?['Left','Right'].map(k=>r.fist(k)):null)}},
     // after the student has moved: the button, the ring, the camera and everything that is falling
-    after(dt){life(dt);look();if(R)forge.after(dt,R.r);for(const b of[...benches,...stands]){const d=Math.hypot(b.x-me.x,b.z-me.z);b.lab.material.opacity=d<30?1:Math.max(0,1-(d-30)/10);b.lab.visible=d<40&&!work&&!forge.on}
+    after(dt){life(dt);look();showStations();if(R)forge.after(dt,R.r);
       camK=lerp(camK,work?1:linger?.55:0,1-Math.exp(-dt*(work?2.6:3.4)));if(camK<.002)camK=0;
       if(work&&!A.dragging()){const c=A.camYaw;A.camYaw=c+wrap(work.sp.yaw+Math.PI+work.side-c)*Math.min(1,dt*2.5)}
       if(work&&work.st==='work'){const b=beat(),t=work.t,k=clamp(-b.t/b.lead,0,1),[x,y]=onScreen(V(t.x,me.g.position.y+(t.job==='pick'?1.5:1.95),t.z)),on=b.t>=-b.lead;if(!on)ring.className='';else if(work.shut!==b.k)ring.className='on';ring.style.transform=`translate(${x}px,${y}px)`;ring.lastChild.style.transform=`scale(${(1+k*1.3).toFixed(3)})`}else if(ring.className&&!forge.on)ring.className=''}};

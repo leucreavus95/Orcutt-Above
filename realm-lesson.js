@@ -21,8 +21,8 @@
    ================================================================ */
 Object.assign(RL_TALK,{
  tools:[['miller','My windmill is turning again, thanks to you. But I lost something on the way out of it.'],['miller','There are footprints in the flour outside. Follow them, and you can keep what you find.']],
- shop:[['miller','Good tools want to be used. Cut a tree, break a rock and pick a bush, then meet me at the workbench in the village.'],['miller','I will show you how to make gear that is stronger than anything a monster leaves behind. Ready?']],
- shopwear:[['miller','Look at that. You made it, so it carries your name.'],['miller','One more thing, Keeper. Nobody fights well on an empty stomach. Bring berries and a little firewood to the campfire.']],
+ shop:[['miller','Good tools want to be used. Cut a tree, break a rock and pick a bush, then meet me at the workbench in the smithy.'],['miller','I will show you how to make gear that is stronger than anything a monster leaves behind. Ready?']],
+ shopwear:[['miller','Look at that. You made it, so it carries your name.'],['miller','One more thing, Keeper. Nobody fights well on an empty stomach. Bring berries and a little firewood to the cooking pot in the bakery.']],
  shopdone:[['miller','Now you know all I know. Every land has its own wood, ore and plants, and its own gear to make from them.'],['miller','Wear two, four or six pieces of one set and they help each other. And the big bosses drop something rare. Keep it for your best pieces.']],
  edge:[['miller','You wear your gear well, Keeper. But a good piece is never finished. You can make it stronger, again and again.'],['miller','All it takes is gold, and a little nerve. Shall I show you?']],
  edgehow:[['miller','Open your champions and pick one. Tap a piece of gear they wear, then press Upgrade. Come out again when it is done.']],
@@ -38,10 +38,10 @@ const rlCraftQ=p=>{const q=rlSt(p).side.craft;return q&&q.s&&!q.done?q:null};
 // what to do now: d is the text, go is what the marker looks for in the world (realm-gather.js, guide)
 function rlCraftStep(p){const q=rlCraftQ(p),g=q.g,left=['chop','mine','pick'].filter(k=>!g[k]),of=`${4-left.length} of 3. `;
   if(left.length)return{k:'gather',go:left[0],d:of+{chop:'Chop down a tree. Walk up to it and press F. Press F again when the ring closes for a clean hit.',mine:'Mine a rock. Walk up to it and press F, then time your hits.',pick:'Pick a bush. Walk up to it and press F.'}[left[0]]};
-  if(!q.c)return{k:'craft',go:'bench',d:q.gift?'Choose a piece at the workbench and press Craft. Bram left you enough for any one of them.':'Go to the workbench in Orcutt Village. Bram has left something there for you.'};
+  if(!q.c)return{k:'craft',go:'bench',d:q.gift?'Choose a piece at the workbench and press Craft. Bram left you enough for any one of them.':'Go to the workbench in Orcutt Village’s smithy. Bram has left something there for you.'};
   if(!q.worn)return{k:'wear',go:'bench',d:'Put your new piece on a champion. Press C, pick a champion, then tap the place where it goes.'};
   if(!q.cook){const M=RL_MEAL.g,x=M.need.find(x=>rlMatHave(p,x.k)<x.n);
-    return x?{k:'food',go:RL_MAT[x.k].t==='wood'?'chop':'pick',d:`${RL_MAT[x.k].t==='wood'?'Chop a tree for firewood':'Pick bushes for berries'}: you have ${rlMatHave(p,x.k)} of ${x.n}.`}:{k:'cook',go:'fire',d:'Cook a berry pie at the campfire in Orcutt Village.'}}
+    return x?{k:'food',go:RL_MAT[x.k].t==='wood'?'chop':'pick',d:`${RL_MAT[x.k].t==='wood'?'Chop a tree for firewood':'Pick bushes for berries'}: you have ${rlMatHave(p,x.k)} of ${x.n}.`}:{k:'cook',go:'fire',d:'Cook a berry pie in Orcutt Village’s bakery.'}}
   return{k:'eat',go:'fire',d:'Eat a berry pie before your next fight. Press I and open Meals.'}}
 function rlCraftGo(p){const st=rlSt(p);st.side.craft={s:1,g:{}};st.follow='craft';rlSave(ui.sId);rl3dPush()}
 // called after anything that could finish a step
@@ -58,7 +58,7 @@ function rlEdgePiece(p){const q=rlEdgeQ(p),L=p.gear.filter(g=>g.lv<rlGearMax(g))
   return can.find(g=>g.i===q.i)||can.find(g=>rlOwner(p,g.i))||can[0]||L[0]}
 function rlEdgeStep(p){const u=rlEdgeQ(p).u||0,g=rlEdgePiece(p);
   if(u>=RL_EDGEUPS)return{d:'Tell Bram about your upgrades.',xy:RL_BRAM};
-  if(!g)return{d:'Craft a piece of gear at the workbench, then put it on a champion.',go:'bench'};
+  if(!g)return{d:'Craft a piece of gear at the workbench in the smithy, then put it on a champion.',go:'bench'};
   const c=rlUpCost(g);if(p.gold<c)return{d:`Fight monsters for your next upgrade: Gold ${rlNum(p.gold)}/${rlNum(c)}`,go:'fight:'+rlMatLand(p,'coins')};
   return{look:true,d:u?`Upgrade gear until it works ${RL_EDGEUPS} times: ${u}/${RL_EDGEUPS}.`:'Open Champions (C), pick a champion and tap a piece of gear they wear. Then press Upgrade.'}}
 const _rlUpgradeL=rlUpgrade;rlUpgrade=function(p,g,safe){const r=_rlUpgradeL(p,g,safe),q=rlEdgeQ(p);if(q&&/ok|fail|down/.test(r)){q.i=g.i;if(r==='ok')q.u=(q.u||0)+1}return r};
