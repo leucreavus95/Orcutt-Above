@@ -89,11 +89,15 @@ for (const [name, re] of [['camp3d.html', /(src="\.\/camp3d\.js)(\?v=\d+)?/g], [
   const file2 = path.join(__dirname, name);
   fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));
 }
+for (const [name, re] of [['swing3d.html', /(src="\.\/swing3d\.js)(\?v=\d+)?/g], ['swing3d.js', /(from '\.\/(?:student3d|rumble-pose|swing-rules)\.js)(\?v=\d+)?/g]]) {
+  const file2 = path.join(__dirname, name);
+  fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));
+}
 for (const [name, re] of [['trick3d.html', /(src="\.\/trick3d\.js)(\?v=\d+)?/g], ['trick3d.js', /(from '\.\/(?:student3d|rumble-pose|trick-rules)\.js)(\?v=\d+)?/g]]) {
   const file2 = path.join(__dirname, name);
   fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));
 }
-for (const [name, re] of [['dodge3d.html', /(src="\.\/dodge3d\.js)(\?v=\d+)?/g], ['dodge3d.js', /(from '\.\/(?:student3d|rumble-pose|dodge-rules)\.js)(\?v=\d+)?/g]]) {
+for (const [name, re] of [['dodge3d.html', /(src="\.\/dodge3d\.js)(\?v=\d+)?/g], ['dodge3d.js', /(from '\.\/(?:student3d|student-light|rumble-pose|dodge-rules)\.js)(\?v=\d+)?/g]]) {
   const file2 = path.join(__dirname, name);
   fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));
 }

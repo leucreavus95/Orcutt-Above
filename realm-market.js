@@ -12,7 +12,7 @@
    p.tn counts a student's trades. firestore.rules refuses a save with a
    lower count, so an old tab can't bring traded goods back.
    Goods: {k:'mat',m,n}, {k:'gold',n} or {k:'gear',g}.
-   Opened by the stand in every village (realm-gather.js) with rlMarket().
+   Opened only by a shop's counter or the merchant on the square (realm-gather.js) with rlMarket().
    ================================================================ */
 const RL_MKMAX=5,RL_MKDAYS=3,RL_MKFAIR=3;   // offers per student; days an offer stays up; one side may be worth at most this many times the other
 /* ---------- goods ---------- */
@@ -147,9 +147,9 @@ function rlMkMake(s,p,M){if(rlMkMine(s.id).length>=RL_MKMAX)return'';
 // their own sales, on top of the Sell page: what was sold comes first
 function rlMkMy(s){const L=rlMkMine(s.id).sort((a,b)=>(b.st==='sold')-(a.st==='sold')||b.t-a.t);if(!L.length)return'';
   return`<div class="rl-shoph"><h4>My sales</h4><span class="muted">${L.length}/${RL_MKMAX}</span></div><div class="rlk-ts">${L.map(o=>{const sold=o.st==='sold';return rlMkTile({cls:'mine'+(sold?' sold':''),icon:rlMkIcon(o.give),name:esc(rlMkName(o.give)),sub:sold?`<span class="good">Sold to ${esc(rlMkBuyer(o))}</span>`:`${rlMkOld(o)?'Time ran out':rlMkCost(o.want.n)}`,btn:rlMkBtn('rlMkFetch',o.id,sold?`Collect ${rlMkCost(o.want.n)}`:'Take back',!RLMK.busy,sold)})}).join('')}</div>`}
-function rlMarketHTML(s,p){const M=rlUI().modal,sold=rlMkMine(s.id).filter(o=>o.st==='sold').length,ord=rlOrders(p,s.classId).l.filter(o=>rlOrdCan(p,o)).length,off=rlCfg().market===false,on=RLMK.st==='on',shut=off?'Your teacher closed selling.':RLMK.st==='off'?'Can’t reach classmates. Try again later.':on?'':'Opening the stand…',T=[['all','Buy',0],['make','Sell',sold],['orders','Orders',ord]];
+function rlMarketHTML(s,p){const M=rlUI().modal,sold=rlMkMine(s.id).filter(o=>o.st==='sold').length,ord=rlOrders(p,s.classId).l.filter(o=>rlOrdCan(p,o)).length,off=rlCfg().market===false,on=RLMK.st==='on',shut=off?'Your teacher closed selling.':RLMK.st==='off'?'Can’t reach classmates. Try again later.':on?'':'Opening the stand…',T=[['all','Buy',0],['make','Sell',sold],['gear','Sell to merchant',0],['orders','Orders',ord]];
   return`<div class="rl-bhead"><h3>Trading stand</h3><div class="rl-btabs" role="group" aria-label="What to do">${T.map(([k,n,c])=>`<button class="pill" data-a="rlMkTab" data-v="${k}" aria-pressed="${M.tab===k}">${n}${c?` <span class="rlk-new num">${c}</span>`:''}</button>`).join('')}</div><span class="rl-pill">${RL_ICON.gold}<b class="num">${rlNum(p.gold)}</b></span><button class="btn sm" data-a="rlModalX">Close</button></div>${M.note?`<p class="${M.bad?'bad':'good'} rlk-note" role="status">${esc(M.note)}</p>`:''}
-  ${M.tab==='orders'?rlOrdersHTML(s,p):M.tab==='make'?`${on?rlMkMy(s):''}${shut?`<div class="rlk-none"><p>${shut}</p></div>`:rlMkMake(s,p,M)}`:`${shut?'':rlMkAll(s,p,M)}${rlVilHTML(p,M)}${rlShopHTML(s,p)}`}`}
+  ${M.tab==='orders'?rlOrdersHTML(s,p):M.tab==='gear'?rlOldHTML(p):M.tab==='make'?`${on?rlMkMy(s):''}${shut?`<div class="rlk-none"><p>${shut}</p></div>`:rlMkMake(s,p,M)}`:`${shut?'':rlMkAll(s,p,M)}${rlVilHTML(p,M)}${rlShopHTML(s,p)}`}`}
 const _rlModalK=rlModal;
 rlModal=function(s,p){const M=rlUI().modal;return M&&M.t==='market'?`<div class="scrim rl-bmodal-s" data-a="rlModalClose"><div class="modal rl-bmodal rlk" role="dialog" aria-modal="true" aria-label="Trading stand">${rlMarketHTML(s,p)}</div></div>`:_rlModalK(s,p)};
 // the stand's price for what was picked, in round numbers

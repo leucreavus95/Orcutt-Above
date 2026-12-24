@@ -24,6 +24,9 @@ Object.assign(RL_TALK,{
  duel:[['jory','No tricks. My three champions against yours, all as strong as each other. If you win, you choose a weapon from my bag, and we are even.']],
  duelwin:[['jory','Fine. That was fair. Pick one before I change my mind.'],['jory','You know what my chapters say, Keeper? They all stop one line early. I thought it was only mine.']]});
 
+// whoever freed Tobi without a fire barrel hears another first line
+RL_TALK.martacalm=[['marta','So you are the Keeper. Tobi says you walked straight into Cinder Gate to get him out. Good. We will get along.'],...RL_TALK.marta.slice(1)];
+
 /* ---------- monster camps ----------
    barrels: fire barrels to kick, fewer than packs so the student chooses which fight to make easier, [x,z] in the camp's own metres. */
 Object.assign(RL_CAMPS,{
@@ -64,7 +67,7 @@ function rlPipeNew(){const R=n=>Math.floor(Math.random()*n);
 function rlForgeNew(o){const j=RL_JUGS[Math.floor(Math.random()*RL_JUGS.length)],pipe=rlPipeNew();
   return{v:2,k:{},hp:{},seen:{in:1},lava:2,pipe,flow:rlPipeFlow(pipe).on,jug:{size:j.slice(0,3),goal:j[3],v:[j[0],0,0]},sel:null,...o}}
 const RL_WHEEL={E:1,S:-1,A:-1,B:1};
-RL_MAZE.e6={n:'Magma Forge',cost:6,lv:12,key:'key2',locked:'Scorchwing Roost',make:rlForgeNew,
+RL_MAZE.e6={n:'Magma Forge',todo:z=>z.open?'Find the great hammer':!z.lit?'Bring iron through the pipes':!z.cast?'Cast the forge key':'Open the gate at the lake',cost:6,lv:12,key:'key2',locked:'Scorchwing Roost',make:rlForgeNew,
   notes:z=>['Watch before you walk. What burns must also rest.','Every way across carries rings on its posts. Count them. It holds only when the lava stands at that mark.',`The key takes ${z.jug.goal} measures of iron, no more and no less. The vessels have no marks, only their full size.`],
   rooms:{in:{c:0,r:0,n:'The old gatehouse'},store:{c:-1,r:0,n:'Coal store'},hall:{c:1,r:0,n:'Hall of vents'},hall2:{c:2,r:0,n:'Hall of vents'},guard:{c:3,r:0,n:'Guard room'},pipes:{c:3,r:1,n:'The old pipes'},fire:{c:2,r:1,n:'A cool cave'},lake:{c:0,r:1,n:'The lava lake'},
     cast:{c:-1,r:1,n:'Casting room'},chest:{c:2,r:2,n:'Treasure'},gate:{c:0,r:2,n:'Gate keepers'},warden:{c:0,r:3,n:'The great anvil'},flue:{c:1,r:9,n:'Secret: inside the pipe'},under:{c:-1,r:9,n:'Secret: under the coal'}},
@@ -98,7 +101,7 @@ RL_MAZE.e6={n:'Magma Forge',cost:6,lv:12,key:'key2',locked:'Scorchwing Roost',ma
 const RL_SMOLDER=[[1235,1092.8],[1105.6,1106.7]];   // where Marta and Jory stand in Smolder Camp
 RL_MAIN.push(
  {id:'cold',node:'e0',n:'The Stolen Fire',d:'The road to Emberpeak is held at Cinder Gate. Break in and free whoever they caught.',rw:{xp:80,gold:2500,gems:40},pick:'e1',scene:'cold'},
- {id:'marta',talk:'marta',at:'e2',xy:RL_SMOLDER[0],n:'The Dark Forge',d:'Find Marta, the forge-keeper, in Smolder Camp.',rw:{xp:60,gems:30},scene:'marta'},
+ {id:'marta',talk:'marta',at:'e2',xy:RL_SMOLDER[0],n:'The Dark Forge',d:'Find Marta, the forge-keeper, in Smolder Camp.',rw:{xp:60,gems:30},scene:st=>st.flags.boom?'marta':'martacalm'},
  {id:'coal',node:'e1',n:'Forty-Two Embers',d:'Marta’s coal wagons were taken on Ashfall Road. Win them back.',rw:{xp:100,gold:3000,find:['e',8]},scene:'coal'},
  {id:'steps',node:'e3',n:'The Smiths of Smolder',d:'The smiths are held at Lava Steps. Break in and free them.',rw:{xp:120,gold:3500,tomes:1},pick:'e2',scene:'steps'},
  {id:'roost',node:'e7',n:'The Roost',d:'Scorchwing sleeps on the key to the Magma Forge, up at Scorchwing Roost.',rw:{xp:140,gems:70,tomes:1},flag:'key2',item:'Key to the Magma Forge',scene:'roost'},
@@ -115,7 +118,7 @@ Object.assign(RL_SIDE,{
  flame:{n:'The Cold Forge',d:['The Flame Shrine still burns. Take a flame from it and carry it to Marta in Smolder Camp.','Carry the flame to Marta. Walk, don’t run, and stand still when the wind blows.'],at:'e5',rw:{xp:70,gems:40},open:(p,st)=>!!st.flags.met_marta},
  duel:{n:'A Debt in Iron',d:['Jory is waiting in Smolder Camp to settle a debt. Three champions against three, all equally strong.'],at:'e2',rw:{xp:80,gems:50},pick:'sword',open:(p,st)=>!!p.clr.e7}});
 RL_SPOTS.push((p,st,add,mon)=>{if(!rlRegOpen(p,'e'))return;const M=rlMainNow(st),N=k=>({who:rlFolk(k),label:RL_CAST[k].n});
-  add('marta',RL_SMOLDER[0],'npc',{...N('marta'),mark:rlMark(M&&M.talk==='marta'||(st.side.flame||{}).s&&!(st.side.flame||{}).done,rlSideOpen(p,'flame')&&st.flags.met_marta)});
+  add('marta',RL_SMOLDER[0],'npc',{...N('marta'),mark:rlMark(M&&M.talk==='marta'||(st.side.flame||{}).s&&!(st.side.flame||{}).done,rlSideOpen(p,'flame')&&st.flags.met_marta&&st.follow!=='flame')});
   if(p.clr.e7)add('jory',RL_SMOLDER[1],'npc',{...N('jory'),mark:rlMark(0,rlSideOpen(p,'duel'))});
   if(rlSideOpen(p,'flame'))add('flame',[RL_N.e5.x+14,RL_N.e5.y+16],'flame',{on:(st.side.flame||{}).s?1:0,to:RL_SMOLDER[0]})});
 RL_SAYS.marta=(p,st)=>{const M=rlMainNow(st);return M&&M.id==='marta'?'':rlRegOpen(p,'e')&&!p.clr.e0?'You came the long way round. Somebody still holds Cinder Gate.':rlSideOpen(p,'flame')?'My forge is cold. The Flame Shrine still burns, if you can carry a flame that far.':p.clr.e8?'The forge is warm and the mountain sleeps. Come back whenever your gear needs work.':rlNext(p).d};
