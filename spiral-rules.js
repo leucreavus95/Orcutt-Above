@@ -1,8 +1,8 @@
 /* The rules of Spiral Stairs: bounce down a clock tower. You turn the tower, the student falls through the gaps. Nothing here draws.
    Floor f lies at y = -f*GAP and has twelve slices around the tower. The student is always in front, at the angle -turn of the tower. */
 export const GAP=3.4,N=12,SLICE=Math.PI*2/N,GRAV=31,HOP=9.6,DEEP=19,HEARTS=5,TURN=3.7,PTS=10;
-export const TOWERS=[{n:'Clock Tower',say:'Turn the tower and drop through the gaps'},{n:'Cherry Tower',say:'Red paint is slippery. Stay off!'},{n:'Sunset Tower',say:'Some floors turn by themselves'},{n:'Moon Tower',say:'Fall three floors to smash through'}];
-export const POWERS={bubble:{n:'Soap bubble',d:'Takes one splash of red paint'},comet:{n:'Comet power',d:'Smash after two floors, not three'},magnet:{n:'Star magnet',d:'Stars fly to you from all around'},heart:{n:'Extra heart',d:'One more heart'},brush:{n:'Dry brush',d:'Fewer red slices from now on'}};
+export const TOWERS=[{n:'Clock Tower',say:'Turn the tower and drop through the gaps'},{n:'Cherry Tower',say:'Pink paint is slippery. Stay off!'},{n:'Sunset Tower',say:'Some floors turn by themselves'},{n:'Moon Tower',say:'Fall three floors to smash through'}];
+export const POWERS={bubble:{n:'Soap bubble',d:'Takes one splash of wet paint'},comet:{n:'Comet power',d:'Smash after two floors, not three'},magnet:{n:'Star magnet',d:'Stars fly to you from all around'},heart:{n:'Extra heart',d:'One more heart'},brush:{n:'Dry brush',d:'Fewer painted slices from now on'}};
 const TAU=Math.PI*2,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
 export const floorsOf=l=>Math.min(26,12+l*2);
 export function newGame(rnd=Math.random){
