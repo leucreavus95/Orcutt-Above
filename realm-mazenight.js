@@ -7,7 +7,7 @@
    here; the rules and the saves are in realm-mere.js, the dark itself
    in realm-dark.js.
    ================================================================ */
-import {darkOf,hushModel} from './realm-dark.js?v=202612241954';
+import {darkOf,hushModel} from './realm-dark.js?v=202612242049';
 const T=2,N=8;
 const LAY={in:[0,0,'soft',4.3,3.5,5],hush:[0,19,'hall'],guard:[0,39,'six',4.4],ink:[-21,39,'page'],chest:[-21,19,'round',3.6,3.6],red:[21,0,'round',4.3,3.9],fire:[42,-1,'clover'],
   blue:[43,19,'soft',4.5,4.3,4.4],green:[21,19,'flower'],cut:[21,39,'cloud'],store:[64,20,'round',4.6,3.8],gate:[43,39,'six',4.4],warden:[43,59,'flower'],nook:[21,50,'round',3.1,2.5],under:[64,33,'round',3,2.7]};
@@ -31,7 +31,7 @@ export const NIGHT={X0:5000,real:{door:'maze-d-askdoor',wide:1.1,tablet:'maze-d-
   map:[21,0],tall:92,tablets:[['in',1.7,1.8],['red',1.7,1.8],['cut',6.2,1.9]],noteName:'Notes',
   gold:[['gold1','store',6.4,2.2],['gold2','red',6,6],['gold3','gate',6,1.3]],
   pack(k,o){if(k==='guard')o.yaw=0;if(k==='store')o.z+=1;if(k==='blue')o.yaw=Math.PI/2;if(k==='cut')o.yaw=.4},
-  setup(K){const{star,book,A,Z,THREE,G,X0,tile,mid,seg,mat,say,me,floorAt,act,touch}=K,O=new THREE.Object3D(),dark=darkOf(A),glowM=(c,o)=>new THREE.MeshBasicMaterial(o?{color:c,transparent:true,opacity:o,depthWrite:false,side:THREE.DoubleSide}:{color:c});
+  setup(K){const{star,oddBook,A,Z,THREE,G,X0,tile,mid,seg,mat,say,me,floorAt,act,touch}=K,O=new THREE.Object3D(),dark=darkOf(A),glowM=(c,o)=>new THREE.MeshBasicMaterial(o?{color:c,transparent:true,opacity:o,depthWrite:false,side:THREE.DoubleSide}:{color:c});
     const wood=mat('#5c4656',{flatShading:true}),deep=mat('#40324a',{flatShading:true}),paper=mat('#e9dfc8'),iron=mat('#3a3744',{flatShading:true}),bone=mat('#b9b2c8',{flatShading:true});
     const st=()=>Z.M.st,here=k=>{const[a,b]=mid(Z.M.rooms[k]);return[me.x-a,me.z-b]};
     // the ways with something in them: moths ('m') or thick dark ('d'). Counted along the path from its first room.
@@ -82,7 +82,7 @@ export const NIGHT={X0:5000,real:{door:'maze-d-askdoor',wide:1.1,tablet:'maze-d-
         // the flame in the student's hand
         Z.hand=flame(.17,.5);g.add(Z.hand);
         // one book on the shelf in front of the secret room stands out, a little
-        {const d=Z.doors.crack,q=book();q.position.set(d.x+.4,1.4,d.z+1.02);q.rotation.z=.22;g.add(q);Z.odd=q;const c=Z.sh0=real('camp-bookcase',{col:[1.9,1.75,1.95],shape:b=>b.scale(1.13,.95,.55)});c.position.set(d.x,0,d.z+.82);g.add(c)}
+        {const d=Z.doors.crack,q=oddBook();q.position.x+=d.x;q.position.z+=d.z+.82;g.add(q);Z.odd=q;const c=Z.sh0=real('camp-bookcase',{col:[1.9,1.75,1.95],shape:b=>b.scale(1.13,.95,.55)});c.position.set(d.x,0,d.z+.82);g.add(c)}
         // reading desks, and in the last room the chair of whoever read here last
         for(const[k,i,j,r]of[['guard',3.4,.9,0],['gate',1.2,5.6,.6],['store',1.4,5.2,-.5],['store',5.7,5.6,.9]]){const[x,z]=tile(M.rooms[k],i,j);if(floorAt(x,z)>-.9)continue;const q=k==='gate'?real('camp-lectern',{col:[1.8,1.65,1.8]}):real('camp-sorttable',{col:[1.8,1.65,1.8],shape:b=>b.scale(.68,.68,.68)});q.position.set(x,0,z);q.rotation.y=r;g.add(q);k==='gate'?A.solidB(x,z,1.1,.9,r):A.solidB(x,z,1.9,1,r)}
         {const[x,z]=mid(M.rooms.warden),q=real('maze-d-throne',{see:1,col:[1.9,1.75,1.9],shape:b=>b.scale(.95,.95,.95)});q.position.set(x,0,z-5);g.add(q);A.solidB(x,z-5,2.5,1.8,0)}},

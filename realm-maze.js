@@ -6,14 +6,14 @@
    about each one is in its own file (realm-mazegale.js, realm-mazeforge.js, realm-mazetide.js, realm-mazevault.js, realm-mazenight.js, realm-mazefrost.js, realm-mazewing.js). What is open, beaten or found is
    kept in realm-story.js; this file shows it and reports back.
    ================================================================ */
-import {makeFire,wicks} from './realm-fire.js?v=202612241954';
-import {GALE} from './realm-mazegale.js?v=202612241954';
-import {FORGE} from './realm-mazeforge.js?v=202612241954';
-import {GROTTO} from './realm-mazetide.js?v=202612241954';
-import {VAULT} from './realm-mazevault.js?v=202612241954';
-import {NIGHT} from './realm-mazenight.js?v=202612241954';
-import {GLACIER} from './realm-mazefrost.js?v=202612241954';
-import {WING} from './realm-mazewing.js?v=202612241954';
+import {makeFire,wicks} from './realm-fire.js?v=202612242049';
+import {GALE} from './realm-mazegale.js?v=202612242049';
+import {FORGE} from './realm-mazeforge.js?v=202612242049';
+import {GROTTO} from './realm-mazetide.js?v=202612242049';
+import {VAULT} from './realm-mazevault.js?v=202612242049';
+import {NIGHT} from './realm-mazenight.js?v=202612242049';
+import {GLACIER} from './realm-mazefrost.js?v=202612242049';
+import {WING} from './realm-mazewing.js?v=202612242049';
 const T=2,N=8,WALL=2.75;   // tile size, tiles in a room's plan, wall height
 
 /* One labyrinth. DEF (realm-mazegale.js, realm-mazeforge.js) says where it stands (X0), its rooms, how it looks and what is
@@ -111,7 +111,9 @@ function oneMaze(world,makePack,DEF){
   // an old book standing on its foot, its back to +z: boards, pages, a rounded back with two raised bands and a label
   const book=()=>{const q=new THREE.Group(),m=(c,e)=>new THREE.MeshLambertMaterial({color:c,emissive:e}),skin=m('#e2cd9c','#4a3c22'),gold=m('#d9a23a','#4a3008'),b=(w,h,d,k,x,y,z)=>q.add(G(new THREE.BoxGeometry(w,h,d),k,x,y,z)),bow=(r,h,k,y)=>q.add(G(new THREE.CylinderGeometry(r,r,h,12,1,false,-Math.PI/2,Math.PI).scale(1,1,.5),k,0,y,.1));
     for(const s of[-1,1])b(.014,.42,.23,skin,s*.053,0,-.015);b(.092,.39,.21,m('#f3ead2','#3c3628'),0,0,-.02);bow(.06,.42,skin,0);for(const y of[-.13,.13])bow(.066,.022,gold,y);bow(.063,.1,m('#8a2f2a','#2a0c0a'),.03);return q};
-  const K={soft,star,book,wicks,A,Z,THREE,G,T,N,X0,WALL,tile,mid,wx,wz,seg,smin,list,geo,grid,bank,mat,say,me,B,scene,floorAt:(x,z)=>floorAt(x,z),walk,hud:()=>hud(),act:(a,b)=>act(a,b),touch:(...a)=>touch(...a)},H=DEF.setup(K);
+  // the odd book of a secret shelf: it stands in the empty gap of the third row, leans on its neighbour and sticks out a little
+  const oddBook=()=>{const q=book();q.scale.set(.74,.74,.58);q.position.set(.115,.833,.095);q.rotation.z=.17;return q};
+  const K={soft,star,oddBook,wicks,A,Z,THREE,G,T,N,X0,WALL,tile,mid,wx,wz,seg,smin,list,geo,grid,bank,mat,say,me,B,scene,floorAt:(x,z)=>floorAt(x,z),walk,hud:()=>hud(),act:(a,b)=>act(a,b),touch:(...a)=>touch(...a)},H=DEF.setup(K);
   function build(id){const M=Z.M=A.data().story.mazes[id],g=Z.g=new THREE.Group();scene.add(g);Z.id=id;
     const R=A.seed('maze'+id);
     for(const k in M.rooms){[M.rooms[k].x,M.rooms[k].y]=LAY[k];MAPS[k].forEach((row,y)=>[...row].forEach((c,x)=>{if(H.plan)H.plan(k,c,x,y)}))}
