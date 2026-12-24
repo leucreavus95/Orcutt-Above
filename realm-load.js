@@ -18,10 +18,11 @@ const rlCfg=()=>({...RL_SET_DEFAULT,...((typeof state!=='undefined'&&state&&stat
 const rlHmIsle=cid=>{const c=C(cid);return c&&c.isle||cid};
 // the test accounts, one in each class. Only a teacher can change a student's name (firestore.rules)
 const rlTestAccount=id=>{const s=id&&S(id);return!!s&&/^mr\.? a\.? test account$/i.test(String(s.name||'').trim().replace(/\s+/g,' '))};
-// is the Realm paused for whoever is looking? The teacher, the test accounts and the chosen test student still get in.
-function rlPaused(){const c=rlCfg();return!!c.maint&&!(typeof isTeach==='function'&&isTeach())&&!(c.tester&&c.tester===ui.sId)&&!rlTestAccount(ui.sId)}
+// is the Realm closed for whoever is looking? Paused, the teacher, the test accounts and the chosen test student still get in. With its switch off it isn't there for any student
+function rlPaused(){const c=rlCfg();if(!c.on&&!(typeof isTeach==='function'&&isTeach()))return true;return!!c.maint&&!(typeof isTeach==='function'&&isTeach())&&!(c.tester&&c.tester===ui.sId)&&!rlTestAccount(ui.sId)}
 // closed in the middle of a fight, one with a roaming boss included: it may be finished and pays as always. Only once its result is put away does the notice come
-const rlOut=()=>rlPaused()&&!(ui.rl&&ui.rl.b)&&!(RLUP.on&&rlRbBusy());
+const rlMidFight=()=>!!(ui.rl&&ui.rl.b)||RLUP.on&&rlRbBusy();
+const rlOut=()=>rlPaused()&&!rlMidFight();
 function rlMaintNote(){const m=rlCfg().maintMsg;return(m&&String(m).trim())||RL_SET_DEFAULT.maintMsg}
 function rlMaintView(){
   return`<div class="panel rl-maint"><div class="rl-maint-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.3"/><path d="M12 2.5v2.6M12 18.9v2.6M21.5 12h-2.6M5.1 12H2.5M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8M18.7 18.7l-1.8-1.8M7.1 7.1L5.3 5.3"/></svg></div>
@@ -48,9 +49,12 @@ function realmUp(){return RLUP.job||(RLUP.job=(async()=>{
   RLUP.half=false;RLUP.on=true;realmBind()})().catch(e=>{RLUP.job=null;RLUP.bad=true;console.warn(e);throw e}))}
 const realmFail=()=>toast('The Realm did not load. Check your internet connection and try again.');
 function realmLate(f){if(RLUP.on)return f();realmUp().then(f,()=>{realmFail();render()})}
+const realmSorry=(h,t)=>`<div class="panel rl-maint"><h3>${h}</h3><p>${t}</p><button class="btn pri" data-a="realmAgain">Try again</button></div>`;
+// the teacher is about to look at a student's Realm: an older copy of the save on this page must not be shown, let alone saved (rlForget in realm-core.js)
+const realmFresh=sid=>{if(RLUP.on&&sid&&typeof isTeach==='function'&&isTeach())rlForget(sid)};
 // a page of the Realm: what to show until its code is there
 function realmPage(view,...a){if(RLUP.on)return view()(...a);
-  if(RLUP.bad)return`<div class="panel rl-maint"><h3>The Realm did not load</h3><p>Check your internet connection and try again.</p><button class="btn pri" data-a="realmAgain">Try again</button></div>`;
+  if(RLUP.bad)return realmSorry('The Realm did not load','Check your internet connection and try again.');
   const show=()=>{if(document.getElementById('realm-wait'))render()};realmUp().then(show,show);
   return`<div class="loading" id="realm-wait">Opening the Realm…</div>`}
 // the student's Realm. Closed, it needs nothing but the notice

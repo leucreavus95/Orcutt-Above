@@ -7,7 +7,7 @@
    and the room is open from above, like a doll's house: its walls
    only show their inner side.
    ================================================================ */
-import {makeKit} from './realm-campart.js?v=202612240853';
+import {makeKit} from './realm-campart.js?v=202612240854';
 
 /* Every style, in the model's own units (1 = as tall as the model box; the door faces +z).
    s: size in metres. w, d: half the outside at the walls. out: the same with the roof and everything that sticks out. door: [middle, half its width, height].
@@ -73,8 +73,8 @@ export const HOUSES={
   'bld-d-healer':{s:1,turn:0,clear:[0,0,0],lip:.3,out:[5.55,5.1],w:4.4,d:4,door:[.125,1.12,2.6],room:[3.8,3.45,0],floors:1,wall:'#8a8e94',roof:'#1a7a66'},   // gray stone healer's house under teal moss
   'bld-d-home':{s:1,turn:0,clear:[0,0,0],lip:.12,out:[6.2,5.3],w:4.4,d:4.35,door:[0,.95,2.55],room:[3.4,3.4,0],floors:1,wall:'#2f5a86',roof:'#4a2090'},   // cottage under purple leaves
   'bld-s-library':{s:1,turn:0,clear:[0,0,0],lip:.42,out:[4.95,5],w:4.45,d:3.95,door:[0,1.05,2.6],room:[3.85,3.45,0],floors:2,stairs:[[[-2.2,-2.7],[2.2,-2.7],1.4]],wall:'#8ec4e4',roof:'#2446b0'},   // blue stone library with a snowy bell tower
-  'bld-s-inn':{s:1,turn:0,clear:[.6,.3,.42],lip:.38,out:[6.1,6.15],w:4.6,d:4,door:[0,1.05,2.6],room:[3.6,3.45,0],floors:2,stairs:[[[-2.2,-2.7],[2.2,-2.7],1.4]],wall:'#a8641c',roof:'#eef4fa'},   // log inn under deep snow
-  'bld-s-smithy':{s:1,turn:0,clear:[.3,.35,.47],lip:.52,out:[6.1,4.95],w:4.75,d:3.75,door:[0,1.1,2.6],room:[4.15,3.2,0],floors:1,wall:'#8a929c',roof:'#eef4fa'},   // snowy smithy
+  'bld-s-inn':{s:1,turn:0,clear:[.06,.3,.42],lip:.38,out:[6.1,6.15],w:4.6,d:4,door:[0,1.05,2.6],room:[3.6,3.45,0],floors:2,stairs:[[[-2.2,-2.7],[2.2,-2.7],1.4]],wall:'#a8641c',roof:'#eef4fa'},   // log inn under deep snow
+  'bld-s-smithy':{s:1,turn:0,clear:[.06,.35,.47],lip:.52,out:[6.1,4.95],w:4.75,d:3.75,door:[0,1.1,2.6],room:[4.15,3.2,0],floors:1,wall:'#8a929c',roof:'#eef4fa'},   // snowy smithy
   'bld-s-shop':{s:1,turn:0,clear:[0,0,0],lip:.17,out:[5.9,5.6],w:4.75,d:3.95,door:[-.1,1.1,2.6],room:[4.02,3.28,0],floors:1,beam:'#4a3020',wall:'#a01c20',roof:'#f2f4f6'},   // red barn shop with a striped awning
   'bld-s-bakery':{s:1,turn:0,clear:[0,0,0],lip:.14,out:[5.75,5.05],w:4.75,d:4.15,door:[0,1.1,2.7],room:[4.15,3.6,0],floors:1,wall:'#7a3a1c',roof:'#eef4fa'},   // gingerbread bakery
   'bld-s-healer':{s:1,turn:0,clear:[0,0,0],lip:.4,out:[5.2,4.95],w:4.35,d:3.85,door:[0,1.1,2.65],room:[3.75,3.3,0],floors:1,wall:'#dcd8d2',roof:'#38b0a0'},   // birch healer's house with a crystal dome
@@ -90,8 +90,9 @@ export const STOREY=3.1;   // from one floor to the next
 export const NAMES={inn:'Inn',bakery:'Bakery',smithy:'Smithy',shop:'Shop',library:'Library',healer:'Healer',home:'Home'};
 // a second, smaller line on the sign: what students do in there (realm-gather.js)
 const DOES={smithy:'Crafting',bakery:'Cooking',shop:'Trading'};
-const words=(x,q,big)=>{const say=NAMES[q.role]||q.role,does=q.k&&DOES[q.role];if(!does){x.font=`800 ${big}px Georgia,serif`;x.fillText(say,128,38,big>40?250:228);return}
-  x.font='800 38px Georgia,serif';x.fillText(say,128,25,236);x.font='700 25px Georgia,serif';x.fillText(does,128,56,236)};
+// both lines equally large, or the second can't be read from where the camera follows a student
+const words=(x,q,size)=>{const say=NAMES[q.role]||q.role,does=q.k&&DOES[q.role],line=(t,y,z)=>{x.font=`800 ${z}px Georgia,serif`;x.fillText(t,256,y,484)};
+  if(does){line(say,52,88);line(does,138,88)}else line(say,97,size)};
 
 /* ---------- where they stand ----------
    Round the square with their doors toward it, clear of roads, water, camps and each other. Two rules (Albert's):
@@ -274,6 +275,28 @@ export function toGround(geo,k){const f=FOOT[k],p=geo.attributes.position;if(!f|
 // what closes a doorway while the house is too far off for its real door: the same shape and color, one piece
 export function farDoor(A,q){const g=new A.THREE.Group();for(const D of[HOUSES[q.k].door,HOUSES[q.k].back])if(D){const{x,z,W,T}=hinge(q,D),m=new A.THREE.Mesh(new A.THREE.ShapeGeometry(archway(new A.THREE.Shape(),W+.08,W+.08,T),8).translate(x,.07,z),A.mat(WOOD)),t=new A.THREE.Group();if(D===HOUSES[q.k].back)t.rotation.y=Math.PI;t.add(m);g.add(t)}return g}
 
+/* ---------- the camera beside a neighbor's roof ----------
+   A house that stands half between the camera and the student would fill the picture with its roof. It stays there, so the camera looks for a
+   place nearby with a freer view: up to 2.6 m to the side, or closer in.
+   L: the houses that are drawn. me: the student. yaw: the way back to the camera. room, off: where the camera would be, in metres. was: the last answer, kept
+   while it is nearly as good as the best, so the camera doesn't go to and fro. Gives [metres back, metres to the side], or null where it is fine as it is */
+const LOOKS=[-.55,-.41,-.27,-.14,0,.14,.27,.41,.55],BACKS=[11,9,7.5,6,5],SIDES=[0,-1.3,1.3,-2.6,2.6];
+export function freeView(L,me,yaw,room,off,was){const ux=Math.sin(yaw),uz=Math.cos(yaw),near=[];
+  for(const q of L){const H=HOUSES[q.k],hw=H.out[0]*q.s,hd=H.out[1]*q.s;if(Math.hypot(q.x-me.x,q.z-me.z)<room+3+Math.hypot(hw,hd))near.push([q.x,q.z,Math.cos(q.rot),Math.sin(q.rot),hw,hd])}
+  if(!near.length)return null;
+  // how much of the picture is roof, 0 to 1: a line of sight counts in full once it goes through 3 m of a house. The last 1.5 m before the student don't count
+  const hidden=(back,side)=>{const cx=me.x+ux*back+off[0]+uz*side,cz=me.z+uz*back+off[1]-ux*side,a=Math.atan2(me.x-cx,me.z-cz),far=Math.hypot(me.x-cx,me.z-cz)-1.5;let n=0;
+    for(const t of LOOKS){const vx=Math.sin(a+t),vz=Math.cos(a+t);let most=0;
+      for(const[x,z,c,s,hw,hd]of near){const px=(cx-x)*c-(cz-z)*s,pz=(cx-x)*s+(cz-z)*c,dx=vx*c-vz*s||1e-9,dz=vx*s+vz*c||1e-9;
+        const a0=(-hw-px)/dx,a1=(hw-px)/dx,b0=(-hd-pz)/dz,b1=(hd-pz)/dz;most=Math.max(most,Math.min(far,Math.max(a0,a1),Math.max(b0,b1))-Math.max(0,Math.min(a0,a1),Math.min(b0,b1)))}
+      n+=Math.min(1,most/3)}
+    return n/LOOKS.length};
+  const plain=hidden(room,0);if(plain<(was?.24:.3))return null;
+  let best=null,least=plain-(was?0:.12);
+  for(const b of BACKS)if(b<room+1)for(const side of SIDES){const back=Math.min(b,room);if(back===room&&!side)continue;
+    const n=hidden(back,side)+(Math.abs(side)+room-back)*.02-(was&&Math.abs(was[0]-back)<.8&&was[1]===side?.1:0);if(n<least){least=n;best=[back,side]}}
+  return best}
+
 /* ---------- doors that open ----------
    Every house stands shut until the student opens it, with F or the button. Only then is its room built and its furniture
    fetched, while the door swings open at once.
@@ -342,15 +365,15 @@ export function buildRoom(A,q,only){if(HOUSES[q.k].floors)return buildFloors(A,q
   const leaves=[leaf(A,door,q)];
   signPost(A,door,q);return{g,door,leaves}}
 // the sign: the same words on both sides of a board, on a post in front of the house
-export function signPost(A,to,q){if(!q.post)return;const{THREE}=A,cv=document.createElement('canvas');cv.width=256;cv.height=72;const x=cv.getContext('2d');x.fillStyle='#4a3220';x.fillRect(0,0,256,72);x.strokeStyle='#d9b46a';x.lineWidth=6;x.strokeRect(5,5,246,62);x.fillStyle='#ffe9b8';x.textAlign='center';x.textBaseline='middle';words(x,q,40);
-  const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;
+export function signPost(A,to,q){if(!q.post)return;const{THREE}=A,cv=document.createElement('canvas');cv.width=512;cv.height=188;const x=cv.getContext('2d');x.fillStyle='#4a3220';x.fillRect(0,0,512,188);x.strokeStyle='#d9b46a';x.lineWidth=10;x.strokeRect(9,9,494,170);x.fillStyle='#ffe9b8';x.textAlign='center';x.textBaseline='middle';words(x,q,92);
+  const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;
   const face=new THREE.MeshLambertMaterial({map:t}),wood=A.mat('#6f4c30'),g=new THREE.Group(),put=(w,h,d,y,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.y=y;o.castShadow=true;g.add(o)};
   g.position.set(q.post[0],0,q.post[1]);g.rotation.y=q.post[2];if(q.k)g.scale.setScalar(.65);to.add(g);
-  const drawn=()=>{put(1.9,.53,.2,1.62,[0,1,2,3,4,5].map(i=>i>3?face:wood));put(.16,2.4,.16,.85,wood);put(.26,.08,.26,2.07,wood)};
+  const drawn=()=>{put(1.9,.7,.2,1.62,[0,1,2,3,4,5].map(i=>i>3?face:wood));put(.16,2.4,.16,.85,wood);put(.26,.08,.26,2.07,wood)};
   // the carved post. One that stands free is there twice, back to back, so the words can be read from both sides; a house's has its wall behind it
   if(!post)return drawn();
-  post.prop('pc-signpost',m=>{if(!m)return drawn();x.clearRect(0,0,256,72);x.fillStyle='#3a2210';words(x,q,48);t.needsUpdate=true;
-    const ink=new THREE.MeshLambertMaterial({map:t,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}),geo=new THREE.PlaneGeometry(1.5,.42);
+  post.prop('pc-signpost',m=>{if(!m)return drawn();x.clearRect(0,0,512,188);x.fillStyle='#2a1608';words(x,q,104);t.needsUpdate=true;
+    const ink=new THREE.MeshLambertMaterial({map:t,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}),geo=new THREE.PlaneGeometry(1.7,.624);
     for(const e of q.k?[0]:[0,Math.PI]){const s=new THREE.Group(),o=new THREE.Mesh(post.partOf(m),post.propMat('pc-signpost',m)),w=new THREE.Mesh(geo,ink);o.castShadow=o.receiveShadow=true;w.position.set(0,INK[0],INK[1]);s.rotation.y=e;s.add(o,w);g.add(s)}})}
 // the sign's model, handed over by the page that has it. INK: how high the words stand and how far in front of the middle
 let post=null;const INK=[1.2,.33];
@@ -422,8 +445,10 @@ export function windowsOf(k,side,floor,hw,top){const H=HOUSES[k],lim=(v,a,b)=>Ma
   return(WIN[k]||'').split('|')[side].split(' ').filter(Boolean).map(q=>{const[,n,shape]=q.match(/^(.*?)([acr]?)$/),[u,y,w,h,f=Math.min(H.floors-1,Math.floor(y/STOREY))]=n.split(',').map(Number);return{u,y,w,h,f,shape}})
     .filter(q=>q.f===floor).map(({u,y,w,h,shape})=>[lim(u,w/2+.08-hw,hw-w/2-.08),lim(y-floor*STOREY,.5+h/2,top-.26-h/2),w,h,shape])}
 // one window, in the shape it has outside: a wooden frame with a sill, sky behind it and bars across. a: arched, c: a low arch, r: round
+// the sky behind the windows of each land, from the sill up: the land's own sky (realm-mood.js) with the light of its horizon below
+const PANE_SKY={g:['#fff3cf','#bfe6ff'],e:['#e3a27c','#b0705a'],t:['#e8f7ee','#86d6ee'],l:['#fff2cc','#f2dca6'],d:['#8d84b3','#625c80'],s:['#f1f6fa','#cfdeea'],a:['#efd6b0','#cba882']};
 const paneGeos={};
-function paneOf(A,w,h,shape=''){const{THREE}=A,id=[w,h,shape].join(),V2=(x,y)=>new THREE.Vector2(x,y);if(!paneGeos[id]){const P=[],C=[],col=c=>new THREE.Color(c),lo=col('#fff3cf'),hi=col('#bfe6ff');
+function paneOf(A,w,h,shape='',reg='g'){const{THREE}=A,id=[w,h,shape,reg].join(),V2=(x,y)=>new THREE.Vector2(x,y);if(!paneGeos[id]){const P=[],C=[],col=c=>new THREE.Color(c),[lo,hi]=(PANE_SKY[reg]||PANE_SKY.g).map(col);
     const rise=e=>shape==='a'?Math.min(w/2,h*.45)-e:shape==='c'?h*.16:0,line=e=>{const x=w/2-e,y=h/2-e,r=rise(e),p=[];if(shape==='r'){for(let i=0;i<28;i++)p.push(V2(Math.cos(i*Math.PI/14)*x,Math.sin(i*Math.PI/14)*y));return p}
       p.push(V2(-x,-y),V2(x,-y));if(!r)p.push(V2(x,y),V2(-x,y));else for(let i=0;i<=16;i++)p.push(V2(Math.cos(i*Math.PI/16)*x,y-r+Math.sin(i*Math.PI/16)*r));return p};
     const put=(pts,z,c)=>{const g=new THREE.ShapeGeometry(new THREE.Shape(pts)).toNonIndexed().attributes.position;for(let i=0;i<g.count;i++){P.push(g.getX(i),g.getY(i),z);const k=c||lo.clone().lerp(hi,g.getY(i)/h+.5);C.push(k.r,k.g,k.b)}},box=(x0,x1,y0,y1,z,c)=>put([V2(x0,y0),V2(x1,y0),V2(x1,y1),V2(x0,y1)],z,c);
@@ -443,7 +468,7 @@ function buildFloors(A,q,only){const{THREE}=A,H=HOUSES[q.k],g=new THREE.Group(),
     walls(H,1).forEach(([x,z,hw,a],i)=>{const S=new THREE.Shape([[-hw,0],[hw,0],[hw,top],[-hw,top]].map(p=>new THREE.Vector2(...p)));if(!i&&!k)S.holes.push(archway(new THREE.Path(),X,W+.05,T+.05));if(i===2&&!k&&H.back)S.holes.push(archway(new THREE.Path(),H.back[0],H.back[1]+.05,H.back[2]+.05));
       const geo=new THREE.ShapeGeometry(S,8);turn(geo);const f=geo.toNonIndexed().rotateY(a).translate(x,0,z),fp=f.attributes.position,fu=f.attributes.uv;P.push(...fp.array);N.push(...f.attributes.normal.array);for(let n=0;n<fp.count;n++)U.push(fu.getX(n)/4,fp.getY(n)/top);
       SP.push(new THREE.PlaneGeometry(hw*2+.2,top).translate(0,top/2,.1).rotateY(a).translate(x,0,z));
-      const cs=Math.cos(a),sn=Math.sin(a);for(const[u,y,w,h,sh]of windowsOf(q.k,i,k,hw,top)){const m=paneOf(A,w,h,sh);m.rotation.y=a+Math.PI;m.position.set(x+u*cs-sn*.03,y,z-u*sn-cs*.03);L.add(m)}});
+      const cs=Math.cos(a),sn=Math.sin(a);for(const[u,y,w,h,sh]of windowsOf(q.k,i,k,hw,top)){const m=paneOf(A,w,h,sh,q.n.reg);m.rotation.y=a+Math.PI;m.position.set(x+u*cs-sn*.03,y,z-u*sn-cs*.03);L.add(m)}});
     const w=new THREE.BufferGeometry();[['position',P,3],['normal',N,3],['uv',U,2]].forEach(([n,v,m])=>w.setAttribute(n,new THREE.Float32BufferAttribute(v,m)));add(w,plaster(A,q.n.reg,pw));
     for(const s of SP)add(s,plaster(A,q.n.reg,pw),0,skirt);
     const below=flights[k-1],up=flights[k];add(slab(below,k?.12:0),boardMat(A,['#c08a58','#a87448','#b98050'][k%3]),.045);
@@ -459,7 +484,7 @@ function buildFloors(A,q,only){const{THREE}=A,H=HOUSES[q.k],g=new THREE.Group(),
     K.done(L,true);g.add(L);levels.push({g:L,skirt})}
   // the way in: a wooden arch through the wall, a stone threshold and the door
   // beams along the foot of the sides and the back, in a house whose own are torn there
-  if(H.beam)for(const[w,l,x,z]of[[.3,H.d*2-.25,H.w-.15,-.12],[.3,H.d*2-.25,.15-H.w,-.12],[H.w*2,.3,0,.15-H.d]]){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.54,l),A.mat(H.beam));m.position.set(x,.16,z);m.castShadow=m.receiveShadow=true;door.add(m)}
+  if(H.beam)for(const[w,l,x,z]of[[.3,H.d*2-.7,H.w-.15,-.35],[.3,H.d*2-.7,.15-H.w,-.35],[H.w*2,.3,0,.15-H.d]]){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.54,l),A.mat(H.beam));m.position.set(x,.16,z);m.castShadow=m.receiveShadow=true;door.add(m)}
   if(H.curb)for(const e of[-1,1]){const m=new THREE.Mesh(new THREE.BoxGeometry(1.35,.16,.5),A.mat(H.curb));m.position.set(X+e*(W+.76),.01,H.d+.02);m.receiveShadow=true;door.add(m)}
   entrance(A,g,door,X,W,T,rd,H.d-rd+.14+(H.lip||0),'#c08a58');
   const leaves=[];if(only!=='room')leaves.push(leaf(A,door,q));

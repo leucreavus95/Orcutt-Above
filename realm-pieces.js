@@ -13,7 +13,7 @@ export const SIZE={
   'ent-e':{solid:[[-0.25,-1.75,0.9,2.9],[-1.75,0,1.9,5.4],[1.5,-1.5,2.4,2.4],[3.25,-1,0.9,1.4],[-3.25,-0.75,0.9,0.9],[-3,0.75,0.4,1.9],[1.75,1,1.9,2.4],[3,0.5,0.4,1.4],[-3.5,0.75,0.4,0.9],[3.5,0.75,0.4,0.9],[2,2.5,1.4,0.4]]},
   'ent-t':{solid:[[0.75,-1,2.9,6.4],[-1.25,0,0.9,7.4],[2.5,-0.75,0.4,5.9],[-2.25,0,0.9,6.4],[3.25,-1.25,0.9,3.9],[4,-1.5,0.4,2.4],[-3,0.5,0.4,5.4],[-3.5,0,0.4,3.4],[-4,0,0.4,1.4],[3,1.25,0.4,0.9],[0.25,3,1.9,1.4],[-0.25,4,1.9,0.4]]},
   'ent-l':{solid:[[0,-0.25,6.4,5.9],[-3.5,0,0.4,3.4],[3.5,0.5,0.4,4.4],[-1.75,3,2.9,0.4],[1.75,3,2.9,0.4]]},
-  'ent-d':{solid:[[-3.5,-1,0.4,4.4],[-4,-0.75,0.4,3.9],[-2.75,-0.75,0.9,3.9],[3.5,-1,0.4,3.4],[-1.75,0,0.9,4.4],[2.75,0,0.9,4.4],[4,-1.75,0.4,0.9],[1.75,0.5,0.9,4.4],[-1,0.75,0.4,1.9],[1,1,0.4,2.4],[4,0.25,0.4,0.9],[-2.5,2,0.4,1.4],[-3,2.25,0.4,0.9]]},
+  'ent-d':{solid:[[-3.5,-1,0.4,4.4],[-4,-0.75,0.4,3.9],[-2.75,-0.75,0.9,3.9],[3.5,-1,0.4,3.4],[-1.75,0,0.9,4.4],[2.75,0,0.9,4.4],[4,-1.75,0.4,0.9],[1.75,0.5,0.9,4.4],[-1,0.75,0.4,1.9],[1,1,0.4,2.4],[4,0.25,0.4,0.9],[-2.5,2,0.4,1.4],[-3,2.25,0.4,0.9],[0,-1.4,2.8,2.2]]},   // the last one: its hollow is only as deep as the dark in it
   'ent-s':{solid:[[-1.75,-1.5,4.9,4.4],[2.5,-1.75,3.4,2.9],[1.75,1.5,1.9,3.4],[3.25,0.25,0.9,0.9],[-3,1.75,2.4,1.9],[-1,1.25,1.4,0.9],[0.5,1.25,0.4,0.9],[0.5,3,0.4,1.4],[-2.5,3,1.4,0.4],[1.25,3.5,0.9,0.4]]},
   'ent-a':{solid:[[-1,-0.5,0.4,5.4],[0.5,-0.75,0.4,4.9],[-1.5,0.25,0.4,5.9],[-0.25,-2.5,0.9,0.4],[1.25,-2,0.9,1.4],[-2.5,-0.25,1.4,3.9],[-3.5,-0.25,0.4,1.9],[1,0.5,0.4,3.4],[2.25,1.25,1.9,2.9],[3.5,1,0.4,1.4],[-2.25,2.5,0.9,1.4],[1.75,3,0.9,0.4]]},
   'lm-g':{R:5.3,solid:[[-0.5,-0.25,1.4,9.9],[2.25,-1,0.9,8.4],[-1.75,-0.5,0.9,8.4],[1,-0.75,1.4,7.9],[3,-0.75,0.4,7.9],[-2.5,-0.75,0.4,6.9],[-3.25,-1.5,0.9,4.4],[3.5,0,0.4,7.4],[-4,-2,0.4,2.4],[-4.5,-2.25,0.4,0.9],[4,2,0.4,3.4],[-3,1.25,0.4,0.9],[4.5,2.75,0.4,0.9],[0.75,3.5,0.9,0.4],[-1.5,4.25,0.4,0.9],[-0.75,5,0.9,0.4]]},
@@ -57,13 +57,17 @@ const LAIR_BOX={'camp-fallenlog':[4.4,1.1],'camp-stump':[.7,.7],'camp-nest':[3.8
 // where a dock leaves the shore: [x, z, the way out to sea]
 export const DOCKS=[[-198.15,51.07,5.89],[-203.23,162.13,5.89],[214.04,-7.66,1.37]];
 /* The deck of a dock is walked on: a point on it has a height of its own, although there is water under it. */
+// a labyrinth entrance whose floor rises toward its back: [how far behind the ring, how high] along the way in, and half its width
+const RISE={e:{w:1.1,at:[[.4,0],[.8,.09],[1.7,.1],[2,.13],[2.4,.2],[3.3,.3]]},g:{w:1.6,at:[[.6,0],[1,.06],[1.4,.11],[2,.14]]}};
+function rise({x,z,s,c,reg},X,Z){const R=RISE[reg],u=(X-x)*c-(Z-z)*s,v=-(X-x)*s-(Z-z)*c,A=R.at,n=A.length-1;if(Math.abs(u)>R.w||v<A[0][0]||v>A[n][0]+.4)return 0;
+  let i=1;while(i<n&&v>A[i][0])i++;const[a,b]=A[i-1],[d,e]=A[i];return b+(e-b)*Math.min(1,(v-a)/(d-a))}
 const DECK={w:1.05,from:-1.2,to:6.9,top:2.05};
 export function deckAt(x,z){for(const d of DOCKS){const dx=x-d[0],dz=z-d[1];if(dx*dx+dz*dz>70)continue;const s=Math.sin(d[2]),c=Math.cos(d[2]),u=dx*s+dz*c,v=dx*c-dz*s;if(u>DECK.from&&u<DECK.to&&Math.abs(v)<DECK.w)return d}return null}
 // wood and stone take on a little of the land's own color
 const TINT={e:'#c9a59a',d:'#b9a9d2',s:'#d9e4ee',l:'#fff0d8'};
 
 export function makePieces(A){
-  const{THREE,scene,prop,propMat,heightAt,solidB,roadDist,later}=A,all=[];
+  const{THREE,scene,prop,propMat,heightAt,solidB,roadDist,later}=A,all=[],rises=[];
   // a model that is already in metres: a group that fills as soon as the file is there. cloth: the color of its cloth
   function bit(name,o={}){const g=new THREE.Group();prop(name,m=>{if(!m)return;for(const k in m){if(k==='map')continue;const q=new THREE.Mesh(m[k],propMat(name,m,k==='cloth'?o.cloth:o.tint,o.glow));q.castShadow=q.receiveShadow=true;g.add(q)}});return g}
   // the solid boxes of a piece that stands at x, z and is turned
@@ -77,7 +81,7 @@ export function makePieces(A){
   return{
     // a labyrinth's way in, behind its ring
     entrance(g,reg,x,z){const k='ent-'+reg,S={g:[4,7.4,7.5],e:[3.3,7.2,6],t:[4.2,8,8],l:[3.6,7.4,6.7],d:[3.2,8.4,5.8],s:[4.1,8,7.6],a:[3.3,7.4,6]}[reg],rot=turned(x,z,...S),q=new THREE.Group();q.rotation.y=rot;q.position.y=-.06;g.add(q);
-      const c=Math.cos(rot),s=Math.sin(rot);solid(k,x-S[0]*s,z-S[0]*c,rot);
+      const c=Math.cos(rot),s=Math.sin(rot);solid(k,x-S[0]*s,z-S[0]*c,rot);if(RISE[reg])rises.push({x,z,s,c,reg});
       later(x,z,()=>{const m=bit(k,{glow:reg==='e'?.35:reg==='d'?.12:0});m.position.z=-S[0];q.add(m)});
       if(reg==='d'){const dark=new THREE.Mesh(new THREE.PlaneGeometry(3.4,4.2),new THREE.MeshBasicMaterial({color:'#0b0612',side:THREE.DoubleSide}));dark.position.set(0,2.1,-S[0]-.4);q.add(dark)}},   // the hollow tree is open at the back
     tower(g,x,z){const rot=turned(x,z,4.2,6.6,6.6),q=new THREE.Group();q.rotation.y=rot;g.add(q);later(x,z,()=>{const m=bit('pc-tower',{glow:.18});m.position.set(0,-.05,-4.2);q.add(m)});A.solidC(x-4.2*Math.sin(rot),z-4.2*Math.cos(rot),3.2)},
@@ -97,7 +101,7 @@ export function makePieces(A){
       DOCKS.forEach(([x,z,a],i)=>{const y=dockY(DOCKS[i]),g=new THREE.Group(),s=Math.sin(a),c=Math.cos(a);g.position.set(x,y-DECK.top,z);g.rotation.y=a;scene.add(g);all.push({g,x,z,far:120});
         later(x,z,()=>{for(const d of[2.6,0]){const m=bit('pc-dock');m.position.z=d;g.add(m)}const b=bit('pc-rowboat');b.position.set(2.5,DECK.top-y-.5,4.2);b.rotation.y=.12;g.add(b);g.userData.boat=b})})},
     // how far above the ground (or the sea bed) a dock's deck is
-    lift(x,z){const d=deckAt(x,z);return d?Math.max(0,dockY(d)-heightAt(x,z)):0},
+    lift(x,z){const d=deckAt(x,z);if(d)return Math.max(0,dockY(d)-heightAt(x,z));for(const e of rises)if(Math.abs(x-e.x)<5&&Math.abs(z-e.z)<5)return rise(e,x,z);return 0},
     // far away they are not drawn, and the boats rock on the water
     look(me,map){for(const p of all)p.g.visible=map||Math.hypot(p.x-me.x,p.z-me.z)<p.far},
     step(now){for(const p of all){const b=p.g.userData.boat;if(b&&p.g.visible){b.rotation.z=Math.sin(now*.0011+p.x)*.05;b.rotation.x=Math.sin(now*.0008)*.025}}}};

@@ -71,7 +71,7 @@ const rlLocal={all(c){try{return JSON.parse(localStorage.getItem('clutch-'+c)||'
 // paths: the shared documents this step reads. run(p,docs): changes the save p and returns the documents' new fields by path (null removes one,
 // a path left out stays as it is), or throws rlMkErr(why). It runs on a copy first, and again on the live save once everything is stored
 async function rlSafe(sid,paths,run){
-  clearTimeout(RLS.timers[sid]);while(RLS.busy[sid])await new Promise(r=>setTimeout(r,40));   // a normal save must not slip in between
+  const due=RLS.timers[sid];clearTimeout(due);delete RLS.timers[sid];while(RLS.busy[sid])await new Promise(r=>setTimeout(r,40));   // a normal save must not slip in between
   RLS.busy[sid]=true;let hit=null,copy=null;
   try{
     const p=RLS.cache[sid],tn=p.tn||0,tk=Math.random().toString(36).slice(2),next=docs=>{const c=JSON.parse(JSON.stringify(p)),w=run(c,docs);c.tn=tn+1;c.tk=tk;copy=c;return[c,w]};
@@ -90,7 +90,7 @@ async function rlSafe(sid,paths,run){
     // the live save may have changed since, so it gets the same edit, not a copy. If it can't take it any more, what was stored counts
     try{run(p,hit);p.tn=tn+1;p.tk=tk}catch(e){RLS.cache[sid]=copy}
     return hit}
-  finally{RLS.busy[sid]=false;if(hit||RLS.again[sid]){RLS.again[sid]=false;rlSave(sid)}}}
+  finally{RLS.busy[sid]=false;if(hit||due||RLS.again[sid]){RLS.again[sid]=false;rlSave(sid)}}}
 // a step with one offer. pick(offer): is it still possible? edit(p,offer): changes the save, false if it can't. put(offer): the offer's new fields, null to remove it
 async function rlMkStep(sid,id,{pick,edit,put,also}){const k='market/'+id,q=also?rlVilPath(sid):'';RLMK.busy=true;let o=null;
   try{await rlSafe(sid,q?[k,q]:[k],(p,docs)=>{o=docs[k]&&rlMkParse(id,docs[k]);if(!pick(o))throw rlMkErr('gone');if(!edit(p,o))throw rlMkErr('short');return{[k]:put(o),...q&&{[q]:also(docs[q],o)}}});if(!rlMkLive()&&q)rlVilGot(rlLocal.all('stock')[q.slice(6)]);if(!rlMkLive())rlMkGot(Object.entries(rlLocal.all('market')));return o||{}}
