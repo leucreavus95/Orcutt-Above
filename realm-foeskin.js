@@ -19,7 +19,7 @@ export const FOE_SKIN={golem:{tint:{g:'#3b5722',e:'#7a2113',l:'#28568f',s:'#4a5f
  // the inkling: his ink takes the color and shines wet, his nibs stay charcoal
  inkling:{pale:.62,plates:1,gloss:.28,tint:{a:'#0b4a3a',any:'#261878'}},
  // Dot: only her ink changes, to the color of the ending the student picked. Her clothes, brass, pen and eyes keep their own
- dot:{ink:.043,tint:{light:'#d89a1c',water:'#1668cf',wind:'#1f9147'}},
+ dot:{ink:.043,tint:{light:'#f2b426',water:'#1668cf',wind:'#1f9147'}},
  // the paper golem: golden paper in the Archive, violet when his element is dark, as The Blank is (rlFoeSkin in realm-images.js); page edges stay pale
  papergolem:{pale:.33,plates:1,horn:[.5,.64],page:'vec3(.86,.8,.68)',tint:{d:'#3a2470',any:'#9c6d1c'}}};
 
