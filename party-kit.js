@@ -105,21 +105,22 @@ const ARMS=SIDES.flatMap(s=>['Shoulder','Arm','ForeArm','Hand'].map(b=>s+b));
 // falling through the air: arms and legs row
 const flail=(A,t)=>{const s=Math.sin(t*15),c=Math.cos(t*15);return K.build(A,{hip:[0,0,0],hips:[14,0,s*4],chest:[-4,s*8,0],head:[-16,0,0],armL:{u:[.8,.55+s*.25,c*.35],f:[.4,.9,c*.3]},armR:{u:[-.8,.55-s*.25,-c*.35],f:[-.4,.9,-c*.3]},legL:{u:[.16,-.9,.35+s*.4],f:[.05,-.85,-.35+s*.2]},legR:{u:[-.16,-.9,.35-s*.4],f:[-.05,-.85,-.35-s*.2]}})};
 /* Draws a student. p: x,y,z, vx,vz; face: the angle to look at while slow; mood 1 cheers, -1 is sad; air: 0..1 through a jump, or 'fall'; slip: seconds since slipping (falls on the belly);
-   hold(q,P): the game puts the hands somewhere; tilt: leaning [x,z] in radians. */
+   hold(q,P): the game puts the hands somewhere; sit: on a chair that is .4 high; tilt: leaning [x,z] in radians. */
 function drawMan(q,p,dt,t){const tall=(p.tall||1)*SIZE,sp=Math.hypot(p.vx||0,p.vz||0),slip=p.slip>=0;q.at.visible=true;q.at.scale.setScalar(p.tall||1);q.at.position.set(p.x,p.y||0,p.z);
   const want=p.face!==undefined&&sp<1||p.stare?p.face??0:sp>.3?Math.atan2(p.vx,p.vz):q.yaw,off=wrap(want-q.yaw);q.yaw=q.fresh?want:wrap(q.yaw+clamp(off*(1-Math.exp(-dt*16)),-dt*(p.spin||14),dt*(p.spin||14)));q.at.rotation.y=q.yaw;
   const c=Math.cos(q.yaw),n=Math.sin(q.yaw),vf=((p.vx||0)*n+(p.vz||0)*c)/tall,vl=((p.vx||0)*c-(p.vz||0)*n)/tall,v=Math.hypot(vf,vl),P=q.P,k=(n,v,r)=>{const o=q[n]||0;q[n]=q.fresh?v:o+(v-o)*(1-Math.exp(-dt*r))};
   k('turn',clamp(-off*1.2,-.7,.7),16);k('run',vf>.85&&Math.abs(vl)<vf*1.1?1:0,13);q.ph+=dt*mix(Math.min(4.2,v/K.stepLen(v)),K.gait(Math.max(v,.05)).f,q.run);K.step(P,q.ph,vl,vf);if(q.run>.01)K.blend(P,K.run(q.A,{v,ph:q.ph,t:t+q.i,turn:q.turn,push:p.push||0}),q.run);k('sf',vf,18);k('sl',vl,18);
-  const fly=p.air!==undefined&&p.air!==null,loose=fly||slip;plant(q,P,p,tall,dt,loose);grip(q,P,p,tall,dt,loose);
+  const fly=p.air!==undefined&&p.air!==null,loose=fly||slip||!!p.sit;plant(q,P,p,tall,dt,loose);grip(q,P,p,tall,dt,loose);
   k('air',fly&&p.air!=='fall'?1:0,fly?30:18);k('fall',p.air==='fall'?1:0,14);if(fly&&p.air!=='fall')q.airT=p.air;if(q.air>.01)K.blend(P,K.jump(q.A,clamp(q.airT||0),v>1?1:0),q.air);if(q.fall>.01)K.blend(P,flail(q.A,t+q.i),q.fall);
   k('mood',p.mood>0&&!loose&&sp<.4?1:0,8);k('blue',p.mood<0&&!loose&&sp<.4?1:0,6);if(q.mood>.01)K.blendPart(P,K.cheer(q.A,t+q.i*.4,1),ease(q.mood),false);if(q.blue>.01)K.blendPart(P,K.sad(q.A,t),ease(q.blue),false);
   if(q.mood>.01){const h=Math.abs(Math.sin((t+q.i*.4)*7))*.0;P.hip.y+=h}
+  k('sit',p.sit?1:0,16);if(q.sit>.01)K.blend(P,K.build(q.A,{hip:[0,-.125,-.03],hips:[-6,0,0],chest:[1+Math.sin(t*2+q.i)*1.5,0,0],head:[-2,Math.sin(t*1.3+q.i*2)*10,0],armL:{u:[.3,-.9,.3],f:[-.12,-.42,.9]},armR:{u:[-.3,-.9,.3],f:[.12,-.42,.9]},legL:{at:[.1,.052,.165]},legR:{at:[-.1,.052,.165]}}),q.sit);
   // hands go to what they hold, and let go of it, without a jump
   k('grab',p.hold?1:0,p.hold?14:10);if(p.hold)q.holding=p.hold;if(q.grab>.01&&q.holding){const was=q.grab<.99&&ARMS.map(b=>P.q[b].clone());q.holding(q,P);if(was)ARMS.forEach((b,i)=>P.q[b].copy(was[i].slerp(P.q[b],q.grab)))}
   if(slip){const s=p.slip,l=ease(s/.32);K.build(q.A,{hip:[0,0,0],hips:[4,0,0],chest:[-10,0,0],head:[-34,0,0],armL:{u:[.55,.85,.15],f:[.3,1,.1]},armR:{u:[-.55,.85,.15],f:[-.3,1,.1]},legL:{u:[.16,-1,-.1],f:[.1,-.8,-.5-Math.sin(s*14)*.3]},legR:{u:[-.16,-1,-.1],f:[-.1,-.8,-.5+Math.sin(s*14)*.3]}});K.blend(P,q.A,l);q.tip.rotation.set(l*1.45,0,0);q.tip.position.y=mix(.43,.075,ease(s/.38))*SIZE+Math.sin(clamp(s/.38)*PI)*.16}
   else{const a=p.tilt||[0,0];q.tip.rotation.set(a[0],0,a[1]);q.tip.position.y=.43*SIZE}
   K.put(P,q.st.bones);q.fresh=false}
-const soften=q=>{q.fresh=true;q.feet=q.grip=null;q.tip.rotation.set(0,0,0);q.tip.position.set(0,.43*SIZE,0);q.mood=q.blue=q.air=q.fall=0;q.at.visible=false};
+const soften=q=>{q.fresh=true;q.feet=q.grip=null;q.tip.rotation.set(0,0,0);q.tip.position.set(0,.43*SIZE,0);q.mood=q.blue=q.air=q.fall=q.sit=0;q.at.visible=false};
 const lighten=(i=0)=>{const q=men[i];if(!q)return;lightStudent(q.st,shapes);setTimeout(lighten,60,i+1)};
 
 /* ---------- the screen on top ---------- */
@@ -182,7 +183,7 @@ function pace(ms){if(settled||title||paused||ms>200)return;times.push(ms);if(tim
 let was=0,left=0,clock=0,hold_=false;const from=new Map();
 function happened(e){if(e.k==='pick')offer();else if(e.k==='over')finish();else if(e.k==='count')sound('tick');D.happened(e,G)}
 // the rules move in steps of 1/60 s and the screen may not, so everything is drawn between its last two places. The buttons are asked about only when a step is due, so no press gets lost
-function advance(dt){clock+=paused?0:dt;if(D.clock&&!title&&!paused){slow=0;G.step(D.clock(G,dt),input());for(const e of G.events.splice(0))happened(e)}else if(!title&&!paused){slow=Math.max(0,slow-dt);left=Math.min(left+dt*(slow>0?.25:1),.1);let first=true;while(left>=1/60-1e-6){for(const o of D.things(G))from.set(o,[o.x,o.y||0,o.z]);const i=first?input():{...I,act:false};first=false;G.step(1/60,i);left-=1/60;for(const e of G.events.splice(0))happened(e)}if(from.size>400)from.clear();if(G.phase!=='over')music(D.SONG,G.fast||1)}
+function advance(dt){clock+=paused?0:dt;if(D.clock&&!title&&!paused){slow=0;G.step(D.clock(G,dt),input());for(const e of G.events.splice(0))happened(e)}else if(!title&&!paused){slow=Math.max(0,slow-dt);left=Math.min(left+dt*(slow>0?.25:1),.1);let first=true;while(left>=1/60-1e-6){for(const o of D.things(G))from.set(o,[o.x,o.y||0,o.z]);const i=first?input():{...I,act:false};first=false;G.step(1/60,i);left-=1/60;for(const e of G.events.splice(0))happened(e)}if(from.size>400)from.clear();if(G.phase!=='over'&&!G.hush)music(D.SONG,G.fast||1)}
   const k=clamp(left*60),l=[];if(!title&&!hold_&&!paused)for(const o of D.things(G)){const f=from.get(o);if(!f||Math.hypot(o.x-f[0],(o.y||0)-f[1],o.z-f[2])>1.1)continue;l.push([o,o.x,o.y,o.z]);o.x=mix(f[0],o.x,k);o.z=mix(f[2],o.z,k);if(o.y!==undefined)o.y=mix(f[1],o.y,k)}
   draw(G,paused?0:dt,clock);if(!title)hud(paused?0:dt);for(const[o,x,y,z]of l){o.x=x;o.y=y;o.z=z}}
 function frame(n){requestAnimationFrame(frame);if(hold_||!G||men.length<D.men)return;const ms=n-was;was=n;advance(Math.min(.05,ms/1000));pace(ms)}
