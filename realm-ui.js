@@ -149,8 +149,8 @@ function rlNodePanel(s,p,n){
     body=`<div class="rl-foes">${uniq.map(m=>rlFoe(m.id,m.el,n.reg,m.boss,'',m.boss&&n.boss?rlBossWord(n.boss[2]):'')).join('')}</div>
     <h4>${first?'First win':'Win again'}</h4><div class="rl-lns">${first?rlLine(RL_ICON.gems,'Gems',n.t==='boss'?100:n.t==='elite'?50:Math.max(10,Math.round(n.lv*2.5))):''}${n.t==='boss'?rlLine(rlMatIcon('core_'+n.reg),esc(RL_MAT['core_'+n.reg].n),first?3:'1 to 2'):''}${rlLine(rlGearIcon(drop[0]??6,rlFindSet(n.reg)),F.n+' gear',first?1:'Chance')}</div>
     <button class="btn pri" data-a="rlFight" data-v="${n.id}" ${c.energy&&en<cost?'disabled':''}>Fight · ${RL_ICON.energy}${cost}</button>`}
-  else if(n.t==='town'){const qs=RL_QUESTS.filter(q=>q.at===n.id);
-    body=`<button class="btn pri" data-a="rlBench">Workbench</button><button class="btn" data-a="rlShop">Trading stand</button>${qs.length?`<h4>Quests</h4><div class="rl-lns">${qs.map(q=>{const st=p.q[q.id],v=st?Math.min(st.p,q.goal.n):0;return rlLine('',esc(q.n),st&&st.c?'✓':`${v}/${q.goal.n}`,{ok:!!(st&&st.c),pct:v/q.goal.n})}).join('')}</div>`:''}`}
+  else if(n.t==='town'){const qs=RL_QUESTS.filter(q=>q.at===n.id);if(!qs.length)return'';   // the workbench and the trading stand open only at their own places (realm-gather.js), never from here
+    body=`<h4>Quests</h4><div class="rl-lns">${qs.map(q=>{const st=p.q[q.id],v=st?Math.min(st.p,q.goal.n):0;return rlLine('',esc(q.n),st&&st.c?'✓':`${v}/${q.goal.n}`,{ok:!!(st&&st.c),pct:v/q.goal.n})}).join('')}</div>`}
   else if(n.t==='chest')body=p.chests[n.id]?`<p class="muted">Empty.</p>`:`<button class="btn pri" data-a="rlChest" data-v="${n.id}">Open${rlKeyF()}</button>`;
   else if(n.t==='shrine'){const b=n.buff,up=`+${b[1]}${RL_STAT[b[0]].p?'%':''} ${RL_STAT[b[0]].n}`;body=`<p><b>${up}</b> for all your champions, for good.</p>${p.shr[n.id]?'<p class="good">✓ Active</p>':`<button class="btn pri" data-a="rlShrine" data-v="${n.id}">Pray</button>`}`}
   else if(n.t==='dungeon'){const D=RL_DUNGEON[n.id],R=rlUI();

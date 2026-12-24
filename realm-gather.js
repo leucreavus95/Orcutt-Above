@@ -162,7 +162,7 @@ export function makeGather(A){
     for(let i=bits.length;i--;){const b=bits[i];b.life-=dt;b.v.y-=7*dt;b.m.position.addScaledVector(b.v,dt);if(b.m.position.y<b.y){b.m.position.y=b.y;b.v.set(0,0,0)}b.m.rotation.x+=b.w*dt;if(b.life<.3)b.m.scale.setScalar(Math.max(.001,b.s*b.life/.3));if(b.life<=0){scene.remove(b.m);bits.splice(i,1)}}}
 
   /* ---------- where students work in a village ----------
-     The workbench is in the smithy between its forge and its water, the cooking pot beside the bakery's oven, and students trade at the shop's counter.
+     The workbench is in the smithy between its forge and its water, the cooking pot beside the bakery's oven, and students trade at the shop's counter or with the merchant on the square.
      realm-rooms.js says where in the room. Their places are known as soon as the village is near; the things themselves are made once the door was opened, as all furniture is */
   const benches=[],stands=[],WORK={smithy:['work','craft',.4],bakery:['cookpot','cook',.4],shop:['counter','trade',.375]};   // role: [piece in its room, job, how far its front is from its middle]
   function station(q){const[k,job,deep]=WORK[q.role],L=readRooms(q.k)[0],at=L.find(p=>p.k===k);if(!at)return null;const c=Math.cos(q.rot),s=Math.sin(q.rot),y=heightAt(q.x,q.z)+.05,put=p=>({x:q.x+p.x*c+p.z*s,z:q.z-p.x*s+p.z*c,y,yaw:q.rot+p.t});
@@ -183,6 +183,9 @@ export function makeGather(A){
   function solidForge(b,o){const m=b.forge||(b.forge=(at=>at&&at.children[0])(o.room.getObjectByName('forge')));if(m)m.material=m.userData.looks[+(smith.on&&within(b)&&smith.st!=='lift'&&smith.st!=='show')]}
   // villagers bring what they gathered to the shop: its front wall beside the door
   const goods=[];
+  // the merchant behind the stall on the square trades too, over the front of the stall
+  const sellers=[];
+  function sellerIn(n){const a=A.stallOf(n.id),[cx,cz]=A.W2(n.x,n.y),x=cx+a.x,z=cz+a.z;sellers.push({id:'seller-'+n.id,node:n.id,job:'trade',verb:'Trade with the merchant',x,z,fx:x+Math.sin(a.yaw)*1.3,fz:z+Math.cos(a.yaw)*1.3,yaw:a.yaw,r:.6})}
 
   // the ferry to the housing island leaves from Orcutt Village: a sign on a post, like the houses have. It takes the clearest spot around the square, out of the roads, off the houses and the paths to their doors
   const ferries=[];
@@ -275,11 +278,11 @@ export function makeGather(A){
     if(mats()&&mats().island&&!ferries.length&&settled.has('g0'))ferryIn(A.data().nodes.find(n=>n.id==='g0'))}
   // the workbench, the cooking pot and the trading counter of a town, once
   const settled=new Set();
-  function settle(n){if(!n.seen||!A.places[n.id]||settled.has(n.id))return;settled.add(n.id);
+  function settle(n){if(!n.seen||!A.places[n.id]||settled.has(n.id))return;settled.add(n.id);sellerIn(n);
     for(const q of A.VILLAGE){if(q.n.id!==n.id||!WORK[q.role])continue;const b=station(q);if(!b)continue;(b.job==='craft'?benches:b.job==='cook'?cook.fires:stands).push(b);
       if(b.job==='trade')goods.push({node:n.id,x:q.dx,z:q.dz,yaw:q.rot})}}
   function look(){near=null;if(forge.on||!mats()||A.busy()||A.maze()||A.data().story&&A.data().story.calm)return;
-    {let bd=1.7;for(const b of[...stations(),...ferries]){if(!within(b))continue;const d=Math.hypot(b.fx-me.x,b.fz-me.z);if(d<bd){bd=d;near=b}}if(near)return}
+    {let bd=1.7;for(const b of[...stations(),...sellers,...ferries]){if(!within(b))continue;const d=Math.hypot(b.fx-me.x,b.fz-me.z);if(d<bd){bd=d;near=b}}if(near)return}
     // of the things within reach, the one the student is facing: a rock beside a tree can still be picked out
     let bs=9;for(const t of things){const dx=t.x-me.x,dz=t.z-me.z,l=Math.hypot(dx,dz)||1,d=l-t.r;if(d>=1.7||down.has(t.id))continue;
       const s=d+(1-(dx*Math.sin(me.yaw||0)+dz*Math.cos(me.yaw||0))/l)*1.5;if(s<bs){bs=s;near=t}}}
@@ -329,7 +332,7 @@ export function makeGather(A){
     // the same for anything F would use here, trees, rocks and bushes too
     get reach(){return near&&!forge.on&&!work&&near.fx==null?Math.hypot(near.x-me.x,near.z-me.z):this.mine},
     // what the shared F button offers here, or null (realm3d.html shows it and runs it)
-    use(){if(forge.on)return forge.use();if(work)return work.st==='work'?[work.t.job==='pick'?'Pick!':'Swing!',press]:null;return near?[VERB[near.job]&&!near.hp?VERB[near.job]:`${VERB[near.job]} ${nameOf(near)}`,press]:null},
+    use(){if(forge.on)return forge.use();if(work)return work.st==='work'?[work.t.job==='pick'?'Pick!':'Swing!',press]:null;return near?[VERB[near.job]&&!near.hp?near.verb||VERB[near.job]:`${VERB[near.job]} ${nameOf(near)}`,press]:null},
     // the student's body: M is its model. mix moves the walking clips on
     body(M,dt,mix){if(M!==M0){M0=M;R={piv:M.piv,r:rig(M.piv,TALL)}}
       const r=R.r;r.before();mix();r.after();const f=forge.body(M.piv,M,dt);if(f){r.pose(f[0],f[1],f[2],f[3]);for(const k in tools)tools[k].visible=false;w=0;return}let s=null,give=0,job=lastJob;

@@ -12,7 +12,7 @@
    p.tn counts a student's trades. firestore.rules refuses a save with a
    lower count, so an old tab can't bring traded goods back.
    Goods: {k:'mat',m,n}, {k:'gold',n} or {k:'gear',g}.
-   Opened by the stand in every village (realm-gather.js) with rlMarket().
+   Opened only by a shop's counter or the merchant on the square (realm-gather.js) with rlMarket().
    ================================================================ */
 const RL_MKMAX=5,RL_MKDAYS=3,RL_MKFAIR=3;   // offers per student; days an offer stays up; one side may be worth at most this many times the other
 /* ---------- goods ---------- */

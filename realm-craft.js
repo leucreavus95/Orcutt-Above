@@ -4,7 +4,7 @@
    that region's battle gear set. Enemies add parts. A region's boss
    leaves its own material, which raises a finished piece to epic and
    legendary. Trees, rocks and bushes hand materials over with
-   rlGather(p, key, n); the workbench opens with rlBench().
+   rlGather(p, key, n); the workbench opens with rlBench(), only from the bench in a smithy.
    p.mat is what the student carries, p.store what the benches keep
    for them (every town's bench has the same store).
    ================================================================ */
@@ -248,7 +248,6 @@ const _rlCraftModal=rlModal;
 rlModal=function(s,p){const M=rlUI().modal,box=(c,l,h)=>`<div class="scrim ${c}-s" data-a="rlModalClose"><div class="modal ${c}" role="dialog" aria-modal="true" aria-label="${l}">${h}</div></div>`;
   return!M?'':M.t==='craft'?box('rl-bmodal','Workbench',rlBenchHTML(s,p)):M.t==='ask'?box('rl-amodal','Masterwork question',rlAskHTML(p)).replace(' data-a="rlModalClose"',''):M.t==='who'?box('rl-wmodal','Who wears it',rlWhoHTML(p)):_rlCraftModal(s,p)};
 Object.assign(REALM_ACTIONS,{
-  rlBench(){rlBench()},
   rlBenchMat(d){rlUI().modal.at=d.v;render()},
   rlBenchWho(d){rlUI().modal.who=d.v;render()},
   rlBenchTab(d){const M=rlUI().modal,j=d.v==='jewel';M.tab=d.v;M.note='';if((j||d.v==='craft')&&j!==!!M.set){M.set=j?Object.keys(RL_JEWEL).find(k=>RL_JEWEL[k]===M.reg):undefined;M.s=j?3:6;M.m=rlMains(M.s)[0];M.at=''}render()},
