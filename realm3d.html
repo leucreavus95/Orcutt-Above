@@ -71,34 +71,35 @@
 try{if(parent!==window&&parent.steadyOn)parent.steadyOn(window)}catch(e){}   // steady.js: a steady 30 pictures a second on a slow computer
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
+import {MeshoptDecoder} from './three-meshopt.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth,BROOK} from './realm-campart.js?v=202612240426';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612240426';
-import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,farDoor,makeDoors,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612240426';
-import {makeRooms} from './realm-rooms.js?v=202612240426';
-import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612240426';
-import {makeRounds} from './realm-rounds.js?v=202612240426';
-import {drawNear,sendAhead,sendingAhead,keepPlaces,lightShadows,thinFoes,stepFoes,napFar,restPictures,packPictures,unpacking,want,fitPictures,makePace,makeNap,easyShadows,nearFirst,softStart,inTurn,inTurnWhile,takeTurns,waitingTurns} from './realm-light.js?v=202612240426';
-import {foeSkin} from './realm-foeskin.js?v=202612240426';
-import {makeMaze} from './realm-maze.js?v=202612240426';
-import {makeMap} from './realm-map.js?v=202612240426';
-import {makeLife,lightWindows} from './realm-life.js?v=202612240426';
-import {makeAnimals} from './realm-animals.js?v=202612240426';
-import {makeMood} from './realm-mood.js?v=202612240426';
-import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612240426';
-import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612240426';
-import {makeRide} from './realm-ride.js?v=202612240426';
-import {gaitOf,gaitRate,gaitTo,gaitClip} from './student-gait.js?v=202612240426';
-import {makeRace} from './realm-racing.js?v=202612240426';
-import {fetchPeople} from './realm-bodies.js?v=202612240426';
-import {makeFolk} from './realm-folk.js?v=202612240426';
-import {makeWalkers} from './realm-walkers.js?v=202612240426';
-import {WAYS} from './realm-ways.js?v=202612240426';
-import {makeFriends} from './realm-friends.js?v=202612240426';
-import {fires} from './realm-fire.js?v=202612240426';
-import {makeWorkers} from './realm-workers.js?v=202612240426';
-import {makeRoams,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612240426';
-import {makeEmoter,makePicker} from './realm-emotes.js?v=202612240426';
+import {kindOf,depth,BROOK} from './realm-campart.js?v=202612240502';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612240502';
+import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,farDoor,makeDoors,inRoom,floorAt,STOREY,signModel} from './realm-village.js?v=202612240502';
+import {makeRooms} from './realm-rooms.js?v=202612240502';
+import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612240502';
+import {makeRounds} from './realm-rounds.js?v=202612240502';
+import {drawNear,sendAhead,sendingAhead,keepPlaces,lightShadows,thinFoes,stepFoes,napFar,restPictures,packPictures,unpacking,want,fitPictures,makePace,makeNap,easyShadows,nearFirst,softStart,inTurn,inTurnWhile,takeTurns,waitingTurns} from './realm-light.js?v=202612240502';
+import {foeSkin} from './realm-foeskin.js?v=202612240502';
+import {makeMaze} from './realm-maze.js?v=202612240502';
+import {makeMap} from './realm-map.js?v=202612240502';
+import {makeLife,lightWindows} from './realm-life.js?v=202612240502';
+import {makeAnimals} from './realm-animals.js?v=202612240502';
+import {makeMood} from './realm-mood.js?v=202612240502';
+import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612240502';
+import {makeGather,PLANT,TALL} from './realm-gather.js?v=202612240502';
+import {makeRide} from './realm-ride.js?v=202612240502';
+import {gaitOf,gaitRate,gaitTo,gaitClip} from './student-gait.js?v=202612240502';
+import {makeRace} from './realm-racing.js?v=202612240502';
+import {fetchPeople} from './realm-bodies.js?v=202612240502';
+import {makeFolk} from './realm-folk.js?v=202612240502';
+import {makeWalkers} from './realm-walkers.js?v=202612240502';
+import {WAYS} from './realm-ways.js?v=202612240502';
+import {makeFriends} from './realm-friends.js?v=202612240502';
+import {fires} from './realm-fire.js?v=202612240502';
+import {makeWorkers} from './realm-workers.js?v=202612240502';
+import {makeRoams,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612240502';
+import {makeEmoter,makePicker} from './realm-emotes.js?v=202612240502';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -549,7 +550,7 @@ function tripoInPlace(clip,rest){for(const t of clip.tracks){if(!/\.position$/.t
   for(let i=0;i<n;i++){const b=(v[i*3+1]-m)*.3;v[i*3]=rest?rest.x:v[0];v[i*3+1]=(rest?rest.y:m)+b;v[i*3+2]=rest?rest.z:v[2]}}}
 // after the mixer each frame: hold the arms toward the art pose and tuck the extra finger
 function modelPost(M){if(M.rest)for(const[b,q,w]of M.rest)b.quaternion.slerp(q,w);if(M.tuck)for(const b of M.tuck)b.scale.setScalar(.02)}
-const glbCache={},filed=()=>Object.assign(new GLTFLoader(),{keepFiles:true});   // their pictures can be unpacked again later: packPictures
+const glbCache={},filed=()=>Object.assign(new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),{keepFiles:true});   // their pictures can be unpacked again later: packPictures
 
 // the clips start one frame late, which held the first pose for a moment each time a walk looped
 function tightClip(a){let t0=1e9;for(const t of a.tracks)t0=Math.min(t0,t.times[0]);if(!(t0>0&&t0<.2))return;for(const t of a.tracks)t.times=t.times.map(v=>Math.max(0,v-t0));a.resetDuration()}
@@ -575,8 +576,8 @@ function attachModel(g,k,height,dress){
       if(T.tuck&&T.tuck[st])M.tuck=T.tuck[st].map(n=>o.getObjectByName(n)).filter(Boolean)}
     modelAnim(g.userData.model,'pose',1)})}
 // Dresses the bare body as the student: their own hair, face and clothes from the Locker (student3d.js).
-function dressMe(o){o.visible=false;   // nobody sees the bare body while the clothes load
-  import('./student3d.js?v=202612240426').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true})}
+function dressMe(o,done){o.visible=false;   // nobody sees the bare body while the clothes load
+  import('./student3d.js?v=202612240502').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true;done()})}
 // put an enemy's model on its spot, recoloured for the region it lives in
 // see: he turns see-through while he stands between the camera and the student
 const foesDue=new Map();   // monsters whose model is still on its way
@@ -908,10 +909,11 @@ function buildPlace(n){
     const beam=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,30,12,1,true),new THREE.MeshBasicMaterial({color:'#bfeaff',transparent:true,opacity:.18,depthWrite:false}));beam.position.y=16;g.add(beam);g.userData.beam=beam}
   else if(n.t==='dungeon')pieces.entrance(g,n.reg,x,z);
   else if(n.t==='tower')pieces.tower(g,x,z);
-  const L=labelTex(n.n,(CAMPS.some(c=>c.id===n.id)?n.t==='elite'?'Stronghold':'Camp':D.story&&D.story.mazes[n.id]?'Labyrinth':TYPE_N[n.t])+(n.lv?' · Lv '+n.lv:''),c),lab=shy(new THREE.Sprite(new THREE.SpriteMaterial({map:L.t,transparent:true,depthTest:false})));
+  const sign=q=>labelTex(q.n,(CAMPS.some(c=>c.id===q.id)?q.t==='elite'?'Stronghold':'Camp':D.story&&D.story.mazes[q.id]?'Labyrinth':TYPE_N[q.t])+(q.lv?' · Lv '+(q.now||q.lv):''),c),L=sign(n),lab=shy(new THREE.Sprite(new THREE.SpriteMaterial({map:L.t,transparent:true,depthTest:false})));
   lab.scale.set(3.6,3.6/L.a,1);lab.position.y=n.t==='boss'?8.6:n.t==='tower'?23.5:n.t==='town'?5.2:4.3;lab.material.opacity=0;lab.renderOrder=5;g.add(lab);
   if(CAMPS.some(c=>c.id===n.id)){const[u,v]=doorAt(n);lab.position.set(u-x,6.2,v-z);ring.position.set(u-x,.22,v-z)}   // a camp is named over its gate
   g.userData.lab=lab;g.userData.ring=ring;g.userData.n=n;
+  let now=n.now;g.userData.relabel=q=>{if(q.now===now)return;now=q.now;lab.material.map.dispose();lab.material.map=sign(q).t};   // monsters that moved back into a camp are as strong as the student's team
   g.traverse(o=>{if(o.isMesh&&o!==ring&&!o.material.transparent)o.castShadow=true});
   // the solid parts of each kind of place (houses add their own); the ring in front stays open to walk into
   const C=(a,b,r)=>solidC(x+a,z+b,r);
@@ -949,6 +951,7 @@ function syncPlaces(){   // a place stands there before the student has found it
     if(!there(n)){if(g)g.visible=false;continue}
     if(!g)g=places[n.id]=buildPlace(n);
     g.visible=true;g.userData.n=n;
+    if(g.userData.relabel)g.userData.relabel(n);
     const done=n.done||n.clr>0;
     if(g.userData.chest)g.userData.chest.userData.open=!!n.done;
     if(g.userData.orb)g.userData.orb.userData.paint(n);
@@ -1104,7 +1107,8 @@ const PACE={walk:4.55,run:7};
 const me={x:0,z:0,vx:0,vz:0,jy:0,jv:0,fl:0,g:null,walk:0,reg:null};
 function buildMe(){
   // the student walks alone, as themselves (the team waits in the menus and the battles)
-  if(me.g)scene.remove(me.g);me.g=figure(1.7);attachModel(me.g,'student-body',TALL*MODEL_H,dressMe);me.lead=true;
+  if(me.g)scene.remove(me.g);const g=me.g=me.bare=figure(1.7),done=()=>{if(me.bare===g)me.bare=null};   // me.bare: the student can't be seen yet, so a loading picture stays (hopStep)
+  attachModel(g,'student-body',TALL*MODEL_H,o=>dressMe(o,done));loadModel('student-body',gl=>gl||done());me.lead=true;
   scene.add(me.g)}
 (function startPos(){let mx,my;if(D.me.wpos&&D.me.wpos.length===2){[mx,my]=D.me.wpos}else{const n=NODE[D.me.pos]||D.nodes[0];mx=n.x+30;my=n.y+20}
   [me.x,me.z]=W2(mx,my);if(!walkable(me.x,me.z)){const n=NODE[D.me.pos]||D.nodes[0];[me.x,me.z]=W2(n.x,n.y+24)}})();
@@ -1242,7 +1246,7 @@ me.up=()=>me.fl+me.jy;
 const ride=makeRide({scene,me,heightAt,tall:TALL,body:()=>me.g&&me.g.userData.model&&me.g.userData.model.piv,may:()=>!busy&&!(gather&&gather.on)&&!maze.on&&!indoors,never:()=>maze.on||!!indoors,say:t=>say(t),told:k=>B.ride&&B.ride(k)});
 function rideOwn(){const k=D.me.mount||null;ride.own(k);document.body.classList.toggle('rider',!!k);document.getElementById('kride').hidden=!k}rideOwn();
 // races through rings of light, one in every land (realm-racing.js)
-const race=makeRace({THREE,scene,me,heightAt,pushOut,get ores(){return ORES},labelTex,shy,ride,person,data:()=>D,raced:(r,ms,k)=>B.raced?B.raced(r,ms,k):'',say:(t,ms)=>say(t,ms),hold:v=>{hold=v},get camYaw(){return camYaw},set camYaw(v){camYaw=v}});
+const race=makeRace({THREE,scene,me,heightAt,pushOut,get works(){return gather.things},labelTex,shy,ride,person,data:()=>D,raced:(r,ms,k)=>B.raced?B.raced(r,ms,k):'',say:(t,ms)=>say(t,ms),hold:v=>{hold=v},get camYaw(){return camYaw},set camYaw(v){camYaw=v}});
 // what the student hears: the land they are in, the sea and fires nearby, and their own steps (realm-sound.js)
 function treadOn(){if(maze.on)return'stone';if(indoors)return'wood';const i=Math.floor((me.x-WORLD.x0)*2),j=Math.floor((me.z-WORLD.z0)*2),k=(j*PW+i)*4,r=me.reg||'g';
   return patch[k+2]>125?'stone':patch[k]>115?r==='s'?'snow':'dirt':patch[k+1]<140?'sand':TREAD[r]||'grass'}
@@ -1280,14 +1284,15 @@ window.__rlUpdate=nd=>{
 // classmates, live (realm-friends.js)
 const friends=B.live?makeFriends({scene,camera,heightAt,live:B.live,look:D.me.look,place:()=>maze.on?'m:'+maze.Z.on:'w'}):null;
 // for a loading picture: everyone right beside the student is dressed, the monsters in sight stand there, and every picture is there. Until then a jump's picture counts no even frames
-window.__rlSettled=()=>propGot===propWait.length&&!(light&&!maze.on&&sendingAhead())&&!waitingTurns()&&!unpacking()&&folk.dressed(14)&&foesHere(45);
-window.__rlWaits=()=>({models:propWait.length-propGot,sending:light&&!maze.on?sendingAhead():0,turns:waitingTurns(),unpacking:unpacking(),dressed:folk.dressed(14),foes:foesHere(45),even:arriving&&arriving.gaps.length});   // for tests
+window.__rlSettled=()=>!me.bare&&propGot===propWait.length&&!(light&&!maze.on&&sendingAhead())&&!waitingTurns()&&!unpacking()&&folk.dressed(14)&&foesHere(45);
+window.__rlWaits=()=>({me:!me.bare,models:propWait.length-propGot,sending:light&&!maze.on?sendingAhead():0,turns:waitingTurns(),unpacking:unpacking(),dressed:folk.dressed(14),foes:foesHere(45),even:arriving&&arriving.gaps.length});   // for tests
 window.__rlHold=v=>{hold=!!v;document.body.classList.toggle('held',hold);if(hold)me.vx=me.vz=0};window.__rlSay=t=>say(t,3400);
 /* ---------- a jump to another place, or back from a battle ----------
    In the first moments the world sends its pictures to the graphics card and fetches what stands near, so it stutters. The loading picture
    stays over it until it runs evenly: as long as every picture stays (MIN in comic.js) and at most `most` ms, or 9 s for the very first arrival.
+   Only for the student's own body it waits longer, up to UNSEEN ms, or a very slow computer shows a shadow with nobody on it.
    __rlSettled, where it exists, says that the people near the student are dressed. Until then nobody can walk or be attacked. */
-const MOST=4500,EVEN=12;
+const MOST=4500,UNSEEN=25e3,EVEN=12;
 const deaf=e=>{if(e.ctrlKey||e.metaKey||e.altKey||/^F\d/.test(e.key))return;e.preventDefault();e.stopImmediatePropagation()},ears=on=>{for(const w of[window,parent])w[on?'addEventListener':'removeEventListener']('keydown',deaf,true)};
 function hop(name){if(!COMIC||COMIC.get('world')||COMIC.get('maze'))return;const now=performance.now();if(arriving){arriving.t=now;arriving.there=false;arriving.gaps=[];if(name)arriving.s.name(name);return}
   arrive(COMIC.open('hop',{label:name||'The Realm',cut:true}))}
@@ -1295,7 +1300,7 @@ function arrive(s,most=MOST){if(arriving&&arriving.s!==s)arriving.s.done();if(!v
   const now=performance.now();arriving={s,most,t:now,was:now,gaps:[],p:s.p};me.vx=me.vz=0;for(const k in keys)keys[k]=false;ears(true)}
 function hopStep(now){const J=arriving,G=J.gaps,t=now-J.t;G.push(now-J.was);J.was=now;if(G.length>EVEN)G.shift();
   const mid=[...G].sort((a,b)=>a-b)[G.length>>1],even=G.length===EVEN&&Math.max(...G)<mid*1.8+6&&propGot===propWait.length&&(!window.__rlSettled||__rlSettled());J.s.set(J.p+(.95-J.p)*Math.min(1,Math.max(t/J.most,even?1-J.s.left/COMIC.MIN:0)));
-  if(J.s.left>300||!even&&t<J.most)return;arriving=null;ears(false);J.s.done()}
+  if(J.s.left>300||!even&&t<(me.bare?UNSEEN:J.most))return;arriving=null;ears(false);J.s.done()}
 function hopOff(){if(arriving){arriving.s.drop();arriving=null;ears(false)}}addEventListener('pagehide',hopOff);   // a menu, a battle or another page took the world's place
 // where a traveler lands: beside the place and looking at it, with open ground from there back to the camera, so no house stands in the picture
 function landing(n){const[cx,cz]=W2(n.x,n.y),[ax,az]=W2(n.x+30,n.y+20),r0=Math.hypot(ax-cx,az-cz),a0=Math.atan2(ax-cx,az-cz),near=VILLAGE.filter(q=>Math.hypot(q.x-cx,q.z-cz)<50);let best=null;
@@ -1502,8 +1507,8 @@ function frame(now){const began=performance.now();
   if(window.__took)window.__took(performance.now()-began);   // only while the speed test runs
 }
 // the test accounts start it with a click on the FPS line (game-fps.js)
-window.__speedTest=()=>import('./realm-speed.js?v=202612240426').then(m=>m.speedTest({renderer,scene,camera,resize,key:window.__rlKey,step:()=>pace.step}));
+window.__speedTest=()=>import('./realm-speed.js?v=202612240502').then(m=>m.speedTest({renderer,scene,camera,resize,key:window.__rlKey,step:()=>pace.step}));
 command(D.cmd);built=true;calmLine=()=>shown&&visible&&!arriving&&!parent.rlAheadBusy;requestAnimationFrame(frame);
-window.__w2=W2;window.__pace=pace;window.__inRoom=inRoom;window.__house=HOUSES;window.__doors=Object.fromEntries(Object.entries(HOUSES).map(([k,h])=>[k,h.door[0]]));window.__h=heightAt;window.__shape=shapeAt;window.__box=boxGap;window.__road=roadDist;window.__seg=segDist;window.__env={ROADS,W2,M2,sampleLand,PADS,CAMPS,roadDist,regAt};window.__ride=()=>ride;window.__rl3={data:()=>D,waysMark,townUp,doors,walkers,workers,push:pushOut,solids:solidGrid,wild,spotAt,pieces,prop,race,folk,friends,roam,mood,life,animals,sound,treadOn,groves,homes,FOOT,footGap,hidden,chests,SEE,VILLAGE,get indoors(){return indoors},map,gather,camera,scene,renderer,ORES,TREES:WOODS,BUSHES,setProp,propSeen,get camps(){return camps},get maze(){return maze},moveTo,get hold(){return hold},CAMPS,say,probe:(x,z)=>{const[mx,my]=M2(x,z);return{land:+sampleLand(mx,my).toFixed(2),reg:regAt(mx,my),locked:lockedAt(x,z),walk:walkable(x,z)}},me,wild,hidden,STAM,pushOut,inSolid,solidGrid,BODY,places,get near(){return near},walkable,W2,M2,heightAt,teleport:(mx,my)=>{[me.x,me.z]=W2(mx,my)},get yaw(){return camYaw},set yaw(v){camYaw=v}};
+window.__w2=W2;window.__pace=pace;window.__inRoom=inRoom;window.__house=HOUSES;window.__doors=Object.fromEntries(Object.entries(HOUSES).map(([k,h])=>[k,h.door[0]]));window.__h=heightAt;window.__shape=shapeAt;window.__box=boxGap;window.__road=roadDist;window.__seg=segDist;window.__env={ROADS,W2,M2,sampleLand,PADS,CAMPS,roadDist,regAt};window.__ride=()=>ride;window.__rl3={data:()=>D,room:roomFor,waysMark,townUp,doors,walkers,workers,push:pushOut,solids:solidGrid,wild,spotAt,pieces,prop,race,folk,friends,roam,mood,life,animals,sound,treadOn,groves,homes,FOOT,footGap,hidden,chests,SEE,VILLAGE,get indoors(){return indoors},map,gather,camera,scene,renderer,ORES,TREES:WOODS,BUSHES,setProp,propSeen,get camps(){return camps},get maze(){return maze},moveTo,get hold(){return hold},CAMPS,say,probe:(x,z)=>{const[mx,my]=M2(x,z);return{land:+sampleLand(mx,my).toFixed(2),reg:regAt(mx,my),locked:lockedAt(x,z),walk:walkable(x,z)}},me,wild,hidden,STAM,pushOut,inSolid,solidGrid,BODY,places,get near(){return near},walkable,W2,M2,heightAt,teleport:(mx,my)=>{[me.x,me.z]=W2(mx,my)},get yaw(){return camYaw},set yaw(v){camYaw=v}};
 </script>
 </body></html>
