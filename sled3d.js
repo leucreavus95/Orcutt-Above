@@ -87,17 +87,17 @@ function draw(G,k,dt,t){const S=T.title?0:k.s,A=k.ahead||0,f=dt?1-Math.exp(-dt*1
   for(const q of['up','lo','sunc','low','snow'])now[q].lerp(M[q],f);now.sun=mix(now.sun,M.sun,f);now.hemi=mix(now.hemi,M.hemi,f);now.night=mix(now.night,M.night||0,f);T.scene.background.copy(now.lo);T.scene.fog.color.copy(now.lo);T.scene.fog.near=48;T.scene.fog.far=SEE+4;T.hemi.intensity=now.hemi;T.hemi.groundColor.copy(now.low);T.sun.intensity=now.sun;T.sun.color.copy(now.sunc);
   const c0=S+LEN/2-26;for(const[o,y]of[[hill,-.05],[run,0]]){o.position.set(0,low(c0)+y,-c0);o.material.map.offset.y=(c0*Math.hypot(1,SLOPE)/9)%1}hill.material.color.copy(now.snow);run.material.color.copy(now.snow).multiplyScalar(.93);
   for(let i=Math.floor((S-14)/3.4);i*3.4<S+SEE;i++)for(const q of[-1,1]){const n=i*2.3+q*7,s=i*3.4+noise(n)*1.2;bank.put(q*(WIDE+2+noise(n+1)*.5),low(s)+.02,-s,-DOWN,n,0,1.1+noise(n+2)*.5,.42+noise(n+3)*.3,2.2,now.snow)}
-  for(let i=Math.floor((S-16)/5.2);i*5.2<S+SEE;i++)for(const q of[-1,1])for(let j=0;j<2;j++){const n=i*1.7+q*4.1+j*9.3,s=i*5.2+noise(n)*4,x=q*(10.2+j*4.6+noise(n+1)*3);if(noise(n+5)<.1&&!j)continue;const u=1.15+noise(n+2)*.8;(noise(n+3)<.62?pine:pine2).put(x,low(s)-.05,-s,0,n,0,u,u*(1+noise(n+4)*.25),u)}
+  for(let i=Math.floor((S-16)/5.2);i*5.2<S+SEE;i++)for(const q of[-1,1])for(let j=0;j<2;j++){const n=i*1.7+q*4.1+j*9.3,s=i*5.2+noise(n)*4,x=q*(10.2+j*4.6+noise(n+1)*3);if(noise(n+5)<.1&&!j||s<S-3&&Math.abs(x-(view.cx||0))<3.4)continue;const u=1.15+noise(n+2)*.8;(noise(n+3)<.62?pine:pine2).put(x,low(s)-.05,-s,0,n,0,u,u*(1+noise(n+4)*.25),u)}
   for(let i=Math.floor((S-20)/74);i*74<S+SEE;i++)for(const q of[-1,1]){const n=i*3.3+q;if(noise(n)<.62){const s=i*74+30*noise(n+2),x=q*21;cabin.put(x,low(s)-.3,-s,0,-q*(PI/2-.5),0,1.5);if(now.night>.3)halo.put(x-q*2.6,low(s)+2,-s+1,0,0,0,7,5,1,WARM)}}
   const p=Math.max(0,Math.ceil((S-8)/PLACE)),gs=p*PLACE;gate.visible=p>0&&gs<S+SEE&&!T.title;if(gate.visible){gate.position.set(0,low(gs),-gs);sign.material.map=gateT[p%4]}
-  if(!T.title){for(const o of G.things){const z=-o.s,y=low(o.s);if(o.s>S+SEE||o.s<S-13)continue;if(o.gone){continue}
-      if(o.k==='tree'){const u=.95+o.id*.3;(o.id<.6?pine:pine2).put(o.x,y-.05,z,0,o.id*6,o.hit?Math.sin(Math.min(1,view.fall*2)*PI)*.2:0,u)}
-      else if(o.k==='man'){const w=o.hit?Math.sin(Math.min(1,view.fall*2)*PI)*.3:Math.sin(t*2+o.id*9)*.03;man.put(o.x,y,z,0,(o.id-.5)*.7,w,1);scarf.put(o.x,y,z,0,(o.id-.5)*.7,w,1,1,1,WRAP[Math.floor(o.id*5)])}
-      else if(o.k==='rock')rock.put(o.x,y,z,0,o.id*6,0,1);
+  if(!T.title){for(const o of G.things){const z=-o.s,y=low(o.s);if(o.s>S+SEE||o.gone)continue;/* passed things sink away before they reach the camera */const w0=o.hit&&G.me.out?1:clamp((o.s-S+4.2)/2.4);if(w0<=0)continue;
+      if(o.k==='tree'){const u=(.95+o.id*.3)*w0;(o.id<.6?pine:pine2).put(o.x,y-.05,z,0,o.id*6,o.hit?Math.sin(Math.min(1,view.fall*2)*PI)*.2:0,u)}
+      else if(o.k==='man'){const w=o.hit?Math.sin(Math.min(1,view.fall*2)*PI)*.3:Math.sin(t*2+o.id*9)*.03;man.put(o.x,y,z,0,(o.id-.5)*.7,w,w0);scarf.put(o.x,y,z,0,(o.id-.5)*.7,w,w0,w0,w0,WRAP[Math.floor(o.id*5)])}
+      else if(o.k==='rock')rock.put(o.x,y,z,0,o.id*6,0,w0);
       else if(o.k==='log')logG.put(o.x,y,z,-DOWN,(o.id-.5)*.1,0,o.w,1,1);
       else if(o.k==='crack')crack.put(0,low(o.s+o.len/2),-(o.s+o.len/2),-DOWN,o.id>.5?PI:0,0,1,1,o.len);
       else if(o.k==='ramp')rampG.put(o.x,y,z,-DOWN);
-      else if(o.k==='ball'){const x=G.me.out?o.x:G.ballX(o,G.t+A);snowball.put(x,y+.92,z,0,0,-x*1.05,1);shade.put(x,y+.04,z,-DOWN,0,0,.95,1,.8);if(dt&&Math.random()<dt*9)T.puff(x,y+.15,z,'#ffffff',1,1,.16)}}
+      else if(o.k==='ball'){const x=G.me.out?o.x:G.ballX(o,G.t+A);snowball.put(x,y+.92*w0,z,0,0,-x*1.05,w0);shade.put(x,y+.04,z,-DOWN,0,0,.95,1,.8);if(dt&&Math.random()<dt*9)T.puff(x,y+.15,z,'#ffffff',1,1,.16)}}
     for(const q of G.gifts)if(!q.got&&q.s<S+100&&q.s>S-6){const Y0=low(q.s)+q.y+Math.sin(t*3+q.s)*.05,r=t*1.7+q.s*.2;giftA.put(q.x,Y0,-q.s,0,r,0,1,1,1,tint(WRAP,q.s*1.3+.1));giftB.put(q.x,Y0,-q.s,0,r,0,1)}
     for(const q of G.items)if(!q.got){const b=Math.sin(t*3)*.08,Y0=low(q.s)+q.y+.25+b;ITEM[q.k].put(q.x,Y0,-q.s,q.k==='rocket'?-.9:0,t*1.6,0,1.15);halo.put(q.x,Y0,-q.s-.3,0,0,0,3.2,undefined,1,WARM)}}
   const tr=view.trail;for(let i=1;i<tr.length;i++){const a=tr[i-1],b=tr[i],l=Math.hypot(b.x-a.x,b.s-a.s);if(l>2.6)continue;const r=Math.atan2(b.x-a.x,b.s-a.s);for(const q of[-.36,.36])groove.put((a.x+b.x)/2+q,low((a.s+b.s)/2)+.025,-(a.s+b.s)/2,-DOWN,-r,0,.09,1,l+.05)}
