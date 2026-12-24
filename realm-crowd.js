@@ -112,7 +112,7 @@ export function makeCrowd({scene,heightAt,camera,late=.33,step:usual=.2,close=99
     else{const off=want-o.play-dt,go=Math.min(1+Math.max(-.2,Math.min(off>1.2?.35:.15,off*.6)),Math.max(.1,(end-o.play)/SPARE));o.rate+=(go-o.rate)*Math.min(1,dt*10);o.play=Math.min(end,o.play+dt*o.rate)}
     return o.play}
   // where they are at time t: along a curve through the places they told, so their speed and direction change little by little
-  const bend=(p,q,m,n,k,h)=>{const a=k*k,c=a*k;return p*(2*c-3*a+1)+m*h*(c-2*a+k)+q*(3*a-2*c)+n*h*(c-a)},most=(v,s)=>{const m=Math.abs(s)*3+.6;return Math.max(-m,Math.min(m,v))};
+  const bend=(p,q,m,n,k,h)=>{const a=k*k,c=a*k;return p*(2*c-3*a+1)+m*h*(c-2*a+k)+q*(3*a-2*c)+n*h*(c-a)},most=(v,s)=>{const m=Math.abs(s)*3+1.2;return Math.max(-m,Math.min(m,v))};
   function spot(o,t){const b=o.buf;while(b.length>1&&b[1].t<=t){const[p,q]=b,h=q.t-p.t;o.vx=(q.x-p.x)/h;o.vz=(q.z-p.z)/h;if(Math.hypot(o.vx,o.vz)>TELE)o.vx=o.vz=0;b.shift()}
     const p=b[0],q=b[1];if(!q||t<=p.t){if(!q)o.vx=o.vz=0;return[p.x,p.z,p.u||0]}
     const h=q.t-p.t,k=(t-p.t)/h,sx=(q.x-p.x)/h,sz=(q.z-p.z)/h;if(Math.hypot(sx,sz)>TELE&&Math.hypot(q.x-p.x,q.z-p.z)>5)return[p.x,p.z,p.u||0];

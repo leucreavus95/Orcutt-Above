@@ -49,7 +49,7 @@ const POSES={
   facepalm:t=>{const k=ramp(t,.1,.55),n=sin(max(0,t-.8)*5)*.12*bump(t,.8,1,2.1,2.4);return{lean:.12*k,hip:[0,-.008*k,0],head:[.5*k,n,0],R:[-.17+.145*k,-.29+.425*k,.03+.125*k],Rp:[-1,-.55,.25],L:[.12,-.19,.09],Lp:[1,-.4,-.35]}}};
 
 export function makeEmoter(group){
-  const B={};group.traverse(o=>{if(o.isBone)B[o.name]=o});const all=Object.values(B),kept=all.map(b=>[b,b.quaternion.clone(),b.position.clone()]);let used=false,e=null,t=0,w=0,next=null;
+  const B={};group.traverse(o=>{if(o.isBone)B[o.name]=o});const all=Object.values(B),kept=all.map(b=>[b,b.quaternion.clone(),b.position.clone()]);let used=false,gone=false,e=null,t=0,w=0,next=null;
   const p=b=>b.getWorldPosition(V()),wq=b=>b.getWorldQuaternion(Q());
   const setW=(b,q)=>{b.quaternion.copy(wq(b.parent).invert().multiply(q));b.updateWorldMatrix(false,true)};
   const turnTo=(b,child,want)=>{const o=p(b);setW(b,wq(b).premultiply(Q().setFromUnitVectors(p(child).sub(o).normalize(),want.clone().sub(o).normalize())))};
@@ -73,14 +73,15 @@ export function makeEmoter(group){
       limb(B[s+'Arm'],B[s+'ForeArm'],B[s+'Hand'],out(h).applyQuaternion(ct).add(sh),out(P[s[0]+'p']||[m*.8,-.3,-.6]).normalize().applyQuaternion(ct))}
     if(k<1)for(const[b,q,o]of kept){b.quaternion.slerpQuaternions(q,b.quaternion.clone(),k);b.position.lerpVectors(o,b.position.clone(),k)}}
   return{bones:B,get on(){return e},// how much they sit: whoever walks off gets up first
-    get sunk(){return e==='sit'?w:0},get held(){return!!e&&!!EMOTES[e].hold},get t(){return t},get up(){return w},
+    // they walk out of a dance or off the ground: the others hear it now, not when it is over
+    get gone(){return gone},get sunk(){return e==='sit'?w:0},get held(){return!!e&&!!EMOTES[e].hold},get t(){return t},get up(){return w},
     // moving: they walk or ride, so only the arms can. True when it is made, now or after the one that is still going: then the others have to hear of it
-    play(n,moving){if(!Object.hasOwn(EMOTES,n||'')||moving&&!EMOTES[n].arms||e===n&&EMOTES[n].hold)return false;if(e&&w>.05)next=n;else{e=n;t=0;w=0}return true},stop(){next=null;if(e)t=max(t,1e6)},drop(){e=next=null;w=0},
+    play(n,moving){if(!Object.hasOwn(EMOTES,n||'')||moving&&!EMOTES[n].arms||e===n&&EMOTES[n].hold)return false;if(e&&w>.05)next=n;else{e=n;t=0;w=0;gone=false}return true},stop(){next=null;if(e)t=max(t,1e6)},drop(){e=next=null;w=0},
     // undoes the pose, so the body's own animation starts from its own. Call before it
     before(){if(!used)return;for(const[b,q,o]of kept){b.quaternion.copy(q);b.position.copy(o)}used=false},
     // after the body's own animation. moving: they walk, so it ends
-    step(dt,moving){if(!e)return;const E=EMOTES[e];if(E.arms)moving=false;t+=dt;const end=moving||next||t>=1e6||!E.hold&&t>E.T-.25;w=min(1,max(0,w+(end?-dt/(e==='sit'?.4:moving?.15:.25):dt/(E.hold?.4:.22))));
-      if(end&&!w){e=null;if(moving)next=null;if(next){e=next;next=null;t=0}return}
+    step(dt,moving){if(!e)return;const E=EMOTES[e];if(E.arms)moving=false;t+=dt;if(moving&&E.hold)gone=true;const end=moving||gone||next||t>=1e6||!E.hold&&t>E.T-.25;w=min(1,max(0,w+(end?-dt/(e==='sit'?.4:moving?.15:.25):dt/(E.hold?.4:.22))));
+      if(end&&!w){e=null;if(moving)next=null;if(next){e=next;next=null;t=0;gone=false}return}
       pose(POSES[e](min(t,t>=1e6?E.T:t)),ease(w),E.arms)}}}
 
 /* The picker: a button, and a window with every emote. key(code): the pages hand their keys to it: B opens it, 1 to 0 make the first ten.

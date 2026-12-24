@@ -110,7 +110,7 @@ import {makeFriends} from './realm-friends.js?v=202612242158';
 import {fires,makeFire} from './realm-fire.js?v=202612242158';
 import {makeWorkers} from './realm-workers.js?v=202612242158';
 import {makeRoams,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612242158';
-import {makeEmoter,makePicker,makeAir,makeSteps,makeKnees,CROUCH,LEAP,GRAV} from './realm-emotes.js?v=202612242158';
+import {EMOTES,makeEmoter,makePicker,makeAir,makeSteps,makeKnees,CROUCH,LEAP,GRAV} from './realm-emotes.js?v=202612242158';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -1265,7 +1265,7 @@ let hold=false,gather=null,arriving=null;const right={x:1,z:0},still=()=>busy||h
 // right beside the student when the time is up waits until they have been apart once (wary), here and in the packs of realm-camps.js
 // The student never has to wait for it: F starts the fight at once, and when the time is up walking into the monster does too (toward)
 const PEACE=6;let peace=0,peaceAt=0;const toward=(x,z)=>{const dx=x-me.x,dz=z-me.z;return me.vx*dx+me.vz*dz>1.5*Math.hypot(dx,dz)};
-function moveTo(x,z,yaw){me.x=x;me.z=z;me.vx=me.vz=0;me.jy=me.jv=me.fl=0;me.yaw=yaw;camYaw=yaw+Math.PI;
+function moveTo(x,z,yaw){me.x=x;me.z=z;me.tr=me.dip=0;me.vx=me.vz=0;me.jy=me.jv=me.fl=0;me.yaw=yaw;camYaw=yaw+Math.PI;
   const y=heightAt(x,z);camera.position.set(x+Math.sin(camYaw)*11,y+6.2,z+Math.cos(camYaw)*11);loadTowns();stepHomes();camera.position.x=x+Math.sin(camYaw)*camNow[0]+camNow[1];camera.position.z=z+Math.cos(camYaw)*camNow[0]+camNow[2]}   // an arrival, too, never starts inside a house
 const API={want:{x:0,z:0},shy,covers,THREE,scene,camera,mat,me,say:(t,ms)=>say(t,ms),B,data:()=>D,W2,M2,spotAt,stallOf,NODE,PACE,BODY,seed,heightAt,doorAt,seeThrough,NEAR_CAMP,solidB,solidC,dropSolid,pushOut,figure,person,enemyModel,captain,modelAnim,modelTurn,modelRest,stands:(x,z,r)=>x>FAR?maze.walk(x,z)&&!(solidGrid.get(Math.floor(x/SG)+','+Math.floor(z/SG))||[]).some(o=>inSolid(o,x,z,r-.001)):walkable(x,z)&&roomFor(x,z,r),sight:(x,z)=>x<=FAR||maze.clear(x,z),chestModel,dropChest,chestGlow,tiled,prop,soon,reach,piece,partOf,propMat,offer,labelTex,right,moveTo,
   busy:still,held:k=>!!friends&&friends.held.has(k),peace:()=>peace>0,toward,hold:v=>{hold=v},hear:(k,n)=>sound.hit(k,true,n),others:()=>friends&&!maze.on?friends.crowd.all.values():[],camYaw:()=>camYaw,freeze(){busy=true;me.vx=me.vz=0;setTimeout(()=>{busy=false},800)},
@@ -1437,8 +1437,10 @@ let jumpT=0;const jump=()=>{jumpT=performance.now()+130};
 let air=null,airM=null,feet=null;const knees=makeKnees(),airOn=M=>{if(airM!==M){airM=M;air=makeAir(M.piv);feet=makeSteps(M.piv);M.piv.rotation.order='YXZ'}return air};
 /* emotes (realm-emotes.js), over everything else the body does. The student turns to the camera, to see their own face */
 let emo=null,emoM=null;const canEmote=()=>visible&&!map.on&&!still()&&!!me.lead;
-const picker=makePicker({at:document.body,cls:'inworld',may:canEmote,riding:()=>ride.up>.05,say:t=>say(t,3600),play(e){const M=me.g.userData.model;if(!M)return;if(emoM!==M){emoM=M;emo=makeEmoter(M.piv)}const moving=Math.hypot(me.vx,me.vz)>.5||me.jy>0||ride.up>.05,made=emo.play(e,moving);if(friends&&(made||!moving))friends.emote(e,me)}});
-function emoStep(M,dt,moving){if(emo&&emoM===M){if(still())emo.stop();if(roam&&roam.on&&!moving){const b=roam.at,w=Math.atan2(b.x-me.x,b.z-me.z)-(me.yaw||0);me.yaw=(me.yaw||0)+Math.atan2(Math.sin(w),Math.cos(w))*Math.min(1,dt*7)}else if(emo.on&&emo.t<.7&&!moving){const w=camYaw-(me.yaw||0);me.yaw=(me.yaw||0)+Math.atan2(Math.sin(w),Math.cos(w))*Math.min(1,dt*9)}const held=emo.held;emo.step(dt,moving);if(held&&!emo.on&&friends)friends.emote('stop',me)}}   // whoever ends a dance by a jump or in a menu hasn't walked, so the others have to be told
+const picker=makePicker({at:document.body,cls:'inworld',may:canEmote,riding:()=>ride.up>.05&&ride.state!=='off',say:t=>say(t,3600),play:showEmote});
+// picked while they still climb down from their mount: it begins when they stand
+let nextEmote=null;function showEmote(e){if(ride.state==='off'&&!EMOTES[e].arms){nextEmote=e;return}nextEmote=null;const M=me.g.userData.model;if(!M)return;if(emoM!==M){emoM=M;emo=makeEmoter(M.piv)}const moving=Math.hypot(me.vx,me.vz)>.5||me.jy>0||ride.up>.05,made=emo.play(e,moving);if(friends&&(made||!moving))friends.emote(e,me)}
+function emoStep(M,dt,moving){if(nextEmote&&ride.state!=='off'){const e=nextEmote;nextEmote=null;if(!moving&&canEmote())showEmote(e)}if(emo&&emoM===M){if(still())emo.stop();if(roam&&roam.on&&!moving){const b=roam.at,w=Math.atan2(b.x-me.x,b.z-me.z)-(me.yaw||0);me.yaw=(me.yaw||0)+Math.atan2(Math.sin(w),Math.cos(w))*Math.min(1,dt*7)}else if(emo.on&&emo.t<.7&&!moving){const w=camYaw-(me.yaw||0);me.yaw=(me.yaw||0)+Math.atan2(Math.sin(w),Math.cos(w))*Math.min(1,dt*9)}const held=emo.held,gone=emo.gone;emo.step(dt,moving);if(friends&&!gone&&(emo.gone||held&&!emo.on))friends.emote('stop',me)}}   // whoever ends a dance by a jump or in a menu hasn't walked, so the others have to be told
 /* the roaming bosses (realm-roam.js), where the page around this one has their fights to show */
 const roam=B.roam?makeRoams({API,scene,camera,me,heightAt,walkable,friends,folk,helpers:r=>{const P=PADS.find(P=>P.n.t==='town'&&P.n.reg===r);return{looks:P&&(D.folk||{})[P.n.id]||[],home:P}},door:B.roam,ride:()=>ride,say:(t,ms)=>say(t,ms),turnCam(to,k){camYaw+=Math.atan2(Math.sin(to-camYaw),Math.cos(to-camYaw))*k},
   act(e){const M=me.g.userData.model;if(!M)return;if(emoM!==M){emoM=M;emo=makeEmoter(M.piv)}if(e==='floor')emo.drop();emo.play(e,e!=='floor'&&(Math.hypot(me.vx,me.vz)>.5||me.jy>0))}}):null;API.roam=roam;

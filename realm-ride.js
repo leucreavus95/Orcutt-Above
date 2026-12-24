@@ -96,16 +96,19 @@ export function makeRide(A){
   // here: a classmate who already rode when they came into sight, so nothing comes running
   // the side to get on and off: the student's left, or the right where there is no room. (ox, oz): from the student to the animal while they stand beside it, out: how much of that is left
   const beside=()=>{const y=me.yaw||0,a=Math.cos(y)*BESIDE,b=-Math.sin(y)*BESIDE;free=true;for(side of[1,-1])if(!A.room||A.room(me.x+a*side,me.z+b*side)){return[-a*side,-b*side]}side=1;free=false;return[0,0]};
+  let lx=me.x,lz=me.z;const busyNow=()=>st==='off'||st==='on'&&w<1;
   const shift=to=>{if(A.shift)A.shift(-ox*(out-to),-oz*(out-to));out=to};
   async function call(here){if(!k||st||busy||!A.may())return;busy=true;const f=await loadMount(k);busy=false;if(!f){A.say('Your mount can’t come right now. Check your connection.');return}if(st||!k||!A.may())return;
     // it comes running from behind the student
     M=makeMount(k,f);A.scene.add(M.g);const a=(me.yaw||0)+Math.PI+.5;x=me.x+Math.sin(a)*7;z=me.z+Math.cos(a)*7;yaw=a+Math.PI;st='come';t=0;w=0;if(here===true){st='on';w=1;out=0;t=9;x=me.x;z=me.z;yaw=me.yaw||0}else{const a=(me.yaw||0);free=true;side=1;ox=-Math.cos(a)*BESIDE;oz=Math.sin(a)*BESIDE;if(A.room&&!A.room(me.x+ox,me.z+oz)){if(A.room(me.x-ox,me.z-oz)){side=-1;ox=-ox;oz=-oz}else{free=false;ox=oz=0}}}A.told(k)}
   return{own(v){const n=v&&Object.hasOwn(MOUNTS,v)?v:null;if(n===k)return;k=n;off(true)},toggle(){st==='on'||st==='come'?off():call()},call,off,get has(){return k},get pace(){return MOUNTS[k]?.pace||PACE},get on(){return st==='on'},get up(){return w},
     // they are getting on or off: the pages let them walk slowly then
-    get busy(){return st==='off'||st==='on'&&w<1},get state(){return st},get mount(){return M},
+    get busy(){return busyNow()},get state(){return st},get mount(){return M},
     // undoes the seat, so the page's own animation starts from its own pose. Call before it
     before(){if(R&&R.used){R.before();R.used=false}},
     step(dt){if(!st)return;const spd=Math.hypot(me.vx,me.vz);if(A.never())return off(true);if(!A.may())off();if(!st)return;t+=dt;let v=spd,s=1;
+      // carried off to another place (a map, a gate) while getting on or off: that is over then
+      if(busyNow()&&Math.hypot(me.x-lx,me.z-lz)>3+spd*dt*2){out=0;if(st==='on')w=1;else return gone()}lx=me.x;lz=me.z;
       if(st==='come'){const dx=me.x+ox-x,dz=me.z+oz-z,d=Math.hypot(dx,dz),go=Math.max(11,spd+7)*Math.min(1,.3+d/3);v=go;s=Math.min(1,t/.35);if(d<go*dt+.12||t>2.5){st='on';t=0;out=1;if(d<2){ox=x-me.x;oz=z-me.z}}else{x+=dx/d*go*dt;z+=dz/d*go*dt;const to=d<1.4?me.yaw||0:Math.atan2(dx,dz);yaw+=Math.atan2(Math.sin(to-yaw),Math.cos(to-yaw))*Math.min(1,dt*12)}}
       if(st==='on'){w=Math.min(1,w+dt/.6);shift(1-ease((w-.3)/.7));x=me.x+ox*out;z=me.z+oz*out;const d=(me.yaw||0)-yaw;yaw+=Math.atan2(Math.sin(d),Math.cos(d))*Math.min(1,dt*(12+t*40))}   // once they sit, both turn as one
       if(st==='off'){w=Math.max(0,w-dt/.6);shift(1-ease((w-.3)/.7));x=me.x+ox*out;z=me.z+oz*out;if(!w){st='away';t=0;from=yaw}}
