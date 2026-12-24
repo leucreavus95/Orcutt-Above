@@ -177,6 +177,11 @@ for (const [name, re] of [['puck3d.html', /(src="\.\/puck3d\.js)(\?v=\d+)?/g], [
   const file2 = path.join(__dirname, name);
   fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));
 }
+// Penalty Party, the same way
+for (const [name, re] of [['penalty3d.html', /(src="\.\/penalty3d\.js)(\?v=\d+)?/g], ['penalty3d.js', /(from '\.\/(?:party-kit|penalty-rules)\.js)(\?v=\d+)?/g]]) {
+  const file2 = path.join(__dirname, name);
+  fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));
+}
 // Slice Day, the same way
 for (const [name, re] of [['slice3d.html', /(src="\.\/slice3d\.js)(\?v=\d+)?/g], ['slice3d.js', /(from '\.\/(?:student3d|rumble-pose|slice-rules|slice-things)\.js)(\?v=\d+)?/g]]) {
   const file2 = path.join(__dirname, name);
