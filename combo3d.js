@@ -175,7 +175,7 @@ const zap=(q,t)=>pose(q,{hip:[0,-.03,-.03],hips:[-6,0,Math.sin(t*42)*3],chest:[-
 function clear(m){for(const g of m.values()){scene.remove(g);g.traverse(o=>{if(o.isMesh&&o.geometry!==wallG&&!tiles.includes(o.material)&&o.parent!==lock)o.geometry.dispose()})}m.clear()}
 function fresh(G){clear(doors);clear(lanes);toys.length=0;yaw=1.2;push=sad=joy=shake=shack=spin=bump=0;camX=null;if(me){me.move='';me.ph=0}}
 function drawStudent(G,dt,t){const p=me,m=G.me,mode=title?'title':G.won?'won':G.phase==='over'?'lost':G.mode;push=Math.max(0,push-dt/.18);
-  const want=mode==='title'?.5:mode==='won'?.2:mode==='lost'?.6:mode==='run'?PI/2:mode==='open'?.62:mode==='jam'?.9:1.75;yaw+=(want-yaw)*(1-Math.exp(-dt*10));p.at.position.set(m.x,0,1.15);p.at.rotation.set(0,yaw,0);
+  const want=mode==='title'?.5:mode==='won'?.2:mode==='lost'?.6:mode==='run'?PI/2:mode==='open'?.62:mode==='jam'?.9:1.75;yaw+=(want-yaw)*(1-Math.exp(-dt*10));p.at.position.set(title?-2.55:m.x,0,1.15);p.at.rotation.set(0,yaw,0);
   if(mode==='title')act(p,'idle',.25,dt,q=>breathe(q,t));else if(mode==='won')act(p,'joy',.18,dt,q=>hooray(q,t));else if(mode==='lost')act(p,'lost',.3,dt,q=>K.sad(q,t));
   else if(mode==='run'){const v=m.v/SIZE;p.ph=(p.ph+K.gait(Math.max(v,.05)).f*dt)%1;act(p,'run',.16,dt,q=>K.run(q,{v,ph:p.ph,t,turn:0,push:0}))}
   else if(mode==='jam')act(p,'zap',.16,dt,q=>zap(q,t));else if(mode==='open')act(p,G.T<.18?'pull':'joy',.2,dt,q=>G.T<.18?crack(q,t,1):hooray(q,t));
@@ -183,7 +183,7 @@ function drawStudent(G,dt,t){const p=me,m=G.me,mode=title?'title':G.won?'won':G.
 
 /* ---------- one moment ---------- */
 function draw(G,dt,t){const asp=camera.aspect,tall=asp<1,T=Math.tan(16*PI/180),n=Math.min(G.n,LAST-1),X=n*WIDE;
-  const Hh=tall?Math.max(6.5/asp,10.4):Math.max(innerHeight<430?9:8,8.6/asp),d=Hh/2/T,half=Hh/2*asp,run=G.mode==='run'&&!title,aim=title?X-(tall?2:1.2):mix(X-(tall?.62:.5),G.me.x+BE,run?tall?1:.35:0),cy=tall?Hh/2-3.4:innerHeight<430?4.05:3.35;
+  const Hh=tall?Math.max(6.5/asp,10.4):Math.max(innerHeight<430?9:8,8.6/asp),d=Hh/2/T,half=Hh/2*asp,run=G.mode==='run'&&!title,aim=title?X-(tall?.62:.5):mix(X-(tall?.62:.5),G.me.x+BE,run?tall?1:.35:0),cy=tall?Hh/2-3.4:innerHeight<430?4.05:3.35;
   if(camX===null||title)camX=aim;camX+=(aim-camX)*(1-Math.exp(-dt*(tall?9:5)));shake=Math.max(0,shake-dt*3);const s=CALM?0:shake*.12;P3.set(camX+J(s),cy+J(s),0);camera.position.set(P3.x+.5,P3.y+.7,d);camera.lookAt(P3);
   for(let i=Math.floor((camX-half-3)/WIDE);i<=Math.ceil((camX+half+3)/WIDE);i++){if(!lanes.has(i)){const g=stretch(i);g.position.x=i*WIDE;scene.add(g);lanes.set(i,g);const o=locker(Math.max(0,Math.min(i,LAST-1)));o.position.x=i*WIDE;scene.add(o);doors.set(i,o);if(i<0)o.shut=true}}
   for(const m of[lanes,doors])for(const[i,g]of m)if(Math.abs(i*WIDE-camX)>half+WIDE*1.6){scene.remove(g);if(lock.parent===g.door)scene.add(lock);g.traverse(o=>{if(o.isMesh&&o.geometry!==wallG&&!tiles.includes(o.material))o.geometry.dispose()});m.delete(i)}
@@ -264,7 +264,7 @@ function advance(dt){if(paused)dt=0;clock+=dt;if(!title&&dt>0){let left=dt;const
 function frame(n){requestAnimationFrame(frame);if(hold||!G||!me)return;const ms=n-was;was=n;advance(Math.min(.05,Math.max(0,ms/1000)));pace(ms)}
 function begin(){let known=false;try{best=HOST?HOST.best||0:+localStorage.comboBest||0;known=best>0}catch(e){}title=false;audio();if(AC&&AC.state==='suspended')AC.resume();$('start').hidden=true;document.body.classList.add('live');scraps.length=0;G=newGame(Math.random,{teach:!known});fresh(G);beaten=false;beat=0;$('banner').classList.remove('on');banner=0;
   for(const k in shown)delete shown[k];letGo();paused=false;$('paused').hidden=true;focus();was=performance.now()}
-(async()=>{try{mute(muted);if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');quality(0);const bar=v=>$('bar').style.width=v*100+'%';bar(.25);me=await student(look,SIZE);bar(.8);G=newGame(Math.random,{});G.events.length=0;fresh(G);
+(async()=>{try{mute(muted);if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');quality(0);const bar=v=>$('bar').style.width=v*100+'%';bar(.25);me=await student(look,SIZE);if(typeof more==='function')await more();bar(.8);G=newGame(Math.random,{});G.events.length=0;fresh(G);
     // everything is drawn once now, so nothing has to be prepared in the middle of a game
     for(const a of all){a.put(0,-300,0,0,0,0,.01);a.done()}draw(G,.016,0);R.compile(scene,camera);R.render(scene,camera);bar(1);for(const a of all)a.n=0;requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent='Start';$('load').hidden=true;$('go').focus()}
   catch(e){console.error(e);$('load').hidden=true;$('go').textContent='Try again';$('go').disabled=false;$('go').onclick=()=>location.reload()}})();
