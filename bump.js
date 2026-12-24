@@ -117,6 +117,11 @@ for (const [name, re] of [['climb3d.html', /(src="\.\/climb3d\.js)(\?v=\d+)?/g],
   const file2 = path.join(__dirname, name);
   fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));
 }
+// The schoolyard games, which share play-kit.js, play-yard.js and play-kit.css
+for (const name of ['play-kit.js', 'play-yard.js', 'home3d.js', 'home3d.html']) {
+  const file2 = path.join(__dirname, name);
+  if (fs.existsSync(file2)) fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(/((?:from '|src="|href=")\.?\/?(?:student3d|student-light|rumble-pose|play-kit|play-yard|[a-z]+-rules|[a-z]+3d)\.(?:js|css))(\?v=\d+)?/g, `$1?v=${stamp}`));
+}
 // Slice Day, the same way
 for (const [name, re] of [['slice3d.html', /(src="\.\/slice3d\.js)(\?v=\d+)?/g], ['slice3d.js', /(from '\.\/(?:student3d|rumble-pose|slice-rules|slice-things)\.js)(\?v=\d+)?/g]]) {
   const file2 = path.join(__dirname, name);
