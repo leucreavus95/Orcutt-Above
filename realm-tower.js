@@ -218,7 +218,7 @@ const TW_RULE={
  plate:{n:'Frostfang',d:'He grows ice armor. Right answers crack it.',ic:'shield',
   right(B,R,ev){const u=B.side[1].find(x=>x.frost&&x.alive&&x.shield>0);if(u){u.shield-=Math.min(u.shield,Math.ceil(u.plate/3));if(!u.shield)twOff(u,'shield',ev)}},
   hint(B){const u=B.side[1].find(x=>x.frost&&x.alive);return u&&u.shield>0&&!rlHas(u,'windup')?'He wears ice armor. Every right answer cracks it.':RL_HINTS.fight_s8(B)}},
- again:{n:'The Blank',d:'He starts his story over and heals. Every line you wrote makes it weaker.',ic:'erased',hint:B=>RL_HINTS.fight_a8(B)}
+ again:{n:'The Blank',d:'It starts its story over and heals. Every line you wrote makes that weaker.',ic:'erased',hint:B=>RL_HINTS.fight_a8(B)}
 };
 const twHas=(B,k)=>B.tw&&B.tw.find(R=>R.k===k);
 

@@ -516,7 +516,7 @@ const _rlbTargetCo=REALM_ACTIONS.rlbTarget;REALM_ACTIONS.rlbTarget=function(d){c
 RL_MON.storypage={n:'Page',m:[1.5,.1,.9,50],sk:[rlSk('Glow',{m:0})]};
 CR_CACHE.storypage={box:[62,42,178,228],top:[120,44],art:'<g class="rl-root"><image class="on" href="models/realm/storypage-blank.webp" x="13.500" y="21" width="213" height="230"/><image class="off" href="models/realm/storypage-full.webp" x="13.500" y="21" width="213" height="230"/></g>'};
 // the ways in: Thornback's den, and a classmate's card (realm-mate.js)
-const _rlNodePanelCo=rlNodePanel;rlNodePanel=function(s,p,n){const h=_rlNodePanelCo(s,p,n);if(!CO_B[n.id]||!RLLV.me||!rlCoKnows(p,n.id))return h;
+const _rlNodePanelCo=rlNodePanel;rlNodePanel=function(s,p,n){const h=_rlNodePanelCo(s,p,n);if(!h||!CO_B[n.id]||!RLLV.me||!rlCoKnows(p,n.id))return h;
   // inside the card, in one block with its main button
   const b=`<button class="btn" data-a="rlCoOpen" data-v="${n.id}">Fight with classmates</button>`,i=h.lastIndexOf('<button class="btn pri"'),e=h.lastIndexOf('</div>');return h.slice(0,i<0?e:i)+`<div class="co-den">${i<0?'':h.slice(i,e)}${b}</div>`+h.slice(e)};
 const _rlMenuKeyCo=rlMenuKey;rlMenuKey=function(k){if(k==='Escape'&&(RLCO.lob||RLCO.inv)){if(RLCO.inv)rlCoAnswer(false);else if(RLCO.lob.min)return _rlMenuKeyCo(k);else if(rlCoAlone())rlCoLeave();else{RLCO.lob.min=true;rlCoDraw()}return true}return _rlMenuKeyCo(k)};
