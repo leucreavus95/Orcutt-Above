@@ -1,0 +1,8 @@
+/* Three kinds of players play Gumball Pop without a screen: node tools/puzzles/gumball-bot.mjs [games]; with "boards" every board is played until it is empty */
+import {newGame,near,JAW,MAX} from '../../gumball-rules.js';
+const N=+process.argv[2]||12;
+function worth(G,c,p){if(!p)return-9;const[r,q]=p;if(c>6)return 5;const f=new Set([r*20+q]),go=[[r,q]];while(go.length){const[a,b]=go.pop();for(const[x,y]of near(a,b)){const o=G.get(x,y);if(o&&o.c===c&&!f.has(x*20+y)){f.add(x*20+y);go.push([x,y])}}}return f.size>=3?f.size*2+(9-r):f.size-1.2-(r+G.off)*.2}
+function best(G,tries){let b=null;for(let i=0;i<tries;i++){const a=-MAX+(i+.5)/tries*2*MAX+(Math.random()-.5)*.02,t=G.trace(a);for(const c of[G.now,G.next]){const v=worth(G,c,t.end)-(c===G.now?0:.3);if(!b||v>b.v)b={v,a,c}}}return b}
+function play(G,shake,think,tries,until){let w=1;while(!until(G)){if(G.phase==='pick')G.choose(G.offer[0]);G.step();if((w-=1/60)<=0&&G.mode==='aim'&&!G.ball&&G.phase==='play'){const b=best(G,tries);if(b.c!==G.now)G.swap();G.shoot(b.a+(Math.random()+Math.random()-1)*shake);w=think*(.6+Math.random()*.8)}G.events.length=0}return G}
+if(process.argv.includes('boards'))for(let i=0;i<10;i++){let s=[];for(let k=0;k<4;k++){const G=newGame({first:i});G.time=1e5;play(G,.02,1,60,G=>G.boards||G.shots>400);s.push(G.boards?G.shots:'NOT EMPTY')}console.log('board',i+1,'shots',s.join(' '))}
+else for(const[name,...a]of[['first-timer',.16,2.6,18],['middle',.07,1.9,34],['good',.025,1.4,60]]){const M=[];for(let g=0;g<N;g++){const G=play(newGame(),...a,G=>G.phase==='over');M.push([G.score,G.boards,G.t/60,G.shots,G.best])}const mid=i=>M.map(s=>s[i]).sort((a,b)=>a-b)[N>>1];console.log(name,'points',mid(0),'boards',mid(1),'minutes',mid(2).toFixed(1),'shots',mid(3),'combo',mid(4))}
