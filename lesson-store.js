@@ -16,8 +16,11 @@ class LiveLessons{
   async list(){
     const c=this.db.collection('lessons'),q=this.role==='teacher'?c.where('owner','==',this.uid):c.where('classes','array-contains',this.sess.cid);
     const list=(await q.get()).docs.map(d=>({id:d.id,...d.data()}));
-    return(this.role==='teacher'?list:list.filter(n=>n.open&&n.open<=Date.now())).sort((a,b)=>this.role==='teacher'?(b.grade===a.grade?0:a.grade-b.grade)||b.unit-a.unit||(b.lesson||99)-(a.lesson||99):b.open-a.open);
+    return(this.role==='teacher'?list:list.filter(n=>n.open&&n.open<=Date.now())).sort((a,b)=>this.role==='teacher'?(b.grade===a.grade?0:a.grade-b.grade)||b.unit-a.unit||(parseFloat(b.lesson)||99)-(parseFloat(a.lesson)||99):b.open-a.open);
   }
+  // What the student has done so far in every lesson, by lesson
+  async all(){if(this.role==='teacher')return{};
+    return Object.fromEntries((await this.db.collection('lessonwork').where('sid','==',this.sess.sid).get()).docs.map(d=>[d.data().lid,{...JSON.parse(d.data().json||'{}'),sent:d.data().sent||0}]))}
   async open(id){const d=await this.db.doc(`lessons/${id}/parts/body`).get();if(!d.exists)throw new Error('gone');this.owner=d.data().owner;
     return{lesson:JSON.parse(d.data().json),voiced:d.data().voiced||[]}}
   async audio(id,page){const d=await this.db.doc(`lessons/${id}/parts/a-${page}`).get();if(!d.exists)return null;
@@ -59,7 +62,8 @@ class LiveLessons{
 class PreviewLessons{
   constructor(packs){this.packs=packs;this.role='preview';this.got={}}
   async pack(id){const p=this.packs.find(p=>p.id===id);if(!p)throw new Error('gone');return this.got[id]??=p.lesson&&p.lesson.steps?p:await(await fetch(p.url)).json()}
-  async list(){return this.packs.map(({id,title,grade,unit,lesson,kind})=>({id,title,grade,unit,lesson,kind}))}
+  async list(){return this.packs.map(({lesson:n,audio,url,...p})=>({...p,lesson:n&&n.steps?n.lesson:n}))}
+  async all(){return Object.fromEntries(await Promise.all(this.packs.map(async p=>[p.id,await this.work(p.id)])))}
   async open(id){const p=await this.pack(id);return{lesson:p.lesson,voiced:Object.keys(p.audio||{})}}
   async audio(id,page){const a=((await this.pack(id)).audio||{})[page];return a?{url:URL.createObjectURL(new Blob([b64(a.mp3)],{type:'audio/mpeg'})),timing:a.timing}:null}
   async work(id){try{return JSON.parse(localStorage.getItem('oa-lesson:'+id))||{}}catch(e){return{}}}

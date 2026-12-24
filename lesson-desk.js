@@ -56,8 +56,17 @@ const LessonDesk=(()=>{
       return`<tr><td><b>${esc(s.name)}</b></td>${S.length?`<td class="c hide">${seen||'–'}${seen?` of ${S.length}`:''}</td>`:''}${P.length?`<td class="c hide">${done?`${ok} of ${P.length}`:'–'}</td>`:''}<td class="c">${M?`<span class="${M.right/M.of>=.7?'ok':'no'}">${M.right} of ${M.of}</span>${M.waiting?`<br><small class="soft">${M.waiting} to read</small>`:''}`:'–'}</td><td class="c">${w&&w.sent?`<button class="btn small" data-kid="${esc(s.id)}">Look</button>`:''}</td></tr>`};
     // the questions most students missed come first
     const sent=r.students.filter(s=>mine.some(c=>c.id===s.classId)&&r.work[s.id]&&r.work[s.id].marks),miss=r.key.map((q,i)=>({q,i,n:sent.filter(s=>(r.work[s.id].marks.q[q.id]||{}).ok===false).length})).filter(x=>x.n).sort((a,b)=>b.n-a.n)[0];
+    // who needs the teacher first: low scores, nothing started, written answers to read
+    const kids=r.students.filter(s=>mine.some(c=>c.id===s.classId)),low=sent.filter(s=>{const M=r.work[s.id].marks;return M.of-M.waiting&&M.right/(M.of-M.waiting)<.7}),
+      none=kids.filter(s=>!r.work[s.id]),read=sent.filter(s=>r.work[s.id].marks.waiting),names=l=>l.map(s=>esc(s.name)).join(', '),
+      need=(t,l,more='')=>l.length?`<div><b>${t} <span class="soft">${l.length}</span></b><p>${more||names(l)}</p></div>`:'';
     app.innerHTML=`<div class="wide"><header><h1>${esc(m.title)}</h1><a class="btn" href="#">All lessons</a></header>
-      ${sent.length?`<div class="sheet"><h2>${sent.length} sent the quiz</h2>${miss?`<p style="margin-top:4px">Most missed: number ${miss.i+1}, by ${miss.n} of ${sent.length}. ${R.inline(miss.q.q)}</p>`:'<p>Nobody missed a question.</p>'}</div>`:''}
+      ${kids.length?`<div class="sheet needs"><h2>Who needs you</h2>${none.length===kids.length?'<p class="soft">Nobody has started yet.</p>':
+        need('Scored under 70%',low,low.map(s=>`<button class="btn small" data-kid="${esc(s.id)}">${esc(s.name)} · ${r.work[s.id].marks.right} of ${r.work[s.id].marks.of}</button>`).join(' '))
+        +need('Written answers to read',read,read.map(s=>`<button class="btn small" data-kid="${esc(s.id)}">${esc(s.name)}</button>`).join(' '))
+        +need('Not started',none)
+        +(miss?`<div><b>Teach this one again</b><p>Number ${miss.i+1}. ${R.inline(miss.q.q)} <span class="soft">Missed by ${miss.n} of ${sent.length}.</span></p></div>`:'')
+        ||'<p class="soft">Everyone who sent the quiz is doing fine.</p>'}</div>`:''}
       ${mine.map(c=>`<section class="sheet"><h2 style="margin-bottom:8px">${esc(c.name)}</h2><table class="res"><thead><tr><th>Student</th>${S.length?'<th class="c hide">Pages</th>':''}${P.length?'<th class="c hide">Practice, first try</th>':''}<th class="c">Quiz</th><th></th></tr></thead><tbody>${r.students.filter(s=>s.classId===c.id).map(row).join('')||'<tr><td>No students yet</td></tr>'}</tbody></table></section>`).join('')||'<div class="sheet"><p>No class can see this lesson yet. Choose one on the lessons page.</p></div>'}</div>`;
     app.querySelectorAll('[data-kid]').forEach(b=>b.onclick=()=>kid(id,m,r,r.students.find(s=>s.id===b.dataset.kid)));
   }

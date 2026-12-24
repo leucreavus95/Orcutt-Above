@@ -5,7 +5,9 @@
    mistakes. lesson.js uses it in the browser, tools/lesson in Node.
    ============================================================ */
 const LessonRules=(()=>{
-  const KINDS=['text','big','table','list','cards','work','bar','graph','line','ask'];
+  const KINDS=['text','big','table','list','cards','work','bar','graph','line','solid','ask'];
+  // the measurements each solid can show
+  const SOLIDS={cylinder:['r','d','h'],cone:['r','d','h'],sphere:['r','d'],box:['l','w','h']};
   const ASKS=['number','choice','sort','pair','text'];
   const WHO=['I DO','WE DO','TURN & TALK','YOU DO'];
   const MARK=/\{([^{}]+)\}/g;
@@ -14,7 +16,8 @@ const LessonRules=(()=>{
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   // [[word]] is a blank, **word** is bold, {3/4} is a stacked fraction
   const blanksIn=t=>[...String(t??'').matchAll(/\[\[(.+?)\]\]/g)].map(m=>m[1]);
-  const inline=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\{([^{}/]+)\/([^{}/]+)\}/g,'<span class="frac"><span>$1</span><span class="sr">/</span><span>$2</span></span>');
+  // A minus stays on the line with its number.
+  const inline=t=>esc(t).replace(/−(?:\[\[.+?\]\]|\{[^{}]+\}|\$?[\w.,]*\w)/g,'<span class="nb">$&</span>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\{([^{}/]+)\/([^{}/]+)\}/g,'<span class="frac"><span>$1</span><span class="sr">/</span><span>$2</span></span>');
   const plain=t=>String(t??'').replace(/\*\*/g,'').replace(/\[\[(.+?)\]\]/g,'$1').replace(/\{([^{}/]+)\/([^{}/]+)\}/g,'$1/$2');
 
   // Every place the pen can write or mark in a block: address -> what is written there ('' when it is only marked).
@@ -28,6 +31,7 @@ const LessonRules=(()=>{
     if(b.type==='bar'){(b.ticks||[]).forEach((t,i)=>out[`${b.id}.${i+1}`]=t.label);out[`${b.id}.fill`]=b.fillLabel||'fill'}
     if(b.type==='graph'){(b.lines||[]).forEach((l,i)=>out[`${b.id}.l${i+1}`]=l.label||'line');(b.paths||[]).forEach((p,i)=>out[`${b.id}.k${i+1}`]=p.label||'path');(b.points||[]).forEach((p,i)=>out[`${b.id}.p${i+1}`]=p.label||'point')}
     if(b.type==='line'){(b.arrows||[]).forEach((a,i)=>out[`${b.id}.a${i+1}`]=a.label||'arrow');(b.points||[]).forEach((p,i)=>out[`${b.id}.p${i+1}`]=p.label||'point')}
+    if(b.type==='solid')for(const k in b.labels||{})out[`${b.id}.${k}`]=b.labels[k];
     out[b.id]='';
     return out;
   }
@@ -55,9 +59,9 @@ const LessonRules=(()=>{
   // "3/4", "1 1/2", "-2.5", "20%", "$1,200" -> a number, or null
   function toNum(v){
     if(typeof v==='number')return isFinite(v)?v:null;
-    let s=String(v??'').trim().replace(/[−–]/g,'-').replace(/[$,%]/g,'').replace(/\s*[a-z°]+\.?$/i,'').trim();
-    let m=s.match(/^(-?)(?:(\d+)\s+)?(\d+)\s*\/\s*(\d+)$/);
-    if(m)return +m[4]?(m[1]?-1:1)*((+m[2]||0)+m[3]/m[4]):null;
+    let s=String(v??'').trim().replace(/[−–—]/g,'-').replace(/[$,%]/g,'').replace(/\s*[a-z°]+\.?$/i,'').trim().replace(/^[a-z]\s*=\s*/i,'').replace(/^([-+])\s+/,'$1');
+    let m=s.match(/^([-+]?)(?:(\d+)\s+)?(\d+)\s*\/\s*(\d+)$/);
+    if(m)return +m[4]?(m[1]==='-'?-1:1)*((+m[2]||0)+m[3]/m[4]):null;
     return /^[-+]?(\d+\.?\d*|\.\d+)$/.test(s)?+s:null;
   }
   const near=(a,b,tol)=>a!=null&&Math.abs(a-b)<=(+tol||0)+1e-9;
@@ -102,7 +106,21 @@ const LessonRules=(()=>{
     const{open,key}=split(pack.lesson),audio=pack.audio||{},pages=(open.steps||[]).map(s=>s.id).filter(p=>audio[p]);
     const parts={body:{json:JSON.stringify(open),voiced:pages}};
     for(const p of pages)parts['a-'+p]={mp3:audio[p].mp3,timing:JSON.stringify(audio[p].timing)};
-    return{doc:{title:open.title,grade:open.grade||0,unit:open.unit||0,lesson:open.lesson||0,kind:open.kind||'lesson',voice:pages.length?pack.voice||'':''},key:JSON.stringify(key),parts};
+    return{doc:{title:open.title,grade:open.grade||0,unit:open.unit||0,lesson:open.lesson||0,kind:open.kind||'lesson',pages:(open.steps||[]).length,practice:(open.practice||[]).length,voice:pages.length?pack.voice||'':'',minutes:minutes(pack)},key:JSON.stringify(key),parts};
+  }
+  // how long the voice talks, in whole minutes
+  const minutes=pack=>{const s=Object.values(pack.audio||{}).reduce((n,a)=>n+(a.timing.dur||0),0);return s?Math.max(1,Math.round(s/60)):0};
+  // Where a student is in a lesson: '' before they start, 'Done', or what comes next
+  function progress(work,n){
+    const w=work||{},seen=Object.values(w.seen||{}).filter(Boolean).length;
+    if(w.sent)return'Done';if(!seen&&![w.quiz,w.practice,w.asks].some(o=>Object.keys(o||{}).length))return'';
+    if(n.pages&&seen<n.pages)return`Page ${seen+1} of ${n.pages}`;
+    return Object.values(w.practice||{}).filter(p=>p.done).length<(n.practice||0)?'Practice is next':n.kind==='test'?'Not sent yet':'Quiz is next';
+  }
+  // The page that teaches a practice question: the one it names, or the first worked example after the word list.
+  function teaches(L,q){
+    const S=L.steps||[],i=S.findIndex(s=>s.id===q.page);if(i>=0)return i;
+    const j=S.findIndex(s=>s.who==='I DO'&&!/word|vocab/i.test(s.title));return j>=0?j:S.length?0:-1;
   }
   // "7th grade math" is a grade 7 class
   const ofGrade=(name,g)=>new RegExp(`(^|\\D)${+g}(\\D|$)`).test(String(name||''));
@@ -158,6 +176,7 @@ const LessonRules=(()=>{
           (b.arrows||[]).forEach((a,i)=>{if(!inside(a.from)||!inside(a.to))bad.push(`${at}: arrow ${i+1} of "${b.id}" leaves the number line`);
             const n=String(a.label||'').replace(/[−–]/g,'-').match(/^[+-]\d+(\.\d+)?$/);if(n&&Math.abs(a.to-a.from-+n[0])>1e-9)bad.push(`${at}: arrow ${i+1} of "${b.id}" says ${a.label} but goes from ${a.from} to ${a.to}`)});
           (b.points||[]).forEach((p,i)=>{if(!inside(p.at))bad.push(`${at}: point ${i+1} of "${b.id}" is off the number line`)})}
+        if(b.type==='solid'){if(!SOLIDS[b.shape])bad.push(`${at}: solid "${b.id}" must be ${Object.keys(SOLIDS).join(', ')}`);else for(const k in b.labels||{})if(!SOLIDS[b.shape].includes(k))bad.push(`${at}: a ${b.shape} has no label "${k}"`)}
         if(b.type==='graph')(b.paths||[]).forEach((k,i)=>{if(!(k.points||[]).length||k.points.some(([x,y])=>x<b.x[0]||x>b.x[1]||y<b.y[0]||y>b.y[1]))bad.push(`${at}: path ${i+1} of "${b.id}" leaves the graph`)});
         if(b.type==='table'&&(b.rows||[]).some(r=>r.length!==(b.head||r).length))bad.push(`${at}: table "${b.id}" has a row with the wrong number of cells`);
       }
@@ -179,9 +198,9 @@ const LessonRules=(()=>{
       for(const k in sp)if(sp[k]&&!done.has(k))bad.push(`${at}: nothing writes "${k}" (${sp[k]})`);
       for(const b of s.page||[])if(b.type==='ask'&&!asked.has(b.id))bad.push(`${at}: the voice never stops for question "${b.id}"`);
     }
-    for(const part of['practice','quiz']){const ids=new Set();for(const q of L[part]||[]){checkQ(q,part,bad);if(ids.has(q.id))bad.push(`${part}: question id "${q.id}" is used twice`);ids.add(q.id)}}
+    for(const part of['practice','quiz']){const ids=new Set();for(const q of L[part]||[]){checkQ(q,part,bad);if(q.page!=null&&!steps.has(q.page))bad.push(`${part} question ${q.id}: there is no page "${q.page}"`);if(ids.has(q.id))bad.push(`${part}: question id "${q.id}" is used twice`);ids.add(q.id)}}
     return{bad,note,words};
   }
-  return{KINDS,WHO,esc,asQ,inline,plain,blanksIn,spots,pageSpots,readCue,toNum,isBlank,isRight,whyWrong,showAnswer,markQuiz,split,records,ofGrade,sum,check};
+  return{KINDS,WHO,SOLIDS,esc,asQ,inline,plain,blanksIn,spots,pageSpots,readCue,toNum,isBlank,isRight,whyWrong,showAnswer,markQuiz,split,records,minutes,progress,teaches,ofGrade,sum,check};
 })();
 if(typeof module!=='undefined')module.exports=LessonRules;

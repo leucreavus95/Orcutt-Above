@@ -10,15 +10,17 @@ const tell=t=>{const e=$('#toast');e.textContent=t;clearTimeout(tell.t);tell.t=s
 const IC={play:'<svg viewBox="0 0 24 24"><path d="M7 4.5v15L20 12z"/></svg>',pause:'<svg viewBox="0 0 24 24"><path d="M6 4.5h4.5v15H6zM13.5 4.5H18v15h-4.5z"/></svg>',
   back:'<svg viewBox="0 0 24 24"><path d="M12 5V1L6 6l6 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/></svg>',skip:'<svg viewBox="0 0 24 24"><path d="M5 5v14l10-7zM16 5h3v14h-3z"/></svg>'};
 const pref=(k,d)=>{try{return localStorage.getItem('oa-les-'+k)??d}catch(e){return d}},setPref=(k,v)=>{try{localStorage.setItem('oa-les-'+k,v)}catch(e){}};
-const by=n=>[n.grade?`Grade ${n.grade}`:'',n.unit?`Unit ${n.unit}`:'',n.lesson?`Lesson ${n.lesson}`:''].filter(Boolean).join(' · ');
+const by=n=>[n.grade?`Grade ${n.grade}`:'',n.unit?`Unit ${n.unit}`:'',n.lesson?`Lesson${/-/.test(n.lesson)?'s':''} ${String(n.lesson).replace('-',' and ')}`:''].filter(Boolean).join(' · ');
 const isPreview=()=>store&&store.role==='preview';
 
 /* ---------- the list ---------- */
 async function shelf(){
   leave();document.title='Lessons · Orcutt Above';
-  let list;try{list=await store.list().catch(e=>{if(e.code==='permission-denied')return[];throw e})}catch(e){console.warn(e);app.innerHTML='<div class="wide"><div class="sheet"><h2>Your lessons didn\'t load</h2><p>Check your internet, then open this page again.</p></div></div>';return}
+  let list,did;try{did=store.all().catch(e=>{console.warn(e);return{}});list=await store.list().catch(e=>{if(e.code==='permission-denied')return[];throw e})}catch(e){console.warn(e);app.innerHTML='<div class="wide"><div class="sheet"><h2>Your lessons didn\'t load</h2><p>Check your internet, then open this page again.</p></div></div>';return}
+  did=await did;if(location.hash.length>1)return;
+  const step=n=>LessonRules.progress(did[n.id],n);
   app.innerHTML=`<div class="wide"><header><h1>Lessons</h1>${isPreview()?'':'<a class="btn" href="./">Orcutt Above</a>'}</header>
-    ${list.length?list.map(n=>`<button class="sheet item g${esc(n.grade)} ${n.kind==='test'?'test':''}" data-open="${esc(n.id)}"><span class="n"><small>${n.kind==='test'?'Test':'Lesson'}</small>${esc(n.lesson||n.unit||'')}</span><span><h2>${esc(n.title)}</h2><span class="soft">${esc(by(n))}</span></span><span class="btn go">Start</span></button>`).join(''):'<div class="sheet"><h2>No lessons yet</h2><p class="soft">They show up here when Mr. A gives your class one.</p></div>'}</div>`;
+    ${list.length?list.map(n=>`<button class="sheet item g${esc(n.grade)} ${n.kind==='test'?'test':''}" data-open="${esc(n.id)}"><span class="n"><small>${n.kind==='test'?'Test':'Lesson'}</small>${esc(n.lesson||n.unit||'')}</span><span><h2>${esc(n.title)}</h2><span class="soft">${esc(by(n))}${n.minutes?` · about ${n.minutes} min`:''}</span>${step(n)?`<span class="at${step(n)==='Done'?' done':''}">${esc(step(n))}</span>`:''}</span><span class="btn ${step(n)==='Done'?'':'go'}">${step(n)==='Done'?'Look again':step(n)?'Keep going':'Start'}</span></button>`).join(''):'<div class="sheet"><h2>No lessons yet</h2><p class="soft">They show up here when Mr. A gives your class one.</p></div>'}</div>`;
 }
 app.addEventListener('click',e=>{const o=e.target.closest('[data-open]');if(o)go(o.dataset.open)});
 // The address keeps the lesson, so a link from Google Classroom opens it. #id
@@ -26,12 +28,14 @@ function go(id){if(decodeURIComponent(location.hash.slice(1))===id)route();else 
 async function route(){
   const id=decodeURIComponent(location.hash.slice(1));
   if(id==='sample'&&!isPreview())store=new PreviewLessons([LESSON_SAMPLE]);
+  route.n=(route.n||0)+1;const turn=route.n;   // a second tap before this one loads wins
   if(!id)return store.role==='teacher'?LessonDesk.home():shelf();
   if(store.role==='teacher'&&id.startsWith('results-'))return LessonDesk.results(id.slice(8));
   leave();app.innerHTML='<p class="wait">Opening your lesson…</p>';
-  try{const{lesson,voiced}=await store.open(id),work=await store.work(id);
+  try{const{lesson,voiced}=await store.open(id),work=await store.work(id);if(turn!==route.n)return;
     Object.assign(L,{id,lesson,voiced,work:{seen:{},asks:{},blanks:{},practice:{},quiz:{},...work},sound:{},tries:{}});document.title=lesson.title+' · Orcutt Above'}
-  catch(e){console.warn(e);app.innerHTML='<div class="wide"><div class="sheet"><h2>This lesson isn\'t open for your class</h2><p style="margin:8px 0 16px">Ask Mr. A if you think it should be.</p><a class="btn" href="#">See my lessons</a></div></div>';return}
+  catch(e){if(turn!==route.n)return;console.warn(e);const shut=e.message==='gone'||e.code==='permission-denied';
+    app.innerHTML=`<div class="wide"><div class="sheet"><h2>${shut?'This lesson isn\'t open for your class':'Your lesson didn\'t load'}</h2><p style="margin:8px 0 16px">${shut?'Ask Mr. A if you think it should be.':'Check your internet, then open it again.'}</p><a class="btn" href="#">See my lessons</a></div></div>`;return}
   const S=L.lesson.steps||[],first=S.findIndex(s=>!L.work.seen[s.id]);
   view(!S.length?'quiz':first<0?0:first);
 }
@@ -53,7 +57,7 @@ function view(v){
   const cur=$('.dots [aria-current=true]');if(cur&&cur.parentNode.scrollWidth>cur.parentNode.clientWidth)cur.parentNode.scrollLeft=cur.offsetLeft-120;
   if(isStep)openPage(v);else if(v==='practice')practice();else quiz();
 }
-app.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b||!L.lesson)return;const v=b.dataset.v;view(/^\d+$/.test(v)?+v:v)});
+app.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b||!L.lesson)return;const v=b.dataset.v;L.from=null;view(/^\d+$/.test(v)?+v:v)});
 
 /* ---------- the player ---------- */
 const player=()=>`<footer class="play"><div class="line"><i></i></div><div class="bank" hidden></div><div class="in"><div class="ctl"><button data-p="back" aria-label="Say that again" title="Say that again">${IC.back}</button><button class="pp" data-p="play" aria-label="Play">${IC.play}</button><button data-p="skip" aria-label="Skip ahead" title="Skip ahead">${IC.skip}</button></div>
@@ -75,7 +79,7 @@ function paint(){
   const c=L.cues[L.cue],n=L.cues.length,cap=$('.cap');
   cap.textContent=L.over?'That\'s the end of this page.':c&&c.ask?'Your turn. Answer the question on the page.':L.on||L.t>0||L.cue?(c?c.say:''):'Press play when you\'re ready.';
   $('.line i').style.width=(L.over?100:L.cue/n*100)+'%';
-  const nx=$('.next');nx.textContent=L.i<L.lesson.steps.length-1?'Next page':(L.lesson.practice||[]).length?'Practice':(L.lesson.quiz||[]).length?'Quiz':'Finish';nx.classList.toggle('ready',!!L.over);
+  const nx=$('.next');nx.textContent=L.from!=null?'Back to my question':L.i<L.lesson.steps.length-1?'Next page':(L.lesson.practice||[]).length?'Practice':(L.lesson.quiz||[]).length?'Quiz':'Finish';nx.classList.toggle('ready',!!L.over);
 }
 function start(){
   if(!L.time){L.want=true;return}
@@ -125,6 +129,7 @@ app.addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)retu
   if(p==='play'){L.on?(halt(),L.want=false,paint()):start()}
   if(p==='back')jump(L.t>1.5&&!L.over?L.cue:L.cue-1-(L.cues[L.cue-1]&&L.cues[L.cue-1].ask?1:0));
   if(p==='skip'&&!L.over){const c=L.cues[L.cue];if(c&&c.ask&&!askDone(c.ask)){tell('Answer the question first.');return}jump(L.cue+1)}
+  if(p==='next'&&L.from!=null){const at=L.from;L.from=null;view('practice');if(at>=0)practice(at);return}
   if(p==='next'){const i=L.i+1,S=L.lesson.steps;L.work.seen[L.step.id]??=0;const play=L.over||L.on;
     if(i<S.length){view(i);if(play)start()}else view((L.lesson.practice||[]).length?'practice':(L.lesson.quiz||[]).length?'quiz':'notes')}
   if(p==='speed'){const s=['0.8','1','1.2','1.5'],n=s[(s.indexOf(pref('speed','1'))+1)%s.length];setPref('speed',n);b.textContent=n+'×';if(L.audio)L.audio.playbackRate=+n}
@@ -178,18 +183,22 @@ function question(box,q,st,finished){
 }
 
 /* ---------- practice: one question at a time ---------- */
+// "Show me how" plays the page that teaches a question. The orange button then leads back to it. at -1: back to the list of missed ones.
+const howBtn=(q,at)=>LessonRules.teaches(L.lesson,q)<0?'':`<button class="btn small how" data-how="${esc(q.id)}" data-at0="${at}">Show me how</button>`;
+app.addEventListener('click',e=>{const b=e.target.closest('[data-how]');if(!b||!L.lesson)return;const q=L.lesson.practice.find(q=>q.id===b.dataset.how);L.from=+b.dataset.at0;view(LessonRules.teaches(L.lesson,q));start()});
 function practice(at){
   const P=L.lesson.practice,W=L.work.practice,paper=$('.paper');let i=at??P.findIndex(q=>!(W[q.id]||{}).done);
   if(i<0){
     const ok=P.filter(q=>W[q.id].ok===true).length,scored=P.filter(q=>W[q.id].ok!==null).length,miss=P.filter(q=>W[q.id].ok===false);
-    paper.innerHTML=`<div class="ptop"><h2>Practice is done</h2><span class="who you">${ok} of ${scored} on the first try</span></div>${miss.length?`<p style="margin-bottom:14px">These ones are worth another look:</p>${miss.map(q=>`<div class="blk ask"><p class="q" style="margin:0">${LessonRules.inline(q.q)}</p><p class="say no">${LessonRules.inline(q.explain)}</p></div>`).join('')}`:'<p class="big blk">You got every one. Nice work.</p>'}<div class="row">${miss.length?'<button class="btn" id="again">Try those again</button>':''}${(L.lesson.quiz||[]).length?'<button class="btn go" data-v="quiz">Go to the quiz</button>':''}</div>`;
+    paper.innerHTML=`<div class="ptop"><h2>Practice is done</h2><span class="who you">${ok} of ${scored} on the first try</span></div>${miss.length?`<p style="margin-bottom:14px">These ones are worth another look:</p>${miss.map(q=>`<div class="blk ask"><p class="q" style="margin:0">${LessonRules.inline(q.q)}</p><p class="say no">${LessonRules.inline(q.explain)}</p>${howBtn(q,-1)}</div>`).join('')}`:'<p class="big blk">You got every one. Nice work.</p>'}<div class="row">${miss.length?'<button class="btn" id="again">Try those again</button>':''}${(L.lesson.quiz||[]).length?'<button class="btn go" data-v="quiz">Go to the quiz</button>':''}</div>`;
     const a=$('#again');if(a)a.onclick=()=>{miss.forEach(q=>delete W[q.id]);save();practice()};
     $('.dots [data-v=practice]')?.classList.add('done');return;
   }
   const q=P[i];
-  paper.innerHTML=`<div class="ptop"><h2>Practice</h2><span class="who you">Question ${i+1} of ${P.length}</span></div><div class="blk ask"></div><div class="row"><button class="btn go" id="nx" hidden>${i<P.length-1?'Next question':'See how you did'}</button></div>`;
-  question($('.ask',paper),q,W[q.id]??={n:0},()=>{save();const n=$('#nx');n.hidden=false;n.focus();n.scrollIntoView({block:'nearest'})});
-  $('#nx').onclick=()=>practice();$('.desk').scrollTop=0;
+  paper.innerHTML=`<div class="ptop"><h2>Practice</h2><span class="who you">Question ${i+1} of ${P.length}</span></div><div class="blk ask"></div><div class="row"><button class="btn go" id="nx"${(W[q.id]||{}).done?'':' hidden'}>${i<P.length-1?'Next question':'See how you did'}</button></div>`;
+  question($('.ask',paper),q,W[q.id]??={n:0},()=>{save();how();const n=$('#nx');n.hidden=false;n.focus();n.scrollIntoView({block:'nearest'})});
+  function how(){if((W[q.id]||{}).ok===false&&!$('.how',paper))$('.ask',paper).insertAdjacentHTML('beforeend',howBtn(q,i))}
+  how();$('#nx').onclick=()=>practice();$('.desk').scrollTop=0;
 }
 
 /* ---------- quiz: no hints, sent to the teacher ---------- */
