@@ -141,7 +141,7 @@ party({id:'band3d',test:'BAND',key:'band',men:6,newGame,POWERS,ICON,HINT,SOUND,a
     if(G.phase==='play'&&!G.round){if(G.turn===0&&G.ph===0)k.teach('first',4);if(G.turn===1&&G.ph===0)k.teach('turn',5);if(G.ph===1&&G.turn===1)k.teach('hold',4)}},
   happened(e,G){const n=e.n;switch(e.k){
     case'round':G.lastWon=false;k.men.forEach(k.soften);k.cut();fall=G.R.fall;k.say(G.R.song.n,'You against '+NAMES[G.R.song.rival],2.6);judge.t=labelT=9;break;
-    case'turn':if(e.turn>=0){label=e.turn?'Your turn!':NAMES[G.R.song.rival]+' plays';labelT=0}break;
+    case'turn':if(e.turn>=0){$('banner').classList.remove('on');label=e.turn?'Your turn!':NAMES[G.R.song.rival]+' plays';labelT=0}break;
     case'hit':{const c=n.gold?'#ffd84a':LANE[e.l];bang.push({l:e.l,t:0,c});glow[e.l]=1;judge={s:['Perfect!','Great','Okay'][e.q],t:0,c:['#ffd23a','#7dffc0','#dfe8ff'][e.q]};comboT=0;const st=G.beat/4;heldV[e.l]&&heldV[e.l]();heldV[e.l]=voice('keys',n.p,n.len?Math.max(.1,n.t+n.len-G.at):st*1.75,0,.34);if(!k.held&&G.solo<=0)learn(n.off);if(n.gold){k.sound('coin');for(let i=0;i<10;i++)k.fling('star',G.men[0].x+2.3,1.6,.6,'#ffd84a',2.6,.09,.8,3)}break}
     case'held':glow[e.n.lane]=1;bang.push({l:e.n.lane,t:0,c:'#fff'});break;case'drop':if(heldV[e.n.lane])heldV[e.n.lane]();judge={s:'Let go early',t:0,c:'#ffb09a'};break;
     case'miss':judge={s:e.why==='bad'?'Ouch!':e.why==='tap'?'Too soon':'Miss',t:0,c:'#ff8a80'};if(e.why!=='late')k.sound('clunk',90);if(e.why==='bad')k.shake(.25);break;case'saved':judge={s:'Saved by the band',t:0,c:'#9fe8ff'};k.sound('saved',60);if(e.n)voice('keys',e.n.p,.2,0,.2);break;
