@@ -9,9 +9,9 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {decoder} from './renbattle/brontos3d.js';
-import * as props from './realm-props3d.js?v=202612240352';
-import {softCircle} from './realm-rounds.js?v=202612240352';
-import {fitPictures,freshBones,easyShadows,keptStep} from './realm-light.js?v=202612240352';
+import * as props from './realm-props3d.js?v=202612240354';
+import {softCircle} from './realm-rounds.js?v=202612240354';
+import {fitPictures,freshBones,easyShadows,keptStep} from './realm-light.js?v=202612240354';
 easyShadows();   // before the first material is drawn
 
 const BASE=new URL('.',import.meta.url).href,VER='?3';
