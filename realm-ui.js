@@ -225,7 +225,8 @@ function rl3dPush(){try{RL3.f&&RL3.f.contentWindow&&RL3.f.contentWindow.__rlUpda
 // the place panel sits on top of the 3D world, outside the frame
 function rl3dPanel(){if(!RL3.panel)return;const R=rlUI(),s=S(ui.sId),p=P_(),n=R.node&&RL_N[R.node];
   const html=n&&p?rlNodePanel(s,p,n):'';
-  if(html!==RL3.panelKey){RL3.panelKey=html;RL3.panel.innerHTML=html}rlHudSync()}
+  if(html!==RL3.panelKey){RL3.panelKey=html;RL3.panel.innerHTML=html}
+  try{RL3.f.contentDocument.body.classList.toggle('card',!!html)}catch(e){}rlHudSync()}   // on a sideways phone the world's words make room for the card
 function rl3dPlace(){if(RL3.wrap)RL3.wrap.style.display=document.getElementById('rl3d')?'block':'none'}
 function rl3dKey(e){if(!RL3.f||RL3.wrap.style.display==='none'||rlMenuPauses())return;const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable))return;if(document.querySelector('.modal'))return;
   if(e.code==='Space'&&(RLSC.on||t&&t.closest&&t.closest('button,a,summary,[role=button]')))return;   // Space presses the button in focus, and turns the page of a scene

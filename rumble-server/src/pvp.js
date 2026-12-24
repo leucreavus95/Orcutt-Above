@@ -68,8 +68,9 @@ export class Pvp {
   }
   // w: the winner's place in P, 2: a draw, 'void': it never happened
   end(F, w, why) { if (F.over) return; F.over = true; clearTimeout(F.timer); this.all(F, { s: 'over', w, ...why ? { why } : {} }); for (const p of F.P) if (this.of.get(p.id) === F) this.of.delete(p.id); }
-  leave(id) {
+  // why: 'left', or 'away' when their line broke
+  leave(id, why = 'left') {
     if (this.line.delete(id)) this.queue(); this.drop(id); for (const [by, a] of this.asks) if (a.to === id) { this.drop(by); this.tell(by, { s: 'no', id }); }
-    const F = this.of.get(id); if (!F) return; this.of.delete(id); const i = F.P.findIndex(p => p.id === id); F.P[i].gone = true; this.end(F, F.on ? 1 - i : 'void', 'left');
+    const F = this.of.get(id); if (!F) return; this.of.delete(id); const i = F.P.findIndex(p => p.id === id); F.P[i].gone = true; this.end(F, F.on ? 1 - i : 'void', why);
   }
 }
