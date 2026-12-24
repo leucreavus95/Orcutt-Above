@@ -408,7 +408,7 @@ rlbResult=function(b){let h=_rlbResultTw(b);if(b.ctx.kind!=='tower')return h;
   {const i=h.lastIndexOf('<div class="row"');h=h.slice(0,i)+h.slice(i).replace('class="row"','class="row tw-end"')}
   // a lost floor keeps its key, so the next try is one button away
   if(!b.res.won)return h.replace(/(data-a="rlbQuit">Continue<\/button>)/,'$1<button class="btn" data-a="rlbAgain">Try again</button>');
-  if(!b.res.first)h=h.replace('<div class="rl-ritems"></div>','<p class="muted">You already have the rewards of this floor.</p>');const f=b.ctx.floor+1,i=h.lastIndexOf('<div class="row"'),P=b.res.prize||[];
+  if(!b.res.first)h=h.replace('<div class="rl-ritems"></div>','<p class="muted">You already have the rewards of this floor.</p>');const f=b.ctx.floor+1,i=h.lastIndexOf('<div class="row tw-end"'),P=b.res.prize||[];
   if(f>TW_TOP||!rlTw(P_())[twKey(f)])h=h.replace(/<button class="btn" data-a="rlbAgain">Next floor<\/button>/,'');
   return h.slice(0,i)+(P.length?`<p class="good"><b>In your Locker:</b> ${P.map(id=>esc(ITEM[id].name)+(ITEM[id].slot==='title'?' (title)':'')).join(' and ')}</p>`:'')+(f<=TW_TOP&&!rlTw(P_())[twKey(f)]?`<p class="muted">No ${TW_KEYN[twKey(f)]} key left today. New keys at midnight.</p>`:f<=TW_TOP?`<div class="tw-next"><h4>Floor ${f}</h4>${twRow(f)}</div>`:'')+h.slice(i)};
 (function(){const e=document.createElement('style');e.textContent=`
