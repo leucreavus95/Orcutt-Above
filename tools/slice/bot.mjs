@@ -1,0 +1,16 @@
+/* Plays Slice Day without a screen, to check that every level can be passed and how hard it is.
+   node tools/slice/bot.mjs [games] [seed]
+   A player imagines a few ways to press in the next moments and takes the one that cuts most without breaking. Skill is how late and uneven the thumb is, and how far ahead the player looks. */
+import {newGame} from '../../slice-rules.js';
+const KIND={expert:{late:0,slip:0,see:1.5,care:1,every:.05},good:{late:.05,slip:.07,see:1.1,care:.9,every:.1},middle:{late:.08,slip:.12,see:.85,care:.7,every:.15},beginner:{late:.12,slip:.19,see:.6,care:.45,every:.22}};
+export function rand(seed){let s=seed*7919+13;return()=>((s=(s*16807)%2147483647)/2147483647)}
+const WAYS=[[],[0],[.12],[.25],[.4],[0,.35],[0,.55],[0,.8],[.12,.5],[.12,.8],[.25,.7],[.4,.9],[0,.3,.6],[0,.55,1.1]];
+// what to do now: true means press
+export function think(G,K=KIND.expert,r=()=>.5){if(G.mode!=='fly')return false;let best=-1e9,now=false;for(const w of WAYS){if(G.c.stuck&&!w.length)continue;const o=G.peek(w,K.see);let v=o.cuts*2+(o.c.x-G.c.x)-(G.c.stuck&&w[0]?30:0)-o.bonk*4+(o.m?o.m*4+4:0)-(o.dead?60*K.care+(K.see-o.t)*20:0);if(!o.dead&&!o.m&&K.see>.8){const q=G.peek([...w,K.see],K.see+.45);if(q.dead)v-=25*K.care}v+=(r()-.5)*(1-K.care)*14;if(v>best){best=v;now=w[0]===0}}return now}
+export function play(kind,seed,opt={},most=600){const r=rand(seed),G=newGame(r,opt),K=KIND[kind],q=[],tally={},why={};let next=0;G.start();
+  while(G.phase==='run'&&G.t<most&&G.level<(opt.stop??99)){if(G.t>=next){next=G.t+K.every;if(think(G,K,r))q.push(G.t+Math.max(0,K.late+(r()+r()-1)*K.slip)),next+=.12}
+    const press=q.length>0&&G.t>=q[0];if(press)q.shift();G.step(1/60,{press});for(const e of G.events.splice(0)){tally[e.k]=(tally[e.k]||0)+1;if(e.k==='lost')why[e.why+(e.o?'-'+e.o.k:'')]=(why[e.why+(e.o?'-'+e.o.k:'')]||0)+1;if(e.k==='wall')(tally.m??=[]).push(e.m),(tally.part??=[]).push(Math.round(e.done/e.total*100))}}
+  return{score:G.points(),t:G.t,level:G.level,cuts:G.cuts,chain:G.best,tally,why,G}}
+if(typeof process!=='undefined'&&process.argv[1]?.endsWith('bot.mjs')){const n=+process.argv[2]||20,s0=(+process.argv[3]||1)*1000,show=(k,R)=>{R.sort((a,b)=>a.score-b.score);const q=p=>R[Math.floor((n-1)*p)],w={};for(const r of R)for(const j in r.why)w[j]=(w[j]||0)+r.why[j];const lv=R.map(r=>r.level).sort((a,b)=>a-b),ms=R.flatMap(r=>r.tally.m||[]),pc=R.flatMap(r=>r.tally.part||[]),av=l=>(l.reduce((a,b)=>a+b,0)/Math.max(1,l.length)).toFixed(1);console.log(k.padEnd(10),'points',q(.1).score,q(.5).score,q(.9).score,'| s',R.map(r=>Math.round(r.t)).sort((a,b)=>a-b)[n>>1],'| walls',lv[Math.floor(n*.1)],lv[n>>1],lv[Math.floor(n*.9)],'| x',av(ms),'| cut %',av(pc),'| chain',q(.5).chain,'| lost',JSON.stringify(w))};
+  for(const[k,f]of Object.entries(n<20?{}:{'never':()=>false,'mash':t=>t%.2<1/60,'steady':t=>t%.62<1/60}))show(k,Array.from({length:n},(_,i)=>{const G=newGame(rand(s0+i)),why={},tally={};G.start();while(G.phase==='run'&&G.t<300){G.step(1/60,{press:f(G.t)});for(const e of G.events.splice(0))if(e.k==='lost')why[e.why]=(why[e.why]||0)+1}return{score:G.points(),t:G.t,level:G.level,chain:G.best,why,tally}}));
+  for(const k in KIND)show(k,Array.from({length:n},(_,i)=>play(k,s0+i)))}
