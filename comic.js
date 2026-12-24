@@ -28,12 +28,15 @@ const RlComic=(()=>{
     {id:'digby',fly:'rock',at:[61,33],c:'#ffc05a'},
     {id:'chime',fly:'chime',at:[61,53],c:'#5fe0c8'},
     {id:'wick',fly:'ember',at:[60,45],c:'#ffb52e'},
+    {id:'burl',fly:'chip',at:[51,32],c:'#ffe2ae'},
     {id:'brakk',fly:'spray',at:[58,34],c:'#3fa8f0'},
     {id:'lysa',fly:'glass',at:[58,29],c:'#ffb02e'},
     {id:'garrow',fly:'rock',at:[52,38],c:'#4fd8b8'},
     {id:'vexis',fly:'leaf',at:[58,38],c:'#a8f03c'},
     {id:'tink',fly:'ember',at:[56,57],c:'#3fe08a'},
     {id:'pip',fly:'leaf',at:[53,44],c:'#a4f03c'},
+    {id:'sage',fly:'leaf',at:[56,37],c:'#a8e06c'},
+    {id:'leviathan',fly:'spray',at:[48,29],c:'#36c9a8'},
     {id:'frostfang',fly:'snow',at:[43,35],c:'#9fdcff'}];
   const LIMIT=45e3,MIN=3500;
   const V=(document.currentScript&&document.currentScript.src.split('?')[1])||'',pic=n=>'art/comic/'+n+'.webp'+(V?'?'+V:'');
