@@ -8,7 +8,7 @@ import {clone as skelClone} from '../three-skel.js';
 import {decoder} from './brontos3d.js';
 
 const BASE=new URL('..',import.meta.url).href;
-export const VER='?6',OWN={nyx:'?8',brontos:'?7'};   // raise it when a model file changes; OWN: for one champion only (the same value in NEW, realm-fig3d.js)
+export const VER='?6',OWN={nyx:'?8',brontos:'?7',crag:'?7'};   // raise it when a model file changes; OWN: for one champion only (the same value in NEW, realm-fig3d.js)
 // clips: skill 1, 2, 3 -> [clip, the moment it strikes, where it is over], in seconds. K: how large he is, in metres of the arena pages (one number, or one for each stage)
 // a fourth entry slows him down between two blows: [from, until, how slow in the middle (1: not at all)], in seconds of the clip
 // more: clips that a skill plays one after another, and how long they are
@@ -22,7 +22,8 @@ const HERO={
     {tip:[.085,.585,.064],butt:[.043,-.415,.04],dir:[.042,.9988,.024],palm:[.025,-.057,-.014]},
     {tip:[.077,.59,.084],butt:[.061,-.407,.03],dir:[.016,.9984,.0541],palm:[.03,-.057,-.008]},
     {tip:[.064,.527,.077],butt:[.046,-.425,.035],dir:[.0189,.9989,.0441],palm:[.019,-.07,-.007]}]},
-  crag:{K:1.5,clips:[['quake',.665,1.5],['crystal',.735,1.9],['wall',.7,2]],down:2.2,grip:[
+  // ride: his way home on a slab of rock
+  crag:{K:1.5,clips:[['quake',.665,1.5],['crystal',.735,1.9],['wall',.7,2]],more:{ride:2.2},down:2.2,grip:[
     {tip:[.0467,.179,.243],butt:[.057,-.23,-.377],dir:[-.0139,.5506,.8347],palm:[.0557,-.081,.066]},
     {tip:[.038,.1391,.136],butt:[.108,-.2583,-.4277],dir:[-.101,.5732,.8131],palm:[.0161,-.0407,.0911]},
     {tip:[.0515,.0944,.1122],butt:[.1025,-.2474,-.4616],dir:[-.0761,.5103,.8566],palm:[.0354,-.0595,.0537]}]},
