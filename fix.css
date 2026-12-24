@@ -79,7 +79,7 @@ body.green{background:var(--c,#2c7a4b)}.green{--c:#2c7a4b;--t:#e8f4ec;--deep:#1d
 
 /* the teacher */
 .twoup{display:grid;grid-template-columns:1fr 1fr;gap:12px}.twoup:not(:has(.sheet+.sheet)){grid-template-columns:1fr}.tb1{display:flex;justify-content:space-between;gap:14px;margin-top:7px}.tb1 b{white-space:nowrap;flex:none;font-weight:600}
-.kids{display:grid}.kids a{display:grid;grid-template-columns:minmax(130px,1.1fr) 88px minmax(110px,1fr) auto;gap:14px;align-items:center;min-height:58px;padding:7px 10px;border-radius:12px;color:inherit;text-decoration:none}.kids a:hover{background:var(--t,#e8f4ec)}.kids a+a{border-top:2px solid #eef2f6}
+.kids{display:grid}.kids a{display:grid;grid-template-columns:minmax(130px,1.1fr) 88px minmax(110px,1fr) minmax(0,300px);gap:14px;align-items:center;min-height:58px;padding:7px 10px;border-radius:12px;color:inherit;text-decoration:none}.kids a:hover{background:var(--t,#e8f4ec)}.kids a+a{border-top:2px solid #eef2f6}
 .kids .chip{justify-self:end;white-space:normal;text-align:center}
 .stones.sm{margin:0;flex-wrap:wrap}.stones.sm i{width:28px;height:28px;font-size:14px;font-style:normal;background:#e9eef3;color:var(--soft)}.stones.sm .done{background:var(--ok);color:#fff}.stones.sm .on{background:#ffecb8;color:#5c3f00}.stones.sm .stuck{background:var(--fix);color:#fff}
 .pick select{width:100%;min-height:46px;border:2px solid var(--line);border-radius:12px;padding:0 10px;background:#fff}.pick .ask1 td{background:#fff6db}
@@ -99,8 +99,8 @@ body.green{background:var(--c,#2c7a4b)}.green{--c:#2c7a4b;--t:#e8f4ec;--deep:#1d
   .atone .fxin{grid-template-rows:0 minmax(0,1fr)}.atone .fxpaper{visibility:hidden;padding:0}.side.at{max-height:none;padding:0}
   .sbody{padding:14px 14px 18px}.stop h2{font-size:21px}.note{padding:12px}.note .big{font-size:17px}.note .work .ink{font-size:20px}#fixit .ask{padding:14px}#fixit .q{font-size:18px}
   .say2{padding:8px 12px 10px}.ctl2{gap:8px;flex-wrap:wrap}.ctl2 .cap{order:-1;flex:1 1 100%;font-size:16px;min-height:66px}.ctl2 [data-v=again]{margin-left:auto}
-  .stones button{width:34px;height:34px}.stones{gap:4px}.head h1{white-space:nowrap}.head .back{min-width:44px}
-  .twoup{grid-template-columns:1fr;gap:0}.kids a{grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;padding:12px 4px}.kids .chip{justify-self:end}.kids .sc{justify-self:end}
+  .stones button{width:34px;height:34px}.stones{gap:4px}.head h1{white-space:nowrap}.head .back{min-width:44px;justify-content:center}.fx .back span{display:none}.note .work h3{margin:0;padding:0;background:none;line-height:40px}
+  .twoup{grid-template-columns:1fr;gap:0}.kids a{grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;padding:12px 4px}.kids .chip{justify-self:end}.kids .sc{justify-self:end}.kids a:has(.chip.mid) .stones,.kids a:has(.chip.mid) .chip{grid-column:1/-1;justify-self:start}
   .pvbar>span{display:none}.pvbar{gap:8px;padding:0 8px}.pvt button{padding:0 9px;font-size:14px;white-space:nowrap}.item .chip{grid-column:1/-1;justify-self:start}
 }
 @media(max-width:900px) and (min-width:601px){.side.at{max-height:none}}

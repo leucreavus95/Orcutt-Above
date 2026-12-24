@@ -64,7 +64,7 @@ class PreviewFix{
   constructor(packs){this.role='student';this.made=[];this.packs=packs;this.sid=null;packs.forEach(k=>this.add(k,p=>({id:p.paper,name:p.name,classId:'c'+k.grade})))}
   add(pack,kid){for(const p of pack.papers){const s=kid(p);if(s)this.made.push({pack,p,kid:s,id:pack.id+'~'+s.id,...FixRules.records(pack,p)})}}
   at(id){const m=this.made.find(m=>m.id===id);if(!m)throw new Error('gone');return m}
-  work(id){try{return JSON.parse(localStorage.getItem('oa-fix:'+id))||{}}catch(e){return(this.mem||{})[id]||{}}}
+  work(id){try{const w=localStorage.getItem('oa-fix:'+id);if(w)return JSON.parse(w)}catch(e){}return(this.mem||{})[id]||(window.FIX_SEED||{})[id]||{}}
   put(id,w){(this.mem??={})[id]=w;try{localStorage.setItem('oa-fix:'+id,JSON.stringify(w))}catch(e){}}
   full(m){return{id:m.id,sid:m.kid.id,classId:m.kid.classId,...m.doc,...JSON.parse(m.doc.json),work:this.work(m.id)}}
   async list(){return this.made.filter(m=>m.kid.id===this.sid).map(m=>this.full(m))}

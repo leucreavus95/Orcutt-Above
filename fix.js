@@ -42,7 +42,7 @@ async function paper(id){
     trouble(shut?'This paper isn\'t yours to open':'Your paper didn\'t load',shut?'Pick one from your own list.':'Check your internet, then open it again.');return}
   if(!live(turn))return;
   p.work={ok:{},heard:{},tries:{},...p.work};Object.assign(F,{p,look});document.title=p.title+' · Fix it';
-  app.innerHTML=`<div class="les fx green"><header class="head"><a class="back" href="#${look?encodeURIComponent('set-'+p.set):''}">‹ ${look?'All students':'My papers'}</a><h1>${esc(look?FixDesk.nameOf(p.sid):p.title)}</h1><div class="stones" id="stones"></div></header>
+  app.innerHTML=`<div class="les fx green"><header class="head"><a class="back" href="#${look?encodeURIComponent('set-'+p.set):''}" aria-label="${look?'All students':'My papers'}">‹ <span>${look?'All students':'My papers'}</span></a><h1>${esc(look?FixDesk.nameOf(p.sid):p.title)}</h1><div class="stones" id="stones"></div></header>
     <div class="fxin"><div class="fxpaper desk" tabindex="-1">${p.pages.map(n=>`<div class="sheetpic" data-page="${n}"><img alt="Page ${n} of your homework" draggable="false">${marksOn(n)}</div>`).join('')}</div><aside class="side" id="side"></aside></div></div>`;
   p.pages.forEach(n=>store.picture(id,n).then(u=>{if(!live(turn))return;const i=$(`[data-page="${n}"] img`);i.onload=()=>i.parentNode.classList.add('in');i.src=u;(F.pics??={})[n]=u;app.querySelectorAll(`[data-crop="${n}"]`).forEach(c=>c.src=u)}).catch(e=>{console.warn(e);if(live(turn))tell('A page didn\'t load. Check your internet and open it again.')}));
   over();
@@ -83,7 +83,8 @@ function over(){
     ${F.look||g.state==='perfect'?'':g.state==='done'?'<a class="btn go wideb" href="#">Back to my papers</a>':`<button class="btn sun wideb" data-mis="${g.mistakes.find(m=>!m.done).n}">${IC.play} ${g.done||g.mistakes.some(m=>m.heard)?'Keep going':'Start fixing'}</button>`}`;
   side.scrollTop=0;if(g.state==='done')$('.fxpaper').scrollTop=0;
 }
-const triesOf=m=>`<em>${FixRules.asks(m).map(id=>{const t=F.p.work.tries[id]||[],q=F.p.qs[id],ok=id in F.p.work.ok;return t.length?`${esc(id.startsWith('more-')?'One more':(F.p.items.find(i=>i.id===id)||{}).label)}: ${t.map((v,i)=>esc(q.type==='choice'?'choice '+(+v+1):say(q,v))+(ok&&i===t.length-1?' ✓':'')).join(', ')}`:''}).filter(Boolean).join('<br>')}</em>`;
+const cut=s=>{s=LessonRules.plain(s||'');return s.length>34?s.slice(0,32).trimEnd()+'…':s};
+const triesOf=m=>`<em>${FixRules.asks(m).map(id=>{const t=F.p.work.tries[id]||[],q=F.p.qs[id],ok=id in F.p.work.ok;return t.length?`${esc(id.startsWith('more-')?'One more':(F.p.items.find(i=>i.id===id)||{}).label)}: ${t.map((v,i)=>esc(q.type==='choice'?'“'+cut(q.choices[v])+'”':say(q,v))+(ok&&i===t.length-1?' ✓':'')).join(', ')}`:''}).filter(Boolean).join('<br>')}</em>`;
 app.addEventListener('click',e=>{const b=e.target.closest('[data-mis]');if(b&&F.p)mistake(+b.dataset.mis);if(e.target.closest('[data-over]'))over()});
 
 /* ---------- one mistake: listen, then fix ---------- */
