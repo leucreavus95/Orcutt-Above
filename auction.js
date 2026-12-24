@@ -83,6 +83,7 @@ const AUC_ACTIONS={
     const a=aucGet(d.v),s=S(ui.sId);if(!a||a.end||!s||AUC.busy)return;
     const v=parseInt(val('ab-'+a.id),10)||0,next=aucNext(a),{free}=aucHave(s,a);
     if(v<next||v>free){aucSetBid(a,s,v);render();toast(v<next?`Bid at least ${next}`:`You can bid up to ${free}`);return}
+    if(lineCheck()){toast('No internet connection. Your bid was not placed.');return}
     AUC.busy=true;
     try{await aucPlace(a.id,s,v);if(ui.bid)delete ui.bid[a.id];toast(`You bid ${v} points`)}
     catch(e){if(ui.bid)delete ui.bid[a.id];console.warn('Bid',e&&e.message);toast({low:'Someone just bid more. Try again.',done:'This auction just closed.',short:'You don\'t have enough points for that.'}[e&&e.auc]||(e&&e.code==='permission-denied'?'That bid didn\'t go through. Check the top bid and try again.':'')||'Your bid was not saved. Try again.')}
@@ -151,7 +152,7 @@ async function aucPlace(id,s,v){
   // let go of points on hold where this student was outbid or the auction ended. One at a time: the rules check each.
   const b=aucBook()[s.id];
   if(b)for(const k of Object.keys(b.held)){const x=aucGet(k);if(k===id||x&&aucLeads(x,s.id))continue;
-    if(aucLive()){const n=aucCopy(aucBook()[s.id]);if(!(k in n.held))continue;aucHold(n,k,0);await LIVE.db.doc('bids/'+s.id).set(n);AUC.bids[s.id]=n}else aucHold(b,k,0)}
+    if(aucLive()){const n=aucCopy(aucBook()[s.id]);if(!(k in n.held))continue;aucHold(n,k,0);await Promise.race([LIVE.db.doc('bids/'+s.id).set(n),wait(8000).then(()=>{throw new Error('no answer')})]);AUC.bids[s.id]=n}else aucHold(b,k,0)}
   return aucTx(id,[s.id],(a,B,pts)=>{
     const m=B[s.id];if(a.st!=='open')throw aucErr('done');if(v<aucNext(a))throw aucErr('low');
     if(!m.amt[id])a.n=(a.n||0)+1;m.amt[id]=v;aucHold(m,id,v);if(m.sum>pts(s.id))throw aucErr('short');a.top=v;
