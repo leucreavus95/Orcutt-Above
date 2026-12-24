@@ -18,12 +18,12 @@ export const ROUNDS=[
   {rack:'tri',need:8,n:'The library cart',ob:[['cart',0,-7.5,1.05,1.25]]},
   {rack:'row',need:9,n:'The long wall',ob:[['puddle',.5,-5],['puddle',-.6,-8.5]]},
   {rack:'back',need:8,n:'Signs everywhere',ob:[['sign',-.95,-4.5],['sign',.8,-6],['sign',-.35,-9]]},
-  {rack:'tri',need:10,n:'The mat moves',sway:[.95,1.35]},
-  {rack:'ring',need:8,n:'Two carts',ob:[['cart',0,-5,1,1.5],['cart',0,-9,1,1.8,2]]},
-  {rack:'zig',need:8,n:'The slippery hall',ob:[['puddle',0,-4],['sign',-.6,-7],['puddle',.7,-9]]},
-  {rack:'two',need:9,n:'Gangs on the move',ob:[['sign',0,-8]],sway:[.45,1.2]},
-  {rack:'row',need:10,n:'The wall must go',ob:[['cart',0,-8,1.1,1.7]],sway:[.4,1]},
-  {rack:'tri',need:10,n:'The last ten',ob:[['cart',0,-8,1.05,1.9]],sway:[.7,1.4]}];
+  {rack:'tri',need:10,n:'The mat moves',ob:[['cart',0,-6.5,1.05,1.5]],sway:[1,1.7]},
+  {rack:'ring',need:9,n:'Two carts',ob:[['cart',0,-5,1,1.7],['cart',0,-9,1,2,2]]},
+  {rack:'zig',need:9,n:'The slippery hall',ob:[['puddle',0,-4],['sign',-.7,-7],['sign',.75,-8.2],['puddle',.4,-10]]},
+  {rack:'two',need:10,n:'Gangs on the move',ob:[['sign',0,-6],['cart',0,-9,1.05,1.6]],sway:[.45,1.7]},
+  {rack:'row',need:10,n:'The wall must go',ob:[['cart',0,-5,1.1,1.8],['cart',0,-9,1.1,2.1,3]],sway:[.4,1.5]},
+  {rack:'back',need:10,n:'The last ten',ob:[['sign',-.8,-4.5],['cart',0,-6.5,1.1,2],['cart',0,-9.5,1.05,2.3,1]],sway:[.8,1.8]}];
 const PICKS=[1,3,5,7,9];
 export function newGame(R=Math.random,o={}){
   const G={phase:'aim',round:o.round||0,hearts:HEARTS,score:0,powers:new Set(o.powers||[]),events:[],offer:[],pins:[],balls:[],obs:[],men:[],t:0,wait:0,ang:0,at:0,ball:0,down:0,streak:0,run:0,stats:{strikes:0,spares:0,pins:0,best:0}};
