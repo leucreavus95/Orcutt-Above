@@ -395,7 +395,7 @@ html:has(#rlb){overflow:hidden}
 /* health bars: thick enough to read the number; a champion in danger turns orange, so nobody takes him for a monster */
 .rlb .rlb-tag{gap:3px}.rlb .rlb-hp{height:14px;border-radius:7px;border-color:#000c;box-shadow:0 0 0 1px #ffffff2e,0 2px 6px #0008}.rlb .rlb-hp span{font-size:11px;letter-spacing:.02em;text-shadow:0 0 2px #000,0 0 2px #000,0 1px 2px #000}
 .rlb .rlb-u.a .rlb-hp .hp.low{background:linear-gradient(180deg,#ffc46b,#d9760f)}.rlb .rlb-u.rlboss .rlb-hp{height:18px;border-radius:9px}.rlb .rlb-u.rlboss .rlb-hp span{font-size:13px}
-.rlb .rlb-nm{align-self:center;padding:2px 8px 2px 3px;border-radius:10px;background:#0c0912b8;text-shadow:none}.rlb .rlb-nm .num{opacity:1;color:#cfc8de}.rlb .rlb-u.rlboss .rlb-nm b{max-width:170px}
+.rlb .rlb-nm{align-self:center;padding:0 8px;line-height:1.4;border-radius:10px;background:#0c0912b8;text-shadow:none}.rlb .rlb-nm .num{opacity:1;color:#cfc8de}.rlb .rlb-u.rlboss .rlb-nm b{max-width:170px}
 /* effects: the turns left stand on their own dark plate, clear of the next icon */
 .rlb .rlb-chips{gap:4px 6px;max-width:calc(var(--c)*4 + 18px)}.rlb .rlb-chips.many{max-width:calc(var(--c)*5 + 24px)}
 .rlb .rlb-chips .rlb-fx i{right:-5px;bottom:-4px;min-width:13px;box-sizing:border-box;padding:0 2px;border-radius:5px;background:#0c0912e6;text-align:center;text-shadow:none;font-size:10.5px;line-height:12px}
@@ -420,7 +420,7 @@ html:has(#rlb){overflow:hidden}
 .rlb-xp .rl-pframe{grid-row:1/3;width:40px;box-sizing:border-box}.rlb-xp b{align-self:end;font-size:14px}.rlb-xp>span:not(.rl-pframe){align-self:start;font-size:13px;color:#cfc8de}.rlb-xp.up{box-shadow:inset 0 0 0 1px #38d39f}.rlb-xp em{grid-column:1/-1;font-style:normal;font-weight:700;font-size:13px;color:#5fe0b0;text-align:center}
 @media(max-width:1000px){.rlb .tw-chips{top:112px}.rlb .rlb-order{gap:4px;padding:3px 5px 3px 8px;border-radius:10px;background:#0c0912a8}.rlb .rlb-oc{width:28px}.rlb .rlb-order .muted+.rlb-oc{width:34px}}
 @media(max-width:700px){
-.rlb .rlb-hp{height:9px}.rlb .rlb-u.rlboss .rlb-hp{height:12px}.rlb .rlb-nm{font-size:11px;padding:1px 6px 1px 2px}
+.rlb .rlb-hp{height:9px}.rlb .rlb-u.rlboss .rlb-hp{height:12px}.rlb .rlb-nm{font-size:11px;padding:0 6px}
 .rlb .rlb-chips{gap:3px 4px;max-width:calc(var(--c)*4 + 12px)}.rlb .rlb-chips.many{gap:3px;max-width:calc(var(--c)*5 + 12px)}.rlb .rlb-chips .rlb-fx i{font-size:9.5px;line-height:10px;min-width:10px;padding:0 1px;right:-4px}
 .rlb-mh .rl-kicker{letter-spacing:.04em}.rlb-mathov.sheet .q{padding:12px}.rlb-mathov .rlb-verdict{font-size:18px}.rlb .rlb-hint.wide{justify-content:center}.rlb-clock span{display:none}}
 @media(max-width:700px) and (min-height:501px){
