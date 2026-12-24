@@ -147,9 +147,12 @@ export function makeForge(A,K){
     const rays=[0,1].map(()=>new THREE.Sprite(add(THREE.SpriteMaterial,{map:star}))),beam=new THREE.Sprite(add(THREE.SpriteMaterial,{map:up})),
       rings=[0,1].map(()=>new THREE.Mesh(new THREE.PlaneGeometry(2,2).rotateX(-Math.PI/2),add(THREE.MeshBasicMaterial,{map:edge})));
     beam.center.set(.5,0);const all=[...rays,beam,...rings];all.forEach(q=>{q.visible=false;scene.add(q)});return{rays,beam,rings,all}}
+  // the rays and the glow stand a step behind the piece as the camera sees it, and larger by as much, so they shine around the student and the piece and never over them
+  const BEHIND=.9;
+  function behind(q){const d=q.position.clone().sub(camera.position),l=d.length(),k=(l+BEHIND)/l;q.position.copy(camera.position).addScaledVector(d,k);q.scale.multiplyScalar(k)}
   // t: seconds since the light began to gather. at: where the piece is
   function light(t,at,r,dt){const c=F.o.tome?F.o.c:RAR[r],big=1+r*.16,b=t-BURST,on=soft(0,.25,b),out=b<0?0:Math.exp(-b*1.5);show.all.forEach(q=>{q.visible=true;q.material.color.set(c)});
-    show.rays.forEach((q,i)=>{q.position.copy(at);if(!CALM)q.material.rotation+=dt*(i?-.35:.5);q.scale.setScalar((i?1.5:2.1)*big*(b<0?.15+.25*soft(0,BURST,t):.55+.45*on));q.material.opacity=b<0?.3*soft(0,BURST,t):(.34+.45*out)*(i?.8:1)});
+    show.rays.forEach((q,i)=>{q.position.copy(at);if(!CALM)q.material.rotation+=dt*(i?-.35:.5);q.scale.setScalar((i?1.5:2.1)*big*(b<0?.15+.25*soft(0,BURST,t):.55+.45*on));behind(q);q.material.opacity=b<0?.3*soft(0,BURST,t):(.34+.45*out)*(i?.8:1)});
     show.beam.position.set(at.x,me.g.position.y,at.z);show.beam.scale.set(1.1*big*(.4+.6*on),4.8,1);show.beam.material.opacity=CALM||b<0?0:on*(.06+.75*out);
     show.rings.forEach((q,i)=>{const u=clamp((b-i*.22)/.9,0,1);q.position.set(at.x,me.g.position.y+.06,at.z);q.scale.setScalar(.2+ease(u)*2.6*big);q.material.opacity=u<=0||u>=1?0:(1-u)*.8});}
   const dark=()=>{if(show)show.all.forEach(q=>q.visible=false)};
@@ -342,7 +345,7 @@ export function makeForge(A,K){
       shears.visible=f.st==='cut'&&w>.3;if(shears.visible){const u=clamp(f.h/.95,0,1),h=r.fist('Right'),to=P.g.localToWorld(V(.151,.035,.07-.24*u)),o=.2+Math.sin(f.t*20)*.17*(f.fan||0);shears.position.copy(h).add(V(0,-.02,0));shears.lookAt(to);const l=Math.max(.2,shears.position.distanceTo(to));shears.scale.set(1.6,1.6,l/.215);shears.children[0].rotation.y=o;shears.children[1].rotation.y=-o}
       const rub=f.st==='tap'&&!f.o.sew&&w>.3?f.o.s===6?stone:cloth:null;cloth.visible=stone.visible=false;if(rub){rub.visible=true;rub.position.copy(r.fist('Right')).add(V(0,-.045,0));rub.rotation.y=f.b.yaw}
       if(f.st!=='work'&&f.st!=='ask'&&f.st!=='tap')needle.visible=thread.visible=false;
-      halo.visible=go>.02&&P.g.visible;halo.position.copy(P.g.position).add(V(0,.06,0));halo.material.color.set(gc);halo.material.opacity=go;halo.scale.setScalar(gs);
+      halo.visible=go>.02&&P.g.visible;halo.position.copy(P.g.position).add(V(0,.06,0));halo.material.color.set(gc);halo.material.opacity=go;halo.scale.setScalar(gs);if(f.st==='lift'||f.st==='show')behind(halo);
       if(!A.dragging()&&f.st!=='go'){const c=A.camYaw;A.camYaw=c+wrap(f.b.yaw+(f.st==='lift'||f.st==='show'?-.0+1.9:f.way&&f.way.fire&&(f.st==='heat'||f.st==='lay')?.5:f.b.fire?.75:1.12+.16*zoom)-c)*Math.min(1,dt*2.6)}
       if(f.st==='work'&&f.hit<f.need){const b=beat(),q=clamp(-b.t/LEAD,0,1),[x,y]=onScreen(f.at.clone().add(f.way&&f.o.sew?V(Math.cos(f.b.yaw)*.42,.55,-Math.sin(f.b.yaw)*.42):V(0,.62,0))),on=b.t>=-LEAD&&b.n<f.need;if(!on)ring.className='';else if(f.shut!==b.n)ring.className='on';ring.style.transform=`translate(${x}px,${y}px)`;ring.lastChild.style.transform=`scale(${(1+q*1.3).toFixed(3)})`}
       else if(f.st==='heat'||f.st==='cool'){const cool=f.st==='cool',t=f.t-DIP,[x,y]=onScreen(cool?V(f.at.x,f.b.tub.y+.75,f.at.z):f.at.clone().add(V(0,.5,0))),q=cool?clamp(-t/LEAD,0,1):clamp(1-f.h/.95,-.2,1);

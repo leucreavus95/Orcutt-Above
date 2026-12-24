@@ -420,10 +420,12 @@ function labelTex(text,sub,color){const c=document.createElement('canvas'),x=c.g
 const covers=(()=>{let L=[],t=0;const add=(d,q)=>{for(const e of d.querySelectorAll(q)){const r=e.getBoundingClientRect();if(r.width&&r.height&&getComputedStyle(e).visibility!=='hidden')L.push(r)}};
   return()=>{const n=performance.now();if(n-t>300){t=n;L=[];add(document,'.hudbar,.next,.msg.on,.rb.on .rb-top,.emo-w');try{add(parent.document,'.rlm-tl,.rlm-tr,.rlm-track,.rl3d-panel .rl-npanel,#rl-mate,.rlm.own>header,.rlm-place')}catch(e){}}return L}})();
 const signAt=new THREE.Vector3();
-function shy(s){let k=1,own=1;const m=s.material;
+// at the workbench and the pot the camera stands between the walls: a sign outside the house would show through them, so it fades out, too. all: false for a sign that only the walls hide
+const walled=(x,z)=>!!indoors&&!!gather&&Math.max(gather.forge.k,gather.camK)>.3&&!inRoom(indoors.q,x,z,.3);
+function shy(s,all=true){let k=1,own=1;const m=s.material;
   s.onBeforeRender=(R,S,cam)=>{own=m.opacity;const e=s.matrixWorld.elements,w=Math.hypot(e[0],e[1],e[2]),h=Math.hypot(e[4],e[5],e[6]);signAt.setFromMatrixPosition(s.matrixWorld).applyMatrix4(cam.matrixWorldInverse);
-    const P=cam.projectionMatrix.elements,z=-signAt.z;let hid=false;
-    if(z>0){const X=innerWidth/2,Y=innerHeight/2,x=X+signAt.x*P[0]/z*X,y=Y-(signAt.y+(.5-s.center.y)*h)*P[5]/z*Y,a=w/2*P[0]/z*X,b=h/2*P[5]/z*Y;hid=covers().some(r=>x+a>r.left&&x-a<r.right&&y+b>r.top&&y-b<r.bottom)}
+    const P=cam.projectionMatrix.elements,z=-signAt.z;let hid=walled(e[12],e[14]);
+    if(all&&!hid&&z>0){const X=innerWidth/2,Y=innerHeight/2,x=X+signAt.x*P[0]/z*X,y=Y-(signAt.y+(.5-s.center.y)*h)*P[5]/z*Y,a=w/2*P[0]/z*X,b=h/2*P[5]/z*Y;hid=covers().some(r=>x+a>r.left&&x-a<r.right&&y+b>r.top&&y-b<r.bottom)}
     k=Math.max(0,Math.min(1,k+(hid?-.12:.12)));m.opacity=own*k};
   s.onAfterRender=()=>{m.opacity=own};return s}
 const BLOB=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,30);g.addColorStop(0,'rgba(0,0,0,.5)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();

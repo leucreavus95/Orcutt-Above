@@ -49,7 +49,7 @@ export function makeCamps(A,spots){
     if(k==='talk'){x.beginPath();x.roundRect(14,20,100,66,26);x.moveTo(40,80);x.lineTo(36,112);x.lineTo(68,84);x.lineWidth=16;x.stroke();x.fillStyle='#fff';x.fill();x.fillStyle='#2a1a08';for(const u of[40,64,88]){x.beginPath();x.arc(u,53,7.5,0,7);x.fill()}}
     else{x.font='900 116px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineWidth=18;x.strokeText(k,64,68);x.fillStyle='#ffd23a';x.fillText(k,64,68)}
     const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})()),
-    markOver=k=>{const q=new THREE.Sprite(new THREE.SpriteMaterial({map:markTex(k),transparent:true,depthTest:false})),w=k==='talk'?.62:.78;q.scale.set(w,w,1);q.renderOrder=5;return overHead(q,3.2)};
+    markOver=k=>{const q=A.shy(new THREE.Sprite(new THREE.SpriteMaterial({map:markTex(k),transparent:true,depthTest:false})),false),w=k==='talk'?.62:.78;q.scale.set(w,w,1);q.renderOrder=5;return overHead(q,3.2)};
 
   /* ---------- one pack of monsters ----------
      It looks one way, shown by the light patch on the ground. Step into it, or run close by, and it comes for you.
