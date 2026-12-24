@@ -1,0 +1,5 @@
+/* Makes the arcade card picture, art/boing-card.webp, from the running game: node tools/boing/card.js <file.png> (site served on 8123), then convert the png */
+const {open,crash}=require('../arcade/kit');(async()=>{const q=await open('boing','640x280',false,'/tmp');await q.p.addStyleTag({content:'body>:not(#view){visibility:hidden!important}'});
+await q.E(()=>{T.hold(true);T.begin();T.quality(0);T.R.setPixelRatio(2);const G=T.newGame(Math.random);G.start();G.events.length=0;T.G=G;T.auto=()=>({x:0});G.v=11;G.me.vy=11;skip(.12);G.clouds=[{x:3.3,y:3.5,ph:0,id:.2}];G.stars=[0,1,2].map(i=>({x:-3.5+i*.85,y:2.2+i*.8-(i>1)*.25,id:i*.1}));G.items=[];T.auto=()=>({x:1});skip(.13);T.auto=()=>({x:0});skip(.06);
+  const R=T.R,c=new T.THREE.PerspectiveCamera(33,640/280,.1,460),m=T.me.at.position;c.position.set(.2,2.9,9);c.lookAt(.2,2.2,0);c.updateMatrixWorld();window.draw_=()=>{T.sign.visible=false;T.me.at.visible=true;R.info.render.frame++;R.render(T.scene,c)}});
+await q.E(()=>draw_());await q.p.screenshot({path:process.argv[2]||'/tmp/boingcard.png'});await q.b.close()})().catch(crash)
