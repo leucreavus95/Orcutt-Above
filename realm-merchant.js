@@ -54,7 +54,7 @@ Object.assign(REALM_ACTIONS,{
     confirmBox(`Buy the ${m.n.toLowerCase()}?`,`You pay ${rlNum(m.c)} gold. You have ${rlNum(P_().gold)}. It is yours for good.`,'Buy',()=>{rlUI().modal=M;const p=P_();if(rlMounts(p).includes(d.v)||!p.clr[m.b]||p.gold<m.c)return render();p.gold-=m.c;p.mounts=[...rlMounts(p),d.v];p.mount=d.v;Object.assign(M,{note:`The ${m.n.toLowerCase()} is yours! ${rlMountHow()}`,bad:false});rlSave(ui.sId);if(typeof rl3dPush==='function')rl3dPush();render()})},
   rlMountUse(d){const p=P_();if(!rlMounts(p).includes(d.v))return;p.mount=d.v;rlSave(ui.sId);if(typeof rl3dPush==='function')rl3dPush();render()},
   rlShopGet(d){const p=P_(),M=rlUI().modal,s=S(ui.sId),i=+d.v,x=rlShopStock(p,s.classId)[i],day=rlDay();if(!x)return;
-    confirmBox(`Buy ${rlShopName(x)}?`,`You pay ${rlNum(x.c)} gold. You have ${rlNum(p.gold)}.`,'Buy',()=>{rlUI().modal=M;const got=day===rlDay()&&rlShopBuy(P_(),s.classId,i);Object.assign(M,got?{note:`You bought ${rlShopName(got)}!`,bad:false}:{note:'The stock has just changed. Take another look.',bad:true});rlSave(ui.sId);render()})}
+    confirmBox(`Buy ${rlShopName(x)}?`,`You pay ${rlNum(x.c)} gold. You have ${rlNum(p.gold)}.`,'Buy',()=>{rlUI().modal=M;const got=day===rlDay()&&rlShopBuy(P_(),s.classId,i);Object.assign(M,got?{note:`You bought ${rlShopName(got)}!`,bad:false}:{note:'The stock has just changed. Take another look.',bad:true});rlSave(ui.sId);render();if(got)rlVilNote(ui.sId,got)})}
 });
 (function(){const st=document.createElement('style');st.textContent=`
 .rlk h4{margin:0}.rl-shoph{display:flex;justify-content:space-between;align-items:baseline}.rlk-big{display:grid;place-items:center}.rlk-big>*{transform:scale(2)}.rlk-p .rl-gi{width:56px;height:56px}

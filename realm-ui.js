@@ -1,10 +1,10 @@
 "use strict";
 /* ================================================================
-   REALM SCREENS: world map, heroes, summon, gear, arena, quests,
+   REALM SCREENS: world map, heroes, gear, arena, quests,
    battle, and the teacher's Realm controls.
    ================================================================ */
 const RLU={map:null};
-function rlUI(){if(!ui.rl)ui.rl={v:'world',hero:null,hf:'all',gsel:null,gf:{s:-1,set:'',r:''},node:null,tier:0,pan:null,sum:null,b:null,modal:null,tsel:'team'};return ui.rl}
+function rlUI(){if(!ui.rl)ui.rl={v:'world',hero:null,hf:'all',gsel:null,gf:{s:-1,set:'',r:''},node:null,tier:0,pan:null,b:null,modal:null,tsel:'team'};return ui.rl}
 const rlNum=n=>n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e4?Math.round(n/1e3)+'k':String(Math.round(n));
 const RL_ICON={gems:'<i class="rl-gem"></i>',gold:'<i class="rl-gold"></i>',energy:'<i class="rl-en"></i>',tomes:'<i class="rl-tome"></i>',...Object.fromEntries([1,2,3,4,5].map(r=>['sk'+r,`<i class="rl-tome k${r}"></i>`]))};
 // 'sk3' -> 3, anything else -> 0, and what a reward is called
@@ -233,6 +233,8 @@ function rl3dPlace(){if(RL3.wrap)RL3.wrap.style.display=document.getElementById(
 function rl3dKey(e){if(!RL3.f||RL3.wrap.style.display==='none'||rlMenuPauses())return;const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable))return;if(document.querySelector('.modal'))return;
   if(e.code==='Space'&&(RLSC.on||t&&t.closest&&t.closest('button,a,summary,[role=button]')))return;   // Space presses the button in focus, and turns the page of a scene
   if(!/^(Key[WASDQEFRB]|Digit|Arrow|Shift|Space)/.test(e.code)||(e.code==='KeyF'&&(e.ctrlKey||e.metaKey)))return;if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault();try{RL3.f.contentWindow.__rlKey(e.code,e.type==='keydown')}catch(_){}}
+// these windows lie over the blurred world. It stands still behind them, as behind the menu, unless the scene at the bench or the pot is playing in it
+const rlModalPauses=()=>{const M=rlUI().modal;if(!M||!['craft','who','cook','market'].includes(M.t))return false;const F=rlForge();return!(F&&F.on)};
 function rl3dSync(){
   const slot=document.getElementById('rl3d'),onRealm=ui.mode==='student'&&ui.sTab==='realm';
   if(!onRealm){if(RL3.stop)RL3.stop();return}
@@ -246,7 +248,7 @@ function rl3dSync(){
     addEventListener('keydown',rl3dKey,true);addEventListener('keyup',rl3dKey,true);
     setTimeout(()=>{try{f.focus()}catch(e){}},400);
     RL3.stop=()=>{clearInterval(tick);clearInterval(files);comic.drop();removeEventListener('keydown',rl3dKey,true);removeEventListener('keyup',rl3dKey,true);w.remove();RL3.wrap=RL3.f=RL3.panel=RL3.stop=null;window.__rlWorld=null;rlMusicStep()};
-  }else{try{RL3.f.contentWindow.__rlVisible(!rlMenuPauses());RL3.f.contentWindow.__rlSound(rlSoundNow())}catch(e){}rl3dPush()}
+  }else{try{RL3.f.contentWindow.__rlVisible(!rlMenuPauses()&&!rlModalPauses());RL3.f.contentWindow.__rlSound(rlSoundNow())}catch(e){}rl3dPush()}
   try{const m=rlUI().v==='map';if(RL3.f.contentWindow.__rlMap&&!RL3.f.contentWindow.__rlMap(m)&&m)setTimeout(()=>{if(rlUI().v==='map'){toast('There is no map inside the labyrinth');rlMenuClose()}},0)}catch(e){}
   rl3dPlace();rl3dPanel();
 }
@@ -331,18 +333,6 @@ function rlHeroDetail(s,p,id){
    <div class="panel"><div class="spread" style="margin-bottom:8px"><h3>Skills</h3>${rlSktRow(p,id)}</div><div class="stack" style="gap:10px">${rlStageSk(id,m.st).map((k,i)=>`<div class="rl-skill${!k.pas?' ic':''}">${k.pas?'':rlSkIcon(id,m.lv,i)}<div class="row" style="justify-content:space-between"><b>${esc(k.n)}</b><span class="muted">${k.pas?'Passive':k.cd?`Cooldown ${k.cd}`:'Basic'}</span></div>${k.pas?'':rlSktStars(p,id,i,rlSkFx(k,true))}<p class="muted">${esc(rlSkillText(h,{...k,add:null},m.sk[i],st))}</p>${rlAddLine(id,m.st,i)}</div>`).join('')}${h.plating?`<div class="rl-skill lead"><b>Scale Plating</b><p class="muted">${esc(rlPlatingText(h))}</p></div>`:''}${h.ambush?`<div class="rl-skill lead"><b>Shadowstrike</b><p class="muted">${esc(rlAmbushText(h))}</p></div>`:''}${h.rebirth?`<div class="rl-skill lead"><b>Rebirth</b><p class="muted">${esc(rlRebirthText(h))}</p></div>`:''}${h.ld?`<div class="rl-skill lead"><b>Leader skill</b><p class="muted">${esc(rlLeadText(h))}</p></div>`:''}</div></div></div></div>`;
 }
 
-/* ---------- summon ---------- */
-function rlSummonView(s,p){
-  const c=rlCfg(),R=rlUI(),feat=RL_H[rlFeatured()],tot=(+c.rates[3])+(+c.rates[4])+(+c.rates[5])||100,cost10=c.summonCost*9;
-  const res=R.sum?`<div class="rl-sumres">${R.sum.map((o,i)=>{const h=RL_H[o.id];return`<button class="rl-reveal r${h.r}" data-a="rlHero" data-v="${o.id}" style="animation-delay:${i*.12}s"><div class="rl-pframe r${h.r}">${rlHeroSVG(o.id,{motes:false})}</div><b>${esc(h.n)}</b>${rlStars(h.r)}<span class="${o.note==='tome'?'muted':'good'}">${o.note==='new'?'New champion!':o.note==='stage'?'Stage '+o.st+'!':RL_ICON['sk'+Math.min(5,h.r)]+' Skill Tome'}</span></button>`}).join('')}</div><div class="row" style="justify-content:center"><button class="btn" data-a="rlSumClear">Done</button></div>`:'';
-  return`<div class="rl-sum"><div class="rl-portal"><div class="rl-ring a"></div><div class="rl-ring b"></div><div class="rl-ring c"></div><div class="rl-core"></div></div>
-  <div class="stack"><div class="panel stack"><p class="rl-kicker">Featured this week</p><div class="row" style="gap:16px;flex-wrap:nowrap"><div class="rl-pframe r5 live" style="width:120px;flex:none">${rlHeroSVG(feat.id)}</div><div><h3>${esc(feat.n)}</h3><p class="muted">${RL_ROLE[feat.role]} ${rlStars(feat.r)}</p><p class="muted">${esc(rlLeadText(feat))}</p></div></div></div>
-   <div class="panel stack"><div class="row" style="justify-content:space-between"><h3>Summon</h3><span class="rl-pill">${RL_ICON.gems}<b class="num">${p.gems}</b></span></div>
-    <div class="row"><button class="btn pri" data-a="rlSummon" data-v="1" ${p.gems<c.summonCost?'disabled':''}>Summon ×1 · ${RL_ICON.gems}${c.summonCost}</button><button class="btn pri" data-a="rlSummon" data-v="10" ${p.gems<cost10?'disabled':''}>Summon ×10 · ${RL_ICON.gems}${cost10}</button></div>
-    <div class="rates">${[5,4,3].map(r=>`<span class="rl-stars">${'★'.repeat(r)}</span><div class="bar"><i style="width:${c.rates[r]/tot*100}%;background:${r===5?'#ff8a1f':r===4?'#b970ff':'#4aa8ff'}"></i></div><span class="num">${Math.round(c.rates[r]/tot*1000)/10}%</span>`).join('')}</div>
-    <p class="muted">${c.pity>0?`5★ guaranteed within <b>${Math.max(1,c.pity-p.pity)}</b>. `:''}×10 always has a 4★ or better.</p></div></div>${res}</div>`;
-}
-
 /* ---------- gear ---------- */
 function rlGearCard(p,g,sel){const S=RL_SETS[g.set],own=rlOwner(p,g.i);return`<button class="rl-gcard ${g.r}${sel?' sel':''}" data-a="rlGSel" data-v="${g.i}">${rlGearTile(g)}<span class="rl-gs-set" style="color:${S.c}">${S.n}</span><b>${rlGearName(g).slice(S.n.length+1)} ${rlLvTag(g)}</b><span>${RL_STAT[g.m].n} ${rlGearVal(g)}${RL_STAT[g.m].p?'%':''}</span><span class="muted">${g.sub.length} bonus stat${g.sub.length===1?'':'s'}</span>${own?`<i class="rl-gown">${esc(RL_H[own].n)}</i>`:''}</button>`}
 function rlGearView(s,p){
@@ -415,7 +405,6 @@ function rlMount(){
   if(ui.mode!=='student'||ui.sTab!=='realm')return;const R=rlUI();rlMenuMount();
   if(document.querySelector('.rl-heroes'))rlTeamWire();
   if(R.b&&document.getElementById('rlb')){rlbBuild();rlbPanel()}
-  const rv=document.querySelector('.rl-sumres');if(rv&&!STILL)rv.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 // a question sheet left open when the battle view goes away (tab switch, retreat) is cleared
 setInterval(()=>{const o=document.getElementById('rlb-mathov');if(o&&(!document.getElementById('rlb')||!(rlUI().b&&rlUI().b.math)))o.remove()},500);
@@ -528,8 +517,6 @@ const REALM_ACTIONS={
   // saved at once, so closing the page can't undo a failure
   rlUp(d){const p=P_(),g=p.gear.find(x=>x.i===+d.v);if(!g)return;const r=rlUpgrade(p,g,!!d.safe);if(['max','gold','stone'].includes(r))return;rlUI().upd={i:g.i,r,safe:!!d.safe};rlQ(p,'upgrade',{});rlSave(ui.sId);rlFlush(ui.sId);render()},
   rlSell(d){const p=P_(),g=p.gear.find(x=>x.i===+d.v);if(!g||rlOwner(p,g.i))return;p.gold+=rlSellVal(g);p.gear=p.gear.filter(x=>x!==g);rlUI().gsel=null;rlSave(ui.sId);render()},
-  rlSummon(d){const p=P_(),c=rlCfg(),n=+d.v,cost=n===10?c.summonCost*9:c.summonCost*n;if(p.gems<cost)return;p.gems-=cost;const out=rlSummon(p,n);rlQ(p,'summon',{n});rlSave(ui.sId);rlUI().sum=out;render();rlRise(out)},
-  rlSumClear(){rlUI().sum=null;render()},
   rlSetDef(){const s=S(ui.sId),p=P_(),a=rlArena(s.id);a.def=rlSnapshot(p,p.team);rlArenaSign(s);save();rlUI().flash='Defense team saved';render()},
   rlArenaGo(d){const s=S(ui.sId),p=P_();if(rlArenaLeft(s.id)<=0||!p.team.length)return;
     const opp=d.v.startsWith('bot')?rlBots().find(b=>b.id===d.v):{id:d.v,name:rlArenaName(d.v),r:rlArena(d.v).r,def:rlArena(d.v).def&&rlDefTeam(rlArena(d.v).def)};if(!opp||!opp.def)return;
@@ -601,10 +588,10 @@ const REALM_TCHANGE={
 .rl-pframe svg{border-radius:8px}
 .rl-rar{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border:1px solid;border-radius:999px;padding:1px 8px;margin-right:4px}
 .rl-pframe.r1{--rc:#b9bcc8;--rt:#1d1e24;background:linear-gradient(160deg,#dfe0e8,#7f828f)}.rl-pframe.r2{--rc:#5fd36a;--rt:#06240c;background:linear-gradient(160deg,#9af08f,#25953a)}.rl-pframe.r3{--rc:#4aa8ff;--rt:#04172e;background:linear-gradient(160deg,#8fd0ff,#1c6fe0)}.rl-pframe.r4{--rc:#c07cff;--rt:#1e0438;background:linear-gradient(160deg,#ecc8ff,#8a2be2);box-shadow:0 0 16px -2px #a94dff}.rl-pframe.r5{--rc:#ffb52e;--rt:#2e1300;background:conic-gradient(from var(--ang,0deg),#ffd60a,#ff8a1f,#fff3b0,#ff8a1f,#ffd60a);box-shadow:0 0 22px 0 #ff8a1f;animation:spin 6s linear infinite}
-.rl-hcard>.rl-pframe,.rl-sbtn>.rl-pframe,.rl-reveal>.rl-pframe,.rl-starter>.rl-pframe,.rl-pframe.big{padding:4px}
-.rl-hcard>.rl-pframe::after,.rl-sbtn>.rl-pframe::after,.rl-reveal>.rl-pframe::after,.rl-starter>.rl-pframe::after,.rl-pframe.big::after{display:block;margin:4px -4px -4px;padding:3px 0;background:var(--rc);color:var(--rt);font:800 11px/1.2 Inter,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;text-align:center}
+.rl-hcard>.rl-pframe,.rl-sbtn>.rl-pframe,.rl-starter>.rl-pframe,.rl-pframe.big{padding:4px}
+.rl-hcard>.rl-pframe::after,.rl-sbtn>.rl-pframe::after::after,.rl-starter>.rl-pframe::after,.rl-pframe.big::after{display:block;margin:4px -4px -4px;padding:3px 0;background:var(--rc);color:var(--rt);font:800 11px/1.2 Inter,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;text-align:center}
 .rl-pframe.r1::after{content:'Common'}.rl-pframe.r2::after{content:'Uncommon'}.rl-pframe.r3::after{content:'Rare'}.rl-pframe.r4::after{content:'Epic'}.rl-pframe.r5::after{content:'Legendary'}
-.rl-pframe::after{display:none}.rl-pframe.big::after,.rl-hcard>.rl-pframe::after,.rl-sbtn>.rl-pframe::after,.rl-reveal>.rl-pframe::after,.rl-starter>.rl-pframe::after{display:block}
+.rl-pframe::after{display:none}.rl-pframe.big::after,.rl-hcard>.rl-pframe::after,.rl-sbtn>.rl-pframe::after::after,.rl-starter>.rl-pframe::after{display:block}
 .live .rl-mote{animation:rlMote 4s ease-in-out infinite}@keyframes rlMote{0%,100%{transform:translateY(0);opacity:.25}50%{transform:translateY(-14px);opacity:.9}}
 .live .rl-float,.rl-float{animation:rlFloat 3s ease-in-out infinite}@keyframes rlFloat{50%{transform:translateY(-5px)}}
 .rl-spin{animation:rlSpin 6s linear infinite}@keyframes rlSpin{to{transform:rotate(360deg)}}
@@ -630,7 +617,7 @@ const REALM_TCHANGE={
 .rl-npanel .rl-foes{flex-wrap:nowrap}.rl-npanel .rl-foe{flex:0 1 62px;min-width:0}.rl-npanel .rl-foe svg,.rl-npanel .rl-foe img{max-width:100%}.rl-foes{display:flex;gap:6px;flex-wrap:wrap}.rl-foe{width:62px;position:relative}.rl-foe svg{border-radius:8px;border:1px solid rgba(255,255,255,.1)}.rl-foe svg{display:block}.rl-foe b{position:absolute;left:1px;right:1px;bottom:1px;padding:10px 1px 3px;border-radius:0 0 7px 7px;background:linear-gradient(transparent,rgba(8,7,14,.88) 45%);color:#fff;font-size:12px;line-height:1.05;text-align:center}
 .rl-qrow{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06)}.rl-qrow.me{background:rgba(255,214,10,.08)}
 .rl-shop{display:grid;gap:6px}.rl-buy{display:grid;grid-template-columns:1fr auto;gap:2px 10px;text-align:left;background:linear-gradient(180deg,#2c2836,#221e2b);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:8px 10px}.rl-buy span:last-child{grid-row:1/3;grid-column:2;align-self:center;display:flex;gap:4px;align-items:center;font-weight:700}
-.rl-tiers{display:flex;gap:6px;flex-wrap:wrap}.rl-tiers .pill:disabled{opacity:.4;cursor:not-allowed}
+.rl-tiers{display:flex;gap:6px;flex-wrap:wrap}
 @media(max-width:700px){.rl-npanel{position:static;width:auto;margin-top:12px;max-height:none}}
 .rl-sec{margin-bottom:6px}
 .rl-team{display:grid;grid-template-columns:repeat(4,minmax(0,170px));gap:12px}
@@ -692,17 +679,6 @@ const REALM_TCHANGE={
 .rl-gwrap{display:grid;grid-template-columns:1fr 320px;gap:14px;align-items:start}@media(max-width:820px){.rl-gwrap{grid-template-columns:1fr}}
 .rl-ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:8px;max-height:60vh;overflow:auto;padding:2px}
 .rl-main{font-size:20px}.rl-sub{border-bottom:1px solid rgba(255,255,255,.06);padding:3px 0}
-.rl-sum{display:grid;grid-template-columns:minmax(220px,340px) 1fr;gap:20px;align-items:start}.rl-sum>.rl-sumres,.rl-sum>.row{grid-column:1/-1}
-@media(max-width:820px){.rl-sum{grid-template-columns:1fr}}
-.rl-portal{position:relative;aspect-ratio:1;max-width:340px;width:100%;margin:0 auto}
-.rl-ring{position:absolute;inset:0;border-radius:50%;border:3px solid #b970ff;box-shadow:0 0 30px #b970ff,inset 0 0 30px #b970ff}
-.rl-ring.a{animation:rlSpin 9s linear infinite;border-style:dashed}.rl-ring.b{inset:12%;border-color:#4aa8ff;box-shadow:0 0 24px #4aa8ff,inset 0 0 24px #4aa8ff;animation:rlSpin 6s linear infinite reverse;border-style:dotted}.rl-ring.c{inset:26%;border-color:#ffd60a;box-shadow:0 0 22px #ffd60a;animation:rlSpin 4s linear infinite}
-.rl-core{position:absolute;inset:36%;border-radius:50%;background:radial-gradient(circle,#fff,#d9c2ff 30%,#7a3cff 60%,transparent 72%);animation:rlGlow 2s ease-in-out infinite}
-.rl-sumres{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
-.rl-reveal{display:flex;flex-direction:column;gap:4px;align-items:center;text-align:center;animation:rlReveal .6s cubic-bezier(.2,1.4,.4,1) both}
-.rl-reveal .rl-pframe{width:100%}
-.rl-reveal{background:#1a1722;border-radius:14px;padding:8px 8px 10px;border:2px solid #3a3545}.rl-reveal.r1{border-color:#c9c9d3}.rl-reveal.r2{border-color:#5fd36a}.rl-reveal.r3{border-color:#4aa8ff}.rl-reveal.r4{border-color:#b970ff;box-shadow:0 0 16px -6px #b970ff}.rl-reveal.r5{border-color:#ff8a1f;box-shadow:0 0 22px -6px #ff8a1f}.rl-reveal.r5 .rl-pframe{box-shadow:0 0 40px #ff8a1f}
-@keyframes rlReveal{from{transform:rotateY(90deg) scale(.7);opacity:0}}
 .rl-arena{display:grid;grid-template-columns:minmax(260px,360px) 1fr;gap:16px;align-items:start}@media(max-width:900px){.rl-arena{grid-template-columns:1fr}}
 .rl-rank{text-align:center;background:radial-gradient(80% 60% at 50% 0%,color-mix(in srgb,var(--tc) 30%,transparent),transparent 70%),linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.01)),#1a1721}
 .rl-mini{width:54px;position:relative}.rl-mini span{position:absolute;bottom:2px;right:4px;font-size:11px;font-weight:800;text-shadow:0 1px 2px #000}

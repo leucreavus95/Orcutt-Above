@@ -14,9 +14,10 @@ export const BRONTOS={slash:{beat:1.37,end:2.5},bolt:{beat:.78,end:1.9},ward:{be
 const HEAD=[null,[-.058,.19,-.357],[-.348,.228,.195],[-.095,-.073,-.313]];
 let DEC=null;
 export async function decoder(){if(DEC)return DEC;const d=(await import('../three-meshopt.js')).MeshoptDecoder;await d.ready;return DEC=d}
+const VER='?2';   // raise it (and NEW in realm-fig3d.js) when a model file changes
 const files=shelf();
 function load(stage){return files[stage]||(files[stage]=(async()=>{const L=new GLTFLoader();L.setMeshoptDecoder(await decoder());
-  const[g,m]=await Promise.all([L.loadAsync(BASE+'models/brontos-'+stage+'.glb'),L.loadAsync(BASE+'models/brontos-'+stage+'.moves.glb')]);
+  const[g,m]=await Promise.all([L.loadAsync(BASE+'models/brontos-'+stage+'.glb'+VER),L.loadAsync(BASE+'models/brontos-'+stage+'.moves.glb')]);
   return{scene:g.scene,clips:[...g.animations,...m.animations]}})().catch(e=>{delete files[stage];throw e}))}
 
 export async function makeBrontos(stage){

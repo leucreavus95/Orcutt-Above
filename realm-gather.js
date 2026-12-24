@@ -9,13 +9,13 @@
    a workbench here, which opens the crafting screen; the scene
    that plays there is in realm-forge.js.
    ============================================================ */
-import {inTurn} from './realm-light.js?v=202612240502';
+import {inTurn} from './realm-light.js?v=202612240526';
 import * as THREE from './three.module.min.js';
-import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612240502';
-import {makeForge} from './realm-forge.js?v=202612240502';
-import {signPost} from './realm-village.js?v=202612240502';
-import {readRooms} from './realm-rooms.js?v=202612240502';
-import {makeCook} from './realm-cook.js?v=202612240502';
+import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612240526';
+import {makeForge} from './realm-forge.js?v=202612240526';
+import {signPost} from './realm-village.js?v=202612240526';
+import {readRooms} from './realm-rooms.js?v=202612240526';
+import {makeCook} from './realm-cook.js?v=202612240526';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),UP=V(0,1,0);
 export const TALL=1.65;            // how tall the student stands
 const BACK=30*60*1000;             // how long things stay cut down
@@ -228,7 +228,7 @@ export function makeGather(A){
         const r=tryAt(t,W,a,d),e=r.point?r.stop-AIM[t.job]:.5;r.e=Math.abs(e);if(!best||r.e<best.e)best=r;if(r.e<.06)break;d=clamp(d-clamp(e*(k<4?.8:.45),-.3,.3),.5,3)}
       if(best.point&&clear(best)){tryAt(t,W,a,best.d);return best}}
     if(plain){tryAt(t,W,plain.a,plain.d)}return plain}
-  function start(t){if(work||!t)return;if(t.job==='craft'){B.bench&&B.bench();return}if(t.job==='cook'){B.cook&&B.cook();return}if(t.job==='trade'){B.market&&B.market();return}if(t.job==='sail'){B.island&&B.island();return}
+  function start(t){if(work||!t)return;if(t.job==='craft'){B.bench&&B.bench();return}if(t.job==='cook'){B.cook&&B.cook();return}if(t.job==='trade'){B.market&&B.market(t.node);return}if(t.job==='sail'){B.island&&B.island();return}
     const G=mats();if(G.used>=G.bag&&t.o.ore!=='shard'&&!(t.job==='pick'&&G.reg[t.reg].food)){A.say('Your bag is full. The workbench in a smithy stores what you carry.',3600);return}
     if(t.job!=='pick'&&!G.tools){A.say('You need tools for this. Bram the miller, in Orcutt Village, knows where some are.',3800);return}
     if(t.job==='pick'){const b=plants.get(t.id);if(!b)return;const W={s:b.s,mid:V(t.x,0,t.z)},sp=findSpot(t,W);if(!sp){A.say('There’s no room to pick here.');return}go(t,W,sp);return}
@@ -294,7 +294,7 @@ export function makeGather(A){
   // When all were just beaten: the place where the first of them comes back, and how long that takes in ms
   function guide(want){const[go,reg='g',ore]=want.split(':');
     if(go==='fight'){let w=null,d=1e9,soon=null,left=1e9;for(const q of A.wild){if(q.r!==reg||q.off||ore&&!ore.split(',').includes(q.m.id))continue;const M=A.monAt(q.key);if(M.rest){if(M.back<left){left=M.back;soon=q}continue}const l=Math.hypot(q.x-me.x,q.z-me.z)+(A.bossBy(q.x,q.z)?1e4:0);if(l<d){d=l;w=q}}return w?[w.x,w.z]:soon?[soon.hx,soon.hz,left]:null}
-    if(go==='bench'||go==='fire'){const L=go==='bench'?benches:cook.fires,b=L.find(b=>b.node[0]===reg)||(go==='fire'?L[0]:null);return!b?null:within(b)?[b.x,b.z]:[b.q.dx,b.q.dz]}   // to the door first, then to the place in the room
+    if(go==='bench'||go==='fire'){const L=go==='bench'?benches:cook.fires,b=L.find(b=>b.node[0]===reg)||(want==='fire'?L[0]:null);return!b?null:within(b)?[b.x,b.z]:[b.q.dx,b.q.dz]}   // to the door first, then to the place in the room
     let best=null,bd=1e9;for(const t of things)if(t.job===go&&t.reg===reg&&(!ore||matOf(t)===ore)&&!down.has(t.id)){const d=Math.hypot(t.x-me.x,t.z-me.z)+(t.o.plain?25:0);if(d<bd){bd=d;best=t}}
     if(led&&led.job===go&&led.reg===reg&&(!ore||matOf(led)===ore)&&!down.has(led.id)&&Math.hypot(led.x-me.x,led.z-me.z)<bd*1.4+2)best=led;led=best;return best?[best.x,best.z]:null}
   // what a villager needs to do the same work (realm-workers.js). They get no goods, and nothing of it is saved with a student
