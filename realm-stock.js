@@ -96,6 +96,6 @@ function rlVilHTML(p,M){const st=rlVilState(),r=rlVilLand(p,M);if(!st||!RL_VILGO
     return rlMkTile({cls:'vil'+(on?'':' got'),icon:rlMkIcon(x),name:esc(rlMkName(x)),sub:`${left} left ${rlVilTrend(q)}`,tip:rlMatUse(m),btn:rlMkBtn('rlVilGet',m,had?'Bought':left?rlMkCost(c):'Sold out',on&&p.gold>=c&&!RLMK.busy,true,on?`Buy ${rlMkName(x)} for ${rlNum(c)} gold`:'')})}).join('')}</div>`}
 Object.assign(REALM_ACTIONS,{
   rlVilGet(d){const p=P_(),M=rlUI().modal,r=rlVilLand(p,M),m=d.v,st=rlVilState();if(!st||!RL_VILGOODS[r].includes(m))return;const c=rlVilCost(st,r,m),x={k:'mat',m,n:rlVilPack(m)[0]};
-    confirmBox(`Buy ${rlMkName(x)}?`,`You pay ${rlNum(c)} gold. You have ${rlNum(p.gold)}.`,'Buy',()=>{rlUI().modal=M;rlMkDo(()=>rlVilBuy(ui.sId,r,m,c),()=>`You bought ${rlMkName(x)}!`)})}
+    confirmBox(`Buy ${rlMkName(x)}?`,`You pay ${rlNum(c)} gold. You have ${rlNum(p.gold)}.`,'Buy',()=>{rlUI().modal=M;rlMkDo(()=>rlVilBuy(ui.sId,r,m,c),()=>`You bought ${rlMkName(x)}!`,'rlVilGet'+m,{word:'Bought!',icon:rlMkIcon(x),name:rlMkName(x),gold:-c})})}
 });
 (function(){const st=document.createElement('style');st.textContent=`.rlk-tr{white-space:nowrap;font-weight:700}.rlk-tr.up{color:#ff9d6b}.rlk-tr.down{color:#5fe0b0}`;document.head.appendChild(st)})();
