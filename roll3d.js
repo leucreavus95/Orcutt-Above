@@ -45,11 +45,11 @@ const beamT=texture(canvas(8,128,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,
 const starM=many(starGeo(.27,.09),new THREE.MeshStandardMaterial({color:'#ffc62e',roughness:.3,metalness:.2,emissive:'#ff9d00',emissiveIntensity:.3}),6),arrowM=many((()=>{const s=new THREE.Shape([[-.12,.3],[-.12,-.02],[-.3,-.02],[0,-.34],[.3,-.02],[.12,-.02],[.12,.3]].map(([a,b])=>new THREE.Vector2(a,-b)));return new THREE.ShapeGeometry(s).rotateX(-Math.PI/2)})(),new THREE.MeshBasicMaterial({color:'#e5352b',transparent:true,opacity:.85,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3}),2,false);
 
 /* ---------- the locker: 1 wide, 2 high, 1 deep around its middle ---------- */
-const locker=new THREE.Group(),lockerIn=new THREE.Group();locker.add(lockerIn);scene.add(locker);
+const lockerMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.4,transparent:true}),locker=new THREE.Group(),lockerIn=new THREE.Group();locker.add(lockerIn);scene.add(locker);
 {const c='#2f7fd6',p=[part(slab(.94,1.96,.9,.07,.04),c)],front=(s)=>{const z=s*.455;p.push(part(slab(.78,1.76,.04,.05,.015),'#4b9bee',[0,0,z]));for(let i=0;i<4;i++)p.push(part(slab(.42,.045,.03,.02,.01),'#1d4f91',[0,.7-i*.1,z+s*.015]));p.push(part(slab(.07,.3,.07,.03,.015),'#f2f5fa',[s*.27,-.02,z+s*.03]),part(slab(.3,.16,.02,.02,.005),'#fff',[0,.2,z+s*.02]))};front(1);front(-1);
  // stickers on the sides, and strong corners
  for(const s of[-1,1]){p.push(part(starGeo(.17,.02),s>0?'#ffc62e':'#ff7fa6',[s*.475,.35,.1],[0,s*Math.PI/2,.2]),part(rod(.16,.16,.02,28),s>0?'#37c9a4':'#ff9a3d',[s*.475,-.35,-.12],[0,0,Math.PI/2]));for(const y of[-.97,.97])p.push(part(slab(.96,.09,.92,.03,.02),'#1f5da8',[0,y*.97,0]))}
- mesh(join(p),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.4}),lockerIn)}
+ mesh(join(p),lockerMat,lockerIn)}
 const centre=s=>s.how===1?V(s.x+.5,.5,s.z):s.how===2?V(s.x,.5,s.z+.5):V(s.x,1,s.z),Q0=new THREE.Quaternion(),Q1=new THREE.Quaternion(),AX=V(),PV=V(),C=V();
 let pose=null,me=null;   // pose: {q: how the locker is turned at rest}
 const MAN=.92;let yaw=0,yawTo=0,still=0,land=9;
@@ -95,8 +95,10 @@ function draw(G,dt,t){const r=G.room,s=G.s;
   hole.position.set(r.hole[0],lift(...r.hole),r.hole[1]);beam.material.opacity=.42+Math.sin(t*3)*.14;
   starM.begin();for(const k of G.left){const[x,z]=k.split(',').map(Number);starM.put(x,.52+Math.sin(t*2.6+x)*.06+lift(x,z),z,-.35,t*1.7+x,0,1)}starM.end();
   arrowM.begin();const h=K.title?null:G.hint();if(h){let a=s;h.slice(0,2).forEach((d,i)=>{a=tip(a,d);const[x,z]=W(a);arrowM.put(x,.015,z,0,{up:0,down:Math.PI,left:Math.PI/2,right:-Math.PI/2}[d],0,i?.75:1.1+Math.sin(t*7)*.08)})}arrowM.end();
-  body(G,dt,t)}
-let room=null,rise=1,open=0;
+  body(G,dt,t);
+  // it turns to glass while it stands in front of the hole
+  const dz=s.z-r.hole[1],hide=!K.title&&s.how!==1&&dz>0&&dz<3&&Math.abs(s.x-r.hole[0])<=1&&G.mode!=='sink';see=mix(see,hide?.4:1,1-Math.exp(-dt*10));lockerMat.opacity=see;lockerMat.depthWrite=see>.9}
+let room=null,rise=1,open=0,see=1;
 function body(G,dt,t){const s=G.s;if(!pose){pose={q:new THREE.Quaternion(),done:0};lockerIn.quaternion.identity();me.root.visible=true}
   let hop=0;const m=G.mode;
   if(m==='roll'||m==='fall'&&G.end==='fall'){if(pose.moves!==G.moves){pose.moves=G.moves;pose.q.copy(lockerIn.quaternion);yawTo=Math.atan2(DIRS[G.dir][0],DIRS[G.dir][1]);still=0}

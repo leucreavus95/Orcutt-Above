@@ -53,7 +53,7 @@ export function makeKit(o){
 
   /* ---------- the picture ---------- */
   const R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});R.toneMapping=THREE.NeutralToneMapping;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;$('view').appendChild(R.domElement);
-  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(o.fov||30,1.6,.5,120);scene.background=new THREE.Color(o.back||'#8ccfe0');
+  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(o.fov||30,1.6,.5,400);scene.background=new THREE.Color(o.back||'#8ccfe0');
   const hemi=new THREE.HemisphereLight('#ffffff',o.under||'#b9a7a0',o.fill??1.9),sun=new THREE.DirectionalLight('#fff3dc',o.sunny??2.3);sun.castShadow=true;scene.add(hemi,sun,sun.target);
   const lamp=(from,to,size,far=40)=>{sun.position.set(...from);sun.target.position.set(...to);Object.assign(sun.shadow.camera,{left:-size,right:size,top:size,bottom:-size,near:1,far});sun.shadow.bias=-.0006;sun.shadow.normalBias=.03;sun.shadow.camera.updateProjectionMatrix()};lamp(...(o.lamp||[[-3,8,6],[0,0,0],6]));
   const mesh=(g,m=solid,into=scene,cast=true,get=true)=>{const q=new THREE.Mesh(g,m);q.castShadow=cast;q.receiveShadow=get;into.add(q);return q};
@@ -89,11 +89,11 @@ export function makeKit(o){
   const shown={},set=(k,v,f)=>{if(shown[k]!==v){shown[k]=v;f(v)}},text=(id,v)=>set('t'+id,v,()=>$(id).textContent=v);let best=0,bannerT=0,pops=[],shake=0;
   const onScreen=(x,y,z=0)=>{pv.set(x,y,z).project(camera);return[(pv.x+1)/2*innerWidth,(1-pv.y)/2*innerHeight]};
   const say=(a,b='',l=1.5)=>{$('banner').innerHTML=`<b>${a}</b><span>${b}</span>`;$('banner').classList.add('on');bannerT=l};
-  function pop(x,y,z,s,c='#fff',size=27){const e=document.createElement('div');e.className='pop';e.textContent=s;e.style.color=c;e.style.fontSize=size+'px';$('pops').appendChild(e);pops.push({e,x,y,z,l:1});if(pops.length>12)pops.shift().e.remove()}
+  function pop(x,y,z,s,c='#fff',size=27){const e=document.createElement('div');e.className='pop';e.textContent=s;e.style.color=c;e.style.fontSize=size+'px';$('pops').appendChild(e);pops.push({e,x,y,z,l:1,w:e.offsetWidth/2+8});if(pops.length>12)pops.shift().e.remove()}
   // main: [picture, words, is it nearly over]
   function hud(dt){bannerT-=dt;if(bannerT<=0)$('banner').classList.remove('on');text('points',G.score.toLocaleString('en-US'));const h=o.hud(G);set('main',h.main.join(),()=>{$('main').innerHTML=(h.main[0]||'')+`<span>${h.main[1]}</span>`;$('main').classList.toggle('low',!!h.main[2])});text('where',h.where||'');text('extra',h.extra||'');
     set('pows',[...(G.powers||[])].join(),()=>$('pows').innerHTML=[...(G.powers||[])].map(k=>icon(o.powers[k].i)).join(''));const q=paused||G.phase!=='play'||bannerT>0?'':h.hint||'';set('hint',q,()=>{$('hint').hidden=!q;$('hint').innerHTML=q});
-    for(let i=pops.length;i--;){const p=pops[i];p.l-=dt;if(p.l<=0){p.e.remove();pops.splice(i,1);continue}const[x,y]=onScreen(p.x,p.y,p.z);p.e.style.transform=`translate(${clamp(x,40,innerWidth-40)}px,${Math.max(62,y-(1-p.l)*44)}px) translate(-50%,-50%)`;p.e.style.opacity=clamp(p.l*4)}}
+    for(let i=pops.length;i--;){const p=pops[i];p.l-=dt;if(p.l<=0){p.e.remove();pops.splice(i,1);continue}const[x,y]=onScreen(p.x,p.y,p.z);p.e.style.transform=`translate(${clamp(x,p.w,Math.max(p.w,innerWidth-p.w))}px,${Math.max(62,y-(1-p.l)*44)}px) translate(-50%,-50%)`;p.e.style.opacity=clamp(p.l*4)}}
   const icon=s=>`<svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">${s}</svg>`;
   let pickAt=0;function offer(){$('cards').innerHTML='';$('next').textContent=o.next?o.next(G):'';G.offer.forEach(k=>{const b=document.createElement('button'),p=o.powers[k];b.className='card';b.innerHTML=icon(p.i)+'<b></b><span></span>';b.children[1].textContent=p.n;b.lastChild.textContent=p.d;b.onclick=()=>choose(k);$('cards').append(b)});$('pick').hidden=false;$('banner').classList.remove('on');bannerT=0;pickAt=performance.now();const mine=G;setTimeout(()=>{if(G===mine&&!$('pick').hidden)$('cards').firstChild.focus()},450)}
   function choose(k){if(G.phase!=='pick'||performance.now()-pickAt<350)return;$('pick').hidden=true;G.choose(k);sound('pick');focus()}
