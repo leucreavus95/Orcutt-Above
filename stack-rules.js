@@ -6,14 +6,14 @@ export const ZONES=[{at:0,n:'The school yard'},{at:12,n:'Over the roofs'},{at:26
 const mix=(a,b,t)=>a+(b-a)*t;
 export const speedAt=n=>4.6+Math.min(n,70)*.05+Math.max(0,n-70)*.012,closeAt=n=>mix(.24,.15,Math.min(1,n/45));     // how fast books come in, and how near the middle is perfect
 export function newGame(rnd=Math.random,{teach=false}={}){
-  const g={phase:'run',mode:'ride',score:0,hearts:3,n:0,streak:0,longest:0,perfects:0,zone:0,events:[],teach,tower:[],cut:[],slow:0,wait:false,t:0,rest:.7,mover:null,
+  const g={phase:'run',mode:'ride',score:0,hearts:4,n:0,streak:0,longest:0,perfects:0,zone:0,events:[],teach,tower:[],cut:[],slow:0,wait:false,t:0,rest:.7,mover:null,
     me:{x:0,z:0,y:0,vy:0,air:false,hurt:0,dir:[0,1]}};
   const say=(k,o={})=>g.events.push({k,...o}),T=()=>g.tower[g.tower.length-1];
   g.tower.push({x:0,z:0,w:WIDE,d:WIDE,c:0,kind:'book',n:0});
   g.base=()=>g.tower.length*H;
   function next(){const n=g.n,t=T(),axis=n%2?'z':'x',dir=n>9&&rnd()<.35?-1:1;let kind='book',item=null;const r=rnd();
     if(n>5&&n%7===0)kind='gold';else if(n>11&&r<.22)kind='stop';else if(n>18&&r<.4)kind='quick';
-    if(n>4&&n%9===7)item=g.hearts<3?'heart':rnd()<.5?'wide':'slow';
+    if(n>4&&n%9===7)item=g.hearts<4?'heart':rnd()<.5?'wide':'slow';
     const v=speedAt(n)*(kind==='quick'?1.3:1)*(g.slow>0?.8:1);
     g.mover={axis,dir,p:-dir*FAR,v,w:t.w,d:t.d,x:t.x,z:t.z,kind,item,c:1+Math.floor(rnd()*6),stop:kind==='stop'?.45+rnd()*.5:0,age:0};if(g.slow>0)g.slow--;say('comes',{m:g.mover})}
   const lose=why=>{g.hearts--;g.streak=0;g.me.hurt=1.15;say('hurt',{why,m:g.mover});g.mover=null;g.rest=1.25;if(g.hearts<=0){g.phase='over';say('over')}};
@@ -21,7 +21,7 @@ export function newGame(rnd=Math.random,{teach=false}={}){
     if(perfect){g.streak++;g.perfects++;g.longest=Math.max(g.longest,g.streak);p+=Math.min(g.streak,8)*5;if(g.streak>=3){b.w=Math.min(WIDE,b.w+.3);b.d=Math.min(WIDE,b.d+.3)}}
     else{g.streak=0;const s=Math.sign(m.p);if(x){b.w=over;b.x=t.x+m.p/2;g.cut.push({x:t.x+s*(size/2+off/2),z:t.z,w:off,d:t.d,y:g.base(),vx:s*1.6,vz:0,vy:0,r:0,c:m.c,kind:m.kind})}else{b.d=over;b.z=t.z+m.p/2;g.cut.push({x:t.x,z:t.z+s*(size/2+off/2),w:t.w,d:off,y:g.base(),vx:0,vz:s*1.6,vy:0,r:0,c:m.c,kind:m.kind})}}
     if(m.kind==='gold')p*=3;if(m.kind==='quick'||m.kind==='stop')p+=10;
-    if(m.item==='heart'){g.hearts=Math.min(3,g.hearts+1)}else if(m.item==='wide'){b.w=Math.min(WIDE,b.w+.8);b.d=Math.min(WIDE,b.d+.8)}else if(m.item==='slow')g.slow=6;
+    if(m.item==='heart'){g.hearts=Math.min(4,g.hearts+1)}else if(m.item==='wide'){b.w=Math.min(WIDE,b.w+.8);b.d=Math.min(WIDE,b.d+.8)}else if(m.item==='slow')g.slow=6;
     g.tower.push(b);if(!perfect||g.me.x!==b.x||g.me.z!==b.z)g.me.skip={x:g.me.x,z:g.me.z,t:0};g.n++;g.score+=p;g.mover=null;g.rest=.22;say('land',{n:g.n,perfect,p,streak:g.streak,off,kind:m.kind,item:m.item,b});
     if(Math.min(b.w,b.d)<LEAST){b.w=Math.max(b.w,1.5);b.d=Math.max(b.d,1.5);g.hearts--;g.me.hurt=1;g.rest=1.2;say('thin');if(g.hearts<=0){g.phase='over';say('over')}}
     if(g.phase==='run'&&g.n>=MOON){g.phase='over';g.won=true;g.score+=500+g.hearts*100;say('won');say('over');return}
