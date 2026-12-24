@@ -387,7 +387,9 @@ export const freshBones=renderer=>{renderer.info.render.frame++};
 export function keptStep(){let k=0;try{const v=+localStorage.getItem(KEY)||0;k=Math.min(5,v>1?v-1:v&&Date.now()-localStorage.getItem(KEY+'-at')<WEEK?1:0)}catch(e){}return BOOK?Math.max(1,k):k}
 export function makePace({renderer,resize,base,less}){let step=0,n=0,t=0,bad=0,odd=0,good=0,backs=0;
   const cap=()=>step>1?Math.min(step>4?.8:step>2?1:1.25,base):base,keep=()=>{try{localStorage.setItem(KEY,step);localStorage.setItem(KEY+'-at',Date.now())}catch(e){}};
-  const set=v=>{const was=cap();step=v;if(cap()!==was){renderer.setPixelRatio(cap());resize()}if(step>0)less()};
+  // steady.js: held at 30 pictures a second, which must not count as slow
+  const run=()=>{try{return parent.steadyRun}catch(e){}};
+  const set=v=>{const was=cap();step=v;if(v>1){const s=run();if(s)s.slow()}if(cap()!==was){renderer.setPixelRatio(cap());resize()}if(step>0)less()};
   const kept=keptStep();
   if(kept)set(kept);
   return{get step(){return step},set,
@@ -395,6 +397,6 @@ export function makePace({renderer,resize,base,less}){let step=0,n=0,t=0,bad=0,o
     shadows(){const s=renderer.shadowMap;s.autoUpdate=!s.none;if(s.none===2&&!odd){odd=1;freshBones(renderer)}},
     // after it. A page in the background, or one still loading, tells nothing about the computer
     count(now){if(!t||now-t>5000){t=now;n=0;return}n++;if(now-t<2000)return;const fps=n/((now-t)/1000);n=0;t=now;
-      bad=step<5&&fps<SLOW[step]?bad+1:0;if(bad>1){bad=0;set(step+1);keep()}
+      const s=run();bad=step<5&&fps<Math.min(SLOW[step],s&&s.capped?27:99)?bad+1:0;if(bad>1){bad=0;set(step+1);keep()}
       good=step>1&&backs<2&&fps>56?good+1:0;if(good>4){good=0;backs++;set(step-1);keep()}},
     rest(now){n=0;t=now;bad=good=0}}}
