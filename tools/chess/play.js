@@ -1,0 +1,32 @@
+/* Plays Chess against the computer with real clicks or taps, inside a frame as on the site, and looks whether everything fits.
+   node tools/chess/play.js <WxH of the frame> <touch 0|1> <folder for pictures> (site served on 8123) */
+const {chromium}=require('playwright');const[W,H]=(process.argv[2]||'814x700').split('x').map(Number),touch=process.argv[3]==='1',dir=process.argv[4]||'/tmp/s';
+(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}),c=await b.newContext({viewport:{width:W,height:H},hasTouch:touch,isMobile:touch}),p=await c.newPage();let bad=0;const ok=(n,v,x='')=>{console.log(v?'ok  ':'FAIL',n,x);if(!v)bad++};p.setDefaultTimeout(20000);
+p.on('pageerror',e=>ok('page error '+e.message,false));
+await p.goto('http://localhost:8123/art/chess/bot-0.webp');
+await p.evaluate(()=>{window.LOG=[];window.__chess={mode:'ai',lvl:0,color:'w',me:{name:'Maximiliano Featherstonehaugh',elo:1234},progress:(m)=>LOG.push(m.length),report:r=>{window.RES=r;return{old:800,now:820,delta:20,badge:'First win against Pip!'}},close:()=>{window.CLOSED=true}};document.body.style.margin=0;document.body.innerHTML='<iframe src="/chess.html" style="position:fixed;inset:0;width:100%;height:100%;border:0"></iframe>'});
+const f=await(async()=>{for(;;){const f=p.frames().find(f=>/chess\.html/.test(f.url()));if(f)return f;await p.waitForTimeout(100)}})();await f.waitForFunction(()=>window.__chessTest,null,{timeout:60000});const T=x=>f.evaluate(x);await T(()=>{__chessTest.quality(3);__chessTest.skipIntro()});await p.waitForTimeout(900);
+const press=async(x,y)=>touch?p.touchscreen.tap(x,y):p.mouse.click(x,y);
+const at=(sq,h=.03)=>f.evaluate(([s,h])=>{const T=__chessTest,v=new T.THREE.Vector3('abcdefgh'.indexOf(s[0])-3.5,h,4.5-+s[1]).project(T.cam),r=document.getElementById('cv').getBoundingClientRect();return[r.left+(v.x+1)/2*r.width,r.top+(1-v.y)/2*r.height]},[sq,h]);
+const move=async(a,z)=>{for(const h of[.05,.5]){await press(...await at(a,h));await p.waitForTimeout(150);await press(...await at(z));await p.waitForTimeout(250);if(await f.evaluate(m=>__chessTest.game.moves.some(x=>x.startsWith(m)),a+z))return true}return false};
+const mine=()=>f.waitForFunction(()=>__chessTest.game.turn()==='w'||__chessTest.over,null,{timeout:25000}).then(()=>p.waitForTimeout(400));
+// what is cut off, covered, or outside
+const fits=async n=>{const r=await T(()=>{const o=[],vis=e=>e.checkVisibility()&&getComputedStyle(e).opacity!=='0';for(const e of document.querySelectorAll('.nm,.sub,.clk,.b,#viewbtns button,.pop,.pop button,.pop h2,.pop p')){if(!vis(e))continue;const r=e.getBoundingClientRect();if(!r.width)continue;if(r.left<-1||r.top<-1||r.right>innerWidth+1||r.bottom>innerHeight+1)o.push('outside: '+(e.id||e.textContent));if(e.scrollWidth>e.clientWidth+1||e.classList.contains('nm')&&e.scrollHeight>e.clientHeight+4)o.push('cut: '+e.textContent)}
+  const T=__chessTest,c=document.getElementById('cv').getBoundingClientRect();for(const[x,z]of[[-4.6,-4.6],[4.6,-4.6],[-4.6,4.6],[4.6,4.6]]){const v=new T.THREE.Vector3(x,0,z).project(T.cam);if(Math.abs(v.x)>1.001||Math.abs(v.y)>1.001)o.push('board corner outside '+x+','+z);const X=c.left+(v.x+1)/2*c.width,Y=c.top+(1-v.y)/2*c.height,e=document.elementFromPoint(X,Y);if(e&&e.closest('#viewbtns'))o.push('button on the board')}
+  return o});ok(n+': everything fits',!r.length,r.join(' | '))};
+await fits('start');await p.screenshot({path:`${dir}/play-${W}-a.jpg`,type:'jpeg'});
+ok('e2-e4 by hand',await move('e2','e4'));await mine();ok('the computer answers',await T(()=>__chessTest.game.moves.length===2));
+ok('the site hears about the game',await p.evaluate(()=>LOG.length>0));
+// more moves, quickly, until something is taken
+await T(()=>{const T=__chessTest;T.playMove(T.game.legal().find(m=>/^g1f3/.test(m.uci)).uci,true,false)});await mine();
+await T(()=>document.getElementById('bView').click());await p.waitForTimeout(500);await T(()=>__chessTest.skipIntro());await p.waitForTimeout(300);await fits('from above');await p.screenshot({path:`${dir}/play-${W}-top.jpg`,type:'jpeg'});ok('a move from above',await move('f1','c4')||await move('d2','d3')||await move('a2','a3'));await mine();await T(()=>document.getElementById('bView').click());
+await T(()=>document.getElementById('bFlip').click());await p.waitForTimeout(1200);await p.screenshot({path:`${dir}/play-${W}-flip.jpg`,type:'jpeg'});await T(()=>document.getElementById('bFlip').click());await p.waitForTimeout(900);
+const n=await T(()=>__chessTest.game.moves.length);await f.locator('#ctrl button',{hasText:/take back/i}).click();await p.waitForTimeout(500);ok('take back',await T(()=>__chessTest.game.moves.length)<n);
+await f.locator('#ctrl button',{hasText:/hint/i}).click();await p.waitForTimeout(1500);
+await T(()=>document.getElementById('bTheme').click());await p.waitForTimeout(300);await T(()=>document.getElementById('bTheme').click());await p.waitForTimeout(300);await T(()=>document.getElementById('bTheme').click());
+// a whole game at once: every move of both sides, nobody waits for a hand
+const g=await T(async()=>{const T=__chessTest,W=ms=>new Promise(r=>setTimeout(r,ms));let i=0,r=7,e=[];while(!T.over&&i<24){const l=T.game.legal(),c=l.filter(m=>m.cap);r=r*16807%2147483647;const m=(c.length?c:l)[r%(c.length||l.length)],w=T.game.turn()==='w';if(!w){await W(60);if(T.game.turn()==='w')continue}if(!T.playMove(m.uci,w,false))e.push('refused '+m.uci);i++;await W(120)}while(!T.over&&T.game.turn()==='b')await W(60);await W(200);T.step(1/60,240);await W(100);
+ const n=Object.keys(T.pieces).length,b=T.game.moves,taken=T.took.w.length+T.took.b.length;return{i,e,n,taken,over:T.over,off:Object.values(T.pieces).filter(g=>Math.abs(g.position.y)>.02||Math.abs(g.position.x*2%2)<.98).length}});
+ok('a quick game keeps every piece in place',!g.e.length&&g.n+g.taken===32&&!g.off,JSON.stringify(g));await p.screenshot({path:`${dir}/play-${W}-b.jpg`,type:'jpeg'});
+if(!g.over)await T(()=>{__chessTest.finish({over:true,result:'checkmate',winner:'w',reason:'checkmate'})});await p.waitForTimeout(3200);await fits('the end');ok('result reported once',await p.evaluate(()=>!!window.RES),await p.evaluate(()=>JSON.stringify(window.RES)));await p.screenshot({path:`${dir}/play-${W}-end.jpg`,type:'jpeg'});
+await f.locator('#eDone').click();ok('Continue closes it',await p.evaluate(()=>!!window.CLOSED));console.log(bad?bad+' FAILED':'all passed');await b.close();process.exit(bad?1:0)})().catch(e=>{console.log('FAIL',e.message);process.exit(1)})

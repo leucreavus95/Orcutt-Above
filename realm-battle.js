@@ -116,7 +116,7 @@ function rlbSync(){const b=rlUI().b;if(!b)return;const B=b.B;
     const hp=el.querySelector('.hp'),sh=el.querySelector('.sh'),tx=el.querySelector('.rlb-hp span'),fx=el.querySelector('.rlb-chips');
     hp.style.width=(u.hp/u.maxHp*100)+'%';hp.classList.toggle('low',u.hp/u.maxHp<.3);sh.style.width=Math.min(100,u.shield/u.maxHp*100)+'%';tx.textContent=u.alive?rlNum(u.hp):'';
     rlbChips(u,fx)}
-  const w=document.getElementById('rlb-wave');if(w)w.textContent=` · Wave ${B.wave+1} of ${B.waves.length}`;
+  const w=document.getElementById('rlb-wave');if(w)w.textContent=B.waves.length>1?` · Wave ${B.wave+1} of ${B.waves.length}`:'';
   const o=document.getElementById('rlb-order');if(o){const live=B.all().filter(u=>u.alive&&!u.inert).map(u=>({u,t:(100-u.atb)/rlEff(u,'spd')})).sort((a,c)=>a.t-c.t).slice(0,8);const key=live.map(x=>x.u.uid).join(',');
     if(o.dataset.k!==key){o.dataset.k=key;o.innerHTML=`<span class="muted">Next</span>`+live.map(x=>`<span class="rlb-oc ${x.u.side?'e':'a'}" title="${esc(x.u.name)}">${rlPort(x.u)}</span>`).join('')}}
 }
@@ -155,9 +155,9 @@ function rlbDash(uid,on,dx,dy){const el=document.getElementById('rlu-'+uid),spr=
 let rlbTagRaf=0;
 function rlbTags(){const box=document.getElementById('rlb-units'),st=document.getElementById('rlb-stage');rlbTagRaf=0;if(!box||!st)return;
   bhOnce(()=>{bhCamera();if(window.RlFig3d&&RlFig3d.full)try{RlFig3d.draw(performance.now())}catch(e){console.warn('3D arena',e)}});
-  const S=st.getBoundingClientRect(),todo=[];
+  const S=st.getBoundingClientRect(),todo=[],top=S.width>1000?54:S.width<760&&S.height<=500?42:4;   // the lowest edge of the bar at the top, in the middle of the screen
   for(const el of box.children){const spr=el.querySelector('.rlb-spr'),tag=el.querySelector('.rlb-tag');if(!spr||!tag)continue;const o=window.RlFig3d&&RlFig3d.over(el),at=o||rlbTagSpot(el,spr);if(!at)continue;
-    const E=el.getBoundingClientRect(),P=el.__dash>performance.now()||spr.classList.contains('dash')?E:spr.getBoundingClientRect(),x=o?S.left+o[0]:P.left+P.width*at[0],y=o?S.top+o[1]:P.top+P.height*at[1];
+    const E=el.getBoundingClientRect(),P=el.__dash>performance.now()||spr.classList.contains('dash')?E:spr.getBoundingClientRect(),x=o?S.left+o[0]:P.left+P.width*at[0],y=Math.max(o?S.top+o[1]:P.top+P.height*at[1],S.top+top+tag.offsetHeight);   // a tall boss's bar stays on the screen
     const k=el.offsetWidth&&E.width/el.offsetWidth||1;todo.push([el,tag,(x-E.left)/k,(y-E.top)/k]);el.__pt=[x-S.left,y-S.top,tag.offsetHeight]}
   // everything is measured first and moved afterwards: in turns, the browser would lay out the page again each time
   const say=[];document.querySelectorAll('.rlb-say').forEach(f=>{const u=document.getElementById('rlu-'+f.dataset.u);if(u&&u.__pt)say.push([f,u.__pt,S.width,f.offsetWidth])});
@@ -338,4 +338,63 @@ html:has(#rlb){overflow:hidden}
 @media(max-height:500px){.rlb{--rt:52px;--rb:90px}.rlb-chips{--c:20px;gap:2px}.rlb-chips.many{--c:17px}.rlb-say b{font-size:17px;padding:2px 8px 3px}.rlb-ult span{font-size:28px}}
 @media(max-width:700px){.rlb-nm b{max-width:64px}.rlb-nm{font-size:10px}.rlb-hp{height:7px}.rlb-hp span{display:none}.rlb-chips{--c:20px;gap:2px}.rlb-chips.many{--c:17px}.rlb-fx{border-width:1.5px}.rlb-fx i{font-size:9px;line-height:10px}.rlb-fx b{font-size:9px;line-height:10px;min-width:10px}.rlb-say b{font-size:17px;padding:2px 8px 3px}.rlb-ult span{padding:4px 24px}.rlb-float{font-size:18px}.rlb-float.crit{font-size:24px}}
 @media(prefers-reduced-motion:reduce){.rlb *{animation:none!important;transition:none!important}}
+`;document.head.appendChild(st)})();
+
+/* ---------- the tidy battle screen (Beautify, Dec 23, 2026): one block for laptop, upright and sideways phones ---------- */
+(function(){const st=document.createElement('style');st.textContent=`
+/* top bar: every control has the same height, the next fighter is the largest face */
+.rlb .rlb-top .row{gap:8px;flex-wrap:nowrap}.rlb .rlb-top .row>:is(.btn,.rlm-b,.rlb-speed){box-sizing:border-box;height:36px}.rlb .rlb-top .rlm-b{width:36px}.rlb .rlb-top .btn{padding:0 14px;white-space:nowrap}
+.rlb .rlb-speed{align-items:stretch}.rlb .rlb-speed button{min-width:42px;padding:0 10px}
+@media(max-width:380px){.rlb .rlb-top .btn{padding:0 10px}.rlb .rlb-speed button{min-width:36px;padding:0 6px}}
+.rlb .rlb-order{gap:5px}.rlb .rlb-order .muted{font-size:14px;margin-right:3px}.rlb .rlb-oc{width:32px;box-sizing:border-box}.rlb .rlb-order .muted+.rlb-oc{width:42px;box-shadow:0 0 0 2px #ffd60a}
+/* health bars: thick enough to read the number; a champion in danger turns orange, so nobody takes him for a monster */
+.rlb .rlb-tag{gap:3px}.rlb .rlb-hp{height:14px;border-radius:7px;border-color:#000c;box-shadow:0 0 0 1px #ffffff2e,0 2px 6px #0008}.rlb .rlb-hp span{font-size:11px;letter-spacing:.02em;text-shadow:0 0 2px #000,0 0 2px #000,0 1px 2px #000}
+.rlb .rlb-u.a .rlb-hp .hp.low{background:linear-gradient(180deg,#ffc46b,#d9760f)}.rlb .rlb-u.rlboss .rlb-hp{height:18px;border-radius:9px}.rlb .rlb-u.rlboss .rlb-hp span{font-size:13px}
+.rlb .rlb-nm{align-self:center;padding:2px 8px 2px 3px;border-radius:10px;background:#0c0912b8;text-shadow:none}.rlb .rlb-nm .num{opacity:1;color:#cfc8de}.rlb .rlb-u.rlboss .rlb-nm b{max-width:170px}
+/* effects: the turns left stand on their own dark plate, clear of the next icon */
+.rlb .rlb-chips{gap:4px 6px;max-width:calc(var(--c)*4 + 18px)}.rlb .rlb-chips.many{max-width:calc(var(--c)*5 + 24px)}
+.rlb .rlb-chips .rlb-fx i{right:-5px;bottom:-4px;min-width:13px;box-sizing:border-box;padding:0 2px;border-radius:5px;background:#0c0912e6;text-align:center;text-shadow:none;font-size:10.5px;line-height:12px}
+@media(min-width:701px){.rlb .rlb-who{flex:0 0 240px;max-width:none}}
+/* skill buttons: picture, name, cost; the key at the top right, the effects at the bottom right */
+.rlb .rlb-sk.ic{min-height:62px;padding:7px 34px 7px 66px}.rlb .rlb-sk b{font-size:15px}.rlb .rlb-sk .st{display:flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap;align-self:flex-start}.rlb .rlb-sk .cost{display:inline-flex;align-items:center;gap:6px;margin:0}.rlb .rlb-sk .cost::after{content:attr(aria-label)}
+.rlb .rlb-sk.ic kbd{left:auto;right:7px;top:7px;bottom:auto;width:18px;height:18px;font-size:10.5px;background:#ffffff1f}
+.rlb .rlb-sk .rl-skfx{right:7px;bottom:6px}.rlb .rlb-sk .rl-skic .ult{box-shadow:none}
+.rlb .rlb-sk:disabled{opacity:.62}
+/* the question fills its side of the window. Never display:grid or flex on .q: it tears fractions apart */
+@media(min-width:701px),(max-height:500px){.rlb-mathov .rlb-mg{grid-template-rows:auto auto max-content}.rlb-mathov .rlb-mg>.choices{grid-auto-rows:1fr}}.rlb-mathov .rlb-mg>.q{align-content:center;margin:0}.rlb-mathov .rlb-note{text-align:center}
+/* victory and defeat: only the window speaks */
+.rlb:has(.rlb-res) :is(.rlb-order,.rlb-tag,.tw-chips,.rlb-top .row){visibility:hidden}
+.rlb .rlb-panel:has(.rlb-res){padding:20px 22px 0;background:#16131df7}
+.rlb-res{gap:14px}.rlb-res h2{margin:0;line-height:1}.rlb-res p{margin:0;text-wrap:balance}.rlb .rlb-panel:has(.rl-ritems){width:min(850px,calc(100% - 24px))}
+.rlb-res>.row:last-child{position:sticky;bottom:0;z-index:2;align-self:stretch;margin:0 -22px;padding:12px 22px 16px;background:#16131d;justify-content:center;gap:10px}.rlb-res>.row:last-child .btn{min-width:130px}
+.rlb-res .rl-ritems{gap:8px}.rlb-res .rl-ritem{box-sizing:border-box;width:108px;min-width:0;padding:10px 6px;gap:0;justify-content:flex-start;line-height:1.25;border-left-width:1px}
+.rlb-res .rl-ritem>:first-child{width:52px;height:52px;margin:0 auto 6px}.rlb-res .rl-ritem .rl-gtile{box-sizing:border-box}.rlb-res .rl-ritem b{font-size:17px}.rlb-res .rl-ritem .muted{font-size:13px}
+.rlb-res .rl-ritem.gear{border-color:currentColor}.rlb-res .rl-ritem.gear b{font-size:13.5px;color:#fff}.rlb-res .rl-ritem.gear .rar{display:none}
+.rlb-res .rl-ritem.gear.common{color:#8a8595}.rlb-res .rl-ritem.gear.rare{color:#4aa8ff}.rlb-res .rl-ritem.gear.epic{color:#b970ff}.rlb-res .rl-ritem.gear.legendary{color:#ff8a1f}
+.rlb-xps{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.rlb-xp{display:grid;grid-template-columns:40px auto;column-gap:9px;align-items:center;text-align:left;line-height:1.2;padding:5px 12px 5px 5px;border-radius:12px;background:#ffffff0f}
+.rlb-xp .rl-pframe{grid-row:1/3;width:40px;box-sizing:border-box}.rlb-xp b{align-self:end;font-size:14px}.rlb-xp>span:not(.rl-pframe){align-self:start;font-size:13px;color:#cfc8de}.rlb-xp.up{box-shadow:inset 0 0 0 1px #38d39f}.rlb-xp em{grid-column:1/-1;font-style:normal;font-weight:700;font-size:13px;color:#5fe0b0;text-align:center}
+@media(max-width:1000px){.rlb .tw-chips{top:112px}.rlb .rlb-order{gap:4px;padding:3px 5px 3px 8px;border-radius:10px;background:#0c0912a8}.rlb .rlb-oc{width:28px}.rlb .rlb-order .muted+.rlb-oc{width:34px}}
+@media(max-width:700px){
+.rlb .rlb-hp{height:9px}.rlb .rlb-u.rlboss .rlb-hp{height:12px}.rlb .rlb-nm{font-size:11px;padding:1px 6px 1px 2px}
+.rlb .rlb-chips{gap:3px 4px;max-width:calc(var(--c)*4 + 12px)}.rlb .rlb-chips.many{gap:3px;max-width:calc(var(--c)*5 + 12px)}.rlb .rlb-chips .rlb-fx i{font-size:9.5px;line-height:10px;min-width:10px;padding:0 1px;right:-4px}
+.rlb-mh .rl-kicker{letter-spacing:.04em}.rlb-mathov.sheet .q{padding:12px}.rlb-mathov .rlb-verdict{font-size:18px}.rlb .rlb-hint.wide{justify-content:center}.rlb-clock span{display:none}}
+@media(max-width:700px) and (min-height:501px){
+/* the description of a skill stands above the whole panel, not over the points */
+.rlb .rlb-sk .tip{bottom:calc(100% + 88px)}.rlb .rlb-sk.ic{padding:8px 4px 7px;min-height:78px}.rlb .rlb-sk b{font-size:13px}.rlb .rlb-sk .st{font-size:12px;align-self:center}.rlb .rlb-sk .rl-skfx{top:6px;right:5px;bottom:auto}
+.rlb .rlb-top .row{gap:6px}.rlb .rlb-order{top:92px}.rlb .tw-chips{top:140px}
+.rlb .rlb-panel:has(.rlb-res){padding:18px 14px 0}.rlb-res>.row:last-child{margin:0 -14px;padding:10px 14px 14px}.rlb-res>.row:last-child .btn{flex:1;min-width:0;min-height:46px}.rlb-res h2{font-size:48px}
+.rlb-res .rl-ritems{align-self:stretch}.rlb-res .rl-ritem{width:calc((100% - 16px)/3)}.rlb-xps{display:grid;grid-template-columns:1fr 1fr;align-self:stretch}}
+@media(max-height:500px) and (max-width:700px){
+.rlb .rlb-panel.skillbar{flex-direction:row;align-items:center;gap:8px}.rlb .rlb-who{flex:0 0 178px}.rlb .rlb-who .rl-pframe{display:none}.rlb .rlb-sk.ic{align-items:flex-start;text-align:left}.rlb .rlb-sk.ic .rl-skic{position:absolute;margin:0;transform:translateY(-50%)}.rlb .rlb-sk .rl-skfx{height:auto;flex-flow:row;top:auto;--c:16px}
+.rlb-mathov .rlb-mg{grid-template:"q p" auto "c p" auto "n p" auto/minmax(0,1fr) minmax(0,1.15fr)}}
+@media(max-height:500px){
+.rlb .rlb-top{padding:6px 12px 14px;align-items:flex-start}.rlb .rlb-top .row>:is(.btn,.rlm-b,.rlb-speed){height:32px}.rlb .rlb-top .rlm-b{width:32px}.rlb .rlb-top .btn{padding:0 11px}.rlb .rlb-speed button{min-width:36px;padding:0 6px}
+.rlb .rlb-order{top:36px;gap:4px}.rlb .tw-chips{top:74px}.rlb .rlb-order .muted{font-size:12px;margin-right:2px}.rlb .rlb-oc{width:22px;border-width:1.5px}.rlb .rlb-order .muted+.rlb-oc{width:26px;box-shadow:0 0 0 1.5px #ffd60a}
+.rlb .rlb-hp{height:12px}.rlb .rlb-hp span{font-size:10px}.rlb .rlb-u.rlboss .rlb-hp{height:14px}.rlb .rlb-u.rlboss .rlb-hp span{font-size:11px}
+.rlb .rlb-sk.ic{min-height:54px;padding:5px 8px 5px 56px}.rlb .rlb-sk.ic .rl-skic{width:40px;height:40px}.rlb .rlb-sk b{font-size:14px}.rlb .rlb-sk .st{font-size:12px}.rlb .rlb-sk.ic kbd{display:none}
+.rlb .rlb-panel.rlb-panel:has(.rlb-res){width:min(780px,calc(100% - 24px));max-height:calc(100% - 12px);padding:10px 14px 0}.rlb .rlb-res{gap:8px}.rlb .rlb-res h2{font-size:32px}.rlb-res p{font-size:14px;line-height:1.3}
+.rlb-res>.row:last-child{margin:0 -14px;padding:6px 14px 10px}.rlb-res>.row:last-child .btn{min-height:38px;padding-top:0;padding-bottom:0}
+.rlb-res .rl-ritems{gap:6px;max-width:560px}.rlb-res .rl-ritem{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px;width:178px;padding:5px 12px 5px 6px;text-align:left;justify-content:start;align-content:center}.rlb-res .rl-ritem>:first-child{grid-row:1/3;width:36px;height:36px;margin:0}.rlb-res .rl-ritem b{align-self:end;font-size:14px}.rlb-res .rl-ritem .muted{align-self:start;font-size:12px}.rlb-res .rl-ritem .rl-glv{font-size:9px}
+.rlb-xps{gap:6px}.rlb-xp{grid-template-columns:32px auto;padding:3px 10px 3px 4px}.rlb-xp .rl-pframe{width:32px}
+.rlb-res .rl-tips{width:min(620px,100%);gap:5px}.rlb-res .rl-tips h3{font-size:16px}.rlb-res .rl-lns{gap:4px}.rlb-res .rl-lns>*{min-height:36px;padding:2px 10px}.rlb-res .rl-lns>*>i:is(.rl-tipf,.rl-tipi){width:28px;height:28px}.rlb-res .rl-tipf .rl-pframe,.rlb-res .rl-tipi :is(svg,img){width:28px;height:28px}}
 `;document.head.appendChild(st)})();
