@@ -77,7 +77,7 @@ function draw(G,dt,t){const T=innerHeight>innerWidth*1.02,sm=innerHeight<430,ti=
   K.lamp([-4,18,18],[7,5.5,0],13.5,50);floor.position.y=T?-6.6:-2;room.position.y=T?-3.4:0;if(!ti&&!K.paused&&G.mode==='aim'){const d=(K.keys.has('ArrowRight')||K.keys.has('KeyD')?1:0)-(K.keys.has('ArrowLeft')||K.keys.has('KeyA')?1:0);turnV=d?Math.min(1.5,turnV+dt*2.2):.25;if(d)G.aim=clamp(G.aim+d*turnV*dt,-MAX,MAX)}
   dropT=Math.max(0,dropT-dt*1.2);kick=Math.max(0,kick-dt*5);cupT=Math.max(0,cupT-dt);for(const m of ALL)m.begin();
   gun.rotation.z=G.aim;gun.position.set(GUN[0]-Math.sin(G.aim)*kick*.3,GUN[1]+Math.cos(G.aim)*kick*.3,0);
-  G.pegs.forEach((p,i)=>{const k=dropT>0?clamp(dropT*1.5-(p.x+p.y)*.028):0,s=1-k,w=Math.sin(t*2+p.id)*.05;if(p.lit)litM[p.c].put(p.x,p.y,0,0,0,w,1.08+Math.sin(t*12+p.id)*.05);else pegM[p.c].put(p.x,p.y+k*k*6,0,0,p.c===3?Math.sin(t*2.4)*.3:0,w,s*(p.c===1&&G.goal<4?1.06+Math.sin(t*7)*.08:1))});
+  G.pegs.forEach((p,i)=>{const k=dropT>0?clamp(dropT*1.5-(p.x+p.y)*.028):0,s=1-k,w=Math.sin(t*2+p.id)*.05;if(p.lit)litM[p.c].put(p.x,p.y,0,0,0,w,(T?1.12:1)*(1.08+Math.sin(t*12+p.id)*.05));else pegM[p.c].put(p.x,p.y+k*k*6,0,0,p.c===3?Math.sin(t*2.4)*.3:0,w,(T?1.14:1)*s*(p.c===1&&G.goal<4?1.06+Math.sin(t*7)*.08:1))});
   for(let i=popping.length;i--;){const p=popping[i];p.t+=dt;if(p.t<0){litM[p.c].put(p.x,p.y,0);continue}K.sound('pop',25);if(!CALM)K.burst(p.x,p.y,.3,4,[COL[p.c],LIT[p.c]],2.6,.12);K.flash(p.x,p.y,.3,LIT[p.c],1.4,.18);popping.splice(i,1)}
   for(const b of G.balls){ballM.put(b.x,b.y,0,t*7,t*5,0);if(!K.paused&&!CALM)trail.push([b.x,b.y,1])}for(let i=trail.length;i--;){const q=trail[i];q[2]-=dt*4;if(q[2]<=0){trail.splice(i,1);continue}trailM.put(q[0],q[1],-.1,0,0,0,R*.8*q[2])}
   // the balls that are left wait in a row on top of the wall
