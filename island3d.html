@@ -17,6 +17,9 @@
   .box .go{background:#ffd23f;color:#1c1604}.box button:disabled{opacity:.45;cursor:default}.warn{background:#6b2f22;border-radius:10px;padding:8px 12px}.note:empty{display:none}.note{font-weight:700;color:#ffd98a}
   .kick{display:block;color:#c9b8ff;font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:12px}.lns{display:grid;gap:6px;margin:8px 0}.lns div{display:flex;justify-content:space-between;gap:12px;padding:9px 12px;border-radius:8px;background:rgba(255,255,255,.07)}.lns b{text-align:right}
   .homes{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}.homes button{text-align:left;padding:6px 10px;line-height:1.35;display:flex;gap:10px;align-items:center}.homes img{width:64px;height:64px;object-fit:contain;flex:none}h4{margin:12px 0 6px;font-size:14px;opacity:.85}.homes small{display:block;font-weight:500}
+  /* the name, what just happened and Close stay in sight however far down the list of houses the student is */
+  .hd{position:sticky;top:-16px;z-index:1;margin:-16px -18px 0;padding:16px 18px 8px;background:#16243a}
+  .pick{display:flex;gap:14px;align-items:center;font-size:18px}.pick img{width:96px;height:96px;object-fit:contain}
   .test{border-top:1px solid rgba(255,255,255,.2);margin-top:8px;padding-top:6px}.test summary{cursor:pointer;min-height:28px}.test button{min-height:36px;font-size:13px;padding:0 9px}
   .mini{position:fixed;right:12px;top:30px;width:132px;height:132px;border-radius:50%;border:3px solid rgba(255,255,255,.7);box-sizing:border-box;background:#2f7fb4}
   .msg{position:fixed;bottom:122px;left:50%;transform:translateX(-50%);width:max-content;max-width:min(520px,88vw);padding:10px 16px;border-radius:12px;background:rgba(14,22,36,.86);font-weight:600;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none}
@@ -30,6 +33,7 @@
   .stick{position:fixed;left:26px;bottom:76px;width:120px;height:120px;border-radius:50%;border:2px solid rgba(255,255,255,.6);background:rgba(255,255,255,.14);display:none;touch-action:none}
   .touch .stick{display:block}.stick i{position:absolute;left:34px;top:34px;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.7)}
   .load{position:fixed;inset:0;z-index:6;display:grid;align-content:center;justify-items:center;gap:14px;place-items:center;background:#123049;font-weight:700;font-size:18px;transition:opacity .5s}.load.off{opacity:0;pointer-events:none}
+  @media(max-height:500px) and (min-width:560px){.lns{grid-template-columns:1fr 1fr}.hd{padding-top:10px}}   /* a phone held sideways */
   @media(max-width:600px){.mini{width:96px;height:96px}.panel{font-size:13px}}
 </style></head><body>
 <div class="mini"><canvas id="mini" width="252" height="252" style="width:100%;height:100%;border-radius:50%"></canvas></div>
@@ -173,7 +177,7 @@ for(const p of I.PLOTS){const y=I.heightAt(p.x,p.z);p.gate=I.plotAt(p,p.w/2-2.1,
   const side=(lx,lz,len,turn)=>{const n=Math.round(len/1.5);for(let i=0;i<n;i++){const o=(i+.5)/n*len-len/2,[x,z]=I.plotAt(p,turn?lx:lx+o,turn?lz+o:lz);edge.push([x,I.heightAt(x,z)+.05,z,turn?.22:len/n-.08,.26,turn?len/n-.08:.22,p.rot])}};
   side(0,-p.d/2+.12,p.w-.4,0);side(-p.w/2+.12,0,p.d-.4,1);side(p.w/2-.12,0,p.d-.4,1);
   signP.push([p.sign[0],y+.6,p.sign[1],.14,1.3,.14,p.rot]);addSolid({x:p.sign[0],z:p.sign[1],r:.3})}
-const SH=I.STOREHOUSE,SIGNS=[...I.PLOTS,SH];SH.sign=I.plotAt(SH,4.2,SH.d/2-.6);SH.gate=I.plotAt(SH,built[0].front?HOUSES[SH.house].door[0]*built[0].s:0,built[0].lz+HOUSES[SH.house].d*built[0].s+1.3);
+const SH=I.STOREHOUSE,SIGNS=[...I.PLOTS,SH];SH.sign=I.plotAt(SH,4.2,SH.d/2-.6);SH.gate=I.plotAt(SH,4.2,SH.d/2+1.05);
 signP.push([SH.sign[0],I.heightAt(...SH.sign)+.6,SH.sign[1],.14,1.3,.14,SH.rot]);addSolid({x:SH.sign[0],z:SH.sign[1],r:.3});
 boxes('#b5aa95',edge);boxes('#6f4c30',[...posts,...signP],true);
 // every sign's words are on one picture
@@ -278,42 +282,50 @@ const day=t=>new Date(t).toLocaleDateString('en-US',{weekday:'short',month:'shor
 const mates=new Map((real?[]:[...owner.keys()]).map((id,i)=>[id,{...P.newHome(),plot:id,until:Date.now()+P.WEEK*.9,pays:i!==4&&i!==19}]));
 function collect(){const now=today(),free=[];for(const[id,h]of mates){const p=plotOf(id);if(h.pays)while(P.upkeep(h,now,breaks).late)h.until+=P.WEEK;if(P.sweep(h,now,breaks)){free.push(I.address(p));mates.delete(id);owner.delete(id);showPlot(p,null)}}
   const id=P.sweep(home,now,breaks);if(id){owner.delete(id);showPlot(plotOf(id),null)}return{free,mine:id}}
-let near=null,page='',note='',weeks=1,stamping=!!(D0&&D0.stamps);
+let near=null,page='',note='',weeks=1,sure='',from=0,stamping=!!(D0&&D0.stamps);
 function shut(){$('win').classList.remove('on');page=''}
 function open(what){page=what;if(!saving)note='';weeks=home.plot?Math.max(1,P.upkeep(home,today(),breaks).owed):1;for(const k in keys)keys[k]=false;draw();$('win').classList.add('on');$('box').querySelector('button')?.focus()}
 const ln=(n,v)=>`<div><span>${n}</span><b>${v}</b></div>`,lns=(...L)=>`<div class="lns">${L.join('')}</div>`;   // rows, as in the Realm's windows
-const head=(t,s)=>`<div class="top"><div><small class="kick">${s}</small><h2>${t}</h2></div><button data-do="shut">Close</button></div><div class="note" role="status">${note}</div>`;
+const head=(t,s)=>`<div class="hd"><div class="top"><div><small class="kick">${s}</small><h2>${t}</h2></div><button data-do="shut">Close</button></div><div class="note" role="status">${note}</div></div>`;
 const house=(k,p,kept)=>{const H=P.HOMES[k],big=P.tooBig(k,p);return`<button data-do="${kept?'back':'build'}" data-k="${k}" ${big||!kept&&purse.gold<H.gold?'disabled':''}><img src="models/realm/${k}.webp" alt="" loading="lazy"><span>${H.n}<small>${big?`Needs a ${Math.max(H.floors,H.size||0)>2?'large':'medium'} plot`:kept?'Put it on this plot':`${gold(H.gold)} gold, ${H.floors===1?'1 floor':H.floors+' floors'}`}</small></span></button>`},shop=(L,p)=>[...new Set(Object.values(P.HOMES).map(h=>h.land))].map(l=>[l,L.filter(k=>P.HOMES[k].land===l)]).filter(([,l])=>l.length).map(([l,ks])=>`<h4>${l} style</h4><div class="homes">${ks.map(k=>house(k,p)).join('')}</div>`).join('');
 function draw(){const p=myPlot(),now=today();let h='';
   if(page==='buy'){const q=near;if(!q)return shut();
-    h=head(I.address(q),`${q.n}, for sale`)+lns(ln('Price',gold(q.gold)+' gold'),ln('Upkeep each week',gold(q.tax)+' gold'),ln('Floors',q.fits===1?1:'Up to '+q.fits),ln('Your gold',gold(purse.gold)))+`${p?`<p class="warn">You give up ${I.address(p)} and get ${gold(P.moveBack(p))} gold back.${home.house?' Your house and furniture go into storage.':''}</p>`:'<p>First week of upkeep included.</p>'}<button class="go" data-do="buy" ${purse.gold<q.gold-P.moveBack(p)?'disabled':''}>${purse.gold<q.gold-P.moveBack(p)?'Not enough gold':p?'Buy and move here':'Buy this plot'}</button>`}
+    if(!saving&&owner.has(q.id)&&q.id!==home.plot){note='';h=head(I.address(q),q.n+', sold')+'<p>A classmate has this plot now.</p>'}   // somebody was faster while this window was open
+    else h=head(I.address(q),`${q.n}, for sale`)+lns(ln('Price',gold(q.gold)+' gold'),ln('Upkeep each week',gold(q.tax)+' gold'),ln('Floors',q.fits===1?1:'Up to '+q.fits),ln('Your gold',gold(purse.gold)))+`${p?`<p class="warn">You give up ${I.address(p)} and get ${gold(P.moveBack(p))} gold back.${home.house?' Your house and furniture go into storage.':''}</p>`:'<p>First week of upkeep included.</p>'}<button class="go" data-do="buy" ${purse.gold<q.gold-P.moveBack(p)?'disabled':''}>${purse.gold<q.gold-P.moveBack(p)?'Not enough gold':p?'Buy and move here':'Buy this plot'}</button>`}
   else if(page==='store')h=head('Storehouse','Free and safe')+(home.store.length?`<div class="homes">${home.store.map(k=>p?house(k,p,1):`<button disabled><img src="models/realm/${k}.webp" alt=""><span>${P.HOMES[k].n}<small>Needs a plot</small></span></button>`).join('')}</div>`:'<p>Empty.</p>');
   else if(!p)h=head('My plot','No plot yet')+`<p>Walk to a For Sale sign and press F.</p>${home.store.length?lns(ln('In storage',home.store.map(k=>P.HOMES[k].n).join(', '))):''}`;
+  // before a new house is paid for: gold for a house never comes back
+  else if(page==='sure'){const H=P.HOMES[sure];h=head('Are you sure?','Buy a house')+`<div class="pick"><img src="models/realm/${sure}.webp" alt=""><b>${H.n}</b></div>`+lns(ln('Price',gold(H.gold)+' gold'),ln('Gold left',gold(Math.max(0,purse.gold-H.gold))))
+    +(home.house?`<p>Your ${P.HOMES[home.house].n.toLowerCase()}${home.put?' and its furniture go':' goes'} into storage.</p>`:'')+`<div class="row"><button class="go" data-do="yes" ${purse.gold<H.gold?'disabled':''}>Yes, buy it</button><button data-do="no">No, go back</button></div>`}
   else{const u=P.upkeep(home,now,breaks),max=P.canPay(home,now,breaks);weeks=clamp(weeks,1,Math.max(1,max));const cost=weeks*p.tax;
     const st=nice.get(p.id);
     h=head(I.address(p),p.n)+(onBreak()||!u.late?'':`<p class="warn">You owe ${wk(u.owed)}. Pay by ${day(u.vacant)} or lose the plot. Your things go into storage.</p>`)
     +lns(ln('Upkeep',onBreak()?'Paused, school break':u.late?wk(u.owed)+' owed':'Paid until '+day(u.ends)),ln('Each week',gold(p.tax)+' gold'),st&&st.n?ln('Stamps this week','★ '+st.n+(st.best?' · Favorite house!':'')):'',ln('Your gold',gold(purse.gold)))
     +`<h3>Pay upkeep</h3>${max?`<div class="row" style="align-items:center"><button data-do="less" aria-label="One week less" ${weeks<2?'disabled':''}>−</button><b>${wk(weeks)}</b><button data-do="more" aria-label="One week more" ${weeks>=max?'disabled':''}>+</button><button class="go" data-do="pay" ${purse.gold<cost?'disabled':''}>Pay ${gold(cost)} gold</button></div>`:`<p>Paid ${P.AHEAD} weeks ahead, the most you can.</p>`}
-    <h3>${home.house?P.HOMES[home.house].n:'Put up a house'}</h3>${home.house?'<p>Go inside to decorate.</p>':''}${home.store.length?`<h4>From storage, free</h4><div class="homes">${home.store.map(k=>house(k,p,1)).join('')}</div>`:''}${home.house?'<h4>Swap your house</h4><p>The old one goes into storage.</p>':''}${shop(Object.keys(P.HOMES).filter(k=>k!==home.house&&!home.store.includes(k)),p)}`}
+    <h3>${home.house?P.HOMES[home.house].n:'Put up a house'}</h3>${home.house?'<p>Go inside to decorate.</p>':''}${home.store.length?`<h4>From storage, free</h4><div class="homes">${home.store.map(k=>house(k,p,1)).join('')}</div>`:''}${home.house?`<h4>Swap your house</h4><p>The old one ${home.put?'and its furniture go':'goes'} into storage.</p>`:''}${shop(Object.keys(P.HOMES).filter(k=>k!==home.house&&!home.store.includes(k)),p)}`}
   $('box').innerHTML=h}
+// to another page of the window, scrolled to where it should begin
+function turn(to,y=0){page=to;note='';draw();$('box').scrollTop=y}
 // one step: the site saves it on the real island, the test island just does it. here(): the pretend version, '' or why not. done: what to say
 async function act(kind,arg,here,done){if(saving)return;if(!real){note=here()||done;return}
   saving=true;note='Saving…';draw();const bad=await real.step(kind,arg);saving=false;note=bad||done;pull(real.data());if(page==='buy'&&!bad){page='mine';weeks=1}if(page)draw();else say(note);info()}
 /* ---------- furniture (realm-furnish.js) ---------- */
-const furnish=makeFurnish({THREE,P,HOUSES,STOREY,windowsOf,model,camera,canvas:renderer.domElement,addSolid,dropSolid,me,mine,scene,push:pushOut,wallet:()=>purse,cuts(){renderer.localClippingEnabled=true},res:k=>res[k]||{n:(P.ANY[k]?'Any ':'')+(P.ANY[k]?k:k[0].toUpperCase()+k.slice(1)),from:'From the Realm',icon:''},boss:k=>D0?D0.boss[k]:'the '+k[0]+' boss',home:()=>home,real:!!real,
+const furnish=makeFurnish({THREE,P,HOUSES,STOREY,windowsOf,model,camera,canvas:renderer.domElement,addSolid,dropSolid,me,mine,scene,push:(x,z,up)=>pushOut(x,z,BODY,up),here:()=>indoors,mates:()=>[...crowd.all.values()].filter(o=>o.ready),wallet:()=>purse,cuts(){renderer.localClippingEnabled=true},res:k=>res[k]||{n:(P.ANY[k]?'Any ':'')+(P.ANY[k]?k:k[0].toUpperCase()+k.slice(1)),from:'From the Realm',icon:''},boss:k=>D0?D0.boss[k]:'the '+k[0]+' boss',home:()=>home,real:!!real,
   async step(kind,k){if(!real)return kind==='plan'?P.buyPlan(purse,home,k):kind==='make'?P.build(purse,home,k):(home.want=home.want===k?undefined:k,'');saving=true;const bad=await real.step(kind,k);saving=false;pull(real.data());info();return bad},
   async save(t){const b=indoors;let bad='';if(real){saving=true;bad=await real.step('place',t);saving=false;if(!bad&&b)b.items=t;pull(real.data())}else bad=P.arrange(home,t);if(!bad&&b)b.items=t;return bad}});
 const DO={shut,less(){weeks--},more(){weeks++},
   buy(){const q=near,was=myPlot();return act('buy',q.id,()=>{const why=P.buyPlot(purse,home,q,today(),breaks,was);if(why)return why;if(was){owner.delete(was.id);showPlot(was,null)}owner.set(q.id,'You');showPlot(q,null);page='mine';weeks=1},`${I.address(q)} is yours!`)},
   async pay(){const n=weeks;await act('pay',n,()=>P.payUpkeep(purse,home,myPlot(),n,today(),breaks),`You paid ${wk(n)} of upkeep.`);weeks=1},
-  build(k){return act('build',k,()=>{const why=P.buyHouse(purse,home,myPlot(),k);if(!why)showPlot(myPlot(),home.house);return why},`Your ${P.HOMES[k].n.toLowerCase()} is up!`)},
+  build(k){sure=k;from=$('box').scrollTop;turn('sure');$('box').querySelector('[data-do=no]').focus()},
+  no(){turn('mine',from)},
+  yes(){const k=sure;turn('mine');return act('build',k,()=>{const why=P.buyHouse(purse,home,myPlot(),k);if(!why)showPlot(myPlot(),home.house);return why},`Your ${P.HOMES[k].n.toLowerCase()} is up!`)},
   back(k){return act('back',k,()=>{const why=P.fromStore(home,myPlot(),k);if(!why)showPlot(myPlot(),home.house);return why},`Your ${P.HOMES[k].n.toLowerCase()} is up again!`)}};
 // the real island as the site knows it now: whatever changed is shown at once, a classmate's new house too
 function pull(d){purse={gold:d.gold,mat:d.mat,store:d.store,clr:d.clr};home=d.home;breaks=d.breaks;const now=new Map(d.plots.map(q=>[q.id,[q.mine?'You':q.name,P.HOMES[q.house]?q.house:null,q.items]]));
   for(const p of I.PLOTS){const[who,k,items]=now.get(p.id)||[],b=built.find(b=>b.p===p);if(who===owner.get(p.id)&&(k||null)===(b?b.k:null)){if(b&&!(furnish.on&&b===indoors))b.items=items||'';continue}if(who)owner.set(p.id,who);else owner.delete(p.id);showPlot(p,k||null,items)}
   stamping=!!d.stamps;stampsFrom(d.plots.map(q=>({id:q.id,n:q.nice,given:q.given,best:q.best})));if(d.news)say(d.news)}
 if(real)window.__islUpdate=d=>{if(saving)return;pull(d);if(page)draw();if(furnish.on)furnish.draw();info()};
-$('win').onclick=e=>{if(e.target===$('win'))return shut();const b=e.target.closest('button[data-do]');if(!b||b.disabled)return;if(saving&&b.dataset.do!=='shut')return;const w=DO[b.dataset.do](b.dataset.k);if(page)draw();info();w?.then?.(()=>{if(page)draw();info()})};
+$('win').onclick=e=>{if(e.target===$('win'))return shut();const b=e.target.closest('button[data-do]');if(!b||b.disabled)return;if(saving&&b.dataset.do!=='shut')return;const w=DO[b.dataset.do](b.dataset.k);if(page&&page!=='sure')draw();info();w?.then?.(()=>{if(page)draw();info()})};
 function use(){if(furnish.on)return;if(near===ROOMY)furnish.open(indoors,Math.round(me.fl/STOREY));else if(near===DOOR)doors.ask(DOOR.b);else if(near===FERRY)real.leave();else if(near===STAMP)stampIt(STAMP.p);else if(near&&near.mate)mate.card(near.mate);else if(near)open(near===SH?'store':owner.get(near.id)==='You'?'mine':'buy')}
 // gives this house a stamp for the week, or takes it back
 let stampBusy=false;async function stampIt(p){if(stampBusy)return;const was=(nice.get(p.id)||{}).given,who=owner.get(p.id);
@@ -336,7 +348,8 @@ const FERRY={n:'Ferry',gate:[I.DOCK.x,I.DOCK.z1-2]};   // at the end of the land
 const ROOMY={n:'Room'},STAMP={n:'Stamp',p:null},DOOR={n:'Door',b:null};   // the student's own house, while they are inside and not on the stairs
 // whose house can be stamped from here: at its sign, or inside it
 const stampAt=()=>{if(real&&!stamping)return null;const ok=p=>p&&p.id!==home.plot&&owner.has(p.id)&&built.some(b=>b.p===p)?p:null;if(indoors)return ok(indoors.p);let m=2.6,b=null;for(const p of I.PLOTS){const d=Math.hypot(p.gate[0]-me.x,p.gate[1]-me.z);if(d<m&&ok(p)){m=d;b=p}}return b};
-function offer(){let b=null,m=2.6;const shut=c=>{if(!b&&!indoors&&(DOOR.b=doors.at(built,c)))b=DOOR};shut(true);if(!b)if(indoors&&indoors.p.id===home.plot&&indoors.k===home.house&&Math.abs(me.fl/STOREY-Math.round(me.fl/STOREY))<.02)b=ROOMY;if(!indoors&&!b)for(const p of SIGNS){if(p!==SH&&owner.has(p.id)&&p.id!==home.plot)continue;const d=Math.hypot(p.gate[0]-me.x,p.gate[1]-me.z);if(d<m){m=d;b=p}}if(real&&!b&&Math.hypot(FERRY.gate[0]-me.x,FERRY.gate[1]-me.z)<3)b=FERRY;shut(false);if(!b){const p=stampAt();if(p){b=STAMP;STAMP.p=p}}me.tag.visible=!b&&!indoors;const o=b&&!(b===STAMP&&indoors)?null:mate.near();if(o)b=mate.at(o);   // it would stand in front of the sign
+// the storehouse opens at its sign and anywhere inside. At its door F opens the door
+function offer(){let b=null,m=2.6;const shut=c=>{if(!b&&!indoors&&(DOOR.b=doors.at(built,c)))b=DOOR};shut(true);if(!b)if(indoors&&indoors.p.id===home.plot&&indoors.k===home.house&&Math.abs(me.fl/STOREY-Math.round(me.fl/STOREY))<.02)b=ROOMY;if(!b&&indoors&&indoors.p===SH)b=SH;if(!indoors&&!b)for(const p of SIGNS){if(p!==SH&&owner.has(p.id)&&p.id!==home.plot)continue;const d=Math.hypot(p.gate[0]-me.x,p.gate[1]-me.z);if(d<m){m=d;b=p}}if(real&&!b&&Math.hypot(FERRY.gate[0]-me.x,FERRY.gate[1]-me.z)<3)b=FERRY;shut(false);if(!b){const p=stampAt();if(p){b=STAMP;STAMP.p=p}}me.tag.visible=!b&&!indoors;const o=b&&!(b===STAMP&&indoors)?null:mate.near();if(o)b=mate.at(o);   // it would stand in front of the sign
   const t=b?(b===SH?'Open the storehouse':b===ROOMY?'Decorate':b===DOOR?'Open the door':b===FERRY?'Take the ferry back':b===STAMP?(nice.get(b.p.id)||{}).given?'Take back your stamp':'Stamp it: nice house!':b.mate?(mate.shown===b.mate.id?'Close the card':'See '+b.mate.name.split(' ')[0]+'’s card'):b.id===home.plot?'Your plot':'Look at this '+b.n.toLowerCase()):'';if(b!==near&&page==='buy')return;
   if(b!==near||t!==me.offer){near=b;me.offer=t;$('use').classList.toggle('on',!!b);if(b)$('use').textContent=t+(document.body.classList.contains('touch')?'':'  (F)')}}
 
