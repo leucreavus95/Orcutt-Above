@@ -7,7 +7,7 @@
 const LessonRules=(()=>{
   const KINDS=['text','big','table','list','cards','work','bar','graph','line','solid','ask'];
   // the measurements each solid can show
-  const SOLIDS={cylinder:['r','d','h'],cone:['r','d','h'],sphere:['r','d'],box:['l','w','h']};
+  const SOLIDS={cylinder:['r','d','h'],cone:['r','d','h'],sphere:['r','d'],hemisphere:['r','d'],box:['l','w','h']};
   const ASKS=['number','choice','sort','pair','text'];
   const WHO=['I DO','WE DO','TURN & TALK','YOU DO'];
   const MARK=/\{([^{}]+)\}/g;
@@ -31,7 +31,7 @@ const LessonRules=(()=>{
     if(b.type==='bar'){(b.ticks||[]).forEach((t,i)=>out[`${b.id}.${i+1}`]=t.label);out[`${b.id}.fill`]=b.fillLabel||'fill'}
     if(b.type==='graph'){(b.lines||[]).forEach((l,i)=>out[`${b.id}.l${i+1}`]=l.label||'line');(b.paths||[]).forEach((p,i)=>out[`${b.id}.k${i+1}`]=p.label||'path');(b.points||[]).forEach((p,i)=>out[`${b.id}.p${i+1}`]=p.label||'point')}
     if(b.type==='line'){(b.arrows||[]).forEach((a,i)=>out[`${b.id}.a${i+1}`]=a.label||'arrow');(b.points||[]).forEach((p,i)=>out[`${b.id}.p${i+1}`]=p.label||'point')}
-    if(b.type==='solid')for(const k in b.labels||{})out[`${b.id}.${k}`]=b.labels[k];
+    if(b.type==='solid'){for(const k in b.labels||{})out[`${b.id}.${k}`]=b.labels[k];(b.items||[]).forEach((q,i)=>out[`${b.id}.k${i+1}`]=q.cap||q.shape)}
     out[b.id]='';
     return out;
   }
@@ -176,7 +176,10 @@ const LessonRules=(()=>{
           (b.arrows||[]).forEach((a,i)=>{if(!inside(a.from)||!inside(a.to))bad.push(`${at}: arrow ${i+1} of "${b.id}" leaves the number line`);
             const n=String(a.label||'').replace(/[−–]/g,'-').match(/^[+-]\d+(\.\d+)?$/);if(n&&Math.abs(a.to-a.from-+n[0])>1e-9)bad.push(`${at}: arrow ${i+1} of "${b.id}" says ${a.label} but goes from ${a.from} to ${a.to}`)});
           (b.points||[]).forEach((p,i)=>{if(!inside(p.at))bad.push(`${at}: point ${i+1} of "${b.id}" is off the number line`)})}
-        if(b.type==='solid'){if(!SOLIDS[b.shape])bad.push(`${at}: solid "${b.id}" must be ${Object.keys(SOLIDS).join(', ')}`);else for(const k in b.labels||{})if(!SOLIDS[b.shape].includes(k))bad.push(`${at}: a ${b.shape} has no label "${k}"`)}
+        if(b.type==='solid')for(const q of b.items||[{shape:b.shape,...b.labels}]){if(!SOLIDS[q.shape]){bad.push(`${at}: solid "${b.id}" must be ${Object.keys(SOLIDS).join(', ')}`);continue}
+          for(const k of['r','d','h','l','w'])if(q[k]&&!SOLIDS[q.shape].includes(k))bad.push(`${at}: a ${q.shape} has no label "${k}"`)}
+        for(const t of[b.title,b.fillLabel,b.q,b.explain,b.hint,...(b.choices||[]),...(b.items&&b.type==='ask'?b.items:[]),...(b.head||[]),...(b.cards||[]).flatMap(c=>[c.title,c.small]),...[...(b.ticks||[]),...(b.lines||[]),...(b.paths||[]),...(b.points||[]),...(b.arrows||[])].map(x=>x&&x.label)])
+          if(/\[\[/.test(t||''))bad.push(`${at}: "${b.id}" can't show a blank in "${t}"`);
         if(b.type==='graph')(b.paths||[]).forEach((k,i)=>{if(!(k.points||[]).length||k.points.some(([x,y])=>x<b.x[0]||x>b.x[1]||y<b.y[0]||y>b.y[1]))bad.push(`${at}: path ${i+1} of "${b.id}" leaves the graph`)});
         if(b.type==='table'&&(b.rows||[]).some(r=>r.length!==(b.head||r).length))bad.push(`${at}: table "${b.id}" has a row with the wrong number of cells`);
       }

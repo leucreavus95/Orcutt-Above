@@ -18,7 +18,7 @@ const LessonPage=(()=>{
     if(b.type==='table')h=`<table class="tb${(b.rows[0]||[]).length>4?' many':''}">${b.head?`<thead><tr>${b.head.map(c=>`<th>${R.inline(c)}</th>`).join('')}</tr></thead>`:''}<tbody>${b.rows.map((r,i)=>`<tr data-spot="${b.id}.r${i+1}">${r.map((c,k)=>`<td${b.head?` data-h="${E(R.plain(b.head[k]).replace(/([^?:])$/,'$1:'))}"`:''}>${text(c,b.id,n)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
     if(b.type==='list')h=`<ol class="lst">${b.items.map((t,i)=>`<li data-spot="${b.id}.i${i+1}">${text(t,b.id,n)}</li>`).join('')}</ol>`;
     if(b.type==='cards')h=`<div class="cards">${b.cards.map((c,i)=>`<div class="card" data-spot="${b.id}.c${i+1}"><b>${E(c.title)}</b><span>${text(c.body,b.id,n)}</span><small>${E(c.small||'')}</small></div>`).join('')}</div>`;
-    if(b.type==='work')h=`<div class="work">${b.title?`<h3>${R.inline(b.title)}</h3>`:''}${b.lines.map((t,i)=>`<p><span class="ink" data-at="${b.id}.${i+1}">${R.inline(t)}</span></p>`).join('')}</div>`;
+    if(b.type==='work')h=`<div class="work">${b.title?`<h3>${R.inline(b.title)}</h3>`:''}${b.lines.map((t,i)=>`<p>${/\[\[/.test(t)?`<span class="said" data-at="${b.id}.${i+1}">${text(t,b.id+'.'+(i+1),{n:0})}</span>`:`<span class="ink" data-at="${b.id}.${i+1}">${R.inline(t)}</span>`}</p>`).join('')}</div>`;
     if(b.type==='bar')h=`<div class="pbar"><span class="fl${b.fill/b.max<.4?' start':''}" style="left:${b.fill/b.max<.4?0:b.fill/b.max*100}%">${E(b.fillLabel||'')}</span><div class="rail"><i data-at="${b.id}.fill" data-w="${b.fill/b.max*100}"></i></div>${b.ticks.map((t,i)=>`<span class="tick${i<b.ticks.length-1?' left':t.pct/b.max>.85?' end':''}" style="left:${t.pct/b.max*100}%"><span class="ink" data-at="${b.id}.${i+1}">${E(t.label)}</span></span>`).join('')}</div>`;
     if(b.type==='graph')h=graph(b);
     if(b.type==='line')h=numline(b);
@@ -62,16 +62,29 @@ const LessonPage=(()=>{
     const all=[...(b.lines||[]),...(b.paths||[]),...(b.points||[])].map(q=>q.label).filter(Boolean).join(', ');
     return`<svg class="gr" viewBox="0 0 ${W} ${H}" role="img" aria-label="Graph${all?': '+E(all):''}"><g stroke="#dbe5ef">${g}</g><g stroke="#5a6878" stroke-width="2"><path d="M${l} ${f(Y(ay))}H${W-r}M${f(X(ax))} ${t}V${H-m}"/></g>${nums}${names}${lines}${paths}${pts}</svg>`;
   }
-  // A solid with its measurements. The shape is there from the start; the pen writes each label with its line.
+  // Solids with their measurements. One solid is there from the start, and the pen writes each label with its line.
+  // A row of them (items) comes one by one, each with its labels.
   function solid(b){
-    const E=R.esc,g=b.labels||{},W=320,H=270,cx=140,o='stroke="#5a6878" stroke-width="2.5" fill="none" stroke-linejoin="round"',back='stroke="#9aa8b8" stroke-width="2" fill="none" stroke-dasharray="4 5"',wash='fill="#eaf1fb"';let s='';
-    const dim=(k,d,x,y,at='middle')=>g[k]?`<g class="hid" data-at="${b.id}.${k}"><path class="gl" pathLength="1" d="${d}"/><text class="lab" x="${x}" y="${y}" text-anchor="${at}">${E(g[k])}</text></g>`:'';
-    const dot=(x,y)=>`<circle cx="${x}" cy="${y}" r="3.5" fill="#5a6878"/>`;
-    if(b.shape==='cylinder')s=`<path ${wash} d="M50 50V215A90 26 0 0 0 230 215V50Z"/><path ${back} d="M50 215A90 26 0 0 1 230 215"/><path ${o} d="M50 50V215A90 26 0 0 0 230 215V50"/><ellipse cx="140" cy="50" rx="90" ry="26" fill="#fff" stroke="#5a6878" stroke-width="2.5"/>${dot(cx,50)}${dim('r','M140 50H230',185,43)}${dim('d','M50 50H230',cx,g.r?68:43)}${dim('h','M244 50V215',254,138,'start')}`;
-    if(b.shape==='cone')s=`<path ${wash} d="M140 22L50 215A90 26 0 0 0 230 215Z"/><path ${back} d="M50 215A90 26 0 0 1 230 215"/><path ${o} d="M50 215A90 26 0 0 0 230 215L140 22Z"/>${dot(cx,215)}${dim('r','M140 215H230',184,208)}${dim('d','M50 215H230',cx,234)}${dim('h','M140 22V215',133,150,'end')}`;
-    if(b.shape==='sphere')s=`<circle cx="140" cy="135" r="104" ${wash}/><path ${back} d="M36 135A104 30 0 0 1 244 135"/><path ${o} d="M36 135A104 30 0 0 0 244 135"/><circle cx="140" cy="135" r="104" ${o}/>${dot(cx,135)}${dim('r','M140 135H244',192,127)}${dim('d','M36 135H244',cx,g.r?156:127)}`;
-    if(b.shape==='box')s=`<path ${wash} d="M40 92L96 44H262V176L206 226H40Z"/><path ${back} d="M96 44V176H262M96 176L40 226"/><path ${o} d="M40 92H206V226H40ZM40 92L96 44H262L206 92M262 44V176L206 226"/>${dim('l','M40 238H206',123,260)}${dim('w','M216 233L272 183',254,226,'start')}${dim('h','M28 92V226',22,165,'end')}`;
-    return`<svg class="gr sol" viewBox="${b.shape==='box'?'-46 20 366 250':`0 0 ${W} ${H}`}" role="img" aria-label="${E(b.shape)}${Object.keys(g).length?': '+E(Object.entries(g).map(([k,v])=>`${k} ${v}`).join(', ')):''}">${s}</svg>`;
+    if(b.items)return`<div class="sols">${b.items.map((q,i)=>{const g=Object.fromEntries(R.SOLIDS[q.shape].filter(k=>q[k]).map(k=>[k,q[k]])),a=solidArt(q.shape,g,q.size,(k,d,x,y,at)=>`<path class="dim" d="${d}"/><text class="lab" x="${x}" y="${y}" text-anchor="${at}">${R.esc(g[k])}</text>`);
+      return`<figure><svg class="gr sol" style="width:${f1(a.W*1.35)}px" viewBox="0 0 ${f1(a.W)} ${f1(a.H)}" role="img" aria-label="${R.esc([q.shape,...Object.entries(g).map(e=>e.join(' '))].join(', '))}"><g class="hid" data-at="${b.id}.k${i+1}">${a.s}</g></svg>${q.cap?`<figcaption>${R.inline(q.cap)}</figcaption>`:''}</figure>`}).join('')}</div>`;
+    const g=b.labels||{},a=solidArt(b.shape,g,b.size,(k,d,x,y,at)=>`<g class="hid" data-at="${b.id}.${k}"><path class="gl" pathLength="1" d="${d}"/><text class="lab" x="${x}" y="${y}" text-anchor="${at}">${R.esc(g[k])}</text></g>`);
+    return`<svg class="gr sol" viewBox="0 0 ${f1(a.W)} ${f1(a.H)}" role="img" aria-label="${R.esc([b.shape,...Object.entries(g).map(e=>e.join(' '))].join(', '))}">${a.s}</svg>`;
+  }
+  // w and h are the size of the solid itself. dim draws one measurement: its line, and where its label goes.
+  function solidArt(shape,g,size,dim){
+    const round=shape==='sphere'||shape==='hemisphere',[w,h0]=size||(shape==='box'?[166,134]:round?[190,190]:[170,160]),h=shape==='sphere'?w:shape==='hemisphere'?w/2:h0;
+    const rx=w/2,ry=round?rx*.29:Math.max(8,Math.min(w*.15,26)),long=t=>String(t||'').length*9.5,f=f1;
+    const L=Math.max(6,shape==='box'&&g.h?long(g.h)+20:0,!round&&shape!=='box'?long(g.r||g.d)/2-rx:0),cx=L+rx,o='stroke="#5a6878" stroke-width="2.5" fill="none" stroke-linejoin="round"',back='stroke="#9aa8b8" stroke-width="2" fill="none" stroke-dasharray="4 5"',wash='fill="#eaf1fb"';
+    const mark=(k,d,x,y,at='middle')=>g[k]?dim(k,d,f(x),f(y),at):'',dot=y=>`<circle cx="${f(cx)}" cy="${f(y)}" r="3" fill="#5a6878"/>`,R2=f(L+w),arc=(y,up)=>`M${f(L)} ${f(y)}A${f(rx)} ${f(ry)} 0 0 ${up} ${R2} ${f(y)}`;
+    // the line across a circle: a label that fits sits on it, a wide one goes above or below the circle
+    const across=(y,low)=>{const fits=g.r?long(g.r)<rx-6:long(g.d)<w-20;return`${dot(y)}${mark('r',`M${f(cx)} ${f(y)}H${R2}`,cx+rx/2,fits&&!low?y-7:low?y+ry+19:y-ry-7)}${mark('d',`M${f(L)} ${f(y)}H${R2}`,cx,g.r?y+17:fits&&!low?y-7:low?y+ry+19:y-ry-7)}`};
+    const tall=(y0,y1)=>mark('h',`M${f(L+w+13)} ${f(y0)}V${f(y1)}`,L+w+22,(y0+y1)/2+6,'start'),side=g.h?30+long(g.h):8;
+    if(shape==='cylinder'){const t=ry+(g.r||g.d?24:5),e=t+h;return{W:L+w+side,H:e+ry+6,s:`<path ${wash} d="M${f(L)} ${f(t)}V${f(e)}A${f(rx)} ${f(ry)} 0 0 0 ${R2} ${f(e)}V${f(t)}Z"/><path ${back} d="${arc(e,1)}"/><path ${o} d="M${f(L)} ${f(t)}V${f(e)}A${f(rx)} ${f(ry)} 0 0 0 ${R2} ${f(e)}V${f(t)}"/><ellipse cx="${f(cx)}" cy="${f(t)}" rx="${f(rx)}" ry="${f(ry)}" fill="#fff" stroke="#5a6878" stroke-width="2.5"/>${across(t)}${tall(t,e)}`}}
+    if(shape==='cone'){const t=6,e=t+h;return{W:L+w+side,H:e+ry+(g.r||g.d?26:6),s:`<path ${wash} d="M${f(cx)} ${t}L${f(L)} ${f(e)}A${f(rx)} ${f(ry)} 0 0 0 ${R2} ${f(e)}Z"/><path ${back} d="${arc(e,1)}"/><path ${o} d="M${f(L)} ${f(e)}A${f(rx)} ${f(ry)} 0 0 0 ${R2} ${f(e)}L${f(cx)} ${t}Z"/>${across(e,1)}${tall(t,e)}`}}
+    if(shape==='sphere'){const y=6+rx;return{W:L+w+8,H:w+12,s:`<circle cx="${f(cx)}" cy="${f(y)}" r="${f(rx)}" ${wash}/><path ${back} d="${arc(y,1)}"/><path ${o} d="${arc(y,0)}"/><circle cx="${f(cx)}" cy="${f(y)}" r="${f(rx)}" ${o}/>${across(y)}`}}
+    if(shape==='hemisphere'){const y=6+rx,dome=`M${f(L)} ${f(y)}A${f(rx)} ${f(rx)} 0 0 1 ${R2} ${f(y)}A${f(rx)} ${f(ry)} 0 0 1 ${f(L)} ${f(y)}Z`;return{W:L+w+8,H:y+ry+6,s:`<path ${wash} d="${dome}"/><path ${back} d="${arc(y,1)}"/><path ${o} d="${dome}"/>${across(y)}`}}
+    const dx=Math.min(w,h)*.42,dy=dx*.8,t=6+dy,e=t+h,X=L+w;   // box
+    return{W:X+dx+(g.w?22+long(g.w):8),H:e+(g.l?36:8),s:`<path ${wash} d="M${f(L)} ${f(t)}l${f(dx)} ${f(-dy)}h${f(w)}v${f(h)}l${f(-dx)} ${f(dy)}h${f(-w)}Z"/><path ${back} d="M${f(L)} ${f(e)}l${f(dx)} ${f(-dy)}v${f(-h)}m0 ${f(h)}h${f(w)}"/><path ${o} d="M${f(L)} ${f(t)}H${f(X)}V${f(e)}H${f(L)}ZM${f(L)} ${f(t)}l${f(dx)} ${f(-dy)}h${f(w)}l${f(-dx)} ${f(dy)}M${f(X+dx)} ${f(t-dy)}v${f(h)}l${f(-dx)} ${f(dy)}"/>${mark('l',`M${f(L)} ${f(e+11)}H${f(X)}`,L+w/2,e+31)}${mark('w',`M${f(X+10)} ${f(e+6)}l${f(dx)} ${f(-dy)}`,X+dx/2+19,e-dy/2+18,'start')}${mark('h',`M${f(L-12)} ${f(t)}V${f(e)}`,L-19,(t+e)/2+6,'end')}`};
   }
   // A number line. Arrows stack away from it in order: up from a flat line, to the right of a standing one.
   function numline(b){
@@ -87,7 +100,7 @@ const LessonPage=(()=>{
     return`<svg class="nl${v?' up':''}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Number line from ${num(b.min)} to ${num(b.max)}${b.unit?' '+E(b.unit):''}"><g stroke="#5a6878" stroke-width="2" fill="none"><path d="${ends}"/>${ticks}</g>${nums}${b.unit?`<text x="${v?base-13:W-4}" y="${v?12:base-10}" text-anchor="end">${E(b.unit)}</text>`:''}${arrows}${pts}</svg>`;
   }
   // One tall drawing stands beside the words; two stand next to each other.
-  const tall=b=>b.type==='graph'||b.type==='solid'||b.type==='line'&&b.vertical;
+  const tall=b=>b.type==='graph'||b.type==='solid'&&!b.items||b.type==='line'&&b.vertical;
   const page=s=>`<div class="ptop"><h2>${R.esc(s.title)}</h2><span class="who ${whoClass[s.who]||''}">${R.esc(s.who)}</span></div><div class="bl${[,' side',' two'][Math.min(2,s.page.filter(tall).length)]||''}">${s.page.map(b=>block(b).replace('class="blk"',tall(b)?'class="blk tall"':'class="blk"')).join('')}</div>`;
 
   /* ---------- the pen ---------- */
@@ -111,6 +124,8 @@ const LessonPage=(()=>{
   function mark(root,m,fast,mine){
     const el=at(root,m.to);if(!el)return;if(!fast)show(root,el);
     if(m.act==='write'){
+      // a typed line with blanks: the pen fills them one after the other
+      if(el.classList.contains('said')){el.querySelectorAll('.ink').forEach((x,i)=>{const fill=()=>x.isConnected&&mark(root,{act:'write',to:x.dataset.at},fast,mine);fast||!i?fill():setTimeout(fill,i*900)});return}
       if(el.tagName==='I'){el.style.width=el.dataset.w+'%';el.closest('.pbar').querySelector('.fl').classList.add('on');return}
       if(el.tagName==='g'){el.classList.remove('hid');const p=el.querySelector('.gl');if(p&&!fast){p.style.strokeDasharray=1;run(1100,fast,k=>p.style.strokeDashoffset=1-k,()=>p.style.strokeDasharray='')}return}
       if(el.classList.contains('on'))return;
