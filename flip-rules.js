@@ -1,18 +1,20 @@
 /* The rules of Gravity Hall, without any picture: the student runs through a space station, and a press swaps floor and ceiling.
    x goes right; the floor is at y 0 and the ceiling at y TOP. side 0 is the floor, 1 the ceiling. A trap lies on one side from a to b and reaches h away from it. */
-export const ROOMS=[{n:'The entrance'},{n:'The garden'},{n:'The kitchen'},{n:'The engine room'},{n:'The star room'}],LONG=380,LAST=ROOMS.length*LONG,TOP=4.5,PULL=40;
+export const ROOMS=[{n:'The entrance'},{n:'The garden'},{n:'The kitchen'},{n:'The engine room'},{n:'The star room'}],LONG=380,LAST=ROOMS.length*LONG,TOP=4.5,PULL=40,EASY=.25;
 const mix=(a,b,t)=>a+(b-a)*t,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
-export const speedAt=x=>mix(6.8,11.4,clamp(x/LAST)),CROSS=Math.sqrt(2*TOP/PULL);   // CROSS: seconds from one side to the other
+export const speedAt=x=>mix(6.8,12.6,clamp(x/LAST)),CROSS=Math.sqrt(2*TOP/PULL);   // CROSS: seconds from one side to the other
 export function newGame(rnd=Math.random,{teach=false}={}){
   const g={phase:'run',mode:'run',score:0,hearts:3,room:0,x:0,y:0,vy:0,side:0,v:0,on:true,inv:0,T:0,t:0,idle:0,stars:0,flips:0,dodged:0,streak:0,longest:0,want:0,events:[],teach,traps:[],stars_:[],made:0,safe:[],next:0};
   const say=(k,o={})=>g.events.push({k,...o}),r=(a,b)=>a+(b-a)*rnd();g.items=[];
   // the way through is made first: keep to one side for a while, then a stretch with both sides free, long enough to cross
-  let at=11,side=0,count=0;
-  function build(){const k=clamp(at/LAST),v=speedAt(at),pg=Math.min(4,Math.floor(at/LONG)),stay=v*r(mix(.6,.38,k),mix(1.35,.95,k)),end=at+stay,kinds=pg===0?['gap','gap','crate']:pg===1?['gap','plant','crate','slime']:pg===2?['gap','crate','slime','slime']:pg===3?['zap','gap','crate','zap']:['gap','zap','slime','crate'];
-    let a=at;while(a<end-.5){const kind=kinds[Math.floor(rnd()*kinds.length)],len=Math.min(end-a,kind==='gap'||kind==='zap'?r(2.2,5.5):r(1.3,2.6)),h={gap:0,crate:1.15,plant:.95,zap:.22,slime:.85}[kind];g.traps.push({side:1-side,a,b:a+len,k:kind,h,id:Math.floor(rnd()*1e4)});a+=len+(rnd()<.5?0:r(.4,1.2))}
-    g.safe.push({a:at,b:end,side});if(count>1&&rnd()<.6)for(let i=0;i<3;i++)g.items.push({x:mix(at,end,(i+.8)/3.4),y:side?TOP-.8:.8});
-    const free=v*(CROSS+mix(.31,.12,k));if(rnd()<.8)g.items.push({x:end+free*.5,y:TOP/2,mid:true});count++;at=end+free;
-    if(count<3||rnd()<.84)side=1-side}
+  // a crate needs more room than a hole: out(h) is how early you must leave a side to clear a trap of height h, into(h) how late the other side's trap must be behind you
+  const HIGH={gap:0,crate:1.15,plant:.95,zap:.22,slime:.85},out=h=>Math.sqrt(2*h/PULL),into=h=>CROSS-Math.sqrt(2*(TOP-h)/PULL);let at=11,side=0,count=0,next=0;
+  const KINDS=[['gap','gap','crate'],['gap','plant','crate','slime'],['gap','crate','slime','slime'],['zap','gap','crate','zap'],['gap','zap','slime','crate']],pick=()=>{const l=KINDS[Math.min(4,Math.floor(at/LONG))];return l[Math.floor(rnd()*l.length)]};
+  function build(){const k=clamp(at/LAST),e=clamp((at-LONG*.7)/(LAST-LONG*.9)),v=speedAt(at),end=at+v*r(mix(.62,.5,k),mix(1.35,.85,k));
+    let a=at,kind=next||pick(),h=0;for(;;){const len=kind==='gap'||kind==='zap'?r(2.2,5.5):r(1.3,2.6);let b=a+len;if(b>end-1.6)b=end;h=HIGH[kind];g.traps.push({side:1-side,a,b,k:kind,h,id:Math.floor(rnd()*1e4)});if(b>=end)break;a=b+(rnd()<.5?0:r(.4,.8));if(a>end-1)break;kind=pick()}
+    g.safe.push({a:at,b:end,side,go:g.go||null});g.go=null;if(count>1&&rnd()<.6)for(let i=0;i<3;i++)g.items.push({x:mix(at,end,(i+.8)/3.4),y:side?TOP-.8:.8});
+    next=pick();count++;const turn=count<3||rnd()<.84,win=mix(.9,EASY,e),free=turn?v*(win-CROSS+into(h)+out(HIGH[next])):v*.1;if(turn&&rnd()<.8)g.items.push({x:end+free*.5,y:TOP/2,mid:true});
+    if(turn){g.go=[end-v*(CROSS-into(h)),end+free-v*out(HIGH[next])];side=1-side}at=end+free}
   const ahead=()=>{while(at<Math.min(LAST-12,g.x+46))build()};ahead();
   g.sideAt=x=>{let s=null;for(const q of g.safe){if(q.b<x-.1)continue;s=q;break}return s?s.side:g.side};
   function hurt(k){g.hearts--;g.streak=0;g.mode='float';g.T=0;g.on=false;say('hurt',{why:k});if(g.hearts<=0){g.phase='over';say('over')}}
