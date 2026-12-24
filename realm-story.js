@@ -310,7 +310,7 @@ function rlSceneShow(){if(!rlSceneOk()){if(RLSC.el)RLSC.el.style.display='none';
   if(!RLSC.on){do RLSC.on=RLSC.q.shift()||null;while(RLSC.on&&RLSC.on.pick&&!(p&&rlSt(p).pick));if(RLSC.on)RLSC.on.i=0;rlSceneDraw()}else if(RLSC.el)RLSC.el.style.display='';
   try{RL3.f&&RL3.f.contentWindow.__rlHold&&RL3.f.contentWindow.__rlHold(!!RLSC.on)}catch(e){}}
 function rlSceneEnd(v){const c=RLSC.on;RLSC.on=null;if(c&&c.end)c.end(v);const p=P_();if(p)rlStoryTick(p);rlSave(ui.sId);rlSceneShow();if(!RLSC.on)render()}
-function rlGotHTML(got){return`<div class="rl-ritems">${got.map(i=>i.k==='gear'?`<div class="rl-ritem gear ${i.g.r}"><span class="rar ${i.g.r}">${i.g.r}</span><b>${rlGearName(i.g)}</b><span class="muted">${RL_STAT[i.g.m].n} +${rlGearVal(i.g)}${RL_STAT[i.g.m].p?'%':''}</span></div>`:i.k==='mat'?`<div class="rl-ritem">${rlMatIcon(i.m)}<b>${i.v}</b><span class="muted">${esc(RL_MAT[i.m].n)}</span></div>`:`<div class="rl-ritem">${RL_ICON[i.k]||''}<b>${rlNum(i.v)}</b><span class="muted">${rlGotName(i.k,i.v)}</span></div>`).join('')}</div>`}
+function rlGotHTML(got){return`<div class="rl-ritems">${got.map(i=>i.k==='gear'?`<div class="rl-ritem gear ${i.g.r}">${rlGearTile(i.g)}<span class="rar ${i.g.r}">${i.g.r}</span><b>${rlGearName(i.g)}</b><span class="muted">${RL_STAT[i.g.m].n} +${rlGearVal(i.g)}${RL_STAT[i.g.m].p?'%':''}</span></div>`:i.k==='mat'?`<div class="rl-ritem">${rlMatIcon(i.m)}<b>${i.v}</b><span class="muted">${esc(RL_MAT[i.m].n)}</span></div>`:`<div class="rl-ritem">${RL_ICON[i.k]||''}<b>${rlNum(i.v)}</b><span class="muted">${rlGotName(i.k,i.v)}</span></div>`).join('')}</div>`}
 function rlSceneDraw(){const c=RLSC.on;let el=RLSC.el;if(!c){if(el){el.remove();RLSC.el=null}return}
   if(!el){el=RLSC.el=document.createElement('div');el.className='rl-scene';document.body.appendChild(el)}
   el.style.display='';const p=P_();let h='',cls='';
@@ -427,14 +427,14 @@ rlbPanel=function(){_rlbPanel();const b=rlUI().b;if(!b||b.res||b.math)return;con
 .rl-words{flex:1;min-width:0;background:#1b1726;border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:16px 18px;box-shadow:0 20px 50px -20px #000}
 .rl-line{font-size:19px;line-height:1.45;margin:4px 0 12px}
 .rl-saynext{justify-content:space-between}
-.rl-card{background:#1b1726;border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:22px;width:min(640px,100%);text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center}
+.rl-card{background:#1b1726;border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:22px;width:min(700px,100%);text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center}
 .rl-card h3{margin:0;font-size:22px}.rl-card .choices{width:100%}
 .rl-item{margin:0;padding:8px 16px;border-radius:10px;background:rgba(255,214,10,.12);border:1px solid rgba(255,214,10,.5);font-weight:700}
 .rl-trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px;width:100%;margin:4px 0}
 .rl-tri{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:10px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);color:inherit;font:inherit;font-size:14px}
 button.rl-tri{cursor:pointer}button.rl-tri:hover,button.rl-tri:focus-visible{border-color:#ffd60a;background:rgba(255,255,255,.1)}
 .rl-tri .rl-pframe{width:min(120px,100%)}.rl-tri.small .rl-pframe{width:72px}.rl-tri .btn{margin-top:auto}
-.rl-fade{font-family:var(--display);font-size:clamp(20px,3.4vw,30px);line-height:1.5;max-width:24ch;margin:18px auto}
+.rl-fade{font-family:var(--display);font-size:clamp(20px,3.4vw,30px);line-height:1.5;max-width:34ch;margin:18px auto;text-wrap:balance}.rl-fade~.row{margin-top:18px}
 .rl-fade span{animation:rlFadeW 5s ease-in-out infinite alternate}@keyframes rlFadeW{0%,35%{opacity:1}100%{opacity:.06}}
 .rl-journal{display:grid;gap:14px;margin-bottom:14px}.rl-now{border-color:rgba(255,214,10,.45)}.rl-now h2{margin:0}
 .rl-nextbar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px;margin-bottom:10px;border-radius:12px;background:rgba(255,214,10,.1);border:1px solid rgba(255,214,10,.35)}

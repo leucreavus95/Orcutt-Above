@@ -34,7 +34,7 @@
   .stam i{display:block;height:100%;background:#6fd36a;transform-origin:0 50%}
   .stam.low i{background:#f2b33d}
   .stam.tired i{background:#e0604c}
-  body.touch .keys{display:none}.msg.on~.keys{visibility:hidden}
+  body.touch .keys{display:none}.msg.on~.keys,body.held .keys,body:has(.emo-w.on) .keys{visibility:hidden}
   #gring{position:absolute;left:0;top:0;width:0;height:0;opacity:0}#gring.on{opacity:1}
   #gring i,#gring b{position:absolute;left:-23px;top:-23px;width:46px;height:46px;border-radius:50%;box-sizing:border-box}
   #gring i{border:7px solid #ffe27a;box-shadow:0 0 0 2px #5a3d12}#gring b{border:3px solid #fff;box-shadow:0 0 0 1px rgba(43,33,19,.6)}
@@ -58,7 +58,7 @@
   <div class="reg" id="reg"><b></b><span></span></div>
   <div class="msg" id="msg"></div>
   <div class="stam" id="stam" role="progressbar" aria-label="Stamina" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span>Stamina</span><div><i></i></div></div>
-  <div class="keys" id="keys">W A S D or arrows to walk · Shift to sprint · Space to jump<span id="kride" hidden> · R to ride</span> · drag or Q E to turn · F to gather, open chests, talk, use things and meet classmates · B for emotes · Esc for the menu</div>
+  <div class="keys" id="keys">WASD walk · Shift run · Space jump<span id="kride" hidden> · R ride</span> · Q E turn · F use · B emotes · Esc menu</div>
   <div class="mini" id="mini" title="Open the map (M)"><canvas id="minic" width="380" height="338"></canvas><i>MAP</i></div>
 </div>
 <div class="stick" id="stick"><div class="stick-base" id="stickBase"><div class="stick-knob" id="stickKnob"></div></div></div>
@@ -407,6 +407,17 @@ function labelTex(text,sub,color){const c=document.createElement('canvas'),x=c.g
   x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(text,256,sub?52:50,480);
   if(sub){x.font='700 30px system-ui,sans-serif';x.fillStyle=color||'#ffd96a';x.fillText(sub,256,104,480)}
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return{t,a:512/c.height}}
+// a sign that comes behind the bars, boxes or cards on the screen fades out until it is clear of them, so two texts never lie on each other.
+// What covers the screen is looked up a few times a second, here and on the page around the world
+const covers=(()=>{let L=[],t=0;const add=(d,q)=>{for(const e of d.querySelectorAll(q)){const r=e.getBoundingClientRect();if(r.width&&r.height&&getComputedStyle(e).visibility!=='hidden')L.push(r)}};
+  return()=>{const n=performance.now();if(n-t>300){t=n;L=[];add(document,'.hudbar,.next,.msg.on,.rb.on .rb-top,.emo-w');try{add(parent.document,'.rlm-tl,.rlm-tr,.rlm-track,.rl3d-panel .rl-npanel,#rl-mate,.rlm.own>header,.rlm-place')}catch(e){}}return L}})();
+const signAt=new THREE.Vector3();
+function shy(s){let k=1,own=1;const m=s.material;
+  s.onBeforeRender=(R,S,cam)=>{own=m.opacity;const e=s.matrixWorld.elements,w=Math.hypot(e[0],e[1],e[2]),h=Math.hypot(e[4],e[5],e[6]);signAt.setFromMatrixPosition(s.matrixWorld).applyMatrix4(cam.matrixWorldInverse);
+    const P=cam.projectionMatrix.elements,z=-signAt.z;let hid=false;
+    if(z>0){const X=innerWidth/2,Y=innerHeight/2,x=X+signAt.x*P[0]/z*X,y=Y-(signAt.y+(.5-s.center.y)*h)*P[5]/z*Y,a=w/2*P[0]/z*X,b=h/2*P[5]/z*Y;hid=covers().some(r=>x+a>r.left&&x-a<r.right&&y+b>r.top&&y-b<r.bottom)}
+    k=Math.max(0,Math.min(1,k+(hid?-.12:.12)));m.opacity=own*k};
+  s.onAfterRender=()=>{m.opacity=own};return s}
 const BLOB=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,30);g.addColorStop(0,'rgba(0,0,0,.5)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
 function blob(r){const m=new THREE.Mesh(new THREE.PlaneGeometry(r*2,r*2),new THREE.MeshBasicMaterial({map:BLOB,transparent:true,depthWrite:false}));m.rotation.x=-Math.PI/2;return m}
 // someone standing on the ground: a shadow, until attachModel or enemyModel puts the 3D model on it. h: how tall
@@ -867,7 +878,7 @@ function buildPlace(n){
     const beam=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,30,12,1,true),new THREE.MeshBasicMaterial({color:'#bfeaff',transparent:true,opacity:.18,depthWrite:false}));beam.position.y=16;g.add(beam);g.userData.beam=beam}
   else if(n.t==='dungeon')pieces.entrance(g,n.reg,x,z);
   else if(n.t==='tower')pieces.tower(g,x,z);
-  const L=labelTex(n.n,(CAMPS.some(c=>c.id===n.id)?n.t==='elite'?'Stronghold':'Camp':D.story&&D.story.mazes[n.id]?'Labyrinth':TYPE_N[n.t])+(n.lv?' · Lv '+n.lv:''),c),lab=new THREE.Sprite(new THREE.SpriteMaterial({map:L.t,transparent:true,depthTest:false}));
+  const L=labelTex(n.n,(CAMPS.some(c=>c.id===n.id)?n.t==='elite'?'Stronghold':'Camp':D.story&&D.story.mazes[n.id]?'Labyrinth':TYPE_N[n.t])+(n.lv?' · Lv '+n.lv:''),c),lab=shy(new THREE.Sprite(new THREE.SpriteMaterial({map:L.t,transparent:true,depthTest:false})));
   lab.scale.set(3.6,3.6/L.a,1);lab.position.y=n.t==='boss'?8.6:n.t==='tower'?23.5:n.t==='town'?5.2:4.3;lab.material.opacity=0;lab.renderOrder=5;g.add(lab);
   if(CAMPS.some(c=>c.id===n.id)){const[u,v]=doorAt(n);lab.position.set(u-x,6.2,v-z);ring.position.set(u-x,.22,v-z)}   // a camp is named over its gate
   g.userData.lab=lab;g.userData.ring=ring;g.userData.n=n;
@@ -936,7 +947,7 @@ function buildLocks(){
       [-2.2,2.2].forEach(a=>{const p=new THREE.Mesh(new THREE.BoxGeometry(.8,4,.8),mat('#7a7a82'));p.position.set(a,2,0);p.castShadow=true;g.add(p)});
       for(let b=-1.6;b<=1.6;b+=.4){const bar=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,3.4),mat('#3a3a44'));bar.position.set(b,1.7,0);g.add(bar)}
       const top=new THREE.Mesh(new THREE.BoxGeometry(5.2,.5,.9),mat('#6a6a72'));top.position.y=4;g.add(top);});
-    const reg=D.regs[oa?Bn.reg:A.reg],L=labelTex('Locked','Defeat '+reg.req,'#b98aff'),lab=new THREE.Sprite(new THREE.SpriteMaterial({map:L.t,transparent:true,depthTest:false}));
+    const reg=D.regs[oa?Bn.reg:A.reg],L=labelTex('Locked','Defeat '+reg.req,'#b98aff'),lab=shy(new THREE.Sprite(new THREE.SpriteMaterial({map:L.t,transparent:true,depthTest:false})));
     lab.scale.set(5.6,5.6/L.a,1);lab.position.y=6.4;lab.renderOrder=5;g.add(lab);locks.add(g);gates.push(solidB(gx,gz,5.4,2.2,ang))}
 }
 
@@ -1149,7 +1160,7 @@ let hold=false,gather=null,arriving=null;const right={x:1,z:0},still=()=>busy||h
 const PEACE=6;let peace=0,peaceAt=0;const toward=(x,z)=>{const dx=x-me.x,dz=z-me.z;return me.vx*dx+me.vz*dz>1.5*Math.hypot(dx,dz)};
 function moveTo(x,z,yaw){me.x=x;me.z=z;me.vx=me.vz=0;me.jy=me.jv=me.fl=0;me.yaw=yaw;camYaw=yaw+Math.PI;
   const y=heightAt(x,z);camera.position.set(x+Math.sin(camYaw)*11,y+6.2,z+Math.cos(camYaw)*11);loadTowns();stepHomes()}
-const API={want:{x:0,z:0},THREE,scene,camera,mat,me,say:(t,ms)=>say(t,ms),B,data:()=>D,W2,M2,spotAt,stallOf,NODE,PACE,BODY,seed,heightAt,doorAt,seeThrough,NEAR_CAMP,solidB,solidC,dropSolid,pushOut,figure,person,enemyModel,captain,modelAnim,modelTurn,modelRest,stands:(x,z,r)=>x>FAR?maze.walk(x,z)&&!(solidGrid.get(Math.floor(x/SG)+','+Math.floor(z/SG))||[]).some(o=>inSolid(o,x,z,r-.001)):walkable(x,z)&&roomFor(x,z,r),sight:(x,z)=>x<=FAR||maze.clear(x,z),chestModel,dropChest,chestGlow,tiled,prop,piece,partOf,propMat,offer,labelTex,right,moveTo,
+const API={want:{x:0,z:0},shy,covers,THREE,scene,camera,mat,me,say:(t,ms)=>say(t,ms),B,data:()=>D,W2,M2,spotAt,stallOf,NODE,PACE,BODY,seed,heightAt,doorAt,seeThrough,NEAR_CAMP,solidB,solidC,dropSolid,pushOut,figure,person,enemyModel,captain,modelAnim,modelTurn,modelRest,stands:(x,z,r)=>x>FAR?maze.walk(x,z)&&!(solidGrid.get(Math.floor(x/SG)+','+Math.floor(z/SG))||[]).some(o=>inSolid(o,x,z,r-.001)):walkable(x,z)&&roomFor(x,z,r),sight:(x,z)=>x<=FAR||maze.clear(x,z),chestModel,dropChest,chestGlow,tiled,prop,piece,partOf,propMat,offer,labelTex,right,moveTo,
   busy:still,held:k=>!!friends&&friends.held.has(k),peace:()=>peace>0,toward,hold:v=>{hold=v},hear:(k,n)=>sound.hit(k,true,n),others:()=>friends&&!maze.on?friends.crowd.all.values():[],camYaw:()=>camYaw,freeze(){busy=true;me.vx=me.vz=0;setTimeout(()=>{busy=false},800)},
   outside(v){hop(!v&&maze&&maze.Z&&NODE[maze.Z.on]?NODE[maze.Z.on].n:'');decor.visible=v;homes.forEach(o=>o.h.visible=v);if(terrain)terrain.visible=v;sea.visible=v;locks.visible=v;for(const id in places)places[id].userData.off=!v;camps.hide(!v)}};
 camps=makeCamps(API,CAMPS);maze=makeMaze(API,camps.makePack);CAMPS.forEach((c,i)=>{shapeAt(c.x,c.z);camps.camps[i].h=c.h});
@@ -1179,7 +1190,7 @@ const walkers=makeWalkers({scene,me,folk,looks:D.folk||{},towns:PADS.filter(P=>P
   room:(x,z,r)=>roomFor(x,z,r)&&!bossWay(x,z),now:allClock,students,build:townUp,ways:waysOf,
   away:id=>roam?roam.helping(id[0]):0,
   people:(all,id)=>{const v=new THREE.Vector3();return[...id?workers.posts(id):[],...Object.values(places).filter(g=>g.userData.npc).map(g=>g.userData.npc.getWorldPosition(v).toArray()).map(p=>[p[0],p[2]]),...(all?[...camps.things.values()]:[]).filter(T=>T.s.kind==='npc').map(T=>[T.x,T.z])]}});
-map=makeMap({THREE,camera,scene,renderer,B,W2,WORLD,heightAt,me,sun,sea,bed:'#1e4252',see:SEE.value,colors:TYPE_C,data:()=>D,
+map=makeMap({covers,THREE,camera,scene,renderer,B,W2,WORLD,heightAt,me,sun,sea,bed:'#1e4252',see:SEE.value,colors:TYPE_C,data:()=>D,
   resetFog(){mood.haze()},
   // bring in the trees and houses around a spot; true while the picture may still change
   load(x,z,r){const n=farTowns.length;eye.x=x;eye.z=z;eye.r=r;farSwap();loadTowns();return n!==farTowns.length}});
@@ -1196,7 +1207,7 @@ me.up=()=>me.fl+me.jy;
 const ride=makeRide({scene,me,heightAt,tall:TALL,body:()=>me.g&&me.g.userData.model&&me.g.userData.model.piv,may:()=>!busy&&!(gather&&gather.on)&&!maze.on&&!indoors,never:()=>maze.on||!!indoors,say:t=>say(t),told:k=>B.ride&&B.ride(k)});
 function rideOwn(){const k=D.me.mount||null;ride.own(k);document.body.classList.toggle('rider',!!k);document.getElementById('kride').hidden=!k}rideOwn();
 // races through rings of light, one in every land (realm-racing.js)
-const race=makeRace({THREE,scene,me,heightAt,pushOut,get ores(){return ORES},labelTex,ride,person,data:()=>D,raced:(r,ms,k)=>B.raced?B.raced(r,ms,k):'',say:(t,ms)=>say(t,ms),hold:v=>{hold=v},get camYaw(){return camYaw},set camYaw(v){camYaw=v}});
+const race=makeRace({THREE,scene,me,heightAt,pushOut,get ores(){return ORES},labelTex,shy,ride,person,data:()=>D,raced:(r,ms,k)=>B.raced?B.raced(r,ms,k):'',say:(t,ms)=>say(t,ms),hold:v=>{hold=v},get camYaw(){return camYaw},set camYaw(v){camYaw=v}});
 // what the student hears: the land they are in, the sea and fires nearby, and their own steps (realm-sound.js)
 function treadOn(){if(maze.on)return'stone';if(indoors)return'wood';const i=Math.floor((me.x-WORLD.x0)*2),j=Math.floor((me.z-WORLD.z0)*2),k=(j*PW+i)*4,r=me.reg||'g';
   return patch[k+2]>125?'stone':patch[k]>115?r==='s'?'snow':'dirt':patch[k+1]<140?'sand':TREAD[r]||'grass'}
@@ -1236,7 +1247,7 @@ window.__rlUpdate=nd=>{
 const friends=B.live?makeFriends({scene,camera,heightAt,live:B.live,look:D.me.look,place:()=>maze.on?'m:'+maze.Z.on:'w'}):null;
 // for a loading picture: everyone right beside the student is dressed, the monsters in sight stand there, and every picture is there. Until then a jump's picture counts no even frames
 window.__rlSettled=()=>propGot===propWait.length&&!(light&&!maze.on&&sendingAhead())&&!waitingTurns()&&!unpacking()&&folk.dressed(14)&&foesHere(45);
-window.__rlHold=v=>{hold=!!v;if(hold)me.vx=me.vz=0};window.__rlSay=t=>say(t,3400);
+window.__rlHold=v=>{hold=!!v;document.body.classList.toggle('held',hold);if(hold)me.vx=me.vz=0};window.__rlSay=t=>say(t,3400);
 /* ---------- a jump to another place, or back from a battle ----------
    In the first moments the world sends its pictures to the graphics card and fetches what stands near, so it stutters. The loading picture
    stays over it until it runs evenly: as long as every picture stays (MIN in comic.js) and at most `most` ms, or 9 s for the very first arrival.

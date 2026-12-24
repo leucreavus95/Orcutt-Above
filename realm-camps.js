@@ -40,7 +40,7 @@ export function makeCamps(A,spots){
   [wood,dark].forEach(m=>A.seeThrough(m,A.NEAR_CAMP));A.campMat=campMats(A);CAMPFILES.forEach(k=>A.prop(k,()=>{}));setTimeout(()=>LATERFILES.forEach(k=>A.prop(k,()=>{})),6000);
   const flame=()=>makeFire(.42,1.3);
   const bang=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.font='900 58px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineWidth=9;x.strokeStyle='#3a0a0a';x.strokeText('!',32,34);x.fillStyle='#ffd23a';x.fillText('!',32,34);return new THREE.CanvasTexture(c)})();
-  const sign=(t,s,c,w)=>{const L=A.labelTex(t,s,c),q=new THREE.Sprite(new THREE.SpriteMaterial({map:L.t,transparent:true,depthTest:false}));q.scale.set(w,w/L.a,1);q.renderOrder=5;return q},
+  const sign=(t,s,c,w)=>{const L=A.labelTex(t,s,c),q=A.shy(new THREE.Sprite(new THREE.SpriteMaterial({map:L.t,transparent:true,depthTest:false})));q.scale.set(w,w/L.a,1);q.renderOrder=5;return q},
     // a person's name and quest mark hang from the head and rise straight up the screen, so they stay in line above it from every side
     overHead=(q,y)=>{q.position.y=HEAD;q.center.y=.5-(y-HEAD)/q.scale.y;return q},HEAD=1.6;
 
