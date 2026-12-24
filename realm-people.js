@@ -16,7 +16,7 @@ const RL_FOLK_NOT=['wings','butterfly','dragonwings','jetpack','skateboard','gui
 const RL_DRESS={
   odette:'cardigan-forest midi-rust loafers-brown - round-gold pearls-white',
   miller:'flannel-red jeans-light kneeboots-brown bucket-khaki - -',
-  jory:'denimjacket-dark cargos-olive hightops-red - - cape-red',
+  jory:'denimjacket-dark cargos-olive hightops-red - - cape-red W 0',
   farmer:'flannel-green jeans-dark rainboots-green bucket-moss - scarf-gold',
   rose:'tee-coral denimskirt-blue rainboots-yellow flowers-pink - -',
   basil:'tee-forest jeans-light sandals-brown bucket-khaki round-black satchel-green A 10',
