@@ -9,7 +9,7 @@
   .panel{position:fixed;left:12px;top:12px;background:rgba(14,22,36,.84);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.45;max-width:min(270px,calc(100vw - 150px))}
   .panel b{font-size:15px}.panel p{margin:2px 0 8px}
   .row{display:flex;gap:6px;flex-wrap:wrap}
-  button{font:700 14px system-ui;color:#fff;background:#34506f;border:0;border-radius:9px;min-height:40px;padding:0 12px;cursor:pointer}
+  button{font:700 14px system-ui,sans-serif;color:#fff;background:#34506f;border:0;border-radius:9px;min-height:40px;padding:0 12px;cursor:pointer}
   button[aria-pressed=true]{background:#ffd23f;color:#1c1604}button:focus-visible{outline:3px solid #fff}
   #win{display:none;position:fixed;inset:0;z-index:5;background:rgba(6,12,22,.55);place-items:center;padding:12px}#win.on{display:grid}
   .box{background:#16243a;border-radius:16px;padding:16px 18px;width:min(620px,100%);box-sizing:border-box;max-height:calc(100vh - 24px);overflow:auto;font-size:15px;line-height:1.5}
@@ -42,17 +42,17 @@
 <script type="module">
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
-import * as I from './realm-island.js?v=202612232319';
-import * as P from './realm-plots.js?v=202612232319';
-import {makeRide} from './realm-ride.js?v=202612232319';
-import {gaitOf,gaitRate,gaitTo,gaitClip} from './student-gait.js?v=202612232319';
-import {makeStudent} from './student3d.js?v=202612232319';
-import {campMats} from './realm-campart.js?v=202612232319';
-import {makeEmoter,makePicker} from './realm-emotes.js?v=202612232319';
-import {makeCrowd,nameTag} from './realm-crowd.js?v=202612232319';
-import {makeFriends} from './realm-friends.js?v=202612232319';
-import {makeFurnish} from './realm-furnish.js?v=202612232319';
-import {makeSim,NAMES} from './island-sim.js?v=202612232319';
+import * as I from './realm-island.js?v=202612240010';
+import * as P from './realm-plots.js?v=202612240010';
+import {makeRide} from './realm-ride.js?v=202612240010';
+import {gaitOf,gaitRate,gaitTo,gaitClip} from './student-gait.js?v=202612240010';
+import {makeStudent} from './student3d.js?v=202612240010';
+import {campMats} from './realm-campart.js?v=202612240010';
+import {makeEmoter,makePicker} from './realm-emotes.js?v=202612240010';
+import {makeCrowd,nameTag} from './realm-crowd.js?v=202612240010';
+import {makeFriends} from './realm-friends.js?v=202612240010';
+import {makeFurnish} from './realm-furnish.js?v=202612240010';
+import {makeSim,NAMES} from './island-sim.js?v=202612240010';
 const $=id=>document.getElementById(id),clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,sstep=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
 function seed(str){let h=2166136261;for(const ch of str){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return()=>{h+=0x6D2B79F5;let t=h;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 if('ontouchstart'in window||navigator.maxTouchPoints>0)document.body.classList.add('touch');
@@ -124,8 +124,8 @@ else{const free=Object.fromEntries(Object.keys(I.KINDS).map(k=>[k,I.PLOTS.filter
 
 /* ---------- ground ---------- */
 const HALF=128,PN=512,patch=new Uint8Array(PN*PN*4),PATCH=new THREE.DataTexture(patch,PN,PN);PATCH.magFilter=PATCH.minFilter=THREE.LinearFilter;
-const {worldSound}=await import('./realm-sound.js?v=202612232319');
-const {HOUSES,STOREY,windowsOf,houseSolids,shapeSolids,buildRoom,makeDoors,inRoom,floorAt}=await import('./realm-village.js?v=202612232319');
+const {worldSound}=await import('./realm-sound.js?v=202612240010');
+const {HOUSES,STOREY,windowsOf,houseSolids,shapeSolids,buildRoom,makeDoors,inRoom,floorAt}=await import('./realm-village.js?v=202612240010');
 const segD=(x,z,ax,az,bx,bz)=>{const dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1);return Math.hypot(x-ax-dx*t,z-az-dz*t)};
 function measure(b){const H=HOUSES[b.k],p=b.p,s=b.s=H.s*(H.s>1&&H.s*H.out[0]*2>11.4?11.4/(H.s*H.out[0]*2):1);b.lz=-p.d/2+H.out[1]*s+1;b.door=I.plotAt(p,H.door[0]*s,b.lz+H.d*s);b.front=I.plotAt(p,H.door[0]*s,p.d/2+2.2)}
 built.forEach(measure);
@@ -178,10 +178,10 @@ const gold=n=>n.toLocaleString('en-US');
 const nice=new Map(),stampsN=n=>n+(n===1?' stamp':' stamps');   // plot -> {n: stamps this week, given: one is mine, best: nobody has more}
 function paintSign(i){const p=SIGNS[i],x0=i%8*256,y0=(i/8|0)*160,o=p===SH?'Storehouse':owner.get(p.id);ax.fillStyle=o?(o==='You'?'#ffd23f':'#4a3220'):'#f3ead2';ax.fillRect(x0,y0,256,160);ax.strokeStyle=o?'#d9b46a':'#a8432f';ax.lineWidth=8;ax.strokeRect(x0+8,y0+8,240,144);ax.textAlign='center';ax.textBaseline='middle';
   const t=(s,y,f,c)=>{ax.font=f;ax.fillStyle=c;ax.fillText(s,x0+128,y0+y,220)};
-  if(p===SH){t('Storehouse',64,'800 40px Georgia,serif','#ffe9b8');t('Your things are safe here',112,'600 21px system-ui','#d8c090')}
-  else if(o){const N=nice.get(p.id),up=N&&N.n?12:0;t(o==='You'?'Your plot':o,66-up*1.3,'800 52px Georgia,serif',o==='You'?'#1c1604':'#ffe9b8');t(I.address(p),116-up*1.7,'600 26px system-ui',o==='You'?'#4a3a10':'#d8c090');
-    if(up)t(N.best?`★ Favorite, ${stampsN(N.n)}`:`★ ${stampsN(N.n)}`,130,'800 25px system-ui',o==='You'?'#7a3d00':'#ffd23f')}
-  else{t('For sale',38,'800 38px Georgia,serif','#a8432f');t(gold(p.gold)+' gold',76,'800 34px system-ui','#2b2113');t(gold(p.tax)+' a week',107,'700 23px system-ui','#2b2113');t(p.n,134,'600 21px system-ui','#6a5a40')}ATEX.needsUpdate=true}
+  if(p===SH){t('Storehouse',64,'800 40px Georgia,serif','#ffe9b8');t('Your things are safe here',112,'600 21px system-ui,sans-serif','#d8c090')}
+  else if(o){const N=nice.get(p.id),up=N&&N.n?12:0;t(o==='You'?'Your plot':o,66-up*1.3,'800 52px Georgia,serif',o==='You'?'#1c1604':'#ffe9b8');t(I.address(p),116-up*1.7,'600 26px system-ui,sans-serif',o==='You'?'#4a3a10':'#d8c090');
+    if(up)t(N.best?`★ Favorite, ${stampsN(N.n)}`:`★ ${stampsN(N.n)}`,130,'800 25px system-ui,sans-serif',o==='You'?'#7a3d00':'#ffd23f')}
+  else{t('For sale',38,'800 38px Georgia,serif','#a8432f');t(gold(p.gold)+' gold',76,'800 34px system-ui,sans-serif','#2b2113');t(gold(p.tax)+' a week',107,'700 23px system-ui,sans-serif','#2b2113');t(p.n,134,'600 21px system-ui,sans-serif','#6a5a40')}ATEX.needsUpdate=true}
 {const P=[],N=[],U=[],X=[];SIGNS.forEach((p,i)=>{paintSign(i);const y=I.heightAt(p.x,p.z),W=.85,H=.53,cy=y+1.45,u0=(i%8)/8,v1=1-(i/8|0)*160/1536,s=Math.sin(p.rot),c=Math.cos(p.rot);
     for(const f of[1,-1]){const b=P.length/3;for(const[a,h]of[[-1,-1],[1,-1],[1,1],[-1,1]]){const lx=a*W*f,lz=.09*f;P.push(p.sign[0]+lx*c+lz*s,cy+h*H,p.sign[1]-lx*s+lz*c);N.push(s*f,0,c*f);U.push(u0+(a+1)/2/8,v1-(1-h)/2*160/1536)}X.push(b,b+1,b+2,b,b+2,b+3)}});
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(X);const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({map:ATEX,emissive:'#fff',emissiveMap:ATEX,emissiveIntensity:.25}));m.castShadow=true;scene.add(m)}
@@ -212,7 +212,7 @@ let indoors=null;
 // only doors are heard here, as loud as the student has set it on the website
 const loud=()=>real&&real.sound?real.sound():.6,sound=worldSound({});sound.set(loud());
 // shut until someone opens them; the room and its furniture come with the door (makeDoors)
-const doors=makeDoors({get me(){return me},addSolid,dropSolid,others:()=>crowd.all.values(),hear:(k,g)=>{sound.set(loud());sound.hit(k,true,g)},
+const doors=makeDoors({get me(){return me},addSolid,dropSolid,id:b=>'d'+b.p.id,held:k=>!!friends&&friends.held.has(k),others:()=>friends?[]:crowd.all.values(),hear:(k,g)=>{sound.set(loud());sound.hit(k,true,g)},
   open(b){if(b.room)return;const r=buildRoom(KIT,b.q,'room');b.room=r.g;b.levels=r.levels;showFloor(b,0);b.h.add(r.g)}});
 const stand=b=>model(b.k).then(({geo,mat:m})=>{if(!built.includes(b))return;const p=b.p,[x,z]=I.plotAt(p,0,b.lz),h=b.h=new THREE.Group(),q=b.q={k:b.k,s:b.s,x,z,rot:p.rot,n:{reg:'g'},role:p===SH?'Storehouse':owner.get(p.id)==='You'?'home':owner.get(p.id)};b.y=I.heightAt(p.x,p.z);b.solids=[];
   const wall=(lx,lz,w,d,rot,lo,hi)=>{const o=solidB(x+lx*Math.cos(p.rot)+lz*Math.sin(p.rot),z-lx*Math.sin(p.rot)+lz*Math.cos(p.rot),w,d,p.rot+rot);if(hi!=null){o.lo=lo;o.hi=hi}b.solids.push(o);return o};b.wall=wall;
@@ -221,7 +221,7 @@ for(const b of built)waits.push(stand(b));
 // the floors above the student are taken off, and the ones below show their outside
 const showFloor=(b,n)=>b.levels&&b.levels.forEach((l,k)=>{l.g.visible=k<=n;l.skirt.visible=k<n});
 // a door is made when the student comes near, its room when it opens; the house they are in opens up
-function stepHomes(dt=0){let now=null;for(const b of built){if(!b.doors)continue;if(Math.hypot(b.q.x-me.x,b.q.z-me.z)>28&&!b.open){if(b.room)b.room.visible=false;continue}
+function stepHomes(dt=0){let now=null;for(const b of built){if(!b.doors)continue;if(Math.hypot(b.q.x-me.x,b.q.z-me.z)>(friends&&friends.held.has('d'+b.p.id)?40:28)&&!b.open){if(b.room)b.room.visible=false;continue}
     if(!b.leaves){const r=buildRoom(KIT,b.q,'door');b.leaves=r.leaves;b.shell.add(r.door)}
     const inside=inRoom(b.q,me.x,me.z,b===indoors?.5:-.1);if(inside)now=b;doors.step(b,dt,inside);if(b.room){b.room.visible=b.open>0;if(b.open)furnish.dress(b,b.items||'')}}
   if(now!==indoors){if(indoors){indoors.shell.visible=true;showFloor(indoors,0)}indoors=now;if(now)now.shell.visible=false}
@@ -373,7 +373,7 @@ function step(dt,now){
   camera.updateMatrixWorld();if(deco)SEE.value.set(0,0,-.01);else SEE.value.set(me.x,me.y+.9,me.z).applyMatrix4(camera.matrixWorldInverse);
   sun.position.set(me.x+30,60,me.z+20);sun.target.position.set(me.x,me.y,me.z);sea.position.x=me.x;sea.position.z=me.z;
   {const h=I.hoodAt(me.x,me.z),n=h?h.n:I.squareGap(me.x,me.z)<0?'Town square':'';if(n&&n!==me.hood&&(I.roadGap(me.x,me.z)>-2||!h)){me.hood=n;$('hood').textContent=n;$('hood').classList.add('on');clearTimeout(me.ht);me.ht=setTimeout(()=>$('hood').classList.remove('on'),2400)}}
-  if(friends)friends.step(dt,now,me,me.fl);else{sim.step(now,dt);crowd.step(dt,now,me)}swap();offer()}
+  if(friends)friends.step(dt,now,me,me.fl,built.filter(b=>b.mine).map(b=>b.id).join());else{sim.step(now,dt);crowd.step(dt,now,me)}swap();offer()}
 function frame(n){requestAnimationFrame(frame);const dt=Math.min(.05,(n-last)/1000);last=n;step(dt,n/1000);renderer.render(scene,camera);
   if(n-miniT>200){miniT=n;drawMini()}
   if(++fpsN&&n-fpsT>1500){const fps=fpsN/((n-fpsT)/1000);fpsN=0;fpsT=n;fpsNow=Math.round(fps)+' frames a second on this device';info();if(fps<28&&PR>.75){PR=Math.max(.75,PR-.25);renderer.setPixelRatio(PR);resize()}}}

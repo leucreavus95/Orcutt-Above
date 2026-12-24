@@ -119,17 +119,17 @@ Object.assign(REALM_ACTIONS,{
 body:has(#rl-hud){overflow:hidden}body:has(#rl-hud) #app{visibility:hidden}.rl-no3d,.rlm-hud,.rlm,.rlm-note,.rl-game>.scrim{visibility:visible}
 .rlm-hud{position:fixed;inset:0;z-index:44;pointer-events:none}.rlm-hud.off{display:none}.rlm-hud button,.rlm-hud .rl-pill,.rlm-track{pointer-events:auto}
 .rlm-tl,.rlm-tr{position:absolute;top:10px;display:flex;gap:8px;align-items:center}.rlm-tl{left:12px}.rlm-tr{right:12px}
-.rlm-b{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:40px;height:40px;padding:0 9px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(18,16,30,.86);color:#fff;font:700 14px/1 var(--body,system-ui);cursor:pointer}
+.rlm-b{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:40px;height:40px;padding:0 9px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(18,16,30,.86);color:#fff;font:700 14px/1 var(--body,system-ui,sans-serif);cursor:pointer}
 .rlb-top .rlm-b{min-width:34px;height:30px;padding:0 6px;border-radius:9px}
 .rlm-b:hover,.rlm-tile:hover{border-color:#ffd23f}.rlm-b:focus-visible,.rlm-tile:focus-visible,.rlm-face:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 .rlm-i{width:21px;height:21px;flex:none}
-.rlm kbd,.rlm-hud kbd{font:700 11px/1 system-ui;color:#cfc6e6;border:1px solid rgba(255,255,255,.22);border-radius:5px;padding:3px 5px;background:rgba(255,255,255,.06)}
+.rlm kbd,.rlm-hud kbd{font:700 11px/1 system-ui,sans-serif;color:#cfc6e6;border:1px solid rgba(255,255,255,.22);border-radius:5px;padding:3px 5px;background:rgba(255,255,255,.06)}
 .rlm-dot{position:absolute;top:-4px;right:-4px;width:12px;height:12px;border-radius:50%;background:#ff5a4f;border:2px solid #12101e;box-sizing:border-box}
 .rlm-hud .rl-pill{background:rgba(18,16,30,.86);height:40px;box-sizing:border-box}
 .rlm-track{position:absolute;right:12px;top:60px;max-width:min(270px,60vw)}
 .rlm-team{position:absolute;left:12px;bottom:12px;display:flex;gap:8px}
 .rlm-face{position:relative;width:54px;padding:0;border:0;background:none;color:#fff;cursor:pointer}.rlm-face .rl-pframe{border-radius:12px}.rlm-face:hover .rl-pframe{filter:brightness(1.15)}
-.rlm-face .num{position:absolute;right:-3px;bottom:-3px;min-width:18px;padding:3px 4px;border-radius:7px;background:#12101e;font:800 12px/1 system-ui;text-align:center;box-sizing:border-box}
+.rlm-face .num{position:absolute;right:-3px;bottom:-3px;min-width:18px;padding:3px 4px;border-radius:7px;background:#12101e;font:800 12px/1 system-ui,sans-serif;text-align:center;box-sizing:border-box}
 .rl3d-panel{top:60px;max-height:calc(100% - 72px)}
 .rlm{position:fixed;inset:0;z-index:45;display:grid;place-items:center;padding:20px;box-sizing:border-box}
 .rlm-back{position:absolute;inset:0;background:rgba(8,6,16,.62)}

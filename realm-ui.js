@@ -641,7 +641,7 @@ const REALM_TCHANGE={
 .rl-hcard.onteam{outline:2px solid rgba(255,214,10,.5);outline-offset:-2px}
 .dragging{opacity:.3}
 .rl-ghost{position:fixed;left:0;top:0;width:90px;pointer-events:none;z-index:9999;filter:drop-shadow(0 10px 18px rgba(0,0,0,.55))}.rl-ghost .rl-pframe{width:90px;transform:rotate(-4deg) scale(1.05)}
-.rl-ghost i{display:none;position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);background:#d7263d;color:#fff;font:700 11px/1 system-ui;font-style:normal;letter-spacing:.06em;text-transform:uppercase;padding:4px 7px;border-radius:5px}.rl-ghost.out i{display:block}.rl-ghost.out .rl-pframe{opacity:.6}
+.rl-ghost i{display:none;position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);background:#d7263d;color:#fff;font:700 11px/1 system-ui,sans-serif;font-style:normal;letter-spacing:.06em;text-transform:uppercase;padding:4px 7px;border-radius:5px}.rl-ghost.out i{display:block}.rl-ghost.out .rl-pframe{opacity:.6}
 .rl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
 .rl-hcard{background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.01)),#1a1721;border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:6px;display:flex;flex-direction:column;gap:5px;text-align:left;position:relative;transition:transform .18s}
 .rl-hcard:hover:not(:disabled){transform:translateY(-4px)}
