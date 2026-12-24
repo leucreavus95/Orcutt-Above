@@ -23,13 +23,14 @@ export const MOVES={
         {p:1.35,hand:[-0.084,0.578,0.245],slide:0.084,az:0,el:87, side:-.32,tilt:90,hips:-6,chest:-10,lean:-0.12,dip:.03,shift:0},
         {p:1.65,hand:[0.005,0.432,0.276],slide:0.093,az:0,el:58, side:-.14,tilt:90,hips:2, chest:0,  lean:-0.008,dip:.07,shift:.05},
         {p:2,  hand:[-0.089,0.347,0.209],slide:0.091,az:0,el:9,side:0,  tilt:90,hips:4, chest:4,  lean:0.377, dip:.12,shift:.07}],
-  // a short hammer at the workbench: up beside the head, then straight down onto the anvil
+  // a short hammer at the workbench: up beside the head, then straight down onto the anvil. The handle still points up a little at the blow: held level,
+  // it would lie along the forearms, and to hold it so the hands turn so far round that the arms come through the sleeves
   hammer:[{p:0,  hand:[-.03,.52,.18],slide:.085,az:-12,el:38,side:0,   tilt:90,hips:-3, chest:-5, lean:.12,dip:.02,shift:0},
-        {p:.5, hand:[-.07,.63,.2],slide:.09,az:-8,el:72,side:-.12,tilt:90,hips:-8, chest:-10,lean:.03,dip:.01,shift:-.015},
+        {p:.5, hand:[-.07,.63,.205],slide:.09,az:-8,el:72,side:-.12,tilt:90,hips:-8, chest:-10,lean:.03,dip:.01,shift:-.015},
         {p:1,  hand:[-.1,.71,.17],slide:.09,az:-4,el:118,side:-.22,tilt:90,hips:-11,chest:-15,lean:-.08,dip:.01,shift:-.03},
-        {p:1.35,hand:[-.08,.69,.21],slide:.088,az:-2,el:84,side:-.16,tilt:90,hips:-6,chest:-8,lean:0,dip:.02,shift:0},
-        {p:1.65,hand:[-.03,.63,.21],slide:.086,az:0,el:46, side:-.06,tilt:90,hips:0, chest:0,  lean:.12,dip:.04,shift:.02},
-        {p:2,  hand:[0,.575,.175],slide:.085,az:0,el:3,side:0,  tilt:90,hips:3, chest:4,  lean:.24,dip:.055,shift:.03}]};
+        {p:1.35,hand:[-.08,.68,.235],slide:.088,az:-2,el:84,side:-.16,tilt:90,hips:-6,chest:-8,lean:0,dip:.02,shift:0},
+        {p:1.65,hand:[-.03,.62,.265],slide:.084,az:0,el:52, side:-.06,tilt:90,hips:0, chest:0,  lean:.12,dip:.04,shift:.02},
+        {p:2,  hand:[0,.58,.26],slide:.08,az:0,el:23,side:0,  tilt:90,hips:3, chest:4,  lean:.24,dip:.055,shift:.03}]};
 /* A smooth curve through the keys, so the tool never slows down at one. */
 function curve(K,p,get){let i=0;while(i<K.length-2&&p>K[i+1].p)i++;const a=K[i],b=K[i+1],h=b.p-a.p,u=Math.min(1,Math.max(0,(p-a.p)/h)),
     slope=j=>{const k=K[j],l=K[Math.max(0,j-1)],r=K[Math.min(K.length-1,j+1)];if(l===k||r===k)return k===l?(get(r)-get(k))/(r.p-k.p):(get(k)-get(l))/(k.p-l.p);return(get(r)-get(l))/(r.p-l.p)},
