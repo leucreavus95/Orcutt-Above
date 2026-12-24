@@ -24,6 +24,8 @@
   .stam{position:absolute;bottom:calc(var(--use) + 50px);left:50%;width:min(220px,40vw);transform:translateX(-50%);opacity:0;transition:opacity .35s;text-align:center;font:700 12px system-ui,sans-serif;text-shadow:0 1px 4px #000}
   .stam.on{opacity:1}
   .stam div{height:12px;margin-top:4px;border-radius:7px;overflow:hidden;background:rgba(10,16,30,.75);border:2px solid rgba(255,255,255,.55);box-sizing:border-box}
+  /* on sheets of their own: the bar changes in every picture while a student runs, and the page around it must not be painted anew each time */
+  .stam,.stam i{will-change:transform}
   .stam i{display:block;height:100%;background:#6fd36a;transform-origin:0 50%}
   .stam.low i{background:#f2b33d}
   .stam.tired i{background:#e0604c}
@@ -70,7 +72,7 @@ import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,far
 import {makeRooms} from './realm-rooms.js?v=202612240159';
 import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612240159';
 import {makeRounds} from './realm-rounds.js?v=202612240159';
-import {drawNear,keepPlaces,lightShadows,thinFoes,stepFoes,napFar,restPictures,packPictures,unpacking,want,fitPictures,makePace,makeNap,easyShadows,nearFirst,softStart,inTurn,inTurnWhile,takeTurns,waitingTurns} from './realm-light.js?v=202612240159';
+import {drawNear,sendAhead,sendingAhead,keepPlaces,lightShadows,thinFoes,stepFoes,napFar,restPictures,packPictures,unpacking,want,fitPictures,makePace,makeNap,easyShadows,nearFirst,softStart,inTurn,inTurnWhile,takeTurns,waitingTurns} from './realm-light.js?v=202612240159';
 import {foeSkin} from './realm-foeskin.js?v=202612240159';
 import {makeMaze} from './realm-maze.js?v=202612240159';
 import {makeMap} from './realm-map.js?v=202612240159';
@@ -1146,7 +1148,7 @@ camps=makeCamps(API,CAMPS);maze=makeMaze(API,camps.makePack);CAMPS.forEach((c,i)
 buildTerrain();buildDecor();for(const c of CAMPS){const n=NODE[c.id];if(n.t==='elite')pieces.banners(c,D.el[D.regs[n.reg].el]||'#c2382e')}syncPlaces();loadTowns();buildLocks();buildHidden();
 // a save from before things were solid (or a new house) can leave the student inside something
 {const q=pushOut(me.x,me.z,BODY);if(q&&walkable(q[0],q[1])){me.x=q[0];me.z=q[1]}}
-const mood=makeMood({THREE,scene,camera,hemi,sun,me,heightAt,regionAt:(x,z)=>regAt(...M2(x,z)),range:()=>fitting()?.5:.75});   // a shorter view for everyone, half on a slow computer (Albert, Dec 23)
+const mood=makeMood({THREE,scene,camera,hemi,sun,me,heightAt,regionAt:(x,z)=>regAt(...M2(x,z)),range:()=>light?.34:fitting()?.5:.75,least:()=>light?64:80});   // a shorter view for everyone, half on a slow computer (Albert, Dec 23)
 // smoke, birds and butterflies (realm-life.js). free: nothing solid within r, dry ground, and no monsters' camp
 const life=makeLife({THREE,scene,camera,me,homes,heightAt,roadDist,regionAt:(x,z)=>regAt(...M2(x,z)),
   free:(x,z,r)=>walkable(x,z)&&sampleLand(...M2(x,z))>.55&&(q=>q&&q[0]===x&&q[1]===z)(pushOut(x,z,r))&&!homes.some(o=>Math.hypot(o.q.x-x,o.q.z-z)<5.5)&&!CAMPS.some(c=>Math.hypot(c.x-x,c.z-z)<13),
@@ -1225,7 +1227,7 @@ window.__rlUpdate=nd=>{
 // classmates, live (realm-friends.js)
 const friends=B.live?makeFriends({scene,camera,heightAt,live:B.live,look:D.me.look,place:()=>maze.on?'m:'+maze.Z.on:'w'}):null;
 // for a loading picture: everyone right beside the student is dressed, and every picture is there. Until then a jump's picture counts no even frames
-window.__rlSettled=()=>propGot===propWait.length&&!waitingTurns()&&!unpacking()&&folk.dressed(14);
+window.__rlSettled=()=>propGot===propWait.length&&!(light&&!maze.on&&sendingAhead())&&!waitingTurns()&&!unpacking()&&folk.dressed(14);
 window.__rlHold=v=>{hold=!!v;if(hold)me.vx=me.vz=0};window.__rlSay=t=>say(t,3400);
 /* ---------- a jump to another place, or back from a battle ----------
    In the first moments the world sends its pictures to the graphics card and fetches what stands near, so it stutters. The loading picture
@@ -1255,7 +1257,7 @@ window.__rlMap=v=>{if(v&&maze.on)return false;map.open(v);return true};window.__
 let visible=true;window.__rlVisible=v=>{visible=!!v;sound.show(visible);if(v){if(fought){fought=false;peace=PEACE;hop()}for(const k in keys)keys[k]=false;last=performance.now()}else hopOff()};
 
 /* ---------- one frame ---------- */
-let last=performance.now(),near=null,saveT=0,spotT=0,busy=false;
+let last=performance.now(),near=null,saveT=0,spotT=0,spotN=0,busy=false;
 const tmpV=new THREE.Vector3(),tmpW=new THREE.Vector3();
 // a place's name sign hides while it would sit between the camera and the student
 function signInWay(p){const ax=me.x-camera.position.x,az=me.z-camera.position.z,l=Math.hypot(ax,az)||1,bx=p.x-camera.position.x,bz=p.z-camera.position.z,f=(bx*ax+bz*az)/l;return f>-2&&f<l-1&&Math.abs(bx*az-bz*ax)/l<3.2}
@@ -1270,7 +1272,7 @@ function sprint(dt,want){const q=STAM;let run=want&&!q.tired&&q.v>0;
   else if(q.rest>0)q.rest-=dt;else q.v=Math.min(1,q.v+dt/7);
   if(q.tired&&q.v>=.33)q.tired=false;
   const k=(q.v<1?Math.round(q.v*200):'full')+(q.tired?'t':'');if(k!==q.shown){q.shown=k;q.el.classList.toggle('on',q.v<1);q.el.classList.toggle('tired',q.tired);q.el.classList.toggle('low',q.v<.3);
-    q.el.setAttribute('aria-valuenow',Math.round(q.v*100));q.el.querySelector('i').style.transform='scaleX('+q.v.toFixed(3)+')';q.el.querySelector('span').textContent=q.tired?'Catching breath':'Stamina'}
+    const pc=String(Math.round(q.v*20)*5);if(q.el.getAttribute('aria-valuenow')!==pc)q.el.setAttribute('aria-valuenow',pc);q.el.querySelector('i').style.transform='scaleX('+q.v.toFixed(3)+')';const w=q.el.querySelector('span'),t=q.tired?'Catching breath':'Stamina';if(w.textContent!==t)w.textContent=t}
   return run}
 /* the jump: about 1.1 m high and three quarters of a second long. The pose is put on top of the walking clip
    each frame and taken off again before the next one: knees up, arms out, straightening for the landing. */
@@ -1347,8 +1349,9 @@ function step(dt,now){
   const[mx,my]=M2(me.x,me.z),r=regAt(mx,my);if(!maze.on&&r&&r!==me.reg){me.reg=r;regionBanner(r)}
   // places: spot the ones nearby, open the one you're standing in
   if(propDirty){propDirty=false;farSwap()}
-  if(now-spotT>500){spotT=now;returnHidden();farSwap();stepFoes(camera.position);if(!(map&&map.on))napFar(scene,me,camera.far);if(!(map&&map.on))restPictures(scene,camera.position,camera.far,now,maze.on);packPictures(now,!(map&&map.on));loadTowns();pieces.look(me,map&&map.on);for(const n of D.nodes){if(n.seen||!n.open)continue;const[nx,nz]=W2(n.x,n.y);const k=CAMPS.find(c=>c.id===n.id);   // a camp is found from behind too, not only from its gate
-    if(Math.hypot(nx-me.x,nz-me.z)<30||k&&Math.hypot(k.x-me.x,k.z-me.z)<k.r+26){n.seen=1;B.spot(n.id);syncPlaces();paintRoads()}}}
+  // twice a second, but one after another: all in one picture made every 15th of them come late on a slow computer. After a jump all at once
+  if(now-spotT>100){const all=now-spotT>1000||arriving||!light,go=k=>all||spotN%5===k;if(!all||now-spotT>500){spotT=now;spotN++;const walking=!(map&&map.on);if(go(0)){returnHidden();farSwap()}if(go(1)){stepFoes(camera.position);if(walking)napFar(scene,me,camera.far)}if(go(2)&&walking)restPictures(scene,camera.position,camera.far,now,maze.on);if(go(3)){packPictures(now,walking);loadTowns();pieces.look(me,map&&map.on)}if(go(4))for(const n of D.nodes){if(n.seen||!n.open)continue;const[nx,nz]=W2(n.x,n.y);const k=CAMPS.find(c=>c.id===n.id);   // a camp is found from behind too, not only from its gate
+    if(Math.hypot(nx-me.x,nz-me.z)<30||k&&Math.hypot(k.x-me.x,k.z-me.z)<k.r+26){n.seen=1;B.spot(n.id);syncPlaces();paintRoads()}}}}
   let here=null;for(const n of D.nodes){if(!n.seen||emptied(places[n.id]))continue;const[nx,nz]=doorAt(n);if(Math.hypot(nx-me.x,nz-me.z)<3.4&&!camps.inside(me.x,me.z,-.6)){here=n;break}}
   if(race.on||roam&&roam.on)here=null;   // no place cards over a race
   if((here&&here.id)!==(near&&near.id)){near=here;if(here&&here.open&&!here.vis){here.vis=1;B.visit(here.id)}B.near(here?here.id:null)}
@@ -1439,7 +1442,7 @@ function frame(now){
   if(Math.abs(camera.far-scene.fog.far-4)>.5){camera.far=scene.fog.far+4;camera.updateProjectionMatrix()}   // past the haze everything has the color of the sky, so nothing there is drawn
   if(fitting())fitPictures(scene,camera,renderer,now);
   if(light&&!renderer.shadowMap.none){renderer.shadowMap.none=1;if(friends)friends.crowd.round=true}rounds.step(now,light&&!maze.on);
-  pace.shadows();if(light&&!maze.on)drawNear(renderer,scene,camera,now);else renderer.render(scene,camera);softly.step();if(arriving||!shown)pace.rest(now);else pace.count(now);
+  pace.shadows();if(light&&!maze.on){sendAhead(renderer,scene,camera,camera.far);drawNear(renderer,scene,camera,now)}else renderer.render(scene,camera);softly.step();if(arriving||!shown)pace.rest(now);else pace.count(now);
   if(now-(frame.mt||0)>250){frame.mt=now;drawMini()}
 }
 built=true;requestAnimationFrame(frame);
