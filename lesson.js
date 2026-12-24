@@ -25,7 +25,7 @@ async function shelf(){
   const card=n=>`<button class="sheet item g${esc(n.grade)} ${n.kind==='test'?'test':''}" data-open="${esc(n.id)}"><span class="n"><small>${n.kind==='test'?'Test':'Lesson'}</small>${esc(n.lesson||n.unit||'')}</span><span><h2>${esc(n.title)}</h2><span class="soft">${n.minutes?`About ${n.minutes} min`:''}</span>${step(n)?`<span class="at${step(n)==='Done'?' done':''}">${esc(step(n))}</span>`:''}</span><span class="btn ${step(n)==='Done'?'':'go'}">${step(n)==='Done'?'Look again':step(n)?'Keep going':'Start'}</span></button>`;
   // on top: the lesson they started, or else the first one in the list that isn't done
   const next=list.length>1?list.find(n=>step(n)&&step(n)!=='Done')||list.find(n=>!step(n)):null,units=[...list.reduce((m,n)=>m.set(unitOf(n),[...(m.get(unitOf(n))||[]),n]),new Map)];
-  app.innerHTML=`<div class="wide"><header><h1>Lessons</h1>${DOODLE}${isPreview()?'':'<a class="btn" href="./">Orcutt Above</a>'}</header>
+  app.innerHTML=`<div class="wide"><header><h1>Lessons</h1>${DOODLE}${isPreview()?'':'<a class="btn" href="fix.html">My graded papers</a><a class="btn" href="./">Orcutt Above</a>'}</header>
     ${next?`<h2 class="unit">${step(next)?'Pick up where you left off':'Up next'}</h2>${card(next)}`:''}
     ${units.map(([name,l])=>{const left=l.filter(n=>step(n)!=='Done').length;return`<details class="shelf"${units.length===1||name===unitOf(next||list[0])?' open':''}><summary class="unit">${esc(name)}<span>${left?left===l.length?l.length===1?'1 to do':`${l.length} to do`:`${left} of ${l.length} to do`:'All done'}</span></summary>${l.map(card).join('')}</details>`}).join('')||'<div class="sheet"><h2>No lessons yet</h2><p class="soft">They show up here when Mr. A gives your class one.</p></div>'}</div>`;
 }
