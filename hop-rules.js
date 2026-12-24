@@ -1,24 +1,24 @@
 /* The rules of Paper Hop: bounce higher and higher up the pages of a giant notebook. Nothing here draws.
    x goes across the page from -HALF to HALF, and whoever leaves on one side comes back on the other; y is up. */
-export const HALF=4.6,GRAV=27,BOUNCE=14.6,FAST=8.6,HEARTS=4,PAGE=75,BELOW=5.8,TALL=1.7,PTS={star:20,blot:50};
+export const HALF=4.6,GRAV=27,BOUNCE=14.6,FAST=8.6,HEARTS=5,PAGE=75,BELOW=5.8,TALL=1.7,PTS={star:20,blot:50};
 export const PAGES=[{n:'Math Page',say:'Bounce up the page!'},{n:'Art Page',say:'Green notes break after one hop'},{n:'Science Page',say:'Ink blots: hop on them or throw'},{n:'Music Page',say:'Almost the end of the notebook'}];
 export const POWERS={cap:{n:'Propeller cap',secs:3.2},balloon:{n:'Bubble',secs:14},shoes:{n:'Spring shoes',secs:9}};
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
 export const wrap=x=>{const w=HALF*2;return((x+HALF)%w+w)%w-HALF};
 export const across=(a,b)=>wrap(b-a);   // the short way from a to b
 /* pads. wood: a ruler that stays. slide: goes left and right. note: a sticky note that holds once. fade: comes and goes. spring sits on some of them */
-export const WIDE={wood:.98,slide:.92,note:.8,fade:.85};
+export const WIDE={wood:1.02,slide:1,note:.88,fade:.92};
 export function newGame(rnd=Math.random){
   const G={phase:'ready',score:0,events:[],t:0,hearts:HEARTS,pads:[],stars:[],blots:[],items:[],balls:[],end:0,top:0,cam:0,got:0,popped:0,page:0,power:{},reload:0},ev=G.events;
   const me=G.me={x:0,y:0,vx:0,vy:0,face:1,out:0,safe:0,squash:0,air:0,on:null,flip:0},r=(a,b)=>a+(b-a)*rnd();
   let y=0,lastX=0,item=26,id=0;
   // the way up: every pad can be reached from the one before it, the rest are extras
-  function make(){const h=clamp(y/560),far=clamp((y-560)/600),p=Math.floor(y/PAGE),dy=y<6?1.5:r(mix(1.35,2.2,h)+far*.6,mix(1.95,3.25,h)+far*.35);y+=dy;const x=clamp(wrap(lastX+r(-1,1)*mix(3,4.4,h)),-3.5,3.5),k=rnd(),kind=y<14?'wood':k<mix(.1,.34,h)?'slide':k<mix(.1,.34,h)+(p>0?mix(.12,.26,h):0)?'note':k<mix(.1,.34,h)+(p>0?mix(.12,.26,h):0)+(p>1?.14:0)?'fade':'wood';
+  function make(){const h=clamp((y-55)/560),far=clamp((y-560)/600),p=Math.floor(y/PAGE),dy=y<6?1.5:r(mix(1.15,2.2,h)+far*.6,mix(1.7,3.25,h)+far*.35);y+=dy;const x=clamp(wrap(lastX+r(-1,1)*mix(3,4.4,h)),-3.5,3.5),k=rnd(),kind=y<14?'wood':k<mix(.1,.34,h)?'slide':k<mix(.1,.34,h)+(p>0?mix(.08,.26,h):0)?'note':k<mix(.1,.34,h)+(p>0?mix(.08,.26,h):0)+(p>1?.14:0)?'fade':'wood';
     const q={id:id++,k:kind,x,x0:x,y,go:kind==='slide'?r(1.4,mix(2.2,3.6,h))*(rnd()<.5?1:-1):0,span:r(1.4,2.6),ph:rnd()*6};if(kind==='slide'){q.x0=clamp(x,-3.5+q.span,3.5-q.span)}if((kind==='wood'||kind==='slide')&&y>8&&rnd()<.11)q.spring=true;G.pads.push(q);lastX=q.x0;
-    if(rnd()<mix(.75,.2,h)-far*.1){const e=clamp(wrap(x+r(2.6,6.4)),-3.5,3.5);if(Math.abs(e-x)>2.2)G.pads.push({id:id++,k:'wood',x:e,x0:e,y:y+r(-.5,.5),go:0,ph:0})}
+    if(rnd()<mix(1,.2,h)-far*.1){const e=clamp(wrap(x+r(2.6,6.4)),-3.5,3.5);if(Math.abs(e-x)>2.2)G.pads.push({id:id++,k:'wood',x:e,x0:e,y:y+r(-.5,.5),go:0,ph:0})}
     if(rnd()<.4){const n=rnd()<.3?3:1,sx=rnd()<.6?x:clamp(x+r(-3,3),-3.4,3.4);for(let i=0;i<n;i++)G.stars.push({x:sx,y:y+1.6+i*.85})}
     if(y>item){item=y+r(38,58);G.items.push({k:['cap','balloon','shoes','cap'][Math.floor(rnd()*4)],x,y:y+.95,pad:q});q.spring=false}
-    if(y>30&&rnd()<mix(.07,.27,h)+far*.15){const bx=clamp(wrap(x+(rnd()<.5?1:-1)*r(3,4.4)),-3.3,3.3);if(Math.abs(bx-x)>2.2)G.blots.push({x:bx,x0:bx,y:y+r(.6,1.4),go:p>0?r(.5,1.8):0,span:r(.4,1.1),ph:rnd()*6,big:p>1&&rnd()<.3})}}
+    if(y>PAGE*.8&&rnd()<mix(.03,.25,h)+far*.15){const bx=clamp(wrap(x+(rnd()<.5?1:-1)*r(3,4.4)),-3.3,3.3);if(Math.abs(bx-x)>2.2)G.blots.push({x:bx,x0:bx,y:y+r(.6,1.4),go:p>0?r(.5,1.8):0,span:r(.4,1.1),ph:rnd()*6,big:p>1&&rnd()<.3})}}
   const more=()=>{while(y<G.cam+34)make()};
   G.start=()=>{G.phase='play';G.pads.push({id:id++,k:'floor',x:0,x0:0,y:0,go:0,ph:0});more();me.vy=BOUNCE;ev.push({k:'page',i:0,first:true})};
   G.throw=()=>{if(G.phase!=='play'||me.out||G.reload>0||G.power.cap>0)return;G.reload=.32;G.balls.push({x:me.x,y:me.y+1.8,vx:me.vx*.25,vy:Math.max(0,me.vy)+17,t:0});ev.push({k:'throw'})};
@@ -41,7 +41,7 @@ export function newGame(rnd=Math.random){
     for(const b of G.blots)if(!b.hit){const dx=Math.abs(across(b.x,me.x)),dy=me.y-b.y,w=b.big?1.1:.82;if(dx<w&&dy<(b.big?1.35:1)&&dy>-TALL+.25){if(me.vy<0&&dy>.25||has('cap')){if(b.big){b.big=false;ev.push({k:'shrink',x:b.x,y:b.y})}else pop(b);if(!has('cap')){me.vy=BOUNCE*1.12;me.air=0;me.squash=.12}}else lose('blot');break}}
     for(const s of G.stars)if(!s.got&&Math.abs(across(s.x,me.x))<.85&&Math.abs(s.y-me.y-.75)<1.15){s.got=true;G.got++;ev.push({k:'star',x:s.x,y:s.y,n:G.got})}
     for(const s of G.items){if(s.pad)s.x=s.pad.x;if(!s.got&&Math.abs(across(s.x,me.x))<.9&&Math.abs(s.y-me.y-.75)<1.2){s.got=true;G.power[s.k]=POWERS[s.k].secs;ev.push({k:'item',p:s.k});if(s.k==='cap')me.air=0}}
-    if(me.y>G.top)G.top=me.y;G.cam=Math.max(G.cam+(G.top>15?.3:0)*dt+clamp((G.top-520)/400)*2.6*dt+clamp((G.top-1000)/500)*2.4*dt,me.y);more();if(me.y<G.cam-BELOW)lose('fall');
+    if(me.y>G.top)G.top=me.y;G.cam=Math.max(G.cam+(G.top>140?.3:0)*dt+clamp((G.top-520)/400)*2.6*dt+clamp((G.top-1000)/500)*2.4*dt,me.y);more();if(me.y<G.cam-BELOW)lose('fall');
     const low=G.cam-BELOW-5;for(const k of['pads','stars','blots','items'])G[k]=G[k].filter(q=>q.y>low&&!q.got&&!(q.gone>.8)&&!(q.hit>.6&&k==='blots'));
     G.score=Math.floor(G.top*5)+G.got*PTS.star+G.popped*PTS.blot;const p=Math.floor(G.top/PAGE);if(p>G.page){G.page=p;const heal=G.hearts<HEARTS&&p<6;if(heal)G.hearts++;ev.push({k:'page',i:p,heal})}};
   function pop(b){b.hit=.001;G.popped++;ev.push({k:'pop',x:b.x,y:b.y})}
