@@ -117,6 +117,10 @@ for (const [name, re] of [['flip3d.html', /(src="\.\/flip3d\.js)(\?v=\d+)?/g], [
   const file2 = path.join(__dirname, name);
   fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));
 }
+for (const [name, re] of [['cannon3d.html', /(src="\.\/cannon3d\.js)(\?v=\d+)?/g], ['cannon3d.js', /(from '\.\/(?:student3d|student-light|rumble-pose|cannon-rules)\.js)(\?v=\d+)?/g]]) {
+  const file2 = path.join(__dirname, name);
+  fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));
+}
 for (const [name, re] of [['golf3d.html', /(src="\.\/golf3d\.js)(\?v=\d+)?/g], ['golf3d.js', /(from '\.\/(?:student3d|rumble-pose|golf-rules)\.js)(\?v=\d+)?/g]]) {
   const file2 = path.join(__dirname, name);
   fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));
