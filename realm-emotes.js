@@ -32,8 +32,8 @@ const POSES={
     return{hip:[0,-.025,0],lean:-.05+a*.2,twist:.16*sin(t*1.7)*q,head:[a*.05,.22*q*sin(t*1.7),0],L:[.2*q+.036*a,.115*q-.085*a+p,.03*q+.185*a],R:[-.2*q-.036*a,.115*q-.085*a+p,.03*q+.185*a],Lp:[1,-.25+.35*a,-.1],Rp:[-1,-.25+.35*a,-.1],Lf:[.03,0,0],Rf:[-.03,0,0]}},
   dance:t=>{const w=t*PI*2.1,s=sin(w),b=abs(cos(w));   // side to side, two beats each way, arms swinging across
     return{hip:[s*.05,-.022-b*.022,0],side:-s*.1,twist:s*.3,head:[.04-b*.07,-s*.12,s*.08],L:[.13+s*.07,-.09+max(0,s)*.13,.15],R:[-.13+s*.07,-.09+max(0,-s)*.13,.15],Lp:[1,-.7,-.3],Rp:[-1,-.7,-.3],Lf:[.03,max(0,-s)*.035,0],Rf:[-.03,max(0,s)*.035,0]}},
-  disco:t=>{const w=t*PI*1.9,k=.5-.5*cos(w),c=t*1.9/8,n=Math.round(c),way=i=>i%2?-1:1,m=n&&abs(c-n)<.09?way(n-1)+(way(n)-way(n-1))*ease((c-n)/.18+.5):way(Math.floor(c));   // one arm up to the sky, then across to the other hip. m: 1 the right arm, -1 the left one, after four beats they change over
-    const up=[-.2+.27*(1-k),-.12+.36*k,.18-.1*k],rest=[-.142,-.165,.035],arm=(u,s)=>up.map((v,i)=>(rest[i]+(v-rest[i])*u)*(i?1:s)),r=(1+m)/2,pole=(u,s)=>[-s,-.1-.25*u,-.45+.55*u];
+  disco:t=>{const w=t*PI*1.9,k=.5-.5*cos(w),c=t*1.9/8,n=Math.round(c),way=i=>i%2?-1:1,m=n&&abs(c-n)<.09?way(n-1)+(way(n)-way(n-1))*ease((c-n)/.18+.5):way(Math.floor(c));   // one arm up to the sky, then across to the other hip. The right fist passes in front of the left one. m: 1 the right arm, -1 the left one, after four beats they change over
+    const up=[-.2+.27*(1-k),-.12+.36*k,.18-.1*k],rest=[-.142,-.165,.035],arm=(u,s)=>up.map((v,i)=>(rest[i]+(v-rest[i])*u)*(i?1:s)+(i>1&&s>0?.075*(1-m*m):0)),r=(1+m)/2,pole=(u,s)=>[-s,-.1-.25*u,-.45+.55*u];
     return{hip:[m*(.045-.09*k)*-1,-.02-.012*sin(w*2),0],side:m*(.09-.18*k),twist:-m*(.22*k-.18),head:[-.22*k+.08,-m*(.35*k-.15),0],R:arm(r,1),Rp:pole(r,1),L:arm(1-r,-1),Lp:pole(1-r,-1),Lf:[.04,0,0],Rf:[-.04,0,0]}},
   sit:t=>{const b=sin(t*1.6)*.004;return{hip:[0,-.338,-.1],lean:-.04+b*2,head:[-.05+b,sin(t*.5)*.2,0],L:[.082,-.1,.2],R:[-.082,-.1,.2],Lp:[1,-.5,-.3],Rp:[-1,-.5,-.3],Lf:[-.015,.012,.19],Rf:[.015,.012,.225],toe:[-.95,-1.05]}},   // on the ground, legs out in front
   leap:t=>{const c=bump(t,.02,.3,.32,.46),a=min(1,max(0,(t-.42)/.62)),h=4*a*(1-a),l=bump(t,1,1.12,1.16,1.5),u=ramp(t,.34,.55);   // down, up with a fist in the air, down softly
@@ -58,7 +58,7 @@ export function makeEmoter(group){
     turnTo(a,b,s.clone().addScaledVector(u,x).addScaledVector(n,h));turnTo(b,c,s.clone().addScaledVector(u,L))};
   function pose(P,k,arms){group.updateWorldMatrix(true,true);const gq=wq(group),tall=p(B.LeftUpLeg).distanceTo(p(B.LeftLeg))/.1717,X=V(1,0,0).applyQuaternion(gq),Y=V(0,1,0),Z=V(0,0,1).applyQuaternion(gq),out=(a,b=V())=>b.addScaledVector(X,a[0]*tall).addScaledVector(Y,a[1]*tall).addScaledVector(Z,a[2]*tall);
     for(const q of kept){q[1].copy(q[0].quaternion);q[2].copy(q[0].position)}used=true;
-    const feet=['Left','Right'].map(s=>[s,p(B[s+'Foot']),wq(B[s+'Foot'])]),hip=p(B.Hips),mid=group.getWorldPosition(V()),turn=Q().setFromAxisAngle(Y,(P.whole||0));
+    const feet=['Left','Right'].map(s=>[s,p(B[s+'Foot']),wq(B[s+'Foot']),p(B[s+'Foot']),wq(B[s+'Foot']),p(B[s+'ToeBase'])]),hip=p(B.Hips),mid=group.getWorldPosition(V()),turn=Q().setFromAxisAngle(Y,(P.whole||0));
     const about=v=>v.sub(mid).applyQuaternion(turn).add(mid);
     // the hips and the chest
     if(P.whole)setW(B.Hips,wq(B.Hips).premultiply(turn));for(const v of[X,Z])v.applyQuaternion(turn);
@@ -71,7 +71,11 @@ export function makeEmoter(group){
     const ct=Q().setFromAxisAngle(Y,tw).multiply(Q().setFromAxisAngle(X,lean)).multiply(Q().setFromAxisAngle(Z,-side)),sh=p(B.LeftArm).add(p(B.RightArm)).multiplyScalar(.5);
     for(const s of['Left','Right']){const m=s==='Left'?1:-1,h=P[s[0]];if(!h)continue;const high=ease((h[1]+.3)/.55);spin(B[s+'Shoulder'],Z,m*(high*.28+(P.lift||0)));spin(B[s+'Arm'],Z,m*high*1.7);
       limb(B[s+'Arm'],B[s+'ForeArm'],B[s+'Hand'],out(h).applyQuaternion(ct).add(sh),out(P[s[0]+'p']||[m*.8,-.3,-.6]).normalize().applyQuaternion(ct))}
-    if(k<1)for(const[b,q,o]of kept){b.quaternion.slerpQuaternions(q,b.quaternion.clone(),k);b.position.lerpVectors(o,b.position.clone(),k)}}
+    if(k<1){const to=arms?[]:feet.map(([s])=>[p(B[s+'Foot']),wq(B[s+'Foot']),p(B[s+'ToeBase'])]);
+      for(const[b,q,o]of kept){b.quaternion.slerpQuaternions(q,b.quaternion.clone(),k);b.position.lerpVectors(o,b.position.clone(),k)}
+      // halfway into a pose the feet go straight from where they stood to where the pose has them, and never into the ground
+      if(!arms){B.Hips.updateWorldMatrix(false,true);feet.forEach(([s,,,f0,q0,t0],i)=>{const[f1,q1,t1]=to[i],hipAt=p(B[s+'UpLeg']),f=f0.clone().lerp(f1,k),knee=p(B[s+'Leg']).sub(hipAt).addScaledVector(Z,.03*tall),L=[B[s+'UpLeg'],B[s+'Leg'],B[s+'Foot']],q=q0.clone().slerp(q1,k);
+        limb(...L,f,knee);setW(L[2],q);const sunk=min(t0.y,t1.y)-p(B[s+'ToeBase']).y;if(sunk>0){f.y+=sunk;limb(...L,f,knee);setW(L[2],q)}})}}}
   return{bones:B,get on(){return e},// how much they sit: whoever walks off gets up first
     // they walk out of a dance or off the ground: the others hear it now, not when it is over
     get gone(){return gone},get sunk(){return e==='sit'?w:0},get held(){return!!e&&!!EMOTES[e].hold},get t(){return t},get up(){return w},
