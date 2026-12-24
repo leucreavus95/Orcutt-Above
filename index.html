@@ -765,6 +765,10 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
   .dock{padding-top:6px;padding-bottom:6px;gap:2px}.dock button{padding:7px 4px;gap:3px}
   .crate{max-width:min(300px,calc(100dvh - 220px))}.crate::after{font-size:64px}.drop .panel{padding:10px 14px;gap:8px}
 }
+/* the version number under the name */
+.brand>span{display:flex;flex-direction:column;align-items:flex-start;gap:3px;line-height:1}
+.ver{font:600 11px/1.1 var(--body);letter-spacing:.03em;color:var(--muted);text-shadow:none;white-space:nowrap}.ver b{color:var(--good)}
+.ver.old{border:0;border-radius:6px;padding:3px 7px;background:var(--accent);color:var(--on-accent);cursor:pointer}
 </style>
 </head>
 <body>
@@ -772,80 +776,80 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 <div id="modal"></div>
 <div id="vdhost"></div>
 <div id="toast"></div>
-<script src="comic.js?v=202612240853"></script>
-<script src="student.js?v=202612240853"></script>
-<script src="realm-load.js?v=202612240853"></script>
-<script src="realm-passes.js?v=202612240853"></script>
+<script src="comic.js?v=202612240855"></script>
+<script src="student.js?v=202612240855"></script>
+<script src="realm-load.js?v=202612240855"></script>
+<script src="realm-passes.js?v=202612240855"></script>
 <!-- the Realm's own files. They load when somebody opens it: realm-load.js -->
-<script src="realm-data.js?v=202612240853" type="text/realm"></script>
-<script src="realm-art.js?v=202612240853" type="text/realm"></script>
-<script src="realm-core.js?v=202612240853" type="text/realm"></script>
-<script src="realm-combo.js?v=202612240853" type="text/realm"></script>
-<script src="realm-people.js?v=202612240853" type="text/realm"></script>
-<script src="realm-pad.js?v=202612240853" type="text/realm"></script>
-<script src="realm-ui.js?v=202612240853" type="text/realm"></script>
-<script src="realm-battle.js?v=202612240853" type="text/realm"></script>
-<script src="realm-creature.js?v=202612240853" type="text/realm"></script>
-<script src="realm-roster.js?v=202612240853" type="text/realm"></script>
-<script src="realm-images.js?v=202612240853" type="text/realm"></script>
-<script src="realm-view.js?v=202612240853" type="text/realm"></script>
-<script src="realm-fx3.js?v=202612240853" type="text/realm"></script>
-<script src="realm-arenafx.js?v=202612240853" type="text/realm"></script>
-<script src="realm-foefx.js?v=202612240853" type="text/realm"></script>
-<script src="realm-bossfx.js?v=202612240853" type="text/realm"></script>
-<script src="realm-elemfx.js?v=202612240853" type="text/realm"></script>
-<script src="realm-captains.js?v=202612240853" type="text/realm"></script>
-<script src="realm-worldart.js?v=202612240853" type="text/realm"></script>
-<script src="realm-icons.js?v=202612240853" type="text/realm"></script>
-<script src="realm-rise.js?v=202612240853" type="text/realm"></script>
-<script src="realm-summon.js?v=202612240853" type="text/realm"></script>
-<script src="realm-craft.js?v=202612240853" type="text/realm"></script>
-<script src="realm-story.js?v=202612240853" type="text/realm"></script>
-<script src="realm-goals.js?v=202612240853" type="text/realm"></script>
-<script src="realm-ember.js?v=202612240853" type="text/realm"></script>
-<script src="realm-tide.js?v=202612240853" type="text/realm"></script>
-<script src="realm-lumen.js?v=202612240853" type="text/realm"></script>
-<script src="realm-mere.js?v=202612240853" type="text/realm"></script>
-<script src="realm-frost.js?v=202612240853" type="text/realm"></script>
-<script src="realm-archive.js?v=202612240853" type="text/realm"></script>
-<script src="realm-menu.js?v=202612240853" type="text/realm"></script>
-<script src="realm-music.js?v=202612240853" type="text/realm"></script>
-<script src="realm-battlesound.js?v=202612240853" type="text/realm"></script>
-<script src="realm-bag.js?v=202612240853" type="text/realm"></script>
-<script src="realm-meals.js?v=202612240853" type="text/realm"></script>
-<script src="realm-market.js?v=202612240853" type="text/realm"></script>
-<script src="realm-mail.js?v=202612240853" type="text/realm"></script>
-<script src="realm-merchant.js?v=202612240853" type="text/realm"></script>
-<script src="realm-stock.js?v=202612240853" type="text/realm"></script>
-<script src="realm-orders.js?v=202612240853" type="text/realm"></script>
-<script src="realm-home.js?v=202612240853" type="text/realm"></script>
-<script src="realm-races.js?v=202612240853" type="text/realm"></script>
-<script src="realm-mate.js?v=202612240853" type="text/realm"></script>
-<script src="realm-live.js?v=202612240853" type="text/realm"></script>
-<script src="realm-coop.js?v=202612240853" type="text/realm"></script>
-<script src="realm-pvp.js?v=202612240853" type="text/realm"></script>
-<script src="realm-roamdoor.js?v=202612240853" type="text/realm"></script>
-<script src="realm-roamcard.js?v=202612240853" type="text/realm"></script>
-<script src="realm-lesson.js?v=202612240853" type="text/realm"></script>
-<script src="realm-door.js?v=202612240853" type="text/realm"></script>
-<script src="realm-voice.js?v=202612240853" type="text/realm"></script>
-<script src="realm-tower.js?v=202612240853" type="text/realm"></script>
-<script src="realm-tips.js?v=202612240853" type="text/realm"></script>
-<script src="realm-pass.js?v=202612240853" type="text/realm"></script>
-<script src="realm-guide.js?v=202612240853" type="text/realm"></script>
-<script src="meter.js?v=202612240853"></script>
-<script src="steady.js?v=202612240853"></script>
-<script src="game-fps.js?v=202612240853"></script>
-<script src="voice.js?v=202612240853"></script>
-<script src="video.js?v=202612240853"></script>
-<script src="auction.js?v=202612240853"></script>
-<script src="backup.js?v=202612240853"></script>
+<script src="realm-data.js?v=202612240855" type="text/realm"></script>
+<script src="realm-art.js?v=202612240855" type="text/realm"></script>
+<script src="realm-core.js?v=202612240855" type="text/realm"></script>
+<script src="realm-combo.js?v=202612240855" type="text/realm"></script>
+<script src="realm-people.js?v=202612240855" type="text/realm"></script>
+<script src="realm-pad.js?v=202612240855" type="text/realm"></script>
+<script src="realm-ui.js?v=202612240855" type="text/realm"></script>
+<script src="realm-battle.js?v=202612240855" type="text/realm"></script>
+<script src="realm-creature.js?v=202612240855" type="text/realm"></script>
+<script src="realm-roster.js?v=202612240855" type="text/realm"></script>
+<script src="realm-images.js?v=202612240855" type="text/realm"></script>
+<script src="realm-view.js?v=202612240855" type="text/realm"></script>
+<script src="realm-fx3.js?v=202612240855" type="text/realm"></script>
+<script src="realm-arenafx.js?v=202612240855" type="text/realm"></script>
+<script src="realm-foefx.js?v=202612240855" type="text/realm"></script>
+<script src="realm-bossfx.js?v=202612240855" type="text/realm"></script>
+<script src="realm-elemfx.js?v=202612240855" type="text/realm"></script>
+<script src="realm-captains.js?v=202612240855" type="text/realm"></script>
+<script src="realm-worldart.js?v=202612240855" type="text/realm"></script>
+<script src="realm-icons.js?v=202612240855" type="text/realm"></script>
+<script src="realm-rise.js?v=202612240855" type="text/realm"></script>
+<script src="realm-summon.js?v=202612240855" type="text/realm"></script>
+<script src="realm-craft.js?v=202612240855" type="text/realm"></script>
+<script src="realm-story.js?v=202612240855" type="text/realm"></script>
+<script src="realm-goals.js?v=202612240855" type="text/realm"></script>
+<script src="realm-ember.js?v=202612240855" type="text/realm"></script>
+<script src="realm-tide.js?v=202612240855" type="text/realm"></script>
+<script src="realm-lumen.js?v=202612240855" type="text/realm"></script>
+<script src="realm-mere.js?v=202612240855" type="text/realm"></script>
+<script src="realm-frost.js?v=202612240855" type="text/realm"></script>
+<script src="realm-archive.js?v=202612240855" type="text/realm"></script>
+<script src="realm-menu.js?v=202612240855" type="text/realm"></script>
+<script src="realm-music.js?v=202612240855" type="text/realm"></script>
+<script src="realm-battlesound.js?v=202612240855" type="text/realm"></script>
+<script src="realm-bag.js?v=202612240855" type="text/realm"></script>
+<script src="realm-meals.js?v=202612240855" type="text/realm"></script>
+<script src="realm-market.js?v=202612240855" type="text/realm"></script>
+<script src="realm-mail.js?v=202612240855" type="text/realm"></script>
+<script src="realm-merchant.js?v=202612240855" type="text/realm"></script>
+<script src="realm-stock.js?v=202612240855" type="text/realm"></script>
+<script src="realm-orders.js?v=202612240855" type="text/realm"></script>
+<script src="realm-home.js?v=202612240855" type="text/realm"></script>
+<script src="realm-races.js?v=202612240855" type="text/realm"></script>
+<script src="realm-mate.js?v=202612240855" type="text/realm"></script>
+<script src="realm-live.js?v=202612240855" type="text/realm"></script>
+<script src="realm-coop.js?v=202612240855" type="text/realm"></script>
+<script src="realm-pvp.js?v=202612240855" type="text/realm"></script>
+<script src="realm-roamdoor.js?v=202612240855" type="text/realm"></script>
+<script src="realm-roamcard.js?v=202612240855" type="text/realm"></script>
+<script src="realm-lesson.js?v=202612240855" type="text/realm"></script>
+<script src="realm-door.js?v=202612240855" type="text/realm"></script>
+<script src="realm-voice.js?v=202612240855" type="text/realm"></script>
+<script src="realm-tower.js?v=202612240855" type="text/realm"></script>
+<script src="realm-tips.js?v=202612240855" type="text/realm"></script>
+<script src="realm-pass.js?v=202612240855" type="text/realm"></script>
+<script src="realm-guide.js?v=202612240855" type="text/realm"></script>
+<script src="meter.js?v=202612240855"></script>
+<script src="steady.js?v=202612240855"></script>
+<script src="game-fps.js?v=202612240855"></script>
+<script src="voice.js?v=202612240855"></script>
+<script src="video.js?v=202612240855"></script>
+<script src="auction.js?v=202612240855"></script>
+<script src="backup.js?v=202612240855"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-database-compat.js"></script>
-<script src="abyss.js?v=202612240853"></script>
-<script src="live.js?v=202612240853"></script>
+<script src="abyss.js?v=202612240855"></script>
+<script src="live.js?v=202612240855"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -1282,13 +1286,35 @@ const $app=()=>document.getElementById('app');
 function render(){
   if(store.kind==='live')return liveRender();
   const stu=ui.mode==='student';
-  let h=`<header class="top"><div class="brand"><i></i>Orcutt Above</div>
+  let h=`<header class="top"><div class="brand"><i></i><span>Orcutt Above${verTag()}</span></div>
     <div class="seg" role="group" aria-label="View"><button data-a="mode" data-v="teacher" aria-pressed="${!stu}">Teacher</button><button data-a="mode" data-v="student" aria-pressed="${stu}">Student</button></div>
     <div id="status" class="status${store.status==='saving'?' saving':store.status==='error'||store.kind==='none'?' warn':''}">${statusText()}</div></header>
     <div class="proto">Prototype: both sides are open here so you can test them. A live version puts the teacher side behind your own login.</div>`;
   h+=stu?renderStudent():renderTeacher();
   $app().innerHTML=h;renderModal();arcMount();if(RLUP.on)rlMount();tFit();annSync();
 }
+
+/* ---------- the small version number under the name ----------
+   It is the moment this page was published (Pacific time), read from the ?v= stamp that bump.js puts on the scripts.
+   version.txt holds the stamp of the site that is live now, so an old page kept by the browser can tell. */
+const VER={at:0,live:''};
+const verMine=()=>VER.mine??=((document.querySelector('script[src*=".js?v="]')||{src:''}).src.match(/\?v=(\d{12})$/)||[])[1]||'';
+function verName(v){
+  const d=new Date(v.replace(/(....)(..)(..)(..)(..)/,'$1-$2-$3T$4:$5:00Z')),f=o=>d.toLocaleString('en-US',{timeZone:'America/Los_Angeles',...o});
+  return`v${f({month:'numeric'})}.${f({day:'numeric'})} · ${f({hour:'numeric',minute:'2-digit'})}`;
+}
+function verTag(){
+  const v=verMine();if(!v)return'';
+  if(VER.live>v)return`<button class="ver old" data-a="verLoad" title="You have ${verName(v)}. The newest is ${verName(VER.live)}.">New version, tap to load</button>`;
+  return`<small class="ver" title="${VER.live?'This is the newest version':'Version of this page'}">${verName(v)}${VER.live?' <b>✓</b>':''}</small>`;
+}
+async function verCheck(){
+  if(!verMine()||document.hidden||Date.now()-VER.at<6e4)return;
+  VER.at=Date.now();
+  try{const r=await fetch('version.txt?t='+VER.at,{cache:'no-store'}),m=r.ok&&(await r.text()).match(/^\?v=(\d{12})\s*$/);if(!m)return;VER.live=m[1]}catch(e){return}
+  document.querySelectorAll('.ver').forEach(e=>{e.outerHTML=verTag()});
+}
+function verStart(){setTimeout(verCheck,1500);setInterval(verCheck,3e5);document.addEventListener('visibilitychange',verCheck)}
 
 /* ---------- navigation icons and section colours ---------- */
 const NAVI={
@@ -3022,6 +3048,7 @@ const A={
     ui.sId=s.id;ui.sTab='card';render()},
   jump(){ui.sId=val('li-jump');ui.sTab='card';render()},
   logout(){leaveGame();if(store.kind==='live'&&LIVE.role==='student')return liveOut();ui.sId=null;ui.drop=null;render()},
+  async verLoad(){if(unsaved())await flush();location.reload()},
   liveLogin(){liveLogin()},liveTeacher(){liveTeacher()},liveOut(){liveOut()},
   stab(d){leaveGame();ui.sTab=d.v;render()},
   slot(d){openPart('slot',d.v);ui.slot=d.v;render()},
@@ -3141,6 +3168,7 @@ if(typeof BK_A!=='undefined'){Object.assign(A,BK_A);Object.assign(CH,BK_C)}
 if(typeof METER_ACTIONS!=='undefined'){Object.assign(A,METER_ACTIONS);Object.assign(CH,METER_CHANGE)}
 if(typeof VIDEO_CHANGE!=='undefined')Object.assign(CH,VIDEO_CHANGE);
 function wire(){
+  verStart();
   document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]');if(!el||el.disabled)return;const k=el.dataset.a;if(A[k])A[k](el.dataset,el,ev);else if(k==='rbGo')realmLate(()=>A[k](el.dataset,el,ev))});
   // the page may draw itself again while the file window is open. The file then lands on the old field, which no longer reaches the listener below
   document.addEventListener('click',ev=>{const f=ev.target;if(f.type==='file'&&f.dataset.c)f.addEventListener('change',()=>{if(!f.isConnected&&CH[f.dataset.c])CH[f.dataset.c](f)},{once:true})});
@@ -3219,7 +3247,7 @@ function liveRender(){
   const L=ui.live||{phase:'loading'};
   if(L.phase==='loading'){$app().innerHTML=`<div class="loading">${esc(L.msg||'Loading…')}</div>`;return}
   if(L.phase!=='in'){
-    $app().innerHTML=`<header class="top"><div class="brand"><i></i>Orcutt Above</div></header>
+    $app().innerHTML=`<header class="top"><div class="brand"><i></i><span>Orcutt Above${verTag()}</span></div></header>
     <main class="swrap"><div class="landing"><div class="login"><div class="hazard"></div><h1>Students</h1><p class="muted">Sign in with the class code from your teacher.</p>
       <label class="f">Class code<input type="text" id="ll-code" autocomplete="off" autocapitalize="characters"></label><label class="f">Username<input type="text" id="ll-user" autocomplete="off" autocapitalize="none"></label><label class="f">PIN or password<input type="password" id="ll-pin" maxlength="30" autocomplete="off"></label>
       <label class="remme"><input type="checkbox" id="ll-rem" checked> Keep me signed in on this device</label>
@@ -3230,7 +3258,7 @@ function liveRender(){
   if(!teacher&&!S(ui.sId)){liveOut();return}
   if(teacher)try{duelSync()}catch(e){console.warn('Duels unavailable',e)}
   if(!teacher&&LIVE.role==='student'){const me=S(ui.sId);if(me&&!me.pwSet&&!ui.pwAsked&&!ui.modal){ui.pwAsked=true;ui.modal={type:'setpw'};setTimeout(renderModal,0)}}
-  let h=`<header class="top${teacher&&!stu?' ttop':''}"><div class="brand"><i></i>Orcutt Above</div>
+  let h=`<header class="top${teacher&&!stu?' ttop':''}"><div class="brand"><i></i><span>Orcutt Above${verTag()}</span></div>
     ${teacher?`<div class="seg" role="group" aria-label="View"><button data-a="mode" data-v="teacher" aria-pressed="${!stu}">Teacher</button><button data-a="mode" data-v="student" aria-pressed="${stu}">Student preview</button></div>`:'<span></span>'}
     <div class="row tacts" style="gap:12px;align-items:center"><div id="status" class="status${store.status==='saving'?' saving':store.status==='error'?' warn':''}">${statusText()}</div>${teacher&&!stu?tpBtn():''}${teacher&&!stu?`<button class="btn sm annbtn${annLive()?' on':''}" data-a="annOpen" title="Send a message every student sees">📢 Message<span class="tpl"> ${annLive()?'is up':'students'}</span></button>`:''}${teacher?`<span class="muted who" title="Signed in">${esc(LIVE.email)}</span><button class="btn sm" data-a="liveOut">Sign out</button>`:''}</div></header>`;
   if(teacher&&typeof tpSync==='function'){TP.onChange=tpChanged;tpSync(state.classes.map(c=>c.id))}
