@@ -26,7 +26,7 @@ function rlMusicStep(){const M=RLMU,k=rlMusicWant();
   clearTimeout(M.nap);M.nap=0;if(M.ctx.state!=='running'){M.ctx.resume().catch(()=>{});if(M.ctx.state!=='running')setTimeout(()=>{if(M.ctx.state==='running')rlMusicStep()},120)}
   const v=rlMusicLevel();if(v!==M.level){M.level=v;M.out.gain.setTargetAtTime(v,M.ctx.currentTime,.08)}
   if((M.bad||0)>3)return;const b=M.buf[k];if(!b)rlMusicLoad(k);if(!b||b==='wait'){if(M.on&&M.on!==k)rlMusicStop(1);return}
-  if(k==='realm')rlMusicLoad('battle');   // so a battle starts with its music
+  if(k==='realm'&&!RlComic.get('world'))rlMusicLoad('battle');   // so a battle starts with its music. It is large, so not while the world still loads
   if(M.on===k||M.ctx.state!=='running')return;
   rlMusicStop(k==='battle'?.35:1);const S=RL_SONGS[k],t=M.ctx.currentTime,s=M.ctx.createBufferSource(),g=M.ctx.createGain(),at=k==='realm'?M.at.realm||S.from:0;
   s.buffer=b;s.loop=true;s.loopStart=S.from;s.loopEnd=S.to;g.gain.setValueAtTime(0,t);g.gain.setTargetAtTime(S.gain,t,S.fade);s.connect(g);g.connect(M.out);s.start(t,at);Object.assign(M,{src:s,g,on:k,t0:t,from:at})}

@@ -7,7 +7,7 @@
    and the room is open from above, like a doll's house: its walls
    only show their inner side.
    ================================================================ */
-import {makeKit} from './realm-campart.js?v=202612240410';
+import {makeKit} from './realm-campart.js?v=202612240425';
 
 /* Every style, in the model's own units (1 = as tall as the model box; the door faces +z).
    s: size in metres. w, d: half the outside at the walls. out: the same with the roof and everything that sticks out. door: [middle, half its width, height].
@@ -88,6 +88,10 @@ export const HOUSES={
   'bld-a-home':{s:1,turn:0,clear:[0,0,0],lip:.3,out:[5.5,4.55],w:4.65,d:4,door:[1.5,1.05,2.6],room:[4.05,3.45,0],floors:1,wall:'#c8b080',roof:'#7a3a24'}};   // fieldstone cottage
 export const STOREY=3.1;   // from one floor to the next
 export const NAMES={inn:'Inn',bakery:'Bakery',smithy:'Smithy',shop:'Shop',library:'Library',healer:'Healer',home:'Home'};
+// a second, smaller line on the sign: what students do in there (realm-gather.js)
+const DOES={smithy:'Crafting',bakery:'Cooking',shop:'Trading'};
+const words=(x,q,big)=>{const say=NAMES[q.role]||q.role,does=q.k&&DOES[q.role];if(!does){x.font=`800 ${big}px Georgia,serif`;x.fillText(say,128,38,big>40?250:228);return}
+  x.font='800 38px Georgia,serif';x.fillText(say,128,25,236);x.font='700 25px Georgia,serif';x.fillText(does,128,56,236)};
 
 /* ---------- where they stand ----------
    Round the square with their doors toward it, clear of roads, water, camps and each other. Two rules (Albert's):
@@ -332,14 +336,14 @@ export function buildRoom(A,q,only){if(HOUSES[q.k].floors)return buildFloors(A,q
   const leaves=[leaf(A,door,q)];
   signPost(A,door,q);return{g,door,leaves}}
 // the sign: the same words on both sides of a board, on a post in front of the house
-export function signPost(A,to,q){if(!q.post)return;const{THREE}=A,cv=document.createElement('canvas');cv.width=256;cv.height=72;const x=cv.getContext('2d');x.fillStyle='#4a3220';x.fillRect(0,0,256,72);x.strokeStyle='#d9b46a';x.lineWidth=6;x.strokeRect(5,5,246,62);x.fillStyle='#ffe9b8';x.font='800 40px Georgia,serif';x.textAlign='center';x.textBaseline='middle';x.fillText(NAMES[q.role]||q.role,128,38,228);
+export function signPost(A,to,q){if(!q.post)return;const{THREE}=A,cv=document.createElement('canvas');cv.width=256;cv.height=72;const x=cv.getContext('2d');x.fillStyle='#4a3220';x.fillRect(0,0,256,72);x.strokeStyle='#d9b46a';x.lineWidth=6;x.strokeRect(5,5,246,62);x.fillStyle='#ffe9b8';x.textAlign='center';x.textBaseline='middle';words(x,q,40);
   const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;
   const face=new THREE.MeshLambertMaterial({map:t}),wood=A.mat('#6f4c30'),g=new THREE.Group(),put=(w,h,d,y,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.y=y;o.castShadow=true;g.add(o)};
   g.position.set(q.post[0],0,q.post[1]);g.rotation.y=q.post[2];if(q.k)g.scale.setScalar(.65);to.add(g);
   const drawn=()=>{put(1.9,.53,.2,1.62,[0,1,2,3,4,5].map(i=>i>3?face:wood));put(.16,2.4,.16,.85,wood);put(.26,.08,.26,2.07,wood)};
   // the carved post. One that stands free is there twice, back to back, so the words can be read from both sides; a house's has its wall behind it
   if(!post)return drawn();
-  post.prop('pc-signpost',m=>{if(!m)return drawn();x.clearRect(0,0,256,72);x.fillStyle='#3a2210';x.font='800 48px Georgia,serif';x.fillText(NAMES[q.role]||q.role,128,38,250);t.needsUpdate=true;
+  post.prop('pc-signpost',m=>{if(!m)return drawn();x.clearRect(0,0,256,72);x.fillStyle='#3a2210';words(x,q,48);t.needsUpdate=true;
     const ink=new THREE.MeshLambertMaterial({map:t,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}),geo=new THREE.PlaneGeometry(1.5,.42);
     for(const e of q.k?[0]:[0,Math.PI]){const s=new THREE.Group(),o=new THREE.Mesh(post.partOf(m),post.propMat('pc-signpost',m)),w=new THREE.Mesh(geo,ink);o.castShadow=o.receiveShadow=true;w.position.set(0,INK[0],INK[1]);s.rotation.y=e;s.add(o,w);g.add(s)}})}
 // the sign's model, handed over by the page that has it. INK: how high the words stand and how far in front of the middle

@@ -10,7 +10,7 @@
    Each camp is built into a few merged meshes, so all its detail costs
    about as many draw calls as one tree.
    ================================================================ */
-import {thinStill} from './realm-light.js?v=202612240410';
+import {thinStill} from './realm-light.js?v=202612240425';
 const DOOR=2.3,HOLE=1.7,ASIDE=.95;   // ASIDE: how far from the middle of the secret way its rubble starts
 // the brook of Whispering Brook, from its pond to the sea, as seen from the middle of the camp. Trees, rocks and grass keep off it
 export const BROOK={id:'g2',path:[[7.6,1.1],[10,1],[12.6,1.7],[15.6,1.9],[18.4,.7],[21,-.6],[24.5,-1]]};
@@ -564,9 +564,9 @@ const way=(half,out)=>({low:.03,top:2.7,in:[half,half],out:[out,out],turn:[1.72,
 const LOOKOUT={any:{f:'camp-lookout',s:[.8,.915,.8],r:1.3},g7:{f:'camp-tower',s:[.62,.86,.62],turn:-1.6,r:1.3},
   e1:{f:'camp-minetower',s:[.9,.867,.9],r:1.2},e3:{f:'camp-forgetower',s:[.8,.905,.8],r:1.2},e7:{f:'camp-spinetower',s:[.8,.93,.8],r:1.1},
   t2:{f:'camp-coraltower',s:[.8,.885,.8],r:.85},t4:{f:'camp-masttower',s:[1.7,1.02,1.7],r:.8},t7:{f:'camp-lighthouse',s:[.55,.934,.55],r:1.3}};
-// fetched with the rest of the world, so that the first camp does not stand open while its walls load
+// fetched first of the camps' files, while the student walks about (soon in realm3d.html)
 export const CAMPFILES=['hay','farmgate','logs','hedge','rosegate','lookout','stone','tower','door','cage','cagedoor','horn','barrel','crate','sack','scarecrow','scareblue','firestand'].map(k=>'camp-'+k);
-// the other lands' pieces come a little later
+// the other lands' pieces come after them
 export const LATERFILES=['basalt','wagons','moat','nest','hull','coral','kelp','stacks','colonnade','panes','pipes','wings','husks','peat','shelves','tombs','snowcut','icefall','sledges','howlers','tomes','tollgate','minegate','forgegate','bonegate','shipgate','shellgate','whalegate','stormgate',
   'sungate','glassgate','harpgate','winggate','huskgate','ferrygate','lettergate','knightgate','frostgate','icegate','sledgate','wolfgate','openbookgate','drawergate','indexgate','spinegate','minetower','forgetower','spinetower','coraltower','masttower','lighthouse',
   'tollhut','anvil','dragonskull','mast','diver','kettle','choirbench','furnace','organdesk','lens','oilcart','sorttable','grave','monument','snowman','icesaw','sledgeload','windpipes','lectern','globe','drawers','bookheap','upboat','hush','lamphouse','iceblocks','icespike','table','reedhut','readlamp','railstop','sleeper','bookcase','watchlamp','watchlamptop','turnwheel','turnwheeltop','ladder','bigstamp','letterbox','fallenlog','stump','stumpbare','wardrum','netrack','greenhouse','ballista','target','pumpkin','dragonegg','haystack','musicstand','ribboncairn'].map(k=>'camp-'+k);

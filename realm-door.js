@@ -42,17 +42,17 @@ function rlMatStep(p,k,n,r){const M=RL_MAT[k],job=RL_JOBOF[M.t]||(M.t==='food'?'
 function rlDoorStep(p,id){const r=id[0],N={n:`Open ${RL_MAZE[id].n}${RL_DOORN[r]>1?` ${rlKeys(p,r).length}/${RL_DOORN[r]}`:''}`,at:r+'0',door:1};
   if(r==='g'){   // Greenhollow teaches it first: Bram's tools, then Bram's lesson
     if(!rlHasTools(p)){const m=rlSideNow(p,'miller');return{...N,d:'Find Bram’s tools. Follow the footprints.',b:'Find Bram’s tools',at:m.at,xy:m.xy}}
-    if(rlCraftQ(p)){const m=rlCraftStep(p);return{...N,d:m.d,b:'Go to '+(m.go==='bench'?'workbench':m.go==='fire'?'campfire':'the next step'),at:'g0',go:m.go}}
+    if(rlCraftQ(p)){const m=rlCraftStep(p);return{...N,d:m.d,b:'Go to '+(m.go==='bench'?'workbench':m.go==='fire'?'bakery':'the next step'),at:'g0',go:m.go}}
     if(!p.bench&&!RL_BATTLE.some(s=>rlCanCraft(p,'g',s))&&rlSideOpen(p,'craft'))return{...N,d:'Learn to craft. Talk to Bram.',b:'Go to Bram',at:'g0',xy:RL_BRAM}}
   return rlPieceStep(p,N,r,rlDoorPiece(p,r))}
 // what is still missing for piece s of land r, one thing at a time, then the workbench. N: the step's name and place
 // at: the marker finds a workbench only once its village is near. Until then it leads to the village, which is not the first place of every land
 const rlTown=r=>RL_NODES.find(n=>n.reg===r&&n.t==='town').id;
-function rlPieceStep(p,N,r,s){if(p.bench){const at=p.bench.reg||r;return{...N,d:'Finish your piece at the workbench.',b:'Go to workbench',at:rlTown(at),go:'bench:'+at}}
+function rlPieceStep(p,N,r,s){if(p.bench){const at=p.bench.reg||r;return{...N,d:'Finish your piece at the workbench in the smithy.',b:'Go to workbench',at:rlTown(at),go:'bench:'+at}}
   const gold=RL_CRAFT_GOLD[r],miss=rlRecipe(r,s).filter(x=>rlMatHave(p,x.k)<x.n),seek=rlSt(p).seek,x=seek==='coins'&&p.gold<gold?null:miss.find(x=>x.k===seek)||miss[0];   // seek: the row the student tapped ('coins' is money, since Lumen has an ore called gold)
   if(x)return{...N,...rlMatStep(p,x.k,x.n,r),k:x.k};
   if(p.gold<gold)return{...N,d:`Fight monsters: Gold ${rlNum(p.gold)}/${rlNum(gold)}`,k:'coins',go:'fight:'+r};
-  return{...N,d:`Craft the ${rlPieceName(rlRegSet(r),s)} at the workbench.`,b:'Go to workbench',at:rlTown(r),go:'bench:'+r}}
+  return{...N,d:`Craft the ${rlPieceName(rlRegSet(r),s)} at the workbench in the smithy.`,b:'Go to workbench',at:rlTown(r),go:'bench:'+r}}
 // some of the monsters that wander in each land always drop what its recipes need, so no day leaves a student without
 const _rlDataD=rl3dData;rl3dData=function(){const d=_rlDataD();d.drops={};for(const r in RL_REGPART)d.drops[r]=RL_REGPART[r].map(k=>rlPartMons(r,k));return d};
 const _rlNextD=rlNext;rlNext=function(p){const N=_rlNextD(p);return!rlTut(p)&&!N.side&&!N.xy&&RL_MAZE[N.at]&&rlHasKey(p,N.at)&&rlDoorShut(p,N.at)?rlDoorStep(p,N.at):N};
@@ -65,9 +65,9 @@ function rlMatLand(p,k){const M=RL_MAT[k],here=p.pos[0];if(k==='coins')return he
 // a cooked meal can be asked for too (village orders): k is then the meal's land, one letter
 const rlIsMeal=k=>Object.hasOwn(RL_MEAL,k);
 const rlCanSeek=(p,k)=>rl3dOn()&&!rlTut(p)&&(rlIsMeal(k)?rlRegOpen(p,k):!!rlMatLand(p,k)),rlWantHave=(p,k)=>k==='coins'?p.gold:rlIsMeal(k)?rlMeals(p)[k]||0:rlMatHave(p,k);
-// what the meal still needs, then the campfire of its land
+// what the meal still needs, then the pot in the bakery of its land
 function rlWantMeal(p,w){const M=RL_MEAL[w.k],r=w.k,N={n:`Cook ${M.n}`,at:rlTown(r),side:'want'},x=p.pot?null:M.need.find(x=>rlMatHave(p,x.k)<x.n);
-  return x?{...N,at:r+'0',...rlMatStep(p,x.k,x.n,r)}:{...N,d:p.pot?'Finish your meal at the campfire.':`Cook at the campfire: ${rlWantHave(p,w.k)}/${w.n}`,go:'fire:'+r}}
+  return x?{...N,at:r+'0',...rlMatStep(p,x.k,x.n,r)}:{...N,d:p.pot?'Finish your meal in the bakery.':`Cook in the bakery: ${rlWantHave(p,w.k)}/${w.n}`,go:'fire:'+r}}
 function rlWantStep(p){const w=rlSt(p).want;if(w&&rlIsMeal(w.k))return rlTut(p)||rlWantHave(p,w.k)>=w.n||!rlRegOpen(p,w.k)?null:rlWantMeal(p,w);
   if(!w||rlTut(p)||w.k!=='coins'&&!RL_MAT[w.k])return null;const h=rlWantHave(p,w.k),r=rlMatLand(p,w.k);if(h>=w.n||!r)return null;
   const M=RL_MAT[w.k],N={n:`Find ${M?M.n:'gold'}`,at:r+'0',side:'want'};

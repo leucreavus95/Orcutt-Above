@@ -51,7 +51,7 @@ export function makeMap(A){
   function open(on){on=!!on;if(on===M.on)return;M.on=on;document.body.classList.toggle('mapon',on);
     if(on){M.x=me.x;M.z=me.z;M.h=110;M.sel=null;M.k=still?1:0;M.from.copy(camera.position);camera.far=1500;flat(true);renderer.shadowMap.autoUpdate=false;lift();A.see.set(0,0,-1);bound();refresh();M.until=0}
     else{camera.far=500;camera.clearViewOffset();camera.updateProjectionMatrix();flat(false);renderer.shadowMap.autoUpdate=true;A.resetFog()}}
-  function select(id){M.sel=id;for(const[k,p]of M.pins)p.q.classList.toggle('sel',k===id);touchy()}
+  function select(id){M.sel=id;for(const[k,p]of M.pins)p.q.classList.toggle('sel',k===id);M.look=performance.now()+350;touchy()}
 
   /* ---------- looking around ---------- */
   const at=new Map();let moved=0,gap=0;
@@ -71,12 +71,16 @@ export function makeMap(A){
     const px=(down('right')?1:0)-(down('left')?1:0),pz=(down('down')?1:0)-(down('up')?1:0);if(px||pz){M.x+=px*M.h*dt*1.1;M.z+=pz*M.h*dt*1.1;bound()}
     if(M.k<1){M.k=Math.min(1,M.k+dt*1.7);touchy()}
     if(now-(M.load||0)>500){M.load=now;if(A.load(M.x,M.z,Math.max(195,M.h*1.4)))touchy();if((M.until=M.until||now+6000)>now)touchy()}   // trees and houses still arriving
+    if(M.look&&now>M.look){M.look=0;touchy()}   // the place card has changed its size by now
     if(!M.dirty)return;M.dirty--;
     const e=1-Math.pow(1-M.k,3),y=Math.max(0,heightAt(M.x,M.z));
     goal.set(M.x,y+M.h,M.z+M.h*TILT);camera.position.copy(M.from).lerp(goal,e);aim.set(me.x+(M.x-me.x)*e,y,me.z+(M.z-me.z)*e);camera.lookAt(aim);camera.updateMatrixWorld();
     const d=M.h*3+200;scene.fog.near=d;scene.fog.far=d*3;sea.position.x=M.x;sea.position.z=M.z;
     sun.position.set(me.x+30,60,me.z+20);renderer.render(scene,camera);
-    for(const p of M.pins.values()){v.set(p.x,p.y,p.z).project(camera);const off=v.z>1||Math.abs(v.x)>1.15||Math.abs(v.y)>1.15;p.q.style.visibility=off?'hidden':'';if(!off){const x=(v.x+1)/2*innerWidth,y=(1-v.y)/2*innerHeight;p.q.style.translate=x.toFixed(1)+'px '+y.toFixed(1)+'px'}}}
+    // a name that would lie under the heading or the place card waits until the map has moved. Its width is a guess, as asking the page for every name is slow
+    const over=A.covers(),near=M.h<125;
+    for(const[k,p]of M.pins){v.set(p.x,p.y,p.z).project(camera);const x=(v.x+1)/2*innerWidth,y=(1-v.y)/2*innerHeight,big=k[0]==='r',w=big?p.q.firstChild.length*7.5:near?Math.max(20,p.q.lastChild.textContent.length*3.6):16,h=big?20:near?34:16;
+      const off=v.z>1||Math.abs(v.x)>1.15||Math.abs(v.y)>1.15||k!=='you'&&over.some(r=>x+w>r.left&&x-w<r.right&&y+h>r.top&&y-h<r.bottom);p.q.style.visibility=off?'hidden':'';if(!off)p.q.style.translate=x.toFixed(1)+'px '+y.toFixed(1)+'px'}}
 
   // a small picture of the land from straight above, for the corner of the screen
   function photo(cv){const w=cv.width,h=cv.height,t=new THREE.WebGLRenderTarget(w,h),cx=(WORLD.x0+WORLD.x1)/2,cz=(WORLD.z0+WORLD.z1)/2,W=(WORLD.x1-WORLD.x0)/2,H=(WORLD.z1-WORLD.z0)/2;

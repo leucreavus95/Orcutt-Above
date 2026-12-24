@@ -234,10 +234,11 @@ const rlHeard=(p,id)=>{const st=rlSt(p),h=st.heard||(st.heard={});if(!RL_SAYS[id
 const rlSignOf=(p,q)=>q.mark||(RL_SAYS[q.id]&&(rlSt(p).heard||{})[q.id]!==rlSaysKey(p,q.id)?'talk':'');
 
 /* ---------- things the student walks into ---------- */
-const RL_TUTP={odette:[186,1236],slime1:[234,1222],slime2:[240,1219],void:[274,1198]};
+const RL_TUTP={odette:[186,1236],dot:[178,1239],slime1:[234,1222],slime2:[240,1219],void:[274,1198]};
 function rlSpots(p){const st=rlSt(p),t=rlTut(p),out=[],add=(id,xy,kind,o)=>out.push(Object.assign({id,x:xy[0],y:xy[1],kind},o));
   const mon=(id,el)=>({mon:{id,el}});
   add('odette',RL_TUTP.odette,'npc',{who:rlFolk('odette'),label:'Odette',mark:rlMark(0,t===1)});
+  if(!t||t>4)add('dot',RL_TUTP.dot,'npc',{who:rlFolk('dot'),label:'Dot'});   // from the moment she has drawn the road
   if(t===2)add('slime1',RL_TUTP.slime1,'mon',mon('slime','wind'));
   if(t===3)add('slime2',RL_TUTP.slime2,'mon',{...mon('slime','water'),big:1});
   if(t>=1&&t<=4)add('void',RL_TUTP.void,'void',{hot:t===4});
@@ -250,8 +251,10 @@ const RL_FOLD=[520,1080],rlFoldWolf=()=>Math.floor(rlSeed('fold'+ui.sId)()*5);
 RL_SAYS.odette=p=>rlTut(p)?rlNext(p).d:rlOdette(p);
 // Hazel in the village, and at her fold while the wolf is in it
 RL_SAYS['free-farmer']=RL_SAYS.hazel=p=>rlSideOpen(p,'fold')?'One of my sheep is not a sheep. Come to my fold by Sprout Grove, stop next to the one you mean, and tell me.':'It is good to be home.';
+// what she says about herself or the roads is a line of the story, so it has her voice; after the ending she says what color she is
+RL_SAYS.dot=(p,st)=>{const E=RL_ENDINGS[(st.flags||{}).end];return E?E.dot:rlTut(p)?RL_TALK.back[2][1]:RL_TALK.open[2][1]};
 RL_SAYS['free-miller']=()=>'My windmill is turning again, thanks to you.';
-for(const[id,who]of[['free-farmer','farmer'],['hazel','farmer'],['free-miller','miller']])RL_TOUCH[id]=p=>{rlSays(p,id,who);rlSceneShow();return{ok:true}};
+for(const[id,who]of[['free-farmer','farmer'],['hazel','farmer'],['free-miller','miller'],['dot','dot']])RL_TOUCH[id]=p=>{rlSays(p,id,who);rlSceneShow();return{ok:true}};
 function rlTouch(id){const r=rlTouchDo(id);if(r.ok&&RL_SAYS[id])rlHeard(P_(),id);return r}
 function rlTouchDo(id){const s=S(ui.sId),p=P_(),st=rlSt(p),t=rlTut(p);if(rlUI().b||RLSC.on)return{ok:false};
   if(id==='odette'){if(t===1)rlScene('start',{ask:'first'});else rlSays(p,'odette');rlSceneShow();return{ok:true}}
@@ -314,7 +317,7 @@ function rlSceneShow(){if(!rlSceneOk()){if(RLSC.el)RLSC.el.style.display='none';
   if(!RLSC.on){do RLSC.on=RLSC.q.shift()||null;while(RLSC.on&&RLSC.on.pick&&!(p&&rlSt(p).pick));if(RLSC.on)RLSC.on.i=0;rlSceneDraw()}else if(RLSC.el)RLSC.el.style.display='';
   try{RL3.f&&RL3.f.contentWindow.__rlHold&&RL3.f.contentWindow.__rlHold(!!RLSC.on)}catch(e){}}
 function rlSceneEnd(v){const c=RLSC.on;RLSC.on=null;if(c&&c.end)c.end(v);const p=P_();if(p)rlStoryTick(p);rlSave(ui.sId);rlSceneShow();if(!RLSC.on)render()}
-function rlGotHTML(got){return`<div class="rl-ritems">${got.map(i=>i.k==='gear'?`<div class="rl-ritem gear ${i.g.r}"><span class="rar ${i.g.r}">${i.g.r}</span><b>${rlGearName(i.g)}</b><span class="muted">${RL_STAT[i.g.m].n} +${rlGearVal(i.g)}${RL_STAT[i.g.m].p?'%':''}</span></div>`:i.k==='mat'?`<div class="rl-ritem">${rlMatIcon(i.m)}<b>${i.v}</b><span class="muted">${esc(RL_MAT[i.m].n)}</span></div>`:`<div class="rl-ritem">${RL_ICON[i.k]||''}<b>${rlNum(i.v)}</b><span class="muted">${rlGotName(i.k,i.v)}</span></div>`).join('')}</div>`}
+function rlGotHTML(got){return`<div class="rl-ritems">${got.map(i=>i.k==='gear'?`<div class="rl-ritem gear ${i.g.r}">${rlGearTile(i.g)}<span class="rar ${i.g.r}">${i.g.r}</span><b>${rlGearName(i.g)}</b><span class="muted">${RL_STAT[i.g.m].n} +${rlGearVal(i.g)}${RL_STAT[i.g.m].p?'%':''}</span></div>`:i.k==='mat'?`<div class="rl-ritem">${rlMatIcon(i.m)}<b>${i.v}</b><span class="muted">${esc(RL_MAT[i.m].n)}</span></div>`:`<div class="rl-ritem">${RL_ICON[i.k]||''}<b>${rlNum(i.v)}</b><span class="muted">${rlGotName(i.k,i.v)}</span></div>`).join('')}</div>`}
 function rlSceneDraw(){const c=RLSC.on;let el=RLSC.el;if(!c){if(el){el.remove();RLSC.el=null}return}
   if(!el){el=RLSC.el=document.createElement('div');el.className='rl-scene';document.body.appendChild(el)}
   el.style.display='';const p=P_();let h='',cls='';
@@ -392,9 +395,11 @@ const rlWhere=at=>RL_N[at]?RL_N[at].n:'Orcutt Village';
 const _rlQuestView=rlQuestView;
 rlQuestView=function(s,p){const st=rlSt(p),N=rlNext(p),side=Object.keys(RL_SIDE).filter(k=>rlSideOpen(p,k)),re=rlRetaken(p),M=rlMainNow(st);
   const items=RL_STORYITEMS.filter(x=>st.flags[x[0]]);
-  return`<div class="rl-journal"><div class="panel stack rl-now"><p class="rl-kicker">Next step</p><h2>${esc(N.n)}</h2><p>${esc(N.d)}</p>${M&&!rlTut(p)&&!N.side?`<p class="rl-rws num">${rlRwText(Object.fromEntries(Object.entries(M.rw).filter(([k])=>k!=='xp'&&k!=='set')))} <span>${M.rw.xp} XP</span>${M.pick?'<span>1 gear piece</span>':''}${M.item?`<span>${esc(M.item)}</span>`:''}</p>`:''}<div class="row"><button class="btn pri" data-a="rlTutGo">${RL_ARROW} Go there</button>${N.side?'<button class="btn" data-a="rlFollow" data-v="">Main story</button>':''}</div></div>
+  // after the last boss the daily quests come first, and the things from the story go below them
+  const over=st.main>=RL_MAIN.length,things=items.length?`<div class="panel stack"><h3>Story items</h3><div class="row">${items.map(x=>`<span class="pill">${esc(x[1])}</span>`).join('')}</div></div>`:'';
+  return`<div class="rl-journal"><div class="panel stack rl-now"><p class="rl-kicker">Next step</p><h2>${esc(N.n)}</h2><p>${esc(N.d)}</p>${M&&!rlTut(p)&&!N.side?`<p class="rl-rws num">${rlRwText(Object.fromEntries(Object.entries(M.rw).filter(([k])=>k!=='xp'&&k!=='set')))} <span>${M.rw.xp} XP</span>${M.pick?'<span>1 gear piece</span>':''}${M.item?`<span>${esc(M.item)}</span>`:''}</p>`:''}<div class="row">${N.wait?'':`<button class="btn pri" data-a="rlTutGo">${RL_ARROW} Go there</button>`}${N.side?'<button class="btn" data-a="rlFollow" data-v="">Main story</button>':''}</div></div>
    ${side.length||re?`<div class="panel stack"><h3>Side quests</h3>${side.map(k=>{const Q=RL_SIDE[k],W=rlSideNow(p,k);return`<div class="rl-quest"><div class="stack" style="gap:4px"><b>${esc(Q.n)}</b><span class="muted">${esc(W.d)}</span><span class="rl-rws num">${rlRwText(Object.fromEntries(Object.entries(Q.rw).filter(([k])=>k!=='xp')))} <span>${Q.rw.xp} XP</span></span></div>${N.side===k?'<span class="good">Following</span>':`<button class="btn sm" data-a="rlFollow" data-v="${k}">${RL_ARROW} Go there</button>`}</div>`}).join('')}${re?`<div class="rl-quest"><div class="stack" style="gap:4px"><b>Free ${esc(RL_N[re].n)} again</b><span class="rl-rws num">${rlRwText({gems:15,gold:1200,tomes:1})}</span></div><button class="btn sm" data-a="rlMapShow" data-v="${re}">${RL_ARROW} Show it</button></div>`:''}</div>`:''}
-   ${items.length?`<div class="panel stack"><h3>Story items</h3><div class="row">${items.map(x=>`<span class="pill">${esc(x[1])}</span>`).join('')}</div></div>`:''}</div>`+(rlTut(p)?'':_rlQuestView(s,p).replace('<h3>Story quests</h3>','<h3>Quests in other lands</h3>'))};
+   ${over?'':things}</div>`+(rlTut(p)?'':_rlQuestView(s,p).replace('<h3>Story quests</h3>',`<h3>${over?'More quests':'Quests in other lands'}</h3>`))+(over?things:'')};
 /* ---------- the bridge to the 3D world ---------- */
 const _rl3dData=rl3dData;
 rl3dData=function(){const d=_rl3dData(),p=P_(),st=rlSt(p),N=rlNext(p),n=RL_N[N.at],t=rlTut(p);
@@ -430,14 +435,14 @@ rlbPanel=function(){_rlbPanel();const b=rlUI().b;if(!b||b.res||b.math)return;con
 .rl-words{flex:1;min-width:0;background:#1b1726;border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:16px 18px;box-shadow:0 20px 50px -20px #000}
 .rl-line{font-size:19px;line-height:1.45;margin:4px 0 12px}
 .rl-saynext{justify-content:space-between}
-.rl-card{background:#1b1726;border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:22px;width:min(640px,100%);text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center}
+.rl-card{background:#1b1726;border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:22px;width:min(700px,100%);text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center}
 .rl-card h3{margin:0;font-size:22px}.rl-card .choices{width:100%}
 .rl-item{margin:0;padding:8px 16px;border-radius:10px;background:rgba(255,214,10,.12);border:1px solid rgba(255,214,10,.5);font-weight:700}
 .rl-trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px;width:100%;margin:4px 0}
 .rl-tri{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:10px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);color:inherit;font:inherit;font-size:14px}
 button.rl-tri{cursor:pointer}button.rl-tri:hover,button.rl-tri:focus-visible{border-color:#ffd60a;background:rgba(255,255,255,.1)}
 .rl-tri .rl-pframe{width:min(120px,100%)}.rl-tri.small .rl-pframe{width:72px}.rl-tri .btn{margin-top:auto}
-.rl-fade{font-family:var(--display);font-size:clamp(20px,3.4vw,30px);line-height:1.5;max-width:24ch;margin:18px auto}
+.rl-fade{font-family:var(--display);font-size:clamp(20px,3.4vw,30px);line-height:1.5;max-width:34ch;margin:18px auto;text-wrap:balance}.rl-fade~.row{margin-top:18px}
 .rl-fade span{animation:rlFadeW 5s ease-in-out infinite alternate}@keyframes rlFadeW{0%,35%{opacity:1}100%{opacity:.06}}
 .rl-journal{display:grid;gap:14px;margin-bottom:14px}.rl-now{border-color:rgba(255,214,10,.45)}.rl-now h2{margin:0}
 .rl-nextbar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px;margin-bottom:10px;border-radius:12px;background:rgba(255,214,10,.1);border:1px solid rgba(255,214,10,.35)}
