@@ -10,6 +10,7 @@
    button, or null while nothing has to be locked:
      q  its selector      t  what to say      k  the key that presses it
      k2 {key: function}, other keys that do the same
+     many  the selector is a group: any button in it may be pressed
    Nobody can get stuck: it only locks while the button is really there,
    can be pressed and is not covered, and it lets go for that step when
    six presses change nothing.
@@ -40,8 +41,12 @@ function rlGuideEdge(p){const q=rlEdgeQ(p),R=rlUI();if(!q||rlSt(p).follow!=='edg
   if(u&&!q.a||u>=RL_EDGEUPS)return R.v==='world'?null:R.modal?{q:'.modal [data-a="rlModalX"]',t:'Close this window',k:'Escape'}:{q:'.rlm-h [data-a="rlMenuX"]',t:'Back to Bram',k:'Escape'};
   if(!rlEdgeStep(p).look)return null;
   const g=rlEdgePiece(p);return rlGuidePiece(p,g)||{q:'.modal [data-a="rlUp"]:not([data-safe])',t:u?`Upgrade: ${u} of ${RL_EDGEUPS} done`:'Press Upgrade'}}
-// The Keeper's Workshop: putting the new piece on, and eating the first meal
+// The Keeper's Workshop: which piece, Craft, who wears it, Cook, and eating the first meal. The way to the bench, the fire and the bushes is walked,
+// so nothing is locked there. M.led: the student has picked from the lit group
 function rlGuideCraft(p){const q=rlCraftQ(p),R=rlUI(),M=R.modal;if(!q||rlSt(p).follow!=='craft')return null;const k=rlCraftStep(p).k;
+  if(M&&M.t==='craft'&&k==='craft'&&q.gift)return M.tab!=='craft'?{q:'[data-a="rlBenchTab"][data-v="craft"]',t:'Open Craft gear'}:M.reg!=='g'||M.set?{q:'[data-a="rlBenchReg"][data-v="g"]',t:'Pick Thornwood'}:M.led?{q:'[data-a="rlBenchGo"]',t:'Press Craft'}:{q:'.rl-bpieces',t:'Choose what to make',many:true};
+  if(M&&M.t==='who'&&M.g===q.c)return q.worn?{q:'.modal [data-a="rlModalX"]',t:'Close this window',k:'Escape'}:{q:'.rl-wlist',t:'Choose who wears it',many:true};
+  if(M&&M.t==='cook'&&k==='cook')return M.m!=='g'?{q:'[data-a="rlCookSel"][data-v="g"]',t:'Pick the berry pie'}:{q:'[data-a="rlCookGo"]',t:'Press Cook'};
   if(k==='wear'){if(M&&M.t!=='gear')return null;const g=p.gear.find(x=>x.i===q.c);return g&&!rlOwner(p,g.i)?rlGuidePiece(p,g)||{q:'.modal [data-a="rlEquipG"]',t:'Put it on'}:null}
   if(k==='eat'&&rlCanEat(p,'g')){if(M)return M.t==='served'?{q:'.modal [data-a="rlEat"]',t:'Eat it'}:null;
     return rlGuideTo('bag')||(R.btab!=='meals'?{q:'[data-a="rlBagTab"][data-v="meals"]',t:'Open Meals'}:{q:'#rlm-body [data-a="rlEat"][data-v="g"]',t:'Eat a berry pie'})}
@@ -50,22 +55,24 @@ function rlGuideCraft(p){const q=rlCraftQ(p),R=rlUI(),M=R.modal;if(!q||rlSt(p).f
 /* ---------- the lock ---------- */
 const rlGuideKeyName=k=>k==='Escape'?'Esc':rlKeyName(k);
 // may anything be locked now? Not in a talk, a fight, a race, at work, or while a piece is being made
-function rlGuideFree(){if(!rlSceneOk()||RLSC.on||RLSC.q.length||document.hidden||!document.getElementById('rl-hud'))return false;
-  const F=rlForge();if(F&&F.on)return false;if(typeof RLCO!=='undefined'&&(RLCO.lob||RLCO.inv))return false;
-  if(rlUI().v!=='world')return true;
+function rlGuideFree(){if(!rlSceneOk()||RLSC.on||RLSC.q.length&&!rlUI().modal||document.hidden||!document.getElementById('rl-hud'))return false;
+  const F=rlForge();if(F&&F.on&&!rlUI().modal)return false;if(typeof RLCO!=='undefined'&&(RLCO.lob||RLCO.inv))return false;
+  if(rlUI().v!=='world'||rlUI().modal)return true;
   try{const W=RL3.f.contentWindow.__rl3;return!!W&&!W.gather.work&&!(W.roam&&W.roam.on)&&!(W.race&&W.race.on)&&!rlUI().node}catch(e){return false}}
 function rlGuideFind(){const p=rlGuideFree()&&P_();if(!p||!p.started||rlTut(p))return null;
   let G=null;for(const f of RL_GUIDES)if(G=f(p))break;if(!G)return null;
-  const b=document.querySelector(G.q);if(!b||b.disabled)return null;
+  const b=document.querySelector(G.q),a=b&&(G.many?b.querySelector('button:not([disabled])'):b);if(!a||a.disabled)return null;   // a: the button that has to be in sight
   const key=G.q+'|'+p.gold+'|'+JSON.stringify(rlSt(p).side.edge||0);if(key!==RLGD.key){RLGD.key=key;RLGD.n=0;G.fresh=true}
   if(RLGD.off===key)return null;
-  const seen=()=>{const r=b.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,t=r.width&&x>0&&y>0&&x<innerWidth&&y<innerHeight&&document.elementFromPoint(x,y);return t&&(t===b||b.contains(t))&&r.bottom<=innerHeight+1&&r.top>=-1?r:null};
-  let r=seen();if(!r){b.scrollIntoView({block:'center',inline:'nearest'});r=seen()}
-  return r?{...G,b,r}:null}
+  const seen=()=>{const r=a.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,t=r.width&&x>0&&y>0&&x<innerWidth&&y<innerHeight&&document.elementFromPoint(x,y);return!!t&&(t===a||a.contains(t))&&r.bottom<=innerHeight+1&&r.top>=-1};
+  if(!seen()){a.scrollIntoView({block:'center',inline:'nearest'});if(!seen())return null}
+  let r=b.getBoundingClientRect();
+  if(G.many){const m=(b.closest('.modal')||b).getBoundingClientRect(),l=Math.max(r.left,m.left),t=Math.max(r.top,m.top);r={left:l,top:t,right:Math.min(r.right,m.right),bottom:Math.min(r.bottom,m.bottom,innerHeight)};r.width=r.right-l;r.height=r.bottom-t}
+  return{...G,b,a,r}}
 function rlGuideHold(v){if(RLGD.held===v)return;RLGD.held=v;try{RL3.f.contentWindow.__rlHold(v||!!RLSC.on)}catch(e){}}
 function rlGuideDraw(){const G=RLGD.on=rlGuideFind();let el=RLGD.el;
   if(!G){if(el){el.remove();RLGD.el=null}rlGuideHold(false);return}
-  rlGuideHold(rlUI().v==='world');
+  rlGuideHold(rlUI().v==='world'&&!rlUI().modal);
   if(!el){el=RLGD.el=document.createElement('div');el.id='rl-guide';el.innerHTML='<i></i><i></i><i></i><i></i><b class="rlg-ring"></b><div class="rlg-tip"><svg viewBox="0 0 40 48" aria-hidden="true"><path d="M20 3l16 19H26v23H14V22H4z"/></svg><p role="status"></p></div>';document.body.appendChild(el);
     el.addEventListener('pointerdown',e=>{e.preventDefault();rlGuideNudge()})}
   // four dark panes leave a hole where the button is
@@ -74,17 +81,18 @@ function rlGuideDraw(){const G=RLGD.on=rlGuideFind();let el=RLGD.el;
   const touch=matchMedia('(pointer:coarse)').matches,s=esc(G.t)+(G.k&&!touch?` <kbd>${rlGuideKeyName(G.k)}</kbd>`:''),say=c[5].lastChild;if(say.dataset.s!==s){say.dataset.s=s;say.innerHTML=s}
   // the arrow stands under the button and points up, or over it where there is no room below
   const over=H-Y<130&&y>H-Y,w=c[5].offsetWidth,mid=(x+X)/2,l=Math.max(8,Math.min(W-w-8,mid-w/2));c[5].className='rlg-tip'+(over?' over':'');c[5].style.cssText=`left:${l}px;${over?`bottom:${H-y+6}px`:`top:${Y+6}px`};--ax:${Math.max(20,Math.min(w-20,mid-l))}px`;
-  if(G.fresh)try{window.focus();G.b.focus({preventScroll:true})}catch(e){}}
+  if(G.fresh)try{window.focus();G.a.focus({preventScroll:true})}catch(e){}}
 function rlGuideNudge(){const r=RLGD.el&&RLGD.el.querySelector('.rlg-ring');if(!r)return;r.classList.remove('no');void r.offsetWidth;r.classList.add('no')}
 // a key while something is locked: the button's own key presses it, everything else is turned away
 function rlGuideKey(code){const G=RLGD.on;if(!G)return false;if(code===G.k)G.b.click();else if(G.k2&&G.k2[code])G.k2[code]();else{rlGuideNudge();return true}rlGuideDraw();return true}
 addEventListener('keydown',e=>{const G=RLGD.on;if(!G||e.ctrlKey||e.metaKey||e.altKey||/^F\d/.test(e.key))return;
-  if((e.key==='Enter'||e.key===' ')&&document.activeElement===G.b){if(e.repeat)e.preventDefault();e.stopImmediatePropagation();return}
+  if(G.many&&e.key==='Tab')return;
+  if((e.key==='Enter'||e.key===' ')&&G.b.contains(document.activeElement)){if(e.repeat)e.preventDefault();e.stopImmediatePropagation();return}
   e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)rlGuideKey(e.code)},true);
 const _rlMenuKeyG=rlMenuKey;rlMenuKey=function(code){return RLGD.on?rlGuideKey(code):_rlMenuKeyG(code)};   // the world's page sends its keys here
 // another button can lie on the lit one (the small x on a champion): it is locked too. A click that no pointer made, such as G.b.click(), is on the button itself
 for(const n of['pointerdown','click'])addEventListener(n,e=>{const G=RLGD.on;if(G&&!G.b.contains(e.target)&&!RLGD.el.contains(e.target)){e.preventDefault();e.stopImmediatePropagation();rlGuideNudge()}},true);
-addEventListener('click',e=>{const G=RLGD.on;if(!G||!G.b.contains(e.target))return;if(++RLGD.n>=6)RLGD.off=RLGD.key;setTimeout(rlGuideDraw,0)},true);
+addEventListener('click',e=>{const G=RLGD.on;if(!G||!G.b.contains(e.target))return;if(G.many&&e.target.closest('button')&&rlUI().modal)rlUI().modal.led=1;if(++RLGD.n>=6)RLGD.off=RLGD.key;setTimeout(rlGuideDraw,0)},true);
 setInterval(rlGuideDraw,120);
 
 document.head.insertAdjacentHTML('beforeend',`<style>

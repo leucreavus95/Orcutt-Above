@@ -89,7 +89,7 @@ export function makeMood({THREE,scene,camera,hemi,sun,me,heightAt,regionAt,range
         const s=Math.sin(camYaw()),c=Math.cos(camYaw());
         u.uAt.value.set(me.x-s*5,floor-(d.low?.3:1),me.z-c*5);u.uK.value=k*d.alpha;
         // a slow device gets thinner weather and no mist
-        o.geometry.instanceCount=weak?d.look===3?0:Math.ceil(d.n*.4):d.n}
+        o.geometry.instanceCount=weak?d.look===3?0:Math.ceil(d.n*.25):d.n}
     }};
   function camYaw(){return Math.atan2(camera.position.x-me.x,camera.position.z-me.z)}
 }
