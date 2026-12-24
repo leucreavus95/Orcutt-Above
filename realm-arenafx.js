@@ -385,15 +385,17 @@ function renTrail(uid,d,m,dur){foeTrail(uid,d,m,dur,'#ff7a1c',{w:.3,keep:.2});fx
 // The clip "ride" has the same times: off the ground .18, gone .36, there again 1.04, down 1.30
 fxDot('fox0',[[0,'rgba(255,190,90,.9)'],[.5,'rgba(255,128,36,.45)'],[1,'rgba(214,50,10,0)']]);
 // ---- the fox
+// a strong, soft fox: round ears, a short muzzle, thick paws, a full ruff, and one more tail with each of her stages (tails).
 // her fire in the shape of a fox at the time t: rows of round pieces [forward, to the side, up, size] in metres. It gallops: the back bends, the legs reach out and fold, the brush follows
-function foxFire(t){const S=Math.sin,C=Math.cos,g=t*17,b=.055*S(g),st=.05*C(g),row=(n,f)=>Array.from({length:n},(_,i)=>f(i/(n-1))),mix=(a,u)=>{const v=u*(a.length-1),i=Math.min(a.length-2,v|0);return a[i]+(a[i+1]-a[i])*(v-i)},P={leg:[]},back=u=>.38+b*C(u*3.1)+.05*u;
+function foxFire(t,tails=1){const S=Math.sin,C=Math.cos,g=t*17,b=.055*S(g),st=.05*C(g),row=(n,f)=>Array.from({length:n},(_,i)=>f(i/(n-1))),mix=(a,u)=>{const v=u*(a.length-1),i=Math.min(a.length-2,v|0);return a[i]+(a[i+1]-a[i])*(v-i)},P={leg:[]},back=u=>.43+b*C(u*3.1)+.05*u;
   // rump, slim waist, deep chest, neck
-  P.body=row(17,u=>[-.36+.76*u+st*(u-.5),0,back(u)+.10*Math.max(0,u-.72)/.28,mix([.075,.105,.092,.085,.10,.115,.105,.085],u)]);
-  for(const s of[-1,1])for(const[x,ph,hind]of[[.24,0,0],[-.28,2.5,1]]){const a=.95*S(g+ph+s*.35),l=.36*(1-.24*Math.max(0,S(g+ph+1.4))),y0=back(hind?.1:.75)-.03,kx=x+S(a)*l*.5,ky=y0-C(a)*l*.5,e=a+(hind?.45:-.55)*Math.max(0,C(g+ph));
-    P.leg.push({s,p:row(13,u=>u<.5?[x+(kx-x)*u*2,s*.062,y0+(ky-y0)*u*2,mix(hind?[.092,.075,.036]:[.070,.054,.034],u*2)]:[kx+S(e)*l*(u-.5)+(u>.9?.02:0),s*.066,ky-C(e)*l*(u-.5),mix([.036,.026,.024,.027],u*2-1)])})}
-  P.brush=row(20,u=>[-.37-.80*u,.12*S(g*.5-u*2.6)*u,back(0)+.02+.17*u+.10*S(g-1-u*2.8)*u,mix([.036,.062,.100,.122,.118,.090,.050,.004],u)]);
-  const x=.475+st,y=.575+.03*S(g+.5);P.hx=x;P.hy=y;P.head=[[x-.02,0,y,.098],[x+.015,0,y-.012,.094],[x+.05,0,y-.026,.078],[x+.085,0,y-.038,.060],[x+.12,0,y-.047,.046],[x+.155,0,y-.054,.035],[x+.185,0,y-.059,.027],[x+.205,0,y-.062,.021]];
-  P.cheek=[-1,1].map(s=>[[x-.03,s*.03,y-.025,.080],[x-.055,s*.075,y-.045,.052],[x-.085,s*.115,y-.055,.012]]);P.ear=[-1,1].map(s=>[[x-.045,s*.055,y+.062,.050],[x-.060,s*.082,y+.145,.036],[x-.080,s*.104,y+.215,.018],[x-.092,s*.114,y+.262,.004]]);return P}
+  P.body=row(17,u=>[-.36+.76*u+st*(u-.5),0,back(u)+.10*Math.max(0,u-.72)/.28,mix([.090,.122,.108,.094,.112,.146,.150,.120],u)]);
+  for(const s of[-1,1])for(const[x,ph,hind]of[[.24,0,0],[-.28,2.5,1]]){const a=.95*S(g+ph+s*.35),l=.42*(1-.24*Math.max(0,S(g+ph+1.4))),y0=back(hind?.1:.75)-.03,kx=x+S(a)*l*.5,ky=y0-C(a)*l*.5,e=a+(hind?.45:-.55)*Math.max(0,C(g+ph));
+    P.leg.push({s,p:row(13,u=>u<.5?[x+(kx-x)*u*2,s*.062,y0+(ky-y0)*u*2,mix(hind?[.115,.095,.058]:[.095,.076,.056],u*2)]:[kx+S(e)*l*(u-.5)+(u>.9?.02:0),s*.066,ky-C(e)*l*(u-.5),mix([.057,.050,.052,.066],u*2-1)])})}
+  // the tails fan out, each with its own swing; full to the end, with a round tip
+  P.brush=Array.from({length:tails},(_,i)=>{const f=i-(tails-1)/2,ph=i*1.3;return row(20,u=>[-.33-(.74-.05*Math.abs(f))*u,(.11*S(g*.5-u*2.6-ph)+f*.36)*u,back(0)+.03+(.26-.10*Math.abs(f))*u+.09*S(g-1-u*2.8-ph)*u,mix([.045,.080,.120,.150,.162,.158,.135,.085],u)*(tails>1?.88:1)])});
+  const x=.475+st,y=.64+.03*S(g+.5);P.hx=x;P.hy=y;P.head=[[x-.03,0,y+.01,.140],[x+.01,0,y,.138],[x+.05,0,y-.018,.118],[x+.085,0,y-.036,.094],[x+.115,0,y-.046,.076],[x+.140,0,y-.052,.064],[x+.160,0,y-.056,.055],[x+.172,0,y-.058,.048]];
+  P.cheek=[-1,1].map(s=>[[x-.04,s*.05,y-.04,.105],[x-.085,s*.10,y-.075,.085],[x-.135,s*.125,y-.10,.055]]);P.ear=[-1,1].map(s=>[[x-.045,s*.075,y+.075,.072],[x-.055,s*.100,y+.135,.064],[x-.068,s*.116,y+.185,.050],[x-.078,s*.124,y+.222,.034]]);return P}
 // draws it as living fire: at(forward, side, up) gives the place on the picture and how many of its dots are a metre there. her(name): the place of one of her joints on the picture (FOX_HER); with it every piece of the fox has its place on her body too.
 // turn(part,u) 0 to 1: how far that piece has flowed from her body to the fox, burn(part,u) 0 to 1: how much of it is on fire yet. The heat of every piece goes on a small sheet, moving noise tears its edge into licks that stream up and back (toward back, a place on the picture), and the colours of her painted flames follow the heat. wild 0 to 1: a restless edge while the shape flows
 const FOX_HUE=(()=>{const S=[[0,150,22,6,0],[.07,176,30,8,.55],[.14,204,44,10,.95],[.30,240,86,18,1],[.48,255,132,34,1],[.66,255,180,62,1],[.82,255,222,112,1],[1,255,247,204,1]],o=new Uint8ClampedArray(1024);for(let i=0;i<256;i++){const h=i/255;let k=0;while(k<S.length-2&&h>S[k+1][0])k++;const a=S[k],b=S[k+1],u=(h-a[0])/(b[0]-a[0]);for(let j=0;j<4;j++)o[i*4+j]=(a[j+1]+(b[j+1]-a[j+1])*u)*(j>2?255:1)}return o})();
@@ -406,38 +408,38 @@ function foxHer(J,m){const q=n=>{const o=J(n);return[o.x,o.y]},mid=(a,b,k)=>[a[0
 const foxSheet={};let foxWave=null;
 function foxNoise(){// smooth noise that repeats after 64 dots, two sizes of waves
   const R=n=>Array.from({length:n*n},()=>Math.random()),o=new Float32Array(4096);for(const[n,w]of[[8,.65],[16,.35]]){const g=R(n);for(let y=0;y<64;y++)for(let x=0;x<64;x++){const u=x*n/64,v=y*n/64,i=u|0,j=v|0,s=f=>f*f*(3-2*f),a=s(u-i),b=s(v-j),G=(p,q)=>g[q%n*n+p%n];o[y*64+x]+=w*2*((G(i,j)*(1-a)+G(i+1,j)*a)*(1-b)+(G(i,j+1)*(1-a)+G(i+1,j+1)*a)*b-.5)}}return o}
-function foxDraw(c,t,at,s,{her=null,turn=()=>1,burn=()=>1,wild=0}={}){const F=foxFire(t),row=p=>p.map(([x,z,y,r])=>{const o=at(x,z,y);return[o.x,o.y,r*s*o.m,o.m]});
+function foxDraw(c,t,at,s,{her=null,turn=()=>1,burn=()=>1,wild=0,tails=1}={}){const F=foxFire(t,tails),row=p=>p.map(([x,z,y,r])=>{const o=at(x,z,y);return[o.x,o.y,r*s*o.m,o.m]});
   const G0=her&&foxHer(her,s*at(0,0,.4).m),
     // a piece on its way from her body to the fox
     flow=(L,part,g)=>G0?L.map((p,i)=>{const u=i/(L.length-1),k=turn(part,u),o=g(u);return[o[0]+(p[0]-o[0])*k,o[1]+(p[1]-o[1])*k,(o[2]+(p[2]-o[2])*k)*(.72+.28*burn(part,u)),p[3],burn(part,u)]}):L,
-    body0=row(F.body),head0=row(F.head),fine=(p,n)=>row(Array.from({length:n},(_,i)=>{const u=i/(n-1)*(p.length-1),j=Math.min(p.length-2,u|0);return p[j].map((a,q)=>a+(p[j+1][q]-a)*(u-j))})),m=body0[8][3],M=s*m,body=flow(body0,'body',G0&&G0.body),brush=flow(row(F.brush),'brush',G0&&G0.brush),head=flow(head0,'head',G0&&G0.head),ear=F.ear.map((p,i)=>flow(fine(p,13),'ear',G0&&G0.ear[i])),cheek=F.cheek.map((p,i)=>flow(row(p),'head',G0&&G0.cheek[i])),
-    leg=F.leg.map((l,j)=>flow(fine(l.p,25).map((q,i)=>(q[2]*=i>18?1-(i-18)*.11:1,q)),j%2?'hind':'fore',G0&&G0.leg[j])).sort((a,b)=>a[12][3]-b[12][3]),
+    body0=row(F.body),head0=row(F.head),fine=(p,n)=>row(Array.from({length:n},(_,i)=>{const u=i/(n-1)*(p.length-1),j=Math.min(p.length-2,u|0);return p[j].map((a,q)=>a+(p[j+1][q]-a)*(u-j))})),m=body0[8][3],M=s*m,body=flow(body0,'body',G0&&G0.body),brush=F.brush.map(p=>flow(row(p),'brush',G0&&G0.brush)),head=flow(head0,'head',G0&&G0.head),ear=F.ear.map((p,i)=>flow(fine(p,13),'ear',G0&&G0.ear[i])),cheek=F.cheek.map((p,i)=>flow(row(p),'head',G0&&G0.cheek[i])),
+    leg=F.leg.map((l,j)=>flow(fine(l.p,25).map((q,i)=>(q[2]*=i>22?1-(i-22)*.1:1,q)),j%2?'hind':'fore',G0&&G0.leg[j])).sort((a,b)=>a[12][3]-b[12][3]),
     blade=G0&&G0.blade&&turn('fore',1)<1?[Array.from({length:12},(_,i)=>{const u=i/11,o=G0.blade(u),h=G0.blade(0),k=turn('fore',1);return[o[0]+(h[0]-o[0])*k,o[1]+(h[1]-o[1])*k,o[2]*(1-k),m,burn('blade',u)]})]:null;
   // the square of the picture it fills
-  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const p of[body,brush,head,...ear,...leg,...(blade||[])])for(const[x,y,r,,b=1]of p){if(r<.3||b<.02)continue;x0=Math.min(x0,x-r);x1=Math.max(x1,x+r);y0=Math.min(y0,y-r);y1=Math.max(y1,y+r)}
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const p of[body,...brush,head,...ear,...leg,...(blade||[])])for(const[x,y,r,,b=1]of p){if(r<.3||b<.02)continue;x0=Math.min(x0,x-r);x1=Math.max(x1,x+r);y0=Math.min(y0,y-r);y1=Math.max(y1,y+r)}
   // a finer sheet when it is seen from close by
   const pad=.24*M,W=Math.max(x1-x0,y1-y0)+pad*2,N=W>330?176:144;if(x1<x0)return;if(!foxSheet[N]){const im=document.createElement('canvas');im.width=im.height=N;const x=im.getContext('2d');foxSheet[N]={im,x,px:x.createImageData(N,N),h:new Float32Array(N*N),g:new Float32Array(N*N)}}
   const Q=foxSheet[N],H=Q.h,G=Q.g,k=N/W,X0=(x0+x1-W)/2,Y0=(y0+y1-W)/2-.09*M;H.fill(0);
   // one part over the parts behind it: its cooler edge covers them, so legs, head and ears stay apart
   const part=(L,hot,wide=1.22)=>{for(const p of L)p.forEach(([x,y,r,,b=1],i)=>{if(r<.3||b<.02)return;const R=Math.max(1.3,r*wide*k),X=(x-X0)*k,Y=(y-Y0)*k,T=b*(typeof hot==='number'?hot:hot(i/(p.length-1)));for(let b=Math.max(0,Math.ceil(Y-R));b<=Math.min(N-1,Y+R);b++)for(let a=Math.max(0,Math.ceil(X-R));a<=Math.min(N-1,X+R);a++){const d=((a-X)**2+(b-Y)**2)/(R*R);if(d<1){const v=T*(1-d)**1.2,j=b*N+a;if(v>G[j])G[j]=v}}})},
     over=()=>{for(let j=0;j<N*N;j++){const g=G[j];if(g>0){const e=Math.min(1,g/.24);H[j]=Math.max(g,H[j]*(1-.72*e));G[j]=0}}};
-  const see=(head0[7][3]-head0[0][3])/m,front=see>-.02,legs=(L,f)=>{part(L,u=>f*(.88-.36*u));over()},
-    tail=()=>{part([brush],u=>.76+.2*Math.sin(u*3.1));over()},trunk=()=>{legs(leg.slice(2),1);part([body],.94);part(leg.slice(2).map(p=>p.slice(0,6)),.9);over()},
-    face=()=>{part(ear,u=>.72-.1*u,1.45);over();part([head],u=>.60+.14*u,1.12);part(cheek,.56,1.1);over()};
+  const see=(head0[7][3]-head0[0][3])/m,front=see>-.02,legs=(L,f)=>{part(L,u=>f*(.90-.50*u));over()},
+    tail=()=>{for(const p of brush){part([p],u=>.62+.12*Math.sin(u*3.1)+.40*u*u);over()}},trunk=()=>{legs(leg.slice(2),1);part([body],u=>.74+.26*u);part(leg.slice(2).map(p=>p.slice(0,6)),.9);over()},
+    face=()=>{part(ear,u=>.74-.34*u*u,1.45);over();part([head],u=>.60+.14*u,1.12);part(cheek,.56,1.1);over()};
   if(blade){part(blade,.7);over()}legs(leg.slice(0,2),.62);if(front){tail();trunk();face()}else{face();trunk();tail()}
   // the noise runs up and back over it
-  const o=at(0,0,.4),b=at(-1,0,.4),bx=(b.x-o.x)/M,D=Q.px.data,n=foxWave||(foxWave=foxNoise()),A=(.075+.03*wild)*M*k,hx=(head[2][0]-X0)*k,hy=(head[2][1]-Y0)*k-.08*M*k,hr=.34*M*k,ly=(at(0,0,.28).y-Y0)*k,lr=.2*M*k,q=64/(.95*M*k),v=t*120;
+  const o=at(0,0,.4),b=at(-1,0,.4),bx=(b.x-o.x)/M,D=Q.px.data,n=foxWave||(foxWave=foxNoise()),A=(.066+.035*wild)*M*k,hx=(head[2][0]-X0)*k,hy=(head[2][1]-Y0)*k-.08*M*k,hr=.34*M*k,ly=(at(0,0,.28).y-Y0)*k,lr=.2*M*k,q=64/(.95*M*k),v=t*120;
   const heat=(x,y)=>{const i=x|0,l=y|0;if(i<0||l<0||i>N-2||l>N-2)return 0;const f=x-i,g=y-l,z=l*N+i;return(H[z]*(1-f)+H[z+1]*f)*(1-g)+(H[z+N]*(1-f)+H[z+N+1]*f)*g},wave=(u,w)=>{const i=Math.floor(u),l=Math.floor(w),f=u-i,g=w-l,a=i&63,b=i+1&63,p=(l&63)<<6,r=(l+1&63)<<6;return(n[p+a]*(1-f)+n[p+b]*f)*(1-g)+(n[r+a]*(1-f)+n[r+b]*f)*g};
   // only the squares the fire can reach
   const B=8,NB=N/B,near=new Uint8Array(NB*NB);for(let y=0;y<N;y+=2)for(let x=0;x<N;x+=2)if(H[y*N+x]>0)for(let b=Math.max(0,(y/B|0)-5);b<=Math.min(NB-1,(y/B|0)+1);b++)for(let a=Math.max(0,(x/B|0)-3);a<=Math.min(NB-1,(x/B|0)+3);a++)near[b*NB+a]=1;D.fill(0);
-  for(let y=0;y<N;y++)for(let x=0;x<N;x++){if(!near[(y/B|0)*NB+(x/B|0)])continue;const j=(y*N+x)*4,calm=Math.min(1.25,.10+.95*Math.max(0,Math.hypot(x-hx,y-hy)/hr-.38)+.6*Math.max(0,y-ly)/lr+.8*wild),along=y-x*bx*.6,u=(x+y*bx*.6)*q*1.3,w=along*q*.62+v,n1=wave(u,w),n2=wave(u*1.7+37,w*1.9+21),up=Math.max(0,n1+.1)*calm*A,
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){if(!near[(y/B|0)*NB+(x/B|0)])continue;const j=(y*N+x)*4,calm=Math.min(.95,.10+.95*Math.max(0,Math.hypot(x-hx,y-hy)/hr-.62)+.6*Math.max(0,y-ly)/lr+.8*wild),along=y-x*bx*.6,u=(x+y*bx*.6)*q*.8,w=along*q*.62+v,n1=wave(u,w),n2=wave(u*1.6+37,w*1.4+21),up=Math.max(0,n1+.1)*calm*A,
       // the piece itself with a restless edge, and the licks that stream off it
-      a=heat(x+n2*A*.30*calm,y+n1*A*.30*calm),b=heat(x-bx*up*2.6+n2*A*.25*calm,y+up*3.2)*.86;let h=Math.max(a,b);
+      a=heat(x+n2*A*.30*calm,y+n1*A*.30*calm),b=heat(x-bx*up*2.6+n2*A*.25*calm,y+up*2.7)*.86;let h=Math.max(a,b);
     h=h>.01?h*(1+.5*n2):0;const e=Math.max(0,Math.min(255,h*255*Math.min(1,x/9,y/9,(N-1-x)/9,(N-1-y)/9)))*4&~3;D[j]=FOX_HUE[e];D[j+1]=FOX_HUE[e+1];D[j+2]=FOX_HUE[e+2];D[j+3]=FOX_HUE[e+3]}
   Q.x.putImageData(Q.px,0,0);c.save();c.imageSmoothingQuality='high';c.drawImage(Q.im,X0,Y0,W,W);
-  // two bright slits for eyes
-  const open=(turn('head',.5)-.75)*4*burn('head',.5);if(see>-.03&&open>0){c.globalAlpha*=Math.min(1,open);const y0=at(F.hx+.222,0,F.hy-.056);for(const z of[-1,1]){const y=at(F.hx+.062,z*.060,F.hy+.018),o=at(F.hx,z*.2,F.hy);if(o.m<head0[0][3]*(1-Math.max(0,.02-see*.5)))continue;const d=y.x<y0.x?1:-1;
-    for(const[w,h,f]of[[.044,.024,'#8f1c08'],[.034,.0125,'#fffbe0']]){const a=w*s*y.m,b=h*s*y.m;c.fillStyle=f;c.beginPath();c.translate(y.x,y.y);c.rotate(d*.5);c.moveTo(-a,0);c.quadraticCurveTo(0,-b*1.5,a,0);c.quadraticCurveTo(0,b*1.5,-a,0);c.fill();c.rotate(-d*.5);c.translate(-y.x,-y.y)}}}c.restore()}
+  // two bright eyes
+  const open=(turn('head',.5)-.75)*4*burn('head',.5);if(see>-.03&&open>0){c.globalAlpha*=Math.min(1,open);const y0=at(F.hx+.18,0,F.hy-.05);for(const z of[-1,1]){const y=at(F.hx+.088,z*.078,F.hy+.024),o=at(F.hx,z*.2,F.hy);if(o.m<head0[0][3]*(1-Math.max(0,.02-see*.5)))continue;const d=y.x<y0.x?1:-1;
+    for(const[w,h,f]of[[.062,.040,'#8f1c08'],[.050,.027,'#ffd75a'],[.034,.017,'#ffffff']]){const a=w*s*y.m,b=h*s*y.m;c.fillStyle=f;c.beginPath();c.translate(y.x,y.y);c.rotate(d*.42);c.moveTo(-a,0);c.quadraticCurveTo(0,-b*1.2,a,0);c.quadraticCurveTo(0,b*1.7,-a,0);c.fill();c.rotate(-d*.42);c.translate(-y.x,-y.y)}}}c.restore()}
 // ---- end of the fox
 // how far the change has come at the time t of her clip "ride". Fire climbs up her from her feet, her burning shape flows into the fox, head first and brush last;
 // over her spot it flows back into her own shape, and the fire runs down her to the ground
@@ -462,7 +464,7 @@ function renHome(u,a,st){const K=[1.12,1.2,1.3][st],{GO,BACK,DN,END,way,up,run}=
       pt=(k,x=0,z=0,y=0)=>{const s=.22*Math.sin(k*6.283)*Math.sin(Math.PI*k)+z,o=see(p[0]+h[0]*(D*k+x*M_)+n[0]*s*M_,p[1]+h[1]*(D*k+x*M_)+n[1]*s*M_);return{x:o.x,y:o.y-y*o.m,m:o.m}};
       const draw=(c,t)=>{const k=run(t),turn=REN.turn(t),burn=REN.burn(t),glow=burn('body',.5)*(t<.9?1:turn('body',.5)),o=pt(k),lift=REN.lift(t),s=fxSpot(uid),e=s&&s.w/240,her=s&&F.mark(uid,0)?q=>{const i=FOX_HER.indexOf(q),b=F.mark(uid,i<0?FOX_HER.length:i);return{x:s.x+b[0]*e,y:s.y-(12+b[1])*e}}:null;
         c.save();c.globalAlpha=.42*glow;c.translate(o.x,o.y);c.scale(1,.34);fxPic(c,FX_DOT.fox0,0,0,1.25*K*o.m);c.restore();
-        foxDraw(c,t,(x,z,y)=>pt(k,x*K,z*K,y*K+lift),K,{her,turn,burn,wild:REN.wild(t)})};
+        foxDraw(c,t,(x,z,y)=>pt(k,x*K,z*K,y*K+lift),K,{her,turn,burn,wild:REN.wild(t),tails:st+1})};
       // over her figure while it covers her. In between it runs behind her own team; on the other side of the field it runs toward the viewer
       const leg=(from,to,floor)=>fxAdd(to-from,from,(c,u,dt,t)=>{if(u<1)draw(c,t+from)},null,floor),half=u.side?.50:GO+.34;leg(.08,half);leg(half,1.14,true);leg(1.14,OFF);
       // it leaves burning prints, embers fly off its brush
