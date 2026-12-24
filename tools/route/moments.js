@@ -1,6 +1,6 @@
-// What only Paper Route can do, for tools/kit/play.js, site.js and card.js
+// What only Scooter News can do, for tools/kit/play.js, site.js and card.js
 const kit='const R=await import("/grow-kit.js"),H=await import("/route-rules.js");const go=(st=0,up={})=>{const g=fresh(R.seeded(4),st);T.A.bot=null;Object.assign(g.up,up);g.start(st);run(.05);return g},clear=g=>{g.things=[];g.coins=[];g.packs=[]},ride=x=>T.A.bot=()=>[0,x,0];';
-module.exports={page:'route3d.html',test:'ROUTE',name:'Paper Route',apart:'#goal,#sack,#blow',fits:'#goal,#sack,.touch #blow',steer:{at:()=>[T.G.x,0],wait:0},
+module.exports={page:'route3d.html',test:'ROUTE',name:'Scooter News',apart:'#goal,#sack,#blow',fits:'#goal,#sack,.touch #blow',steer:{at:()=>[T.G.x,0],wait:0},
  list:[['a paper lands on a lit doormat',kit+'const g=go();clear(g);g.v=11.5;g.x=-1.5;ride(-1.5);const h=g.houses.find(h=>h.side<0&&h.want);g.s=h.s-.5-11.5*.55*H.FLY;run(.02);T.A.bot=null;T.A.stick.x=0;window.h=h','h.got&&T.G.done===1&&T.G.score>=100','throw','',async({p,T})=>{if(T)await p.tap('#blow');else{const s=await p.evaluate(()=>T.A.onScreen(-1.5,0,-T.G.s-2));await p.mouse.move(...s);await p.mouse.down();await p.mouse.up()}await p.evaluate(()=>run(.9))}],
  ['Space throws too',kit+'const g=go();clear(g);run(.4);window.n0=g.papers','T.G.papers===n0-1','','mouse',async({p})=>{await p.keyboard.press('Space');await p.evaluate(()=>run(.2))}],
  ['the mailbox pays more',kit+'const g=go();clear(g);g.x=2;const h=g.houses.find(h=>h.side>0&&h.want);g.s=h.s-9;g.air.push({s:h.s-3.2,x:2,x0:2,s0:h.s-3.6,side:1,t:0,v:2,h0:1.2});ride(2);run(.7);window.h=h','h.box&&T.G.score>=250','box'],

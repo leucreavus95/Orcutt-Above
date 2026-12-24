@@ -1,4 +1,4 @@
-/* The rules of Paper Route: ride down three streets, throw the school newspaper onto the lit doormats, dodge what is in the way. No picture in here.
+/* The rules of Scooter News: ride down three streets, throw the school newspaper onto the lit doormats, dodge what is in the way. No picture in here.
    The street runs along s (metres ridden). x: -3.6..3.6, left is negative. A house: s, side (-1, 1), want (does it get a paper), got. */
 export const EDGE=3.5,MAT=8.3,BOX=5.0,FLY=.62,RAD=1.35,GAP=13;
 export const STREETS=[{n:'Maple Street',len:480,speed:11.5,need:.64,thick:15,cars:.9},{n:'Hill Road',len:560,speed:13,need:.8,thick:11.5,cars:1.5},{n:'Main Street',len:640,speed:14.5,need:.84,thick:9.5,cars:2}];
