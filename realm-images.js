@@ -172,8 +172,10 @@ function artDraw(cv,now){
   if(F3&&RlFig3d.full){if(cv.width!==4){cv.width=cv.height=4}return}   // he stands in the 3D arena
   if(!F3&&rlArtWaiting(cv)){cv.getContext('2d').clearRect(0,0,cw,ch);return}
   const P=artPose(st,now,speed),E=RL_EL[RL_H[id].el],t=(now+st.ph)/1000;
-  const sc=cw/AW,buf=st.buf;if(buf.width!==cw||buf.height!==ch){buf.width=cw;buf.height=ch}
-  const g=buf.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cw,ch);g.setTransform(sc,0,0,sc,-AX0*sc,-AY0*sc);
+  // a 3D figure without a glow goes straight onto his canvas, without a picture in between
+  const straight=F3&&!(P.glow>0),figure=g=>{const D=RlFig3d.shade(cv);if(D){g.globalAlpha=D[5];g.drawImage(...D.slice(0,5),AX0,AY0,AW,AH);g.globalAlpha=1}g.drawImage(F3[0],F3[1],F3[2],F3[3],F3[4],AX0,AY0,AW,AH)};
+  const sc=cw/AW,buf=st.buf;if(!straight&&(buf.width!==cw||buf.height!==ch)){buf.width=cw;buf.height=ch}
+  const g=buf.getContext('2d');if(!straight){g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cw,ch);g.setTransform(sc,0,0,sc,-AX0*sc,-AY0*sc)}
   const strips=im=>{const iw=im.naturalWidth,ih=im.naturalHeight,k=(s===2?238:224)/F0.h*iw/F0.w,ky=k*P.sy;g.save();if(dir<0){g.translate(240,0);g.scale(-1,1)} // enemies face left
     // k converts file pixels to sprite units; the anchor (ax,ay) between the feet lands on (120,228)
     const ax=F0.ax*iw/F0.w,ay=F0.ay*ih/F0.ih,fh=F0.h*iw/F0.w;
@@ -181,7 +183,7 @@ function artDraw(cv,now){
       cape=v<.55?Math.sin(Math.PI*v/.55):0,off=P.lean*Math.pow(Math.min(v,1.2),1.3)+P.sway*Math.sin(t*1.7+v*4)*cape+P.drift*v*v,
       sx=P.sx*(1+P.chest*Math.exp(-Math.pow((v-.68)/.12,2)));
       g.drawImage(im,0,sy0,iw,sy1-sy0+.6,120-ax*k*sx+off,y0,iw*k*sx,y1-y0+.7)}g.restore()};
-  if(F3){const D=RlFig3d.shade(cv);if(D){g.globalAlpha=D[5];g.drawImage(...D.slice(0,5),AX0,AY0,AW,AH);g.globalAlpha=1}g.drawImage(F3[0],F3[1],F3[2],F3[3],F3[4],AX0,AY0,AW,AH)}
+  if(F3){if(!straight)figure(g)}
   else strips(img);
   if(!F3&&!st.tag&&st.cast<0)st.tag=artTag(buf);
   const c=cv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cw,ch);
@@ -189,6 +191,7 @@ function artDraw(cv,now){
     const r=46+20*Math.min(1,P.ring*1.3);c.lineWidth=4.5;c.beginPath();c.arc(0,0,r,0,7);c.stroke();c.lineWidth=1.6;c.setLineDash([10,7]);c.rotate(t*2.4);c.beginPath();c.arc(0,0,r*.74,0,7);c.stroke();c.setLineDash([]);
     for(let k=0;k<8;k++){const a=k/8*6.283-t*1.6;c.beginPath();c.arc(Math.cos(a)*r*.88,Math.sin(a)*r*.88,2.6,0,7);c.fillStyle=E.l;c.fill()}c.restore();c.setTransform(1,0,0,1,0,0)}
   if(P.glow>0){c.save();c.shadowColor=E.c;c.shadowBlur=26*P.glow*sc;c.drawImage(buf,0,0);c.restore();c.globalCompositeOperation='lighter';c.globalAlpha=.22*P.glow;c.drawImage(buf,0,0);c.globalCompositeOperation='source-over';c.globalAlpha=1}
+  else if(straight){c.setTransform(sc,0,0,sc,-AX0*sc,-AY0*sc);figure(c)}
   else c.drawImage(buf,0,0)}
 /* where a champion's health bar goes when his picture stands in, in units of the 240-wide sprite box: over the middle of the picture's weight,
    on top of whatever stands there (a raised weapon off to the side doesn't push the bar up) */
