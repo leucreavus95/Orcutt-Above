@@ -91,7 +91,7 @@ function keysNow(dt){const s=(K.keys.has('ArrowUp')||K.keys.has('KeyW')?1:0)-(K.
 const dots=many(new THREE.SphereGeometry(1,10,8),new THREE.MeshBasicMaterial({color:'#ffffff'}),90,false),ghost=many(new THREE.SphereGeometry(1,8,6),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.4,depthWrite:false}),60,false),wait_=[];let loaded=null,loadK=null,pop_=1,row=[];
 let me=null,mx=-1.55,ph=0,hold=0;const SIZE=2.75;
 function draw(G,dt,t){const tall=innerHeight>innerWidth;keysNow(dt);
-  const right=tall?15.6:16.6,left=tall?-2.4:-4;K.fit([[left,-.7,1],[right,-.7,1],[left,tall?6:6.6,0],[right,tall?6:6.6,0]],[.05,-.1,-1],K.title?{top:innerHeight*.2,bottom:innerHeight*.33,left:10,right:10}:{top:tall?110:52,bottom:tall?innerHeight*.22:6,left:4,right:4});K.lamp([3,15,13],[7.5,2,0],11.5,40);
+  const right=tall?15.6:16.6,left=tall?-2.4:-4;K.fit([[left,-.7,1],[right,-.7,1],[left,tall?6:6.6,0],[right,tall?6:6.6,0]],[.05,-.1,-1],K.title?{top:innerHeight*.2,bottom:innerHeight*.33,left:10,right:10}:{top:tall?innerHeight*.53:52,bottom:tall?innerHeight*.05:6,left:4,right:4});K.lamp([3,15,13],[7.5,2,0],11.5,40);
   G.W.bodies.forEach((b,i)=>{if(b.ground)return;const v=show(b,i);v.seen=t;v.rise=Math.min(1,v.rise+dt*3.2);const y=b.ball?0:(1-ease(v.rise))*-(2.5+b.y*.4);
     v.m.position.set(b.x,b.y+y,0);if(b.ball){v.m.scale.setScalar(b.r);if(b.ball==='plane'){v.m.rotation.set(.25,0,Math.atan2(b.vy,b.vx))}else v.m.rotation.z=b.a}else{v.m.rotation.z=b.a;if(b.imp){v.m.scale.setScalar(b.r*(1+(G.mode==='aim'?Math.sin(t*3+b.id)*.025:0)))}else if(!b.stone)v.m.material=b.hp<b.full*.55?(b.stuff==='glass'?glassW:weary):b.stuff==='glass'?glassM:solid}});
   for(const[b,v]of views)if(v.seen!==t){scene.remove(v.m);views.delete(b)}
