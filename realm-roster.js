@@ -173,13 +173,13 @@ const RL_ROSTER=[
      sk:[rlSk('Moonwell Mend',{tg:'a1',fx:[['heal',32],['cleanse'],['shield',10,1]]}),
          rlSk('Dewfall Blessing',{cd:3,tg:'aA',fx:[['heal',18],['regen',2]]}),
          rlSk('Sanctuary Bloom',{cd:5,tg:'aA',fx:[['revive',35],['heal',12],['shield',15,2],['immune',1]]})]}},
-  // Brenna, the lantern medic (chibi art). LEGENDARY healer. Kindled Aid beams light to one ally (heal + ATK Up),
-  // Hearthlight Rally rings every ally (heal, cleanse, DEF Up), and Second Dawn raises one fallen ally
+  // Brenna, the lantern healer. LEGENDARY. No staff: a huge lantern on a pole, swung with both hands. Kindled Swing hits one enemy and the
+  // light it knocks loose heals her side, Hearthlight Rally lights up everyone (heal, cleanse, DEF Up), and Second Dawn raises one fallen ally
   // (or, if no one has fallen, fully mends and protects the chosen ally).
   {id:'med',col:{c:'#e08a3a',l:'#fff3c8',d:'#3a1a0a'},vp:['#ffffff','#fff3c8','#ffc65a','#b5501e'],
    hero:{n:'Brenna',r:5,role:'sup',spd:108,it:'staff',o:'robe',hg:'',lk:[4,9,1,4,1,2,1,1,3,4],ld:{s:'def',v:20},
-     ev:['Brenna','Brenna Hearthwarden','Brenna, the Beacon-Keeper'],
-     sk:[rlSk('Kindled Aid',{tg:'a1',fx:[['heal',28],['atkUp',2]]}),
+     ev:['Brenna','Brenna Hearthwarden','Brenna, the Guardian Angel'],
+     sk:[rlSk('Kindled Swing',{m:3.0,fx:[['team','heal',4]]}),
          rlSk('Hearthlight Rally',{cd:3,tg:'aA',fx:[['heal',16],['cleanse'],['defUp',2]]}),
          rlSk('Second Dawn',{cd:5,tg:'a1',res:true,fx:[['rez',55],['shield',20,2],['immune',1]]})]}},
   // Kestran, the pangolin spear knight (chibi art). EPIC. Breaks armor and punishes broken armor:
@@ -352,7 +352,7 @@ const RL_ROSTER=[
    old paintings are concept art, kept outside the repository. To bring one in,
    add its models (CHAMP in realm-fig3d.js, MODELS in realm3d.html), its card pictures (art/3d) and its id here; students
    who had it get it back by themselves (rlShelve). */
-const RL_CARD3D=new Set(['fox','turtle','ram','moth','tree','ice','mole','bell','thun','wick','beav','crab','lynx','glass','phx','crane','tort','bug','bas','shroom','herb','stag','lance']);
+const RL_CARD3D=new Set(['fox','turtle','ram','moth','tree','ice','mole','bell','thun','wick','beav','crab','lynx','glass','phx','crane','tort','bug','bas','shroom','herb','stag','lance','med']);
 RL_EL.any={n:'Star',c:'#ffd96a',d:'#8a6a00',l:'#fff6c9',beats:null};
 (function(){
   for(const R of RL_ROSTER){

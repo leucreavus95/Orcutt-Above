@@ -66,7 +66,7 @@ const RL_ICEWAYS=[['fire','red',6],['fire','blue',5],['red','green',9],['blue','
    to come to rest on the star. #: rock, o: a hole. The first board takes nine slides, the second one thirteen. */
 const RL_LAKES=[{map:['...o...','..o#..#','.....#.','..#.#o.','......#','.......','#......','#...##.'],end:[6,0]},{map:['.#.....','.....#.','.o#....','.#.....','.......','.......','.#....#','.#o#..#'],end:[6,3]}],RL_LAKEIN=[0,4];
 function rlFrostNew(o){return{v:2,k:{},hp:{},seen:{in:1},page:0,lit:0,...o}}
-RL_MAZE.s6={n:'Glacier Vault',cost:6,lv:32,key:'key6',locked:'Ylva, Howling Ridge',make:rlFrostNew,
+RL_MAZE.s6={n:'Glacier Vault',todo:z=>z.open?'Find the First Ember':z.page<2?`Slide to the star: ${z.page} of 2`:z.lit===RL_FIREGATE?'Open the gate':'Light only green and white',cost:6,lv:32,key:'key6',locked:'Ylva, Howling Ridge',make:rlFrostNew,
   shut:z=>!z.open&&!RL_ICEWAYS.some(([a,,need])=>{const on=z.lit&need;return a==='fire'&&on&&!(on&on-1)}),
   notes:()=>['He breathes in his sleep. Stand behind a pillar, and he will not find you. But no pillar holds his breath twice.','Two stones on every wall of ice. One fire thaws it. No fire leaves it frozen. Two fires flood it, and the flood freezes.','The gate opens for the green fire and the white fire, burning alone. Put out the others.'],
   rooms:{in:{c:3,r:0,n:'The blue door'},hush:{c:3,r:1,n:'The breath'},guard:{c:3,r:2,n:'Guard room'},ink:{c:4,r:2,n:'The frozen lake'},chest:{c:4,r:1,n:'Treasure'},red:{c:2,r:0,n:'The red fire'},fire:{c:1,r:0,n:'A warm corner'},
