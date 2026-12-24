@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Teacher's Looking. What happens in the game is decided in freeze-rules.js; this draws it. */
 import * as P from './play-kit.js?v=202612240955';
 import * as Y from './play-yard.js?v=202612240955';
-import {newGame,HEARTS,ROUNDS,WIDE,POWERS,LEVELS,bot,SKILL} from './freeze-rules.js?v=202612240955';
+import {newGame,HEARTS,ROUNDS,WIDE,SHOCK,POWERS,LEVELS,bot,SKILL} from './freeze-rules.js?v=202612240955';
 const {THREE,V,clamp,mix,ease,PI,TAU,J,SIZE,noise,scene,part,box,bar,rod,slab,mesh,paint,solid,mark,puff,burst,sound,tone,hiss,say,pop,teach,men,kid,wear,run,$}=P;
 
 /* ---------- the running lane and the yard ---------- */
@@ -35,12 +35,14 @@ const flash=document.createElement('div');flash.style.cssText='position:fixed;in
 const TEACHER={...kid('#f0c9a4','I','#8d8fa0','D','D',wear('polo','#c2408f','#ffffff',{seam:'#8c2a66'}),wear('leggings','#2a2138'),run('#c2408f')),eyewear:wear('round','#22242c'),mouth:'B'};
 const STAT=[{chest:[4,0,0],head:[-4,8,6],armL:{u:[.95,.1,.1],f:[.25,1,.1]},armR:{u:[-.95,.0,.1],f:[-.25,-1,.15]}},{chest:[2,-10,-6],head:[4,0,-6],armL:{u:[.5,.95,.1],f:[-.3,1,0]},armR:{u:[-.5,.95,.1],f:[.3,1,0]}},{chest:[12,0,0],head:[-10,0,0],armL:{u:[.35,-.5,.9],f:[0,.3,1]},armR:{u:[-.35,-.5,.9],f:[0,.3,1]}},{chest:[-4,12,8],head:[0,-10,8],armL:{u:[.95,.05,0],f:[1,.1,0]},armR:{u:[-.95,.05,0],f:[-1,.1,0]}},{chest:[2,0,0],head:[8,0,0],armL:{u:[.8,-.7,-.1],f:[-.7,-.4,.4]},armR:{u:[-.8,-.7,-.1],f:[.7,-.4,.4]}},{chest:[6,-14,0],head:[-2,10,0],armL:{u:[.3,-.8,.6],f:[.1,.7,.8]},armR:{u:[-.6,-.6,-.6],f:[-.2,-.7,.7]}}];
 const PUSH=[[0,{chest:[-4,0,0],head:[2,0,0],armL:{u:[.5,-.75,-.3],f:[-.1,.1,1]},armR:{u:[-.5,-.75,-.3],f:[.1,.1,1]}}],[.1,{chest:[18,0,0],head:[-6,0,0],armL:{u:[.3,-.12,1],f:[.02,.08,1]},armR:{u:[-.3,-.12,1],f:[-.02,.08,1]}}],[.2,{chest:[14,0,0],head:[-4,0,0],armL:{u:[.35,-.2,1],f:[.05,.05,1]},armR:{u:[-.35,-.2,1],f:[-.05,.05,1]}}],[.36,{chest:[4,0,0],head:[0,0,0],armL:{u:[.5,-.8,.1],f:[0,-.1,1]},armR:{u:[-.5,-.8,.1],f:[0,-.1,1]}}]];
+const EEK={chest:[-8,0,0],head:[-12,0,0],armL:{u:[.55,.85,.15],f:[.25,1,.1]},armR:{u:[-.55,.85,.15],f:[-.25,1,.1]}};
 const TIP={chest:[10,0,0],head:[-6,0,0],armL:{u:[.6,-.4,.5],f:[-.1,.5,.8]},armR:{u:[-.6,-.4,.5],f:[.1,.5,.8]}};
-function student(q,m,G,dt,t){const T=G.T;if(m.caught>0){P.fallen(q,m,Math.min(1.5-m.caught,.72),m.from??PI,dt);return}if(m.down>0){P.fallen(q,m,1.35-m.down,m.from??m.face,dt);return}
+function student(q,m,G,dt,t){const T=G.T;const shock=m.caught>0&&m.caught<SHOCK;if(shock!==!!q.s.shock){q.s.shock=shock;P.melt(q,.28)}
   const rush=m.stun>0;if(rush!==q.s.rush){q.s.rush=rush;P.melt(q,.13)}const v=Math.hypot(m.vx,m.vz),off=P.title;
-  P.legs(q,m.creep?{...m,vx:m.vx,vz:m.vz}:m,dt,t,{face:m.face,push:m.i||!G.powers.has('skates')?0:.5});
+  P.legs(q,m.creep?{...m,vx:m.vx,vz:m.vz}:m,dt,t,{face:m.face,jump:shock?clamp(m.caught/SHOCK):undefined,push:m.i||!G.powers.has('skates')?0:.5});
   const w=P.near(q,'stat',!off&&!m.done&&!m.box&&v<.5&&!rush&&G.phase==='play'&&(T.s==='look'||T.s==='turn')?1:0,13,dt);P.upper(q,STAT[m.i],w);
   P.upper(q,TIP,P.near(q,'tip',m.creep&&v>.3?.85:0,10,dt));if(m.push>=0){if(!q.s.pushing){q.s.pushing=true;P.melt(q,.08)}P.upper(q,P.through(PUSH,m.push),1)}else if(q.s.pushing){q.s.pushing=false;P.melt(q,.15)}
+  P.upper(q,EEK,P.near(q,'eek',shock?1:0,11,dt));
   const o=P.near(q,'ouch',rush?1:0,18,dt);if(o>.01){const w=Math.sin(t*17+m.i)*14;P.upper(q,{chest:[-12,w,w*.5],head:[-12,0,0],armL:{u:[.9,.25,.2],f:[.7,.7,.2]},armR:{u:[-.9,.25,.2],f:[-.7,.7,.2]}},o)}
   P.upper(q,P.K.cheer(q.A,t+m.i*.3,0),P.near(q,'glad',m.done&&v<.6&&!off?1:0,8,dt));if(off&&!m.i)P.upper(q,{chest:[4,-6,0],head:[0,6,4],armL:{u:[.55,-.75,.35],f:[-.45,.75,.55]},armR:{u:[-.9,.1,.2],f:[-.3,.95,.2]}},1);else if(off)P.upper(q,STAT[m.i],1);P.pose(q)}
 const WRITE=t=>({chest:[-2,-10+Math.sin(t*1.7)*5,0],head:[-10,-8,0],armL:{u:[.6,-.8,-.1],f:[-.55,-.5,.55]},armR:{u:[-.5+Math.sin(t*3.1)*.2,.45+Math.sin(t*7.3)*.1,.85],f:[.12*Math.sin(t*7.3)+Math.sin(t*3.1)*.25,.75+Math.sin(t*9.1)*.14,.75]}}),STERN={chest:[16,0,0],head:[14,0,0],armL:{u:[.85,-.62,-.15],f:[-.75,-.42,.32]},armR:{u:[-.85,-.62,-.15],f:[.75,-.42,.32]}},POINT={chest:[18,14,0],head:[10,-6,0],armL:{u:[.85,-.62,-.15],f:[-.75,-.42,.32]},armR:{u:[-.18,-.12,1],f:[.02,-.32,1]}},WHO={chest:[4,24,0],head:[-2,30,8],armL:{u:[.6,-.4,.3],f:[.9,.5,.3]},armR:{u:[-.6,-.4,.3],f:[-.9,.5,.3]}};
@@ -60,14 +62,14 @@ function draw(G,dt,t){end.position.z=-G.len;lines.forEach((l,i)=>{l.position.z=G
   const near=clamp((me.z+G.len)/14),up=mix(2.6,1.2,near);P.camTo(cp.set(me.x*.62,tall?4.6:3.7,me.z+(tall?7.4:6.3)),cl.set(me.x*.5,up,me.z-7),G.phase==='intro'?3:7,dt,tall?58:50)}
 
 /* ---------- what the rules say happened ---------- */
-Object.assign(P.SOUND,{turn:()=>{tone(520,880,.22,.26,'square');tone(780,1320,.2,.1,'square',.06)},look:()=>{tone(150,140,.5,.4,'sawtooth');tone(225,212,.5,.2,'sawtooth')},free:()=>{tone(660,660,.09,.2,'triangle');tone(990,990,.14,.2,'triangle',.09)},caught:()=>{hiss(900,200,.3,.45,.6);tone(400,90,.4,.35,'triangle')},shove:()=>{tone(260,120,.1,.35,'triangle');hiss(1200,500,.08,.3)},fart:()=>{for(let i=0;i<9;i++)tone(130-i*6,92-i*4,.075,.42,'sawtooth',i*.06)},ball:()=>tone(210,150,.13,.2,'triangle'),carton:()=>{tone(190,120,.12,.4,'square');hiss(500,250,.12,.35)},scratch:()=>hiss(3600,3100,.05,.05,4)});
+Object.assign(P.SOUND,{turn:()=>{tone(520,880,.22,.26,'square');tone(780,1320,.2,.1,'square',.06)},look:()=>{tone(150,140,.5,.4,'sawtooth');tone(225,212,.5,.2,'sawtooth')},free:()=>{tone(660,660,.09,.2,'triangle');tone(990,990,.14,.2,'triangle',.09)},caught:()=>{tone(620,1240,.16,.3,'triangle');tone(900,420,.3,.22,'triangle',.16)},shove:()=>{tone(260,120,.1,.35,'triangle');hiss(1200,500,.08,.3)},fart:()=>{for(let i=0;i<9;i++)tone(130-i*6,92-i*4,.075,.42,'sawtooth',i*.06)},ball:()=>tone(210,150,.13,.2,'triangle'),carton:()=>{tone(190,120,.12,.4,'square');hiss(500,250,.12,.35)},scratch:()=>hiss(3600,3100,.05,.05,4)});
 let scr=0;function happened(e,G){const m=e.m;switch(e.k){
   case'round':{for(const q of men)P.soften(q);const n=G.round+1;say(`Round ${n}${G.L.boss?': bad mood day':''}`,G.L.boss?'She turns faster and looks longer':n===1?'Run while she writes. Freeze when she looks':n===2?'Mind the puddles, you slide on':n===3?'Kickballs cross the yellow stripes':n===5?'Sometimes she only pretends to turn':'First over the line wins a heart back',2.2);if(n===1)teach('move',7);break}
   case'go':sound('go');break;case'turn':sound('turn');break;case'look':sound('look');if(G.me.vx||G.me.vz)teach('stop',6);break;case'write':sound('free');P.taught('stop');if(G.round===0&&G.me.line)teach('hide',7);break;
   case'hit':sound('shove',60);burst(m.x,1,m.z,['#ffffff'],5,2.6,.07);if(m===G.me){P.shakeIt(.35);if(e.by&&!e.fall)pop('Shoved!',m.x,2.1,m.z,'#ff8a7a')}break;
   case'push':if(!e.n&&m===G.me)sound('whoosh');if(m===G.me)P.taught('push');break;
-  case'caught':{sound('caught',80);pointT=.8;for(let i=0;i<9;i++)puff(m.x+J(.7),.5+Math.random()*1.1,m.z+J(.5),'#ffffff',.55+Math.random()*.35,.6,J(1.6),.8,J(1.6),.8);if(m===G.me){P.shakeIt(.5);say('She saw you!',e.hearts?`${e.hearts} heart${e.hearts>1?'s':''} left. Back to the last line`:'No hearts left',1.4);sound('aww')}else{P.cheerUp(.3);if(e.mine){pop('+40',m.x,2,m.z,'#ffd23a');sound('coin')}else pop('Caught!',m.x,2,m.z,'#fff')}break}
-  case'again':P.soften(men[m.i]);puff(m.x,.9,m.z,'#ffffff',1.6,.35);break;case'boxed':sound('carton');say('Just a box','She sees nothing',1.2);break;
+  case'caught':{sound('caught',80);pointT=.8;if(m===G.me){P.shakeIt(.5);say('She saw you!',e.hearts?`${e.hearts} heart${e.hearts>1?'s':''} left. Back to the last line`:'No hearts left',1.4);sound('aww')}else{P.cheerUp(.3);if(e.mine){pop('+40',m.x,2,m.z,'#ffd23a');sound('coin')}else pop('Oops!',m.x,2.4,m.z,'#fff')}break}
+  case'again':P.dust(m.x,m.z,3,'#ffffff',.3);break;case'boxed':sound('carton');say('Just a box','She sees nothing',1.2);break;
   case'line':sound('coin');pop('Safe line',0,1.2,G.lines[e.n],'#fff');if(e.n===1&&G.round)teach('push',7);break;case'ball':sound('ball',200);break;
   case'cushion':sound('fart');say('Pffft!','She looks the other way',1.3);for(let i=0;i<7;i++)puff(m.x+J(.8),.6+J(.4),m.z+.5+J(.5),'#b9e06a',1,1,J(1),.6,J(1),.6);break;
   case'done':if(m!==G.me){pop(['1st','2nd','3rd','4th','5th','6th'][e.place-1],m.x,2.2,m.z,'#fff');P.cheerUp(.5)}break;

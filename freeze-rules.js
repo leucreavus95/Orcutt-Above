@@ -1,6 +1,6 @@
 /* What happens in Teacher's Looking: running while the giant teacher writes, standing still while she looks, crates, puddles, balls, shoves and points. Nothing here draws; freeze3d.js does.
    Metres and seconds. Students run from z 0 to z -L; the teacher stands behind the finish line. */
-export const HEARTS=5,ROUNDS=7,WIDE=6.6,DOWN=1.35,CAUGHT=1.5,TIME=60;
+export const HEARTS=5,ROUNDS=7,WIDE=6.6,SHOCK=.62,TIME=60;
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export const POWERS={
   soles:{n:'Sticky soles',d:'You stop on the spot, even in a puddle.'},
@@ -17,7 +17,7 @@ export function newGame(R=Math.random,o={}){
     const free=(x,z,r)=>[...G.boxes,...G.puddles].every(b=>Math.hypot(b.x-x,b.z-z)>b.r+r)&&G.lines.every(l=>Math.abs(z-l)>1.6||l===0),put=(list,n,make)=>{for(let i=0;i<n;i++)for(let k=0;k<40;k++){const x=rr(-5.4,5.4),z=-5-(i+rr(.05,.95))/n*(L.L-9),q=make(x,z);if(free(x,z,q.r+1.5)){list.push(q);break}}};
     put(G.boxes,L.boxes,(x,z)=>({x,z,r:.62,k:Math.floor(R()*3),a:rr(-.4,.4)}));put(G.puddles,L.puddles||0,(x,z)=>({x,z,r:rr(1.05,1.45),a:rr(0,6)}));
     G.rows=[];for(let i=0;i<(L.balls||0);i++)G.rows.push({z:-L.L*(i+.75)/(L.balls+.4),side:i%2?1:-1,in:rr(1,3)});
-    G.men=[];for(let i=0;i<L.men;i++){const x=i?((i+1>>1)*(i%2?1:-1))*1.75:0;G.men.push({i,x,z:.8,y:0,vx:0,vz:0,kx:0,kz:0,face:Math.PI,stun:0,down:0,caught:0,cool:0,push:-1,safe:0,line:0,done:0,by:null,byT:9,tall:i?.93+((i*7)%4)*.035:1,lv:clamp(.25+G.round*.09+rr(-.2,.2)),ai:{t:0,x:0,late:0,go:0},from:0})}
+    G.men=[];for(let i=0;i<L.men;i++){const x=i?((i+1>>1)*(i%2?1:-1))*1.75:0;G.men.push({i,x,z:.8,y:0,vx:0,vz:0,kx:0,kz:0,face:Math.PI,stun:0,caught:0,cool:0,push:-1,safe:0,line:0,done:0,by:null,byT:9,tall:i?.93+((i*7)%4)*.035:1,lv:clamp(.25+G.round*.09+rr(-.2,.2)),ai:{t:0,x:0,late:0,go:0},from:0})}
     G.me=G.men[0];G.T={s:'write',t:rr(1.8,2.6),a:0,side:1};G.phase='intro';G.wait=2.2;ev('round',{L})}
   G.start=()=>round();G.choose=k=>{G.powers.add(k);G.round++;ev('power',{p:k});round()};
   G.red=()=>G.T.s==='look';
@@ -28,11 +28,14 @@ export function newGame(R=Math.random,o={}){
     else if(T.s==='look'){T.on+=dt;if(T.t<=0){T.s='back';T.t=T.dur=.4;ev('back')}}
     else if(T.s==='back'){T.a=Math.max(0,T.t)/T.dur;if(T.t<=0){T.s='write';T.quick=R()<.12+h*.2;T.t=T.quick?rr(.7,1.1):rr(1.7,3.9-h*.8);ev('write',{t:T.t})}}
     else if(T.s==='away'){T.a=Math.max(0,T.a-dt*3);if(T.t<=0){T.s='write';T.t=rr(1.2,2)}}}
-  function knock(m,by,ax,az,v,fall){const l=Math.hypot(ax,az)||1;m.kx+=ax/l*v;m.kz+=az/l*v;m.stun=Math.max(m.stun,.45);m.from=Math.atan2(-ax,-az);if(by){m.by=by;m.byT=0}if(fall&&!m.down)m.down=DOWN;ev('hit',{m,by,fall})}
-  function caught(m){if(m===G.me&&has('box')&&!G.boxed){G.boxed=true;m.box=3;m.vx=m.vz=m.kx=m.kz=0;m.safe=3;ev('boxed',{m});return}m.caught=CAUGHT;m.vx=m.vz=m.kx=m.kz=0;m.down=0;m.stun=0;m.push=-1;m.from=Math.PI;const mine=m.by===G.me&&m.byT<2.2&&m!==G.me;if(mine){G.score+=40;G.stats.shoved++}if(m===G.me){G.hearts--;G.stats.caught++}ev('caught',{m,mine,hearts:G.hearts})}
-  function move(m,I,dt){for(const k of['stun','cool','safe','down','box'])if(m[k]>0)m[k]=Math.max(0,m[k]-dt);m.byT+=dt;
-    if(m.caught>0){m.caught-=dt;if(m.caught<=0){m.caught=0;if(m===G.me&&G.hearts<=0){G.phase='lost';G.wait=1.6;ev('lost');return}m.z=G.lines[m.line]+.8;m.x=clamp(m.x,-5,5);for(let k=0;k<20&&G.boxes.some(b=>Math.hypot(b.x-m.x,b.z-m.z)<1.3);k++)m.x=rr(-5,5);m.face=Math.PI;m.safe=.5;ev('again',{m})}return}
-    const mine=m===G.me,free=!m.stun&&!m.down&&!m.box,wet=G.puddles.some(p=>Math.hypot(p.x-m.x,p.z-m.z)<p.r),sp=(mine?4.75*(has('skates')?1.32:1):4.0+m.lv*.62)*(m.done?.7:1),creep=mine&&has('toes')&&G.red();let l=Math.hypot(I.mx,I.mz);const q=l>1?1/l:1,go=free&&l>.12;
+  function knock(m,by,ax,az,v,fall){const l=Math.hypot(ax,az)||1;m.kx+=ax/l*v;m.kz+=az/l*v;m.stun=Math.max(m.stun,.45);m.from=Math.atan2(-ax,-az);if(by){m.by=by;m.byT=0}if(fall)m.stun=Math.max(m.stun,.85);ev('hit',{m,by,fall})}
+  function caught(m){if(m===G.me&&has('box')&&!G.boxed){G.boxed=true;m.box=3;m.vx=m.vz=m.kx=m.kz=0;m.safe=3;ev('boxed',{m});return}m.caught=.001;m.vx=m.vz=m.kx=m.kz=0;m.stun=0;m.push=-1;m.from=Math.PI;const mine=m.by===G.me&&m.byT<2.2&&m!==G.me;if(mine){G.score+=40;G.stats.shoved++}if(m===G.me){G.hearts--;G.stats.caught++}ev('caught',{m,mine,hearts:G.hearts})}
+  function move(m,I,dt){for(const k of['stun','cool','safe','box'])if(m[k]>0)m[k]=Math.max(0,m[k]-dt);m.byT+=dt;
+    if(m.caught>0){// jumps in shock, then trots back to the last line
+      m.caught+=dt;if(m.caught<SHOCK){m.y=Math.max(0,Math.sin(m.caught/(SHOCK-.08)*Math.PI))*.5;return}m.y=0;if(m===G.me&&G.hearts<=0&&!m.sent){m.sent=true;G.phase='lost';G.wait=1.9;ev('lost')}
+      const tz=G.lines[m.line]+.8,dz=tz-m.z;m.vz+=(7.6-m.vz)*(1-Math.exp(-dt*7));m.vx*=Math.exp(-dt*6);m.z+=Math.min(m.vz*dt,Math.max(0,dz)+.01);m.x=clamp(m.x+m.vx*dt,-5.4,5.4);m.face=wrap(m.face+clamp(wrap(0-m.face),-dt*12,dt*12));for(const b of G.boxes){const bx=m.x-b.x,bz=b.z-m.z;if(bz>-.7&&bz<2.4&&Math.abs(bx)<1.05){const a=Math.abs(b.x)>4.4?-Math.sign(b.x):bx<0?-1:1;m.vx+=a*26*dt}if(Math.hypot(bx,bz)<.92){const d=Math.hypot(bx,bz)||.01;m.x=b.x+bx/d*.92;m.z=b.z-bz/d*.92}}
+      if(m.z>=tz-.05){m.caught=0;m.safe=.5;ev('again',{m})}return}
+    const mine=m===G.me,free=!m.stun&&!m.box,wet=G.puddles.some(p=>Math.hypot(p.x-m.x,p.z-m.z)<p.r),sp=(mine?4.75*(has('skates')?1.32:1):4.0+m.lv*.62)*(m.done?.7:1),creep=mine&&has('toes')&&G.red();let l=Math.hypot(I.mx,I.mz);const q=l>1?1/l:1,go=free&&l>.12;
     let wx=go?I.mx*q*sp:0,wz=go?I.mz*q*sp:0;if(creep){wx*=.24;wz*=.24}
     const slip=wet&&!(mine&&has('soles')),rate=slip?1.25:go?6.5:mine&&has('soles')?22:mine&&has('skates')?3.2:5.6,k=1-Math.exp(-dt*rate);m.wet=wet;m.vx+=(wx-m.vx)*k;m.vz+=(wz-m.vz)*k;const f=Math.exp(-dt*4);m.kx*=f;m.kz*=f;if(!go&&!slip&&Math.hypot(m.vx,m.vz)<.28)m.vx=m.vz=0;if(Math.hypot(m.kx,m.kz)<.3)m.kx=m.kz=0;m.creep=creep&&go;
     m.x=clamp(m.x+(m.vx+m.kx)*dt,-WIDE,WIDE);m.z=Math.min(2.4,m.z+(m.vz+m.kz)*dt);
