@@ -2,15 +2,15 @@
    PEOPLE OF THE REALM in 3D: villagers, quest givers, prisoners in
    the camps. Each is the student's own kind of body, dressed by
    realm-people.js, thinned to a light copy by realm-crowd.js.
-   They stand and breathe, and turn to the nearest student who comes close, the same one on every screen.
+   They stand and breathe, and take no notice of a student (Albert, Dec 23, 2026) until that one talks to them: then talk() turns them to the student until they part.
    The ones of realm-walkers.js and realm-helpers.js also walk and run:
-   of(group).speed says how fast. fixed: they don't turn to the student. emo: a makeEmoter for their gestures,
+   of(group).speed says how fast. fixed: they don't even turn then. emo: a makeEmoter for their gestures,
    or anything with before() and step() that moves the bones after the clip. live: from how near they move at all (45 m); whoever walks always does, or they would slide.
    makeFolk().person(look) gives a group to put anywhere.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {lightBody} from './realm-crowd.js?v=202612232334';
-import {gaitTo,gaitRate,gaitClip} from './student-gait.js?v=202612232334';
+import {lightBody} from './realm-crowd.js?v=202612240011';
+import {gaitTo,gaitRate,gaitClip} from './student-gait.js?v=202612240011';
 const TALL=1.65,CLOSE=16,SEEN=80,TURN=5.5,at=new THREE.Vector3(),turnQ=new THREE.Quaternion(),ahead=new THREE.Vector3();
 const cloth=new THREE.MeshLambertMaterial({vertexColors:true}),shade=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,30);g.addColorStop(0,'rgba(0,0,0,.5)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false})})();
 const shadeG=new THREE.PlaneGeometry(.95,.95).rotateX(-Math.PI/2);
@@ -33,18 +33,19 @@ export function makeFolk({scene}){
   // someone whose group was taken out of the world is let go
   const inWorld=g=>{for(let n=g;n;n=n.parent)if(n===scene)return true;return false};
   function gone(o){all.delete(o);if(!o.ready)return;o.sk.dispose();o.face.material.dispose();if(o.body.own)drop(o.body)}
-  function step(dt,me,students=[[me.x,me.z]]){for(const o of all){
+  // the student talks to whoever stands right here
+  function talk(me){let b=null,m=4;for(const o of all)if(!o.fixed&&o.ready&&o.turn.visible&&o.d<m){m=o.d;b=o}if(b)b.talk=true}
+  function step(dt,me){for(const o of all){
     if(!inWorld(o.g)){if((o.late+=dt)>2)gone(o);continue}o.late=0;
     o.g.getWorldPosition(at);const d=o.d=Math.hypot(me.x-at.x,me.z-at.z);
     if(!o.ready){if(!o.asked&&d<SEEN){o.asked=1;line.push(o);work()}continue}
     o.turn.visible=d<SEEN+15;if(!o.turn.visible)continue;
     o.near.visible=d<o.close;o.far.visible=!o.near.visible;o.face.visible=d<34;
-    // the way they stand, or toward the student when that one is close
+    // the way they stand, or toward the student who talks to them
     const gait=o.speed>2.4?'run':o.speed>.12?'walk':'idle';if(o.cur!==o.acts[gait])o.cur=gaitTo(o.cur,o.acts[gait],.25);o.cur.timeScale=gaitRate(gait,o.speed);
-    let want=0;let q=null,e=TURN;if(gait==='idle'&&!o.fixed)for(const s of students){const l=Math.hypot(s[0]-at.x,s[1]-at.z);if(l<e&&l>.3){e=l;q=s}}
-    if(q){o.g.getWorldQuaternion(turnQ);ahead.set(0,0,1).applyQuaternion(turnQ);want=Math.atan2(q[0]-at.x,q[1]-at.z)-Math.atan2(ahead.x,ahead.z)}
+    let want=0;if(d>TURN)o.talk=false;if(o.talk&&gait==='idle'&&d>.3){o.g.getWorldQuaternion(turnQ);ahead.set(0,0,1).applyQuaternion(turnQ);want=Math.atan2(me.x-at.x,me.z-at.z)-Math.atan2(ahead.x,ahead.z)}
     const w=Math.atan2(Math.sin(want-o.yaw),Math.cos(want-o.yaw));o.yaw+=w*Math.min(1,dt*4);o.turn.rotation.y=o.yaw;
     if(d<(o.live||45)||o.speed>.05){if(o.emo)o.emo.before();o.mx.update(dt);if(o.emo)o.emo.step(dt,o.speed>.8)}}}
   // is everyone within r metres dressed? A loading picture waits for that
   const dressed=r=>{for(const o of all)if(!o.ready&&o.asked!==2&&!o.late&&o.d<r)return false;return true};
-  return{person,step,all,of,dressed}}
+  return{person,step,talk,all,of,dressed}}

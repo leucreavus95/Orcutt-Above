@@ -6,14 +6,14 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {makeFire} from './realm-fire.js?v=202612232334';
-import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612232334';
-import {GATEWAY,offLeaf} from './realm-village.js?v=202612232334';
-import {fuse} from './realm-light.js?v=202612232334';
-import {darkOf,hushModel} from './realm-dark.js?v=202612232334';
-import {coldOf,fireBowl} from './realm-cold.js?v=202612232334';
-import {goalsOf} from './realm-campgoals.js?v=202612232334';
-import {shelvesOf} from './realm-shelves.js?v=202612232334';
+import {makeFire} from './realm-fire.js?v=202612240011';
+import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612240011';
+import {GATEWAY,offLeaf} from './realm-village.js?v=202612240011';
+import {fuse,inTurn,waitingTurns} from './realm-light.js?v=202612240011';
+import {darkOf,hushModel} from './realm-dark.js?v=202612240011';
+import {coldOf,fireBowl} from './realm-cold.js?v=202612240011';
+import {goalsOf} from './realm-campgoals.js?v=202612240011';
+import {shelvesOf} from './realm-shelves.js?v=202612240011';
 // what the gate doors are dyed with, by land
 const DOOR={g:'#ffffff',e:'#b08a80',t:'#cfe0dc',l:'#ffe2ac',d:'#a99cc8',s:'#cfe0f0',a:'#e8b890'};
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -39,7 +39,7 @@ export function makeCamps(A,spots){
   const wood=mat('#7a5634',{flatShading:true}),dark=mat('#4a3424',{flatShading:true});
   [wood,dark].forEach(m=>A.seeThrough(m,A.NEAR_CAMP));A.campMat=campMats(A);CAMPFILES.forEach(k=>A.prop(k,()=>{}));setTimeout(()=>LATERFILES.forEach(k=>A.prop(k,()=>{})),6000);
   const flame=()=>makeFire(.42,1.3);
-  const bang=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.font='900 58px system-ui';x.textAlign='center';x.textBaseline='middle';x.lineWidth=9;x.strokeStyle='#3a0a0a';x.strokeText('!',32,34);x.fillStyle='#ffd23a';x.fillText('!',32,34);return new THREE.CanvasTexture(c)})();
+  const bang=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.font='900 58px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineWidth=9;x.strokeStyle='#3a0a0a';x.strokeText('!',32,34);x.fillStyle='#ffd23a';x.fillText('!',32,34);return new THREE.CanvasTexture(c)})();
   const sign=(t,s,c,w)=>{const L=A.labelTex(t,s,c),q=new THREE.Sprite(new THREE.SpriteMaterial({map:L.t,transparent:true,depthTest:false}));q.scale.set(w,w/L.a,1);q.renderOrder=5;return q},
     // a person's name and quest mark hang from the head and rise straight up the screen, so they stay in line above it from every side
     overHead=(q,y)=>{q.position.y=HEAD;q.center.y=.5-(y-HEAD)/q.scale.y;return q},HEAD=1.6;
@@ -47,7 +47,7 @@ export function makeCamps(A,spots){
   // the sign over somebody's head: ! has a quest, ? takes one back, talk (a speech bubble) has something to say
   const MARKS={},markTex=k=>MARKS[k]||(MARKS[k]=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.lineJoin='round';x.strokeStyle='#2a1a08';
     if(k==='talk'){x.beginPath();x.roundRect(14,20,100,66,26);x.moveTo(40,80);x.lineTo(36,112);x.lineTo(68,84);x.lineWidth=16;x.stroke();x.fillStyle='#fff';x.fill();x.fillStyle='#2a1a08';for(const u of[40,64,88]){x.beginPath();x.arc(u,53,7.5,0,7);x.fill()}}
-    else{x.font='900 116px system-ui';x.textAlign='center';x.textBaseline='middle';x.lineWidth=18;x.strokeText(k,64,68);x.fillStyle='#ffd23a';x.fillText(k,64,68)}
+    else{x.font='900 116px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineWidth=18;x.strokeText(k,64,68);x.fillStyle='#ffd23a';x.fillText(k,64,68)}
     const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})()),
     markOver=k=>{const q=new THREE.Sprite(new THREE.SpriteMaterial({map:markTex(k),transparent:true,depthTest:false})),w=k==='talk'?.62:.78;q.scale.set(w,w,1);q.renderOrder=5;return overHead(q,3.2)};
 
@@ -147,7 +147,7 @@ export function makeCamps(A,spots){
     const deep=lv>.6,[lx,lz]=local(c,me.x,me.z);c.packs.forEach(P=>P.tide=lv>.5?'high':'low');
     if(deep!==!!W.solid.length){if(deep){if(inPool(c,lx,lz)&&!A.busy()){toGate(c.id);say('The tide takes you back to the gate. Cross when the water has just gone out.',4200)}W.solid=W.P.map(([x,z,r])=>A.solidC(...at(c,x,z),Math.max(.4,r-.25)))}else{W.solid.forEach(A.dropSolid);W.solid=[]}}
     W.lv=lv}
-  function tideBox(c){if(!tide.box){tide.box=document.createElement('div');tide.box.className='tide';tide.box.innerHTML='<b></b><u><i></i></u>';document.querySelector('.hud').appendChild(tide.box);const st=document.createElement('style');st.textContent='.tide{position:absolute;left:50%;top:9%;transform:translateX(-50%);width:200px;text-align:center;font:700 13px system-ui;text-shadow:0 1px 3px #000}.tide u{display:block;height:9px;margin-top:4px;border-radius:5px;background:rgba(10,16,30,.75);border:1px solid rgba(255,255,255,.5);overflow:hidden}.tide i{display:block;height:100%;background:linear-gradient(90deg,#2f93b0,#8fe4ea)}';document.head.appendChild(st)}
+  function tideBox(c){if(!tide.box){tide.box=document.createElement('div');tide.box.className='tide';tide.box.innerHTML='<b></b><u><i></i></u>';document.querySelector('.hud').appendChild(tide.box);const st=document.createElement('style');st.textContent='.tide{position:absolute;left:50%;top:9%;transform:translateX(-50%);width:200px;text-align:center;font:700 13px system-ui,sans-serif;text-shadow:0 1px 3px #000}.tide u{display:block;height:9px;margin-top:4px;border-radius:5px;background:rgba(10,16,30,.75);border:1px solid rgba(255,255,255,.5);overflow:hidden}.tide i{display:block;height:100%;background:linear-gradient(90deg,#2f93b0,#8fe4ea)}';document.head.appendChild(st)}
     tide.box.style.display=c?'':'none';if(!c)return;const u=tide.t,lo=u<TIDE.low,left=lo?1-u/TIDE.low:u<TIDE_T-TIDE.fall?1-(u-TIDE.low)/(TIDE_T-TIDE.fall-TIDE.low):1;tide.box.querySelector('b').textContent=lo?'Low tide: you can cross':u<TIDE.low+TIDE.rise?'The tide is coming in!':u<TIDE_T-TIDE.fall?'High tide: wait':'The tide is going out';tide.box.querySelector('i').style.width=left*100+'%'}
 
   /* ---------- watch lamps (Lumen Spires) ----------
@@ -294,7 +294,8 @@ export function makeCamps(A,spots){
     c.beams=(D.beams||[]).map((q,i)=>makeBeam(c,q,i));
     if(D.lamps)makeLamps(c,D.lamps,D.hush||[]);if(D.heat)makeHeat(c,D.heat);
     SH.build(c,D);if(c.sh.length)c.packs.forEach(P=>P.hides=()=>SH.hides(c,P.x,P.z,me.x,me.z));
-    [g,cg,c.cdoor,c.boards,...c.steps?[c.steps]:[],...c.leaf].forEach(q=>fuse(q,[c.flag,c.glow,c.lamp,g.userData.pond]));   // what never moves on its own is drawn in one go
+    // what never moves on its own is drawn in one go. That may be a few pictures later: what was added to it meanwhile stays as it is
+    [g,cg,c.cdoor,c.boards,...c.steps?[c.steps]:[],...c.leaf].forEach(q=>{const now=new Set(q.children);inTurn(()=>fuse(q,[c.flag,c.glow,c.lamp,g.userData.pond,...q.children.filter(m=>!now.has(m))]))});
     sync(c)}
   // everyone who lives in a camp is drawn only while the student is near enough to see them. Until then nobody has been put in their place yet
   // where the freed one waits: beside the fire, on the side with the most open ground
@@ -306,17 +307,19 @@ export function makeCamps(A,spots){
   function crew(c){const D=c.D,on=!c.away;c.packs.forEach(P=>P.far(!on));c.who.visible=on&&!D.wild;if(c.look)c.look.visible=on&&!D.done&&!c.off}
   /* The gate. open: the camp is paid for or won, so the student may go in. Then the gate itself still shuts a few seconds after they have left
      the gateway, like a house door (GATEWAY in realm-village.js), and F opens it again for nothing, from both sides. The way out at the back stays open.
+     Whoever keeps a gate open (c.mine) tells the classmates, and it stands open for everybody who may go in.
      bar: what is solid now. The two open leaves only are once the student is out of their place */
   const bar=c=>{c.door.forEach(A.dropSolid);c.door=c.open&&!c.shut?[]:[A.solidB(...at(c,0,c.gz),4.3,.5,c.rot)];c.leaf.forEach(p=>{p.userData.hard=false})};
   const unbar=c=>{c.shut=false;c.left=0;bar(c)};
-  function gate(c,dt,quiet){const[lx,lz]=local(c,me.x,me.z),near=Math.hypot(lx,lz-c.gz),loud=Math.max(0,1-Math.max(0,near-4)/26);
+  function gate(c,dt,quiet){const[lx,lz]=local(c,me.x,me.z),near=Math.hypot(lx,lz-c.gz),loud=Math.max(0,1-Math.max(0,near-4)/26),theirs=!!(A.held&&A.held('g'+c.id));
     if(c.open&&!c.shut){
       for(const p of c.leaf){const{s,w,open:t,hard}=p.userData,q=p.position,a=-s*Math.cos(t),b=Math.sin(t);
         if(!hard&&offLeaf(lx,lz,q.x,q.z,a,b,w)>.65){p.userData.hard=true;c.door.push(A.solidB(...at(c,q.x+a*w/2-s*Math.sin(t)*.08,q.z+b*w/2),w,.16,c.rot+s*t))}}
-      // it stays open for a pack that is out after the student, and for a classmate in the gateway
-      if(near<GATEWAY.r||c.packs.some(P=>!P.gone&&P.st!=='idle')||[...A.others()].some(o=>{const[x,z]=local(c,o.x,o.z);return Math.hypot(x,z-c.gz)<2.5}))c.left=0;
-      else if(!quiet&&(c.left+=dt)>GATEWAY.wait){c.shut=true;bar(c)}}
-    else if(c.open&&[...A.others()].some(o=>{const[x,z]=local(c,o.x,o.z);return Math.hypot(x,z-c.gz)<2}))unbar(c);
+      // it stays open for a pack that is out after the student, and as long as a classmate keeps it open
+      if(near<GATEWAY.r||c.packs.some(P=>!P.gone&&P.st!=='idle')){c.left=0;c.mine=true}
+      else{if(!quiet&&(c.left+=dt)>GATEWAY.wait)c.mine=false;if(!c.mine&&!theirs){c.shut=true;bar(c)}}}
+    else if(c.open&&theirs)unbar(c);
+    else c.mine=false;
     const wide=c.open&&!c.shut;if(wide&&c.wide===false)A.hear('gate',loud);c.wide=wide;
     c.leaf.forEach((p,i)=>{const w=wide?p.userData.s*p.userData.open:0,was=Math.abs(p.rotation.y);p.rotation.y+=(w-p.rotation.y)*Math.min(1,dt*3);if(!i&&!wide&&was>.2&&Math.abs(p.rotation.y)<=.2)A.hear('gateshut',loud)})}
   // the shut gate the student may open: close, right at it, or a little further off
@@ -388,7 +391,7 @@ export function makeCamps(A,spots){
   /* ---------- the marker for the next step ---------- */
   const beam=new THREE.Mesh(new THREE.CylinderGeometry(.7,.7,40,12,1,true),new THREE.MeshBasicMaterial({color:'#ffd96a',transparent:true,opacity:.22,depthWrite:false,side:THREE.DoubleSide}));scene.add(beam);
   const box=document.createElement('div');box.className='next';box.innerHTML='<i>➤</i><div><b></b><span></span></div>';document.querySelector('.hud').appendChild(box);
-  const css=document.createElement('style');css.textContent='.next{position:absolute;left:12px;top:12px;max-width:min(300px,46vw);display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:12px;background:rgba(12,16,28,.72);border:1px solid rgba(255,217,106,.55);font:600 13px system-ui;text-shadow:0 1px 3px #000}.next b{display:block;color:#ffd96a}.next span{opacity:.92}.next i{font-style:normal;font-size:20px;color:#ffd96a;display:inline-block;flex:none}.next.new{animation:nextNew 1.1s ease-out}@keyframes nextNew{0%,55%{background:rgba(150,112,10,.92);border-color:#ffd96a}}@media(prefers-reduced-motion:reduce){.next.new{animation:none}}@media(max-width:600px){.next{font-size:12px;padding:6px 9px}}@media(max-height:460px){.next{max-width:36vw}.next span{display:none}}';document.head.appendChild(css);
+  const css=document.createElement('style');css.textContent='.next{position:absolute;left:12px;top:12px;max-width:min(300px,46vw);display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:12px;background:rgba(12,16,28,.72);border:1px solid rgba(255,217,106,.55);font:600 13px system-ui,sans-serif;text-shadow:0 1px 3px #000}.next b{display:block;color:#ffd96a}.next span{opacity:.92}.next i{font-style:normal;font-size:20px;color:#ffd96a;display:inline-block;flex:none}.next.new{animation:nextNew 1.1s ease-out}@keyframes nextNew{0%,55%{background:rgba(150,112,10,.92);border-color:#ffd96a}}@media(prefers-reduced-motion:reduce){.next.new{animation:none}}@media(max-width:600px){.next{font-size:12px;padding:6px 9px}}@media(max-height:460px){.next{max-width:36vw}.next span{display:none}}';document.head.appendChild(css);
   const place=()=>{let full=false;try{full=innerHeight>=parent.innerHeight-2}catch(e){}box.style.top=full?'56px':''};place();addEventListener('resize',place);   // full screen has its own button in that corner
   let next=null;
   // n.go: a kind of thing instead of a place (chop, mine, pick, bench, fire); the marker stands on the nearest one
@@ -428,7 +431,7 @@ export function makeCamps(A,spots){
      The wind comes every 7 seconds, with a second of warning. Walking in it or running at any time shrinks the flame. */
   const C={p:1,g:null};
   function carry(dt,now,speed,quiet){const T=[...things.values()].find(q=>q.s.kind==='flame'),on=!!(T&&T.s.on);if(!C.g){if(!on)return;C.g=flame();scene.add(C.g);C.box=document.createElement('div');C.box.className='flm';C.box.innerHTML='<b>Flame</b><u><i></i></u><span></span>';document.querySelector('.hud').appendChild(C.box);
-      const st=document.createElement('style');st.textContent='.flm{position:absolute;left:50%;top:16%;transform:translateX(-50%);width:190px;text-align:center;font:700 13px system-ui;text-shadow:0 1px 3px #000}.flm u{display:block;height:11px;margin:4px 0;border-radius:6px;background:rgba(10,16,30,.75);border:1px solid rgba(255,255,255,.5);overflow:hidden}.flm i{display:block;height:100%;background:linear-gradient(90deg,#ff7a1c,#ffd23a)}';document.head.appendChild(st);
+      const st=document.createElement('style');st.textContent='.flm{position:absolute;left:50%;top:16%;transform:translateX(-50%);width:190px;text-align:center;font:700 13px system-ui,sans-serif;text-shadow:0 1px 3px #000}.flm u{display:block;height:11px;margin:4px 0;border-radius:6px;background:rgba(10,16,30,.75);border:1px solid rgba(255,255,255,.5);overflow:hidden}.flm i{display:block;height:100%;background:linear-gradient(90deg,#ff7a1c,#ffd23a)}';document.head.appendChild(st);
       C.dust=[];for(let i=0;i<18;i++){const q=new THREE.Mesh(new THREE.BoxGeometry(1.5,.03,.03),new THREE.MeshBasicMaterial({color:'#f4e6d4',transparent:true,opacity:0,depthWrite:false}));q.userData={o:i/18,a:(i*37%18)/18,y:.4+(i%6)*.4};scene.add(q);C.dust.push(q)}}
     C.g.visible=on;C.box.style.display=on?'':'none';if(!on){C.dust.forEach(q=>q.visible=false);C.t=0;C.p=1;return}
     if(!quiet)C.t=(C.t||0)+dt;const u=C.t%7,blow=u>4.6,warn=u>3.6&&!blow;
@@ -451,11 +454,12 @@ export function makeCamps(A,spots){
     carry(dt,now,speed,quiet);
     if(!quiet)tide.t=(tide.t+dt)%TIDE_T;const wet=camps.find(c=>c.built&&c.pools&&!c.D.done&&Math.hypot(c.x-me.x,c.z-me.z)<c.r+9);if(wet||tide.box)tideBox(wet);
     ridge(dt,now,quiet);
-    for(const c of camps){const d=Math.hypot(c.x-me.x,c.z-me.z);if(!c.built){if(d<SIGHT&&(A.NODE[c.id].seen||A.NODE[c.id].open)){build(c);if(d<c.r+3&&inside(me.x,me.z,1))toGate(c.id)}else continue}   // a camp found late never shuts the student in
+    let one=waitingTurns()>0;   // one new camp at a time, unless the student is about to walk in
+    for(const c of camps){const d=Math.hypot(c.x-me.x,c.z-me.z);if(!c.built){if(d<SIGHT&&(A.NODE[c.id].seen||A.NODE[c.id].open)&&(!one||d<c.r+20)){one=true;build(c);if(d<c.r+3&&inside(me.x,me.z,1))toGate(c.id)}else continue}   // a camp found late never shuts the student in
       if(c.g.visible!==(d<SIGHT)){c.g.visible=d<SIGHT}
       if(!!c.dim!==(d>95)){c.dim=d>95;c.g.traverse(o=>{if(!o.isMesh)return;if(c.dim){if(o.castShadow){o.userData.cast=true;o.castShadow=false}}else if(o.userData.cast)o.castShadow=true})}   // far away only the walls count: no shadows
       if(c.away!==d>90&&c.D){c.away=d>90;crew(c)}
-      GO.near(c,d<=90);if(d>90){if(c.open&&!c.shut){c.shut=true;c.wide=false;bar(c);c.leaf.forEach(p=>{p.rotation.y=0})}c.packs.forEach(P=>{if(P.st==='back')P.home()});if(c.shown){NIGHT.off('camp');c.shown=false}if(c.frosted){FROST.off('camp');c.frosted=false}continue}if(c.late&&d>c.r+26)sync(c);const D=c.D;c.wait=Math.max(0,(c.wait||0)-dt);if(c.pools)flow(c,now);if(c.beams.length)sweep(c,dt,quiet);if(c.lamps)night(c,dt,now,quiet);if(c.heat)chill(c,dt,now,quiet);if(c.sh.length||c.voids.length)SH.step(c,dt,now,quiet);GO.step(c,dt,now,quiet);
+      GO.near(c,d<=90);if(d>90){c.mine=false;if(c.open&&!c.shut){c.shut=true;c.wide=false;bar(c);c.leaf.forEach(p=>{p.rotation.y=0})}c.packs.forEach(P=>{if(P.st==='back')P.home()});if(c.shown){NIGHT.off('camp');c.shown=false}if(c.frosted){FROST.off('camp');c.frosted=false}continue}if(c.late&&d>c.r+26)sync(c);const D=c.D;c.wait=Math.max(0,(c.wait||0)-dt);if(c.pools)flow(c,now);if(c.beams.length)sweep(c,dt,quiet);if(c.lamps)night(c,dt,now,quiet);if(c.heat)chill(c,dt,now,quiet);if(c.sh.length||c.voids.length)SH.step(c,dt,now,quiet);GO.step(c,dt,now,quiet);
       gate(c,dt,quiet);c.flag.rotation.y=Math.sin(now*.002)*.2;
       const door=D.done?-1.9:0;c.cdoor.rotation.y+=(door-c.cdoor.rotation.y)*Math.min(1,dt*3);
       const w=D.done?at(c,...(c.rest=c.rest||byFire(c))):at(c,...c.cage);c.who.position.set(w[0],c.h+(D.done?0:c.floor),w[1]);

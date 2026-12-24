@@ -27,6 +27,18 @@
    ================================================================ */
 import * as THREE from './three.module.min.js';
 
+/* ---------- one heavy thing at a time ----------
+   Houses, camps, monsters and stumps are put up while the student runs toward them. Several at once stopped the picture for up to a sixth of a second
+   on a Chromebook. inTurn(f): f is done in one of the next pictures, in the order asked. Under a loading picture it is done at once, nobody sees that. */
+const jobs1=[],SHARE=3;let hid=()=>true,full=false;   // SHARE: ms of a picture; a longer job gets a picture of its own
+export function inTurnWhile(now){hid=now}
+const run1=f=>{try{f()}catch(e){console.error(e)}};
+export function inTurn(f){if(hid()&&!jobs1.length)f();else jobs1.push(f)}
+export const waitingTurns=()=>jobs1.length;
+export const turnTaken=()=>full;   // this picture has had its heavy job already
+// once for each picture
+export function takeTurns(){const at=performance.now(),end=at+(hid()?200:SHARE);while(jobs1.length){run1(jobs1.shift());if(performance.now()>end)break}full=!hid()&&performance.now()-at>SHARE}
+
 /* ---------- lighter enemies ---------- */
 const MID=20,AWAY=42,SIZES=[[9000,.012],[2600,.05]];   // from how far each copy is used; its triangles and how much it may differ
 let worker,jobN=0;const jobs=new Map();
@@ -180,7 +192,7 @@ export const unpacking=()=>making+line.length;
 export function packPictures(now,walking){clock=now;let n=0;for(const S of kept){if(!S.full||S.busy||now-S.since<HOLD/4||!S.card.size&&!(walking&&now-S.near>HOLD*2))continue;
     S.busy=true;const done=()=>{S.busy=false;if(S.card.size||now-S.near>HOLD){const b=S.s.data;S.s.data=S.small;S.full=false;b.close()}};
     if(S.small)done();else createImageBitmap(S.s.data,{...PLAIN,resizeWidth:Math.max(32,S.w>>3),resizeHeight:Math.max(32,S.h>>3),resizeQuality:'medium'}).then(b=>{S.small=b;done()},()=>{S.busy=false});
-    if(++n>=12)break}}
+    if(++n>=(walking?3:12))break}}
 
 /* ---------- pictures of places left behind ----------
    A walk through every land used to leave all their pictures on the graphics card, over 600 MB. Three.js sends a picture up again when it is next drawn. */
@@ -202,15 +214,17 @@ export function restPictures(scene,eye,far,now,keep){const L=scene.children;if(n
 /* While a battle is on, the world can't be seen, so its pictures leave the graphics card and make room for the fighters.
    rest(): lets go of them. wake(): sends the same ones up again, a few at a time, while the result of the battle is read.
    Should the student be back sooner, the rest goes up with the first picture, as ever. */
-export function makeNap(scene,renderer){let away=[],soon=[],timer=0;
+const GENTLE=90;   // ms from one to the next
+export function makeNap(scene,renderer,hurry=()=>true){let away=[],soon=[],timer=0;
   const own=(o,S)=>{if(o.material)for(const m of Array.isArray(o.material)?o.material:[o.material])for(const k in m){const t=m[k];
       if(t&&t.isTexture&&!t.isRenderTargetTexture&&!t.isDataTexture&&t.image&&wide(t)>=256&&renderer.properties.get(t).__webglTexture)S.add(t)}
     for(const c of o.children)own(c,S)};
-  const send=()=>{timer=0;const end=performance.now()+5;while(away.length&&performance.now()<end){const t=away.pop();
-      if(!ready(t)){if(unpacking()>11){away.push(t);break}const S=pack(t);unpack(S);soon.push(t);continue}if(!renderer.properties.get(t).__webglTexture)renderer.initTexture(t)}
+  // hurry: a loading picture is up. Otherwise the student still looks at the result of the battle, and each picture costs the graphics card far more than it costs the page: one at a time then
+  const send=()=>{timer=0;const fast=hurry(),end=performance.now()+5;let one=0;while(away.length&&performance.now()<end&&(fast||one<1)){const t=away.pop();one++;
+      if(!ready(t)){if(unpacking()>(fast?11:1)){away.push(t);break}const S=pack(t);unpack(S);soon.push(t);continue}if(!renderer.properties.get(t).__webglTexture)renderer.initTexture(t)}
     // those just unpacked go up next time around
     for(let i=soon.length;i--;)if(ready(soon[i]))away.push(...soon.splice(i,1));else if(!pack(soon[i]).busy)soon.splice(i,1);
-    if(away.length||soon.length)timer=setTimeout(send,16)};
+    if(away.length||soon.length)timer=setTimeout(send,fast?16:GENTLE)};
   return{rest(){clearTimeout(timer);timer=0;const S=new Set(away.concat(soon));soon=[];own(scene,S);away=[...S];for(const t of away)t.dispose();
       for(const t of pics.keys())if(!S.has(t)){t.dispose();pics.delete(t)}},   // large ones that a smaller one already stands in for
     wake(){if(away.length&&!timer)send()}}}
@@ -260,18 +274,21 @@ export function fitPictures(scene,camera,renderer,now,on=true){const L=scene.chi
   const all=on&&(L.length>many||stood.distanceToSquared(camera.position)>16);many=L.length;stood.copy(camera.position);if(all){walk=0;next=[]}
   if(on)for(let i=all?-L.length:0;i<40;i++){if(walk>=L.length){walk=0;fits=next;next=[];walked++;break}find(L[walk++])}
   if(!fits.length||on&&!all&&rest++%3)return;const P=camera.projectionMatrix.elements,f=renderer.domElement.height*P[5]/2*Math.sqrt(1+1/P[0]**2+1/P[5]**2);   // points of the screen for a metre at one metre, in the corners, where it is most
-  for(const{E}of fits)E.want=E.soon=on?2:0;
+  for(const{E}of fits){E.want=E.soon=on?2:0;E.skip=false}
+  // measuring a new shape takes a while: 3 ms of a picture at most, and those left over keep the picture they have until it is their turn
+  let shrunk=hid()?-99:turnTaken()?1:0;const end=hid()?Infinity:turnTaken()?0:performance.now()+3,late=()=>performance.now()>end;
   for(const{o,E}of fits){if(!E.want)continue;const k=size(o);if(!k)continue;   // a group with nothing in it
-    const g=o.geometry;if(o.isSkinnedMesh&&!o.boundingSphere){o.computeBoundingSphere();o.boundingSphere.radius*=1.5}   // room to move
+    const g=o.geometry;if(on&&(o.isSkinnedMesh&&!o.boundingSphere||!grain.has(g.attributes.position))&&late()){E.skip=true;continue}
+    if(o.isSkinnedMesh&&!o.boundingSphere){o.computeBoundingSphere();o.boundingSphere.radius*=1.5}   // room to move
     if(!g.boundingSphere)g.computeBoundingSphere();ball.copy(o.boundingSphere||g.boundingSphere).applyMatrix4(o.matrixWorld);
     const d=ball.center.distanceTo(camera.position)-ball.radius-SLACK,one=d>0?fine(o)*E.large/(k*f):0,fit=d=>one*d>=4?2:one*d>=2?1:0;E.want=Math.min(E.want,fit(d));E.soon=Math.min(E.soon,fit(d-AHEAD))}
   // t: is it there to be drawn? If not, it is asked for, and the one in use stays until then
   const got=(E,i,now)=>{const t=E.t[i];if(!t||ready(t))return true;unpack(pack(t),now);return false};
-  for(const{q,k,E}of fits){
+  for(const{q,k,E}of fits){if(E.skip){if(q[k]!==E.t[E.at])q[k]=E.t[E.at];continue}
     if(E.soon<E.at&&E.soon<E.want)got(E,E.soon);
     if(E.want<E.at){if(got(E,E.want,true)||!ready(E.t[E.at]))E.at=E.want}
     else if(E.want===E.at)E.since=now;
-    else if(now-E.since>EASE){if(!E.asked)smaller(E);const to=Math.min(E.want,E.t.length-1);if(to>E.at&&got(E,to)){E.at=to;E.since=now;E.gone=walked+2}}
+    else if(now-E.since>EASE){if(!E.asked){if(shrunk++>0)continue;smaller(E)}const to=Math.min(E.want,E.t.length-1);if(to>E.at&&got(E,to)){E.at=to;E.since=now;E.gone=walked+2}}
     const t=E.t[E.at];if(q[k]!==t)q[k]=t}
   for(const{E}of fits)if(E.gone&&walked>=E.gone){E.gone=0;for(let i=0;i<E.at;i++){E.t[i].dispose();pics.delete(E.t[i])}}}   // by now nothing uses the larger one
 

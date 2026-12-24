@@ -115,7 +115,7 @@ const rlMatFrom=k=>{if(RL_ANY[k])return RL_ANY[k].from;const M=RL_MAT[k];if(M.t=
 
 /* ---------- the piece in 3D on the crafting screen ---------- */
 // <rl-piece o="...">: shows its flat picture until the 3D one is ready, and keeps it where there is no 3D
-customElements.define('rl-piece',class extends HTMLElement{connectedCallback(){import('./realm-bench3d.js?v=202612232334').then(m=>this.isConnected&&m.showPiece(this,JSON.parse(this.getAttribute('o')))).catch(()=>{})}});
+customElements.define('rl-piece',class extends HTMLElement{connectedCallback(){import('./realm-bench3d.js?v=202612240011').then(m=>this.isConnected&&m.showPiece(this,JSON.parse(this.getAttribute('o')))).catch(()=>{})}});
 
 /* ---------- the workbench ---------- */
 const rlSt1=(k,v)=>`${RL_STAT[k].n} +${v}${RL_STAT[k].p?'%':''}`;
@@ -172,6 +172,7 @@ function rlSimHTML(p,M,set,S1){
 function rlStoneHTML(p){const n=rlMatHave(p,'pstone'),max=rlStoneMax(p),go=k=>`<button class="btn${k===1?' pri':''}" data-a="rlStoneGo" data-v="${k}" ${max?'':'disabled'}>Craft ${k}</button>`;
   return`<div class="panel stack rl-bdet rl-stone"><div class="rl-stoneh"><span>${rlMatIcon('pstone')}<b class="num">${n}</b></span><div><h3>Protection stone</h3><p class="muted">A failed upgrade never drops a level.</p></div></div>
    <div class="rl-lns">${RL_STONE.need.map(x=>rlNeedRow(p,x).replace(esc(RL_MAT[x.k].n),m=>`${m} ×${x.n}`)).join('')}${rlLine(`<span class="rl-mi rl-mgold">${RL_ICON.gold}</span>`,`${RL_STONE.gold} gold`,`${rlNum(p.gold)}/${rlNum(RL_STONE.gold)}`,{ok:p.gold>=RL_STONE.gold,pct:p.gold/RL_STONE.gold})}</div>
+   ${rlMatHave(p,'shard')<10&&!rlCanSeek(p,'shard')?`<p class="muted">Crystal shards: ${rlMatFrom('shard')[0].toLowerCase()+rlMatFrom('shard').slice(1)}.</p>`:''}
    <div class="rl-stonego">${go(1)}${max>1?go(max):''}</div></div>`}
 // ten Skill Tomes into one of the next color
 // The slider runs from 0 to the most that can be made now, so its place shows the share: 1 of 2 is the middle. M.bind: the number chosen, by color
@@ -294,7 +295,8 @@ const _rlBridgeG=rl3dBridge;
 rl3dBridge=function(){_rlBridgeG();Object.assign(window.__rlWorld,{
   // hands over raw materials and says how many fit. The world saves with gathered() when the student stops
   gather(k,n){const p=P_(),got=p&&RL_MAT[k]&&(rlRaw(k)||['food','shard'].includes(RL_MAT[k].t))?rlGather(p,k,Math.max(0,Math.min(5,n|0))):0;if(got)rlTrackGot(k,got);return{n:got,have:p&&RL_MAT[k]?rlMatHave(p,k):0,used:p?rlBagUsed(p):0}},
-  gathered(id){const p=P_();if(!p)return;if(id)rlCutClean(p)[id]=Date.now();rlSave(ui.sId)},
+  // The box in the corner counts what a step still needs, and the marker goes on to the next one, so the world has to hear of it
+  gathered(id){const p=P_();if(!p)return;if(id)rlCutClean(p)[id]=Date.now();rlSave(ui.sId);setTimeout(rl3dPush,0)},
   bench(){rlBench()},
   // the crafting scene (realm-forge.js): all three hits are done, and later the student has the finished piece in hand
   forged(hits){const p=P_();if(!p||!p.bench)return;if(hits!=null)p.bench.hits=hits;rlSave(ui.sId);rlAsk()},

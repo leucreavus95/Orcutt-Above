@@ -9,11 +9,12 @@
    a workbench here, which opens the crafting screen; the scene
    that plays there is in realm-forge.js.
    ============================================================ */
+import {inTurn} from './realm-light.js?v=202612240011';
 import * as THREE from './three.module.min.js';
-import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612232334';
-import {makeForge} from './realm-forge.js?v=202612232334';
-import {signPost} from './realm-village.js?v=202612232334';
-import {makeCook} from './realm-cook.js?v=202612232334';
+import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612240011';
+import {makeForge} from './realm-forge.js?v=202612240011';
+import {signPost} from './realm-village.js?v=202612240011';
+import {makeCook} from './realm-cook.js?v=202612240011';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),UP=V(0,1,0);
 export const TALL=1.65;            // how tall the student stands
 const BACK=30*60*1000;             // how long things stay cut down
@@ -138,7 +139,7 @@ export function makeGather(A){
   function stumpOn(t,geo,parts){if(stumps.has(t.id))return;const m=shadow(new THREE.Mesh(geo,matCut(t,parts,true)));m.position.set(t.x,t.y,t.z);m.rotation.y=t.rot;m.scale.setScalar(t.s);scene.add(m);stumps.set(t.id,m)}
   function stumpOff(id){const m=stumps.get(id);if(!m)return;stumps.delete(id);if(m===1)return;scene.remove(m);m.geometry.dispose()}
   const footOf=t=>(t.job==='chop'?cutAt(t)+.08:LOW)/t.s;
-  function stumpLoad(t){stumps.set(t.id,1);prop(fileOf(t),parts=>{if(stumps.get(t.id)!==1)return;stumps.delete(t.id);if(!parts||!down.has(t.id))return;stumpOn(t,cut(partOf(parts),UP,footOf(t))[1],parts)})}
+  function stumpLoad(t){stumps.set(t.id,1);prop(fileOf(t),parts=>inTurn(()=>{if(stumps.get(t.id)!==1)return;stumps.delete(t.id);if(!parts||!down.has(t.id))return;stumpOn(t,cut(partOf(parts),UP,footOf(t))[1],parts)}))}
   function regrow(t){down.delete(t.id);t.hp=t.max;stumpOff(t.id);if(t.job==='pick'){const b=plants.get(t.id);if(b)for(let i=0;i<13;i++)fruitSet(b,i,true)}else setProp(t.id,true)}
   function fell(t,W,by=me){// the hinge is the far edge of the trunk; the tree stops where its crown meets the ground
     const[top,foot]=W.pieces,dir=V(t.x-by.x,0,t.z-by.z).normalize(),c=V(W.trunk.x,0,W.trunk.z).applyAxisAngle(UP,t.rot).multiplyScalar(t.s),cy=footOf(t)*t.s,piv=new THREE.Group(),m=shadow(new THREE.Mesh(top,matCut(t,W.parts)));
@@ -271,7 +272,9 @@ export function makeGather(A){
     for(const n of A.data().nodes)if(n.t==='town'&&Math.hypot(A.W2(n.x,n.y)[0]-me.x,A.W2(n.x,n.y)[1]-me.z)<90)settle(n)
     if(mats()&&mats().island&&!ferries.length&&benches.some(b=>b.node==='g0'))ferryIn(A.data().nodes.find(n=>n.id==='g0'))}
   // the workbench, the fire and the trading stand of a town, once
-  function settle(n){if(!n.seen||!A.places[n.id]||benches.some(b=>b.node===n.id))return;benchIn(n);if(mats()&&mats().reg[n.id[0]].food)fireIn(n);if(mats()&&mats().market)standIn(n)}
+  const settled=new Set();   // asked for; the three are put up in turn, each looks for its spot around the ones before
+  function settle(n){if(!n.seen||!A.places[n.id]||settled.has(n.id)||benches.some(b=>b.node===n.id))return;settled.add(n.id);
+    inTurn(()=>{benchIn(n);settled.delete(n.id)});if(mats()&&mats().reg[n.id[0]].food)inTurn(()=>fireIn(n));if(mats()&&mats().market)inTurn(()=>standIn(n))}
   function look(){near=null;if(forge.on||!mats()||A.busy()||A.maze()||A.data().story&&A.data().story.calm)return;
     {let bd=1.7;for(const b of[...benches,...cook.fires,...stands,...ferries]){const d=Math.hypot(b.fx-me.x,b.fz-me.z);if(d<bd){bd=d;near=b}}if(near)return}
     // of the things within reach, the one the student is facing: a rock beside a tree can still be picked out
@@ -319,6 +322,8 @@ export function makeGather(A){
       return{x:0,z:0}},
     // how far off the student's work is, for whoever shares the F button: 0 with a tool in hand, else the way to the workbench, fire, stall or ferry they stand at
     get mine(){return forge.on||work?0:near&&near.fx!=null?Math.hypot(near.fx-me.x,near.fz-me.z):9},
+    // the same for anything F would use here, trees, rocks and bushes too
+    get reach(){return near&&!forge.on&&!work&&near.fx==null?Math.hypot(near.x-me.x,near.z-me.z):this.mine},
     // what the shared F button offers here, or null (realm3d.html shows it and runs it)
     use(){if(forge.on)return forge.use();if(work)return work.st==='work'?[work.t.job==='pick'?'Pick!':'Swing!',press]:null;return near?[VERB[near.job]&&!near.hp?VERB[near.job]:`${VERB[near.job]} ${nameOf(near)}`,press]:null},
     // the student's body: M is its model. mix moves the walking clips on
