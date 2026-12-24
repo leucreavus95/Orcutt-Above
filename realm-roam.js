@@ -52,10 +52,12 @@ const CSS=`.rb{position:fixed;inset:0;pointer-events:none;font:600 15px/1.3 syst
 .rb-end{padding:10px 16px;max-height:calc(100% - 12px);overflow:auto}.rb-end h2{font-size:20px}.rb-end>p{margin-bottom:4px}.rb-end td{padding:4px 6px}.rb-loot{margin-top:8px}.rb-end button{margin-top:8px}}
 @media(max-height:480px) and (min-width:761px){.touch .rb.fight .rb-top{left:112px;right:262px;width:auto;transform:none}}
 @media(max-height:480px) and (max-width:760px){.touch .rb.fight .rb-note{width:calc(100vw - 86px - min(330px,46vw))}}
-/* a boss in sight: his name and health come first, the bars for the tide, the cold and the flame stand below them */
+/* a boss in sight: his name and health come first, the bars for the tide, the cold and the flame and the land's name stand below them */
 @media(min-width:761px){body.bossnear:not(.roam) :is(.tide,.cold,.flm){top:148px}}
 @media(max-width:760px) and (min-height:481px){body.bossnear:not(.roam):not(.card) :is(.tide,.cold,.flm).hudbar{top:calc(var(--rbtop,150px) + 86px)}}
-@media(max-height:480px){.rb:not(.fight) .rb-top{top:58px}.rb:not(.fight) .rb-note{white-space:nowrap}body.bossnear:not(.roam) :is(.tide,.cold,.flm){top:136px}body.card .rb:not(.fight) .rb-top{top:104px}body.card .rb:not(.fight) .rb-note{display:none}}
+body.bossnear .reg{top:max(18%,162px)}
+@media(max-width:760px) and (min-height:481px){body.bossnear .reg{top:calc(var(--rbtop,150px) + 110px)}}
+@media(max-height:480px){.rb:not(.fight) .rb-top{top:58px}body.bossnear .reg{top:156px}.rb:not(.fight) .rb-note{white-space:nowrap}body.bossnear:not(.roam) :is(.tide,.cold,.flm){top:136px}body.card .rb:not(.fight) .rb-top{top:104px}body.card .rb:not(.fight) .rb-note{display:none}}
 @media(max-height:480px) and (min-width:761px){.rb:not(.fight) .rb-top{width:400px}body.card .rb:not(.fight) .rb-top{left:calc(100vw - 519px);width:300px}body.card.bossnear:not(.roam) :is(.tide,.cold,.flm){top:62px}}
 @media(max-height:480px) and (max-width:760px){.rb:not(.fight) .rb-top{left:205px;right:100px}body.card .rb:not(.fight) .rb-top{left:12px;right:376px}body.card.bossnear:not(.roam) :is(.tide,.cold,.flm){top:154px}}
 body.roam .msg{top:auto;bottom:190px}body.roam.touch .msg{bottom:auto;top:270px;width:max-content;box-sizing:border-box;max-width:min(420px,94vw)}

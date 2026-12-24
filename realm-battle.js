@@ -433,9 +433,14 @@ html:has(#rlb){overflow:hidden}
 .rlb-res .rl-ritems:has(>:nth-child(10)){max-width:none;align-self:stretch}.rlb-res .rl-ritems:has(>:nth-child(10))>.rl-ritem{width:calc((100% - 18px)/4);padding-right:6px}
 .rlb-xps{gap:6px}.rlb-xp{grid-template-columns:32px auto;padding:3px 10px 3px 4px}.rlb-xp .rl-pframe{width:32px}
 .rlb-res .rl-tips{width:min(620px,100%);gap:5px}.rlb-res .rl-tips h3{font-size:16px}.rlb-res .rl-lns{gap:4px}.rlb-res .rl-lns>*{min-height:36px;padding:2px 10px}.rlb-res .rl-lns>*>i:is(.rl-tipf,.rl-tipi){width:28px;height:28px}.rlb-res .rl-tipf .rl-pframe,.rlb-res .rl-tipi :is(svg,img){width:28px;height:28px}}
+/* a tablet held upright: the skills stand below the champion, so that all of them fit beside each other */
+@media(min-height:501px) and (min-width:701px) and (max-width:960px){.rlb .rlb-panel.skillbar{flex-direction:column;align-items:stretch;gap:8px}.rlb .rlb-panel.skillbar .rlb-who{flex:none;width:auto;max-width:none}.rlb .rlb-sk .tip{bottom:calc(100% + 88px)}}
+/* three effects on a phone held sideways: small enough to stand beside the line below the name, on a narrow one two and one */
+@media(max-height:500px) and (min-width:801px){.rlb .rlb-sk .rl-skfx.n3:not(.n4){--c:13px;gap:1px;right:4px}}
+@media(max-height:500px) and (max-width:800px){.rlb .rlb-sk .rl-skfx.n3.n3{display:grid;grid-template-columns:auto auto;bottom:5px}}
 /* four effects stand two and two */
 @media(max-height:500px){.rlb .rlb-sk .rl-skfx.n4{display:grid;grid-template-columns:auto auto}}
-@media(max-height:500px) and (max-width:700px){
+@media(max-height:500px) and (max-width:800px){
 /* a smaller picture, so that the effects stand beside the line below the name and not on it */
 .rlb .rlb-sk.ic{padding:5px 4px 5px 44px}.rlb .rlb-sk.ic .rl-skic{left:6px;width:34px;height:34px}.rlb .rlb-sk .st{font-size:11.5px;letter-spacing:-.01em}.rlb .rlb-sk .rl-skfx{--c:15px;gap:1px;right:5px;bottom:6px}.rlb .rlb-sk:has(.n3) .st{font-size:11px}.rlb .rlb-sk .rl-skfx.n3{--c:11px;gap:1px;right:3px;bottom:8px}}
 `;document.head.appendChild(st)})();

@@ -181,7 +181,7 @@ const RL3={wrap:null,f:null,panel:null,stop:null,lastWild:null,panelKey:''};
 const RL3_ROAD={g:'#c8a870',e:'#3a2620',t:'#e6d6a8',l:'#fff2cf',d:'#4a3a5a',s:'#b7c6d6',a:'#d8c8a0'};
 function rl3dData(){
   const s=S(ui.sId),p=P_(),base=rlMapBase(),regs={},land={},mons={};
-  for(const r in RL_REG){const R=RL_REG[r];regs[r]={n:R.n,el:R.el,lv:R.lv,open:rlRegOpen(p,r),req:R.req.map(id=>RL_N[id].n).join(' and '),poly:base.regs[r].poly};
+  for(const r in RL_REG){const R=RL_REG[r];regs[r]={n:R.n,el:R.el,lv:rlRegLv(p,r),open:rlRegOpen(p,r),req:R.req.map(id=>RL_N[id].n).join(' and '),poly:base.regs[r].poly};
     land[r]=Object.assign({},(typeof RL_LAND!=='undefined'&&RL_LAND[r])||{lo:R.tint,hi:R.tint,beach:'#d9c98f'},{road:RL3_ROAD[r]});
     const seen={};mons[r]=R.pool.filter(([id,el])=>{const k=id+el;if(seen[k])return false;return seen[k]=1}).map(([id,el])=>({id,el}))}
   const nodes=RL_NODES.map(n=>({id:n.id,n:n.n,x:n.x,y:n.y,t:n.t,reg:n.reg,lv:n.lv||0,boss:n.boss||null,
