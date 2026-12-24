@@ -69,7 +69,9 @@ export default E=>{const{HOME,HOMEZ,ROWX,FOES,MATES,TG,way,add,later,tipAt,tipDi
     if(k==='ward'&&n===2){MATES.forEach((Q,i)=>later(i*.1,()=>{const c=Q.at(0).setY(0);if(!Q.me){crown(c,.45,.5,.6);foam(c,5,.3,1)}raiseDome(c,Q.me,Q.w)}))}}
   // the ribbon of water behind the prongs
   const RIBBON={thrust:[.46,.66],wave:[.6,2.2]};
-  function onUse(k){const w=RIBBON[k];if(!w)return;const N=30,m=sheetOf(N,3,WATER({see:.6,solid:false,cell:1.3})),H=[],life=.24;m.renderOrder=3;
+  function onUse(k){const w=RIBBON[k];if(!w)return;const N=48,m=sheetOf(N,3,WATER({see:.6,solid:false,cell:1.3})),H=[],life=.24,Q=V();m.renderOrder=3;
+    // where the trident was between two pictures: a smooth curve through the moments before and after, so the water stays round at any picture rate
+    const past=(x,v,o)=>{const n=H.length-1,i=Math.min(n,Math.floor(x)),u=x-i,g=(j,e)=>H[Math.max(0,Math.min(n,j))].a.getComponent(e)*(1-v)+H[Math.max(0,Math.min(n,j))].b.getComponent(e)*v;for(let e=0;e<3;e++){const p0=g(i-1,e),p1=g(i,e),p2=g(i+1,e),p3=g(i+2,e);o.setComponent(e,p1+.5*u*(p2-p0+u*(2*p0-5*p1+4*p2-p3+u*(3*(p1-p2)+p3-p0))))}return o};
     add(m,(f,dt)=>{const t=time();for(const h of H)h.t+=dt;while(H.length&&H[H.length-1].t>life)H.pop();if(t>w[0]&&t<w[1]){H.unshift({a:tipAt(-.42),b:tipAt(.02),t:0});if(H.length>N)H.pop();if(Math.random()<dt*26)drops(tipAt(),1,.8,.6)}
-      m.visible=H.length>2;if(!m.visible)return t<w[1];const U=m.material.uniforms;U.t.value=f.t;put(m,(u,v,o)=>{const h=H[Math.min(H.length-1,Math.round(u*N))],k=Math.min(1,h.t/life),q=V().lerpVectors(h.a,h.b,.2+(.8*v)*(1-.55*k)+.3*k);q.toArray(o);o[3]=.35+.6*v*(1-k*.5);o[4]=u*2;o[5]=v},N,3);U.k.value=.9*Math.max(0,1-H[0].t/life);return true})}
+      m.visible=H.length>2;if(!m.visible)return t<w[1];const U=m.material.uniforms;U.t.value=f.t;put(m,(u,v,o)=>{const n=H.length-1,x=u*n,i=Math.min(n-1,Math.floor(x)),k=Math.min(1,(H[i].t+(H[i+1].t-H[i].t)*(x-i))/life);past(x,.2+(.8*v)*(1-.55*k)+.3*k,Q).toArray(o);o[3]=.35+.6*v*(1-k*.5);o[4]=k;o[5]=v},N,3);U.k.value=.9*Math.max(0,1-H[0].t/life);return true})}
   return{beat,onUse}}

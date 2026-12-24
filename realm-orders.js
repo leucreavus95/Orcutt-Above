@@ -44,7 +44,6 @@ function rlOrdersHTML(s,p){const had=p.ord&&p.ord.w,O=rlOrders(p,s.classId);if(h
 // the time left, while the page is open; new orders show by themselves
 setInterval(()=>{const e=document.getElementById('rlo-left');if(!e)return;const p=P_();if(p.ord&&p.ord.w!==rlOrdSlot())render();else e.textContent='New in '+rlOrdLeft()},5e3);
 Object.assign(REALM_ACTIONS,{
-  rlOrders(){rlMarket('orders')},
   rlOrdGive(d){const p=P_(),M=rlUI().modal,s=S(ui.sId),i=+d.v,O=rlOrders(p,s.classId),o=O.l[i];if(!o||!rlOrdCan(p,o))return render();
     const c=rlOrdFill(p,s.classId,i,d.w);if(M)Object.assign(M,c?{note:`${o.who} thanks you and pays ${rlNum(c)} gold!${O.b&&c>o.c?' That includes the bonus for all three.':''}`,bad:false}:{note:'The orders have just changed. Take another look.',bad:true});rlSave(ui.sId);if(typeof rl3dPush==='function')rl3dPush();render()}
 });
