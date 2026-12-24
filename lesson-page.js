@@ -70,7 +70,7 @@ const LessonPage=(()=>{
     return`<svg class="gr" viewBox="0 0 ${W} ${f(H)}" role="img" aria-label="${bare?'Drawing':'Graph'}${b.dots?` with ${b.dots.length} dots`:''}${all?': '+E(all):''}">${bare?'':`<g stroke="#dbe5ef">${g}</g><g stroke="#5a6878" stroke-width="2"><path d="M${l} ${f(Y(ay))}H${W-r}M${f(X(ax))} ${t}V${H-m}"/></g>${nums}${names}`}${cloud}${lines}${paths}${pts}</svg>`;
   }
   // A plain drawing in its own units, y down: filled shapes, then lines on top, then labels. It is there from the start.
-  const TONE={face:'#eaf1fa',side:'#d3e2f4',top:'#f6fafe',cut:'#fbd9a6',base:'#c3d7ee',none:'none'};
+  const TONE={face:'#eaf1fa',side:'#d3e2f4',top:'#f6fafe',cut:'#fbd9a6',base:'#c3d7ee',red:'#f4b5a8',yellow:'#fbdc7d',green:'#a9dcb4',blue:'#a9ccee',none:'none'};
   function picture(b){
     const E=R.esc,d=ps=>ps.map(p=>`${+p[0]} ${+p[1]}`).join('L');
     const one=q=>`<figure style="flex:1 1 ${Math.round(q.w*.85)}px;max-width:${Math.round(q.w*1.4)}px"><svg class="pic" viewBox="0 0 ${+q.w} ${+q.h}" role="img" aria-label="${E(q.alt)}">${(q.shapes||[]).map(s=>`<path d="M${d(s.points)}Z" fill="${TONE[s.tone]||TONE.face}"/>`).join('')}${(q.strokes||[]).map(s=>`<path d="M${d(s.points)}" fill="none"${s.dash?' stroke-dasharray="5 4"':''}/>`).join('')}${(q.labels||[]).map(t=>`<text x="${+t.x}" y="${+t.y}"${t.blue?' class="blue"':''}>${E(t.text)}</text>`).join('')}</svg>${q.cap?`<figcaption>${R.inline(q.cap)}</figcaption>`:''}</figure>`;
