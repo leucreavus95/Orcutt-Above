@@ -1,0 +1,8 @@
+/* Makes the arcade card picture, art/climb-card.webp, from the running game: node tools/climb/card.js <file.png> (site served on 8123), then convert the png */
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}),p=await b.newPage({viewport:{width:640,height:280},deviceScaleFactor:2});
+await p.goto('http://localhost:8123/climb3d.html?test=1');await p.waitForFunction(()=>!document.getElementById('go').disabled,null,{timeout:90000});await p.addStyleTag({content:'body>:not(#view){visibility:hidden!important}'});
+await p.evaluate(async()=>{const{rand}=await import('/tools/climb/bot.mjs');CLIMB.hold(true);localStorage.climbTaught='1';CLIMB.begin();const G=CLIMB.newGame(rand(11),{parts:['lockers','pencils','books','drawers']}),R=CLIMB.R,o=R.render,T=(G.start(),CLIMB.G=G,G.T);G.phase='climb';G.step=()=>{};R.render=()=>{};CLIMB.auto=()=>CLIMB.I;
+  const l=T.pieces.filter(p=>p.part===1&&!p.floor),put=(c,p,x,y,m)=>{const a=p.a+x/p.r;Object.assign(c,{x:p.r*Math.sin(a),z:p.r*Math.cos(a),y:p.y+y,on:y?null:p,vt:0,vr:0,vy:0,...m})},[me,maya,leo]=G.climbers;
+  put(me,l[2],.75,1.05,{vt:5,vy:2.6});put(maya,l[1],0,0,{});put(leo,l[4],0,0,{});for(let i=0;i<40;i++)CLIMB.advance(1/60);
+  R.render=o;CLIMB.scene.traverse(q=>{if(q.isSprite)q.visible=false});const c=CLIMB.camera,a=Math.atan2(me.x,me.z)-.1,y=me.y;c.position.set(11.5*Math.sin(a),y+1.3,11.5*Math.cos(a));c.lookAt(1.5*Math.sin(a)+.2,y+.35,1.5*Math.cos(a));c.fov=30;c.updateProjectionMatrix();R.render(CLIMB.scene,c)});
+await p.screenshot({path:process.argv[2]||'/tmp/w/climbcard.png'});await b.close()})()
