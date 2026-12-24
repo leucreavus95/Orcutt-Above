@@ -545,7 +545,7 @@ async function treTimber(u,e){const F=RlFig3d,uid=u.uid,unit=document.getElement
   rlArenaAway[uid]=home.then(()=>{delete rlArenaAway[uid]});await rlbDelay(110);return true}
 // thrown off his feet; then he turns to his own spot and runs back to it
 function treThrow(q,dx,dy,sp){const F=RlFig3d,el=document.getElementById('rlu-'+q.uid),A=BH_AZ[q.uid];if(!el||!A)return;const up=q.h*.2,N=['.rlb-spr','.rlb-shadow','.rlb-ring'].map(s=>el.querySelector(s)),run=[],p=[A.x,A.z],t=bhFloor(q.x+dx,q.y+dy),s=.5;
-  F.knock(q.uid);N.forEach((n,i)=>run.push(n.animate([{translate:'0px 0px'},{translate:`${dx*.55}px ${dy*.55-(i?0:up)}px`,offset:.45,easing:'ease-in'},{translate:`${dx}px ${dy}px`}],{duration:430/sp,easing:'ease-out',fill:'forwards'})));
+  F.knock(q.uid,true);N.forEach((n,i)=>run.push(n.animate([{translate:'0px 0px'},{translate:`${dx*.55}px ${dy*.55-(i?0:up)}px`,offset:.45,easing:'ease-in'},{translate:`${dx}px ${dy}px`}],{duration:430/sp,easing:'ease-out',fill:'forwards'})));
   fxLater(.42,()=>fxCloud('crag-dust',{x:q.x+dx,y:q.y+dy},.55*q.m,{life:.5,a:.8}));
   return rlArenaAway[q.uid]=(async()=>{await rlbDelay(1200);
     if(!F.down(q.uid)){F.loop(q.uid,'run',.8);A.want=bhAngle(t,p);await rlbDelay(150);N.forEach(n=>run.push(n.animate([{translate:`${dx}px ${dy}px`},{translate:'0px 0px'}],{duration:s*1000/sp,fill:'forwards'})));await rlbDelay(s*1000);F.idle(q.uid,.2)}
