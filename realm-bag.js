@@ -4,7 +4,8 @@
    The tracker sits in the world's top right corner. It lists only what the pinned piece needs (p.pin),
    or, with nothing pinned, what was picked up a moment ago. The menus are in realm-menu.js.
    ============================================================ */
-const RL_ITEMS=[['key','Key to Gale Hollow','Opens the labyrinth under Gale Hollow.'],['axe','Root-cutter axe','Cuts the roots that heal Thornback.'],['tools','Bram’s old tools','An axe, a pick and a basket, for gathering.'],['ch1','Lost chapter 1 of 7','A torn page from the missing book.']];
+// flag, name, what it is for, picture in art/items
+const RL_ITEMS=[['key','Key to Gale Hollow','Opens the labyrinth under Gale Hollow.','key-gold'],['axe','Root-cutter axe','Cuts the roots that heal Thornback.','axe'],['tools','Bram’s old tools','An axe, a pick and a basket, for gathering.','tools'],['ch1','Lost chapter 1 of 7','A torn page from the missing book.','lostpage']];
 const RL_REGMATS=reg=>[['wood'],['ore'],['plant'],['core']].map(([t])=>Object.keys(RL_MAT).filter(k=>RL_MAT[k].reg===reg&&RL_MAT[k].t===t));
 // what a material is for
 function rlMatUse(k){const M=RL_MAT[k];if(M.t==='core')return`Raises ${RL_SETS[rlRegSet(M.reg)].n} gear to epic and legendary.`;
@@ -26,7 +27,7 @@ function rlSetsView(p){const R=rlUI(),here=rlRegOpen(p,p.pos[0])?p.pos[0]:'g',re
   <div class="rlb-sb">${rlSetBonus(k)}</div></div>`}
 function rlBagView(s,p){const R=rlUI(),t=R.btab||'mats',f=rlSt(p).flags,items=RL_ITEMS.filter(x=>f[x[0]]);
   return`<div class="rlb-tabs" role="group" aria-label="Inventory pages">${[['mats','Materials'],['gear',`Gear <span class="num">${p.gear.length}</span>`],['sets','Starter sets'],['meals','Meals'],['items','Quest items']].map(([k,n])=>`<button class="pill" data-a="rlBagTab" data-v="${k}" aria-pressed="${t===k}">${n}</button>`).join('')}</div>
-  ${t==='gear'?rlGearView(s,p):t==='sets'?rlSetsView(p):t==='meals'?rlMealsView(p):t==='items'?`<div class="rlb-items">${items.map(x=>`<div class="panel"><b>${esc(x[1])}</b><p class="muted">${esc(x[2])}</p></div>`).join('')||'<p class="muted">Nothing yet.</p>'}</div>`:rlBagMats(p)}`}
+  ${t==='gear'?rlGearView(s,p):t==='sets'?rlSetsView(p):t==='meals'?rlMealsView(p):t==='items'?`<div class="rlb-items">${items.map(x=>`<div class="panel"><img src="art/items/${x[3]}.webp" alt=""><b>${esc(x[1])}</b><p class="muted">${esc(x[2])}</p></div>`).join('')||'<p class="muted">Nothing yet.</p>'}</div>`:rlBagMats(p)}`}
 Object.assign(RL_MENUS.bag,{view:rlBagView,sub:(s,p)=>`Bag ${rlBagUsed(p)} of ${RL_BAG}, ${rlPlural(p.gear.length,'gear piece')}`});
 
 /* ---------- the tracker ---------- */
@@ -55,7 +56,7 @@ Object.assign(REALM_ACTIONS,{
 .rlb-cell{display:flex;gap:6px;min-width:0}.rlb-cell>:not(:only-child){padding-left:6px;padding-right:4px;gap:5px;flex:1 1 auto}.shut{opacity:.38}
 .rlb-c{flex:1;min-width:0;display:flex;align-items:center;gap:9px;min-height:54px;padding:6px 10px;border-radius:10px;border:1.5px solid transparent;background:rgba(255,255,255,.05);color:#fff;font:inherit;text-align:left;cursor:pointer}.rlb-c>span{display:flex;flex-direction:column;font-size:13px;line-height:1.2;color:#d5d2e2;min-width:0}.rlb-c b{font-size:18px;color:#fff}
 .rlb-c.z .rl-mi,.rlb-c.z>span{opacity:.45}.rlb-c.bm{border-color:color-mix(in srgb,var(--sc) 55%,transparent)}.rlb-c:hover{border-color:rgba(255,255,255,.35)}.rlb-c[aria-pressed=true]{border-color:#ffd23f;background:rgba(255,210,63,.1)}
-.rlb-items{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.rlb-items{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}.rlb-items .panel{display:flex;flex-direction:column;align-items:center;gap:4px;padding:20px 16px;text-align:center}.rlb-items img{width:112px;height:112px;object-fit:contain;margin-bottom:8px}.rlb-items b{font-size:18px}.rlb-items p{margin:0}@media(max-width:560px),(max-height:500px){.rlb-items .panel{display:grid;grid-template-columns:64px minmax(0,1fr);gap:0 12px;padding:10px 14px;text-align:left;align-items:center}.rlb-items img{width:64px;height:64px;grid-row:1/3;margin:0}.rlb-items b{align-self:end}.rlb-items p{align-self:start}}
 .rlt{width:256px;max-width:100%;box-sizing:border-box;padding:10px 12px;border-radius:14px;background:rgba(18,16,30,.86);border:1px solid rgba(255,255,255,.14);color:#fff;font-size:14px}.rlt.ready{border-color:#38d39f}
 .rlt-fur .furpic{display:block;width:34px;height:34px}
 .rlt-h{display:flex;align-items:center;gap:8px;margin-bottom:4px}.rlt-h b{flex:1;font-size:15px}.rlt-h .rl-gtile{width:28px;border-radius:8px;border-width:1px}.rlt-h button{border:0;background:none;color:#a9a5bd;font-size:14px;cursor:pointer;padding:6px}.rlt-h button:hover{color:#fff}
