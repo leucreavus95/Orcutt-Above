@@ -1,9 +1,9 @@
-/* Things in the 3D arena that are not fighters: the Leviathan's harbor bells, Frostfang's fires, the Arbiter's scales, the Eraser Wraith's pages, the Blank's story, and what the bosses' Cataclysms bring down on the team
+/* Things in the 3D arena that are not fighters: Thornback's roots, the Colossus's plates, the Leviathan's harbor bells, Frostfang's fires, the Arbiter's scales, the Eraser Wraith's pages, the Blank's story, and what the bosses' Cataclysms bring down on the team
    (RlProp3 at the end: scythe, vines, fangs of ice, eraser, and the Blank's page; realm-bossfx.js moves them).
    A box of the battle screen asks for one with data-prop="<name>". It stands on that box's place on the floor, in the same picture as the
    fighters, so they pass in front of it and behind it like behind any real thing, and it gets the light and the shadows of the arena.
    data-up="0": under the floor. data-ring="1": the bell swings and shines. data-heat: how high its fire burns, 0 to 1. data-weight: how far its scale has tipped, 0 to 1. data-ink: how much of its page is written, 0 to 1. data-lines, data-inks: how much each student has
-   written on a page of the story (0 to 1), and in which color; data-full="1": it shines. Until a model is there, the painted picture of the box shows. */
+   written on a page of the story (0 to 1), and in which color; data-full="1": it shines. data-size: how large it is, 1 as a rule. Until a model is there, the painted picture of the box shows. */
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone} from './three-skel.js';
@@ -20,7 +20,10 @@ const PROPS={seabell:{file:'models/realm/seabell.glb',tall:2.75,swing:'swing',sh
   // page: the middle of its sheet, how wide and high the writing is, and how the sheet is turned and leans, in the units of its model
   namepage:{file:'models/realm/maze-d-tablet.glb',tall:3.1,page:[-.01,.9,.12,.6,.86,-.197,.05],r:.95,shine:'#ffd98a'},
   // lines: the same for a page with a line from every student
-  storypage:{file:'models/realm/maze-a-tablet.glb',tall:3.1,lines:[0,.98,.045,.66,1.06,0,0],r:.95,shine:'#ffd98a'}};
+  storypage:{file:'models/realm/maze-a-tablet.glb',tall:3.1,lines:[0,.98,.045,.66,1.06,0,0],r:.95,shine:'#ffd98a'},
+  // broken: what is left of it once it is cut, and how high that is. turn: its front faces the students
+  root:{file:'models/realm/root-living.glb',tall:2.95,broken:['root-broken',1.62],turn:Math.PI/2,r:.85,light:1.6},
+  plate:{file:'models/realm/plate.glb',tall:3.1,broken:['plate-broken',.9],turn:0,r:1.05,light:1.15,sink:.3}};
 // the flame of the battle effects (fx3-flame: 16 pictures), as a sprite that always looks at the camera
 let flameTex=null;
 function flames(it,P){if(!flameTex){flameTex=new THREE.TextureLoader().load(BASE+'art/fx3-flame.webp');flameTex.colorSpace=THREE.SRGBColorSpace}
@@ -49,19 +52,31 @@ function pens(it,d,dt){const V=(d.lines||'').split(',').map(Number),C=(d.inks||'
       o.position.set(-w/2,h/2-b*(i+.5),0);o.renderOrder=6;o.userData.v=0;it.sheet.add(o);return o})}
   it.lines.forEach((o,i)=>{const q=o.userData;q.v+=Math.sign(V[i]-q.v)*Math.min(Math.abs(V[i]-q.v),dt*(V[i]>q.v?1.1:2.4));o.visible=q.v>.01;o.scale.x=Math.max(.01,q.v);o.material.map.repeat.x=q.v});
   it.gold=(it.gold||0)+((d.full==='1'?1:0)-(it.gold||0))*(1-Math.exp(-dt*4));for(const m of it.mats)m.emissiveIntensity=.12+(.5+.1*Math.sin(it.t*3))*it.gold}
-const files={},all=new Map();
+const files={},all=new Map(),TUG=.2;
+// the thing of this box as a skill's own 3D effects want to see one they strike (cast in renbattle/live-fx.js): its place, its size and its body. Null while it isn't there
+export function figure(uid){const el=document.getElementById('rlu-'+uid),it=el&&all.get(el);if(!it||!it.o||!it.o.visible||it.up<.3)return null;const P=PROPS[it.name],k=+el.dataset.size||1,h=P.tall*k,r=it.r*k;
+  const f=it.fig||(it.fig={unit:el,foe:true,lift:null,api:{},see:{p:new THREE.Vector3()},box:new THREE.Box3()});f.api.root=it.o;f.h=f.unitH=h;f.box.min.set(-r,0,-r);f.box.max.set(r,h,r);f.see.p.copy(it.o.position);return f}
 const load=n=>files[n]||(files[n]=(async()=>{const L=new GLTFLoader();L.setMeshoptDecoder(await decoder());const s=(await L.loadAsync(BASE+(PROPS[n]?PROPS[n].file:`models/realm/${n}.glb`))).scene,b=new THREE.Box3().setFromObject(s);return{s,h:b.max.y,r:Math.max(b.max.x-b.min.x,b.max.z-b.min.z)/2}})().catch(e=>{setTimeout(()=>delete files[n],4000);console.warn('no model',n,e);return null}));
 
 async function make(scene,el,name){const it={el,name,up:0,t:Math.random()*9,push:0,glow:0};all.set(el,it);const f=await load(name);if(!f){all.delete(el);return}if(all.get(el)!==it)return;
-  const P=PROPS[name];it.o=clone(f.s);it.k=P.tall/f.h;it.r=f.r*it.k;it.o.scale.setScalar(it.k);it.swing=it.o.getObjectByName(PROPS[name].swing);it.mats=[];
+  const P=PROPS[name],rest=P.broken&&await load(P.broken[0]);if(P.broken&&!rest){all.delete(el);return}if(all.get(el)!==it)return;
+  it.o=clone(f.s);it.k=P.tall/f.h;it.r=f.r*it.k;it.o.scale.setScalar(it.k);it.swing=it.o.getObjectByName(PROPS[name].swing);it.mats=[];
   it.o.traverse(m=>{if(!m.isMesh)return;m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.renderOrder=5});
   if(it.swing)it.swing.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.emissive.set(PROPS[name].shine);m.material.emissiveIntensity=0;it.mats.push(m.material)}});
   if(P.fire){const g=it.g=new THREE.Group();it.o.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.emissive.set(P.shine);m.material.emissiveMap=m.material.map;m.material.emissiveIntensity=0;it.mats.push(m.material)}});g.add(it.o);it.o=g;it.heat=0;flames(it,P)}
   if(P.scale){if(!await pans(it,P)||all.get(el)!==it){if(all.get(el)===it)all.delete(el);return}it.r=P.r}
   if(P.page){it.o.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.emissive.set(P.shine);m.material.emissiveMap=m.material.map;m.material.emissiveIntensity=.12;it.mats.push(m.material)}});sheetOf(it,P);it.r=P.r}
   if(P.lines){const g=new THREE.Group();it.o.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.emissive.set(P.shine);m.material.emissiveMap=m.material.map;m.material.emissiveIntensity=.12;it.mats.push(m.material)}});linesOf(it,P);g.add(it.o);it.o=g;it.r=P.r}
+  if(P.broken)cut(it,P,rest);
   scene.add(it.o);el.classList.add('prop3')}
-function drop(scene,it){all.delete(it.el);it.el.classList.remove('prop3');if(it.o)scene.remove(it.o);if(it.mats)it.mats.forEach(m=>m.dispose());if(it.lines)for(const o of it.lines){o.material.map.dispose();o.material.dispose();o.geometry.dispose()}if(it.ink){it.ink.material.map.dispose();it.ink.material.dispose();it.ink.geometry.dispose()}if(it.fire)it.fire.forEach(m=>{m.material.map.dispose();m.material.dispose()})}
+// something that breaks for good: whole and broken stand on the same spot, and only one of them shows. A withered one turns gray
+function cut(it,P,b){const g=new THREE.Group(),whole=it.o,rest=clone(b.s);rest.scale.setScalar(P.broken[1]/b.h);whole.rotation.y=rest.rotation.y=P.turn;whole.position.y=-(P.sink||0);g.add(whole,rest);
+  for(const o of[whole,rest])o.traverse(m=>{if(!m.isMesh)return;m.material=m.material.clone();m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.renderOrder=5;it.tint=[...it.tint||[],m.material]});
+  it.o=g;it.whole=whole;it.rest=rest;it.kw=whole.scale.x;it.kr=rest.scale.x;it.r=P.r;it.dead=it.el.classList.contains('dead');it.cut=it.dead?1:0;it.gray=0}
+function cutting(it,dt){const c=it.el.classList,dead=c.contains('dead'),quiet=c.contains('co-quiet'),on=dead&&!quiet;it.cut+=((on?1:0)-it.cut)*(1-Math.exp(-dt*(on?16:6)));it.gray+=((quiet?1:0)-it.gray)*(1-Math.exp(-dt*3));
+  const w=1-it.cut,a=.035*Math.sin(it.t*13)*it.push;it.whole.visible=w>.04;it.rest.visible=it.cut>.3;it.whole.scale.set(it.kw*(1+.12*it.cut),it.kw*Math.max(.02,w)*(1-.12*it.gray),it.kw*(1+.12*it.cut));it.rest.scale.setScalar(it.kr*Math.min(1,.7+.3*it.cut));
+  it.whole.rotation.x=a;it.whole.rotation.z=a*.6;for(const m of it.tint){m.color.setScalar(PROPS[it.name].light*(1-.55*it.gray));if(m.emissiveMap)m.emissiveIntensity=(1+.12*Math.sin(it.t*2.3))*(1-.85*it.gray)}}
+function drop(scene,it){all.delete(it.el);it.el.classList.remove('prop3');if(it.o)scene.remove(it.o);if(it.mats)it.mats.forEach(m=>m.dispose());if(it.tint)it.tint.forEach(m=>m.dispose());if(it.lines)for(const o of it.lines){o.material.map.dispose();o.material.dispose();o.geometry.dispose()}if(it.ink){it.ink.material.map.dispose();it.ink.material.dispose();it.ink.geometry.dispose()}if(it.fire)it.fire.forEach(m=>{m.material.map.dispose();m.material.dispose()})}
 export const clear=scene=>{for(const it of[...all.values()])drop(scene,it);for(const o of[...loose])RlProp3.drop(o);stage=null};
 // once for every picture. floor: how high the ground is at a place
 export function place(scene,dt,floor){stage=scene;early();for(const o of[...loose])if(performance.now()-o.userData.seen>1500)RlProp3.drop(o);   // its move was broken off
@@ -69,9 +84,12 @@ export function place(scene,dt,floor){stage=scene;early();for(const o of[...loos
   for(const el of document.querySelectorAll('.rlb-u[data-prop]'))if(!all.has(el))make(scene,el,el.dataset.prop);
   for(const it of all.values()){const A=BH_AZ[it.el.id.slice(4)];if(!it.o)continue;if(!A){it.o.visible=false;continue}const d=it.el.dataset,up=d.up!=='0',ring=d.ring==='1';
     it.up+=((up?1:0)-it.up)*(1-Math.exp(-dt*(up?7:5)));it.o.visible=it.up>.02;if(!it.o.visible)continue;
-    it.o.position.set(A.x,floor(A.x,A.z)-(1-it.up)*PROPS[it.name].tall*1.08,A.z);
+    it.o.position.set(A.x,floor(A.x,A.z)-(1-it.up)*PROPS[it.name].tall*1.08,A.z);if(d.size)it.o.scale.setScalar(+d.size*(it.k1||(it.k1=it.o.scale.x)));
+    // a skill that lifts who it hits only tugs at a thing
+    if(it.fig&&it.fig.lift){const L=it.fig.lift;it.o.position.x+=L[0]*TUG;it.o.position.y+=L[1]*TUG;it.o.position.z+=L[2]*TUG;it.o.rotation.z=L[3]}else if(it.fig)it.o.rotation.z=0;
     // a blow sets it swinging; once it rings it does not stop
     const hit=it.el.classList.contains('hit');if(hit&&!it.hit)it.push=1;it.hit=hit;it.push+=((ring?.8:0)-it.push)*(1-Math.exp(-dt*(ring?6:1.3)));it.t+=dt;
+    if(it.whole)cutting(it,dt);
     if(it.swing)it.swing.rotation.z=Math.sin(it.t*(ring?6.2:5))*.36*it.push;
     it.glow+=((ring?1:0)-it.glow)*(1-Math.exp(-dt*5));for(const m of it.mats)m.emissiveIntensity=it.fire?.9*it.heat*(.88+.12*Math.sin(it.t*11)):.62*it.glow*(.85+.15*Math.sin(it.t*6.2));
     // the beam follows the weight like a real one: it swings a little past, and settles
@@ -92,7 +110,7 @@ let stage=null,known=null;
 function early(){const b=typeof rlUI==='function'&&rlUI().b,B=b&&b.B;if(!B||B===known)return;known=B;for(const u of[...B.side[1],...(B.waves||[]).flat()])for(const n of MOVES[u.name]||[])if(!got[n])load(n).then(f=>{if(f)got[n]=f.s})}
 export const RlProp3=window.RlProp3={
   // what stands on the field now, for whoever runs there (bhRound in realm-view.js): whose box it is, its place, how wide and how high it is
-  things:()=>[...all.values()].filter(it=>it.o&&it.up>.3&&BH_AZ[it.el.id.slice(4)]).map(it=>({uid:it.el.id.slice(4),x:it.o.position.x,z:it.o.position.z,r:it.r,h:PROPS[it.name].tall*(1+1.1*(it.heat||0))})),
+  things:()=>[...all.values()].filter(it=>it.o&&it.up>.3&&BH_AZ[it.el.id.slice(4)]).map(it=>({uid:it.el.id.slice(4),x:it.o.position.x,z:it.o.position.z,r:it.r*(+it.el.dataset.size||1),h:(it.cut>.5?PROPS[it.name].broken[1]:PROPS[it.name].tall)*(+it.el.dataset.size||1)*(1+1.1*(it.heat||0))})),
   // can it be shown now? If not, the move draws a simple picture of it instead
   has:n=>!!(stage&&got[n]),
   add(n){const o=clone(got[n]);o.userData.mats=[];o.traverse(m=>{if(!m.isMesh)return;m.material=m.material.clone();o.userData.mats.push(m.material);m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.renderOrder=6});o.rotation.order='YXZ';o.userData.seen=performance.now();o.visible=false;loose.add(o);stage.add(o);return o},
