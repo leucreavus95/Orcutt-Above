@@ -439,7 +439,7 @@ async function rlbStep(){
       const u=rlNextActor(B);if(!u)break;
       // everyone is home and standing before the next turn starts; a student can already choose a skill meanwhile
       if(b.moved&&(u.side||b.auto||b.ctx.arenaAuto)){await rlbSettle();if(rlUI().b!==b)break}b.moved=true;
-      b.actor=u.uid;rlbSync();
+      b.actor=u.uid;rlbSync();if(b.phase!=='pick')rlbPanel();   // the line below the field names who is acting now
       const st=rlTurnStart(B,u);if(st.ev.length){await rlbPlay(st.ev);if(st.can)await rlbSettle(0)}if(!st.can)continue; // burning or poison made him flinch: he stands again first
       if(u.side===0&&!b.auto&&!b.ctx.arenaAuto){b.phase='pick';b.pick=null;rlbPanel();b.busy=false;return}
       const a=rlAI(B,u);await rlbDelay(220);
