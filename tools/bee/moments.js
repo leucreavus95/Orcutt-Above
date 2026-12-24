@@ -1,0 +1,21 @@
+// What only Bee Club can do, for tools/kit/play.js, site.js and card.js
+const kit='const R=await import("/grow-kit.js"),H=await import("/bee-rules.js");const go=(day=0,up={})=>{const g=fresh(R.seeded(4),day);T.A.bot=null;Object.assign(g.up,up);g.start(day);g.goldIn=99;g.want=0;g.wantT=99;run(.05);return g},at=(g,x,z,yaw)=>{g.x=x;g.z=z;g.yaw=yaw};';
+module.exports={page:'bee3d.html',test:'BEE',name:'Bee Club',apart:'#goal,#sack,#wish,#blow',fits:'#goal,#sack,#wish,.touch #blow',steer:{at:()=>[T.G.x,T.G.z],wait:0},
+ list:[['brushing takes pollen off the flowers',kit+'const g=go();at(g,-.2,3.3,0);run(.05)','T.G.bag>8','brush','',async({p,T})=>{if(T){await p.evaluate(()=>{const b=document.getElementById('blow');b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:7}));run(1.4);b.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:7}))})}else{const s=await p.evaluate(()=>T.A.onScreen(-.2,.3,5));await p.mouse.move(...s);await p.mouse.down();await p.evaluate(()=>run(1.4));await p.mouse.up()}}],
+ ['Space brushes too',kit+'const g=go();g.bees=[];at(g,-.2,3.3,0);run(.5);window.b0=g.bag','b0===0&&T.G.bag>5','','mouse',async({p})=>{await p.keyboard.down('Space');await p.evaluate(()=>run(.8));await p.keyboard.up('Space')}],
+ ['the queen\'s color counts double',kit+'const g=go();g.bees=[];at(g,-.2,3.3,0);T.A.bot=()=>[0,0,true,0];run(.1);window.a1=g.bag;const h=go();h.bees=[];h.want=2;at(h,-.2,3.3,0);T.A.bot=()=>[0,0,true,0];run(.1);T.A.bot=null','a1>0&&a1===T.G.bag*2'],
+ ['bees brush flowers near you',kit+'const g=go(1,{bees:3});g.wasps=[];at(g,-.2,3.6,0);run(3)','T.G.bees.length===8&&T.G.bag>10','bees'],
+ ['the basket has a limit',kit+'const g=go();at(g,-.2,4.6,0);T.A.bot=()=>[0,0,true,0];run(6);T.A.bot=null','T.G.bag===45','full'],
+ ['the hive makes honey',kit+'const g=go();g.bag=45;at(g,0,2.6,3.14);run(1)','T.G.bag===0&&T.G.honey===45&&T.G.money>15','pour'],
+ ['the hive is solid',kit+'const g=go();at(g,0,3,3.14);T.A.bot=()=>[0,-1,false];run(1);T.A.bot=null','Math.hypot(T.G.x,T.G.z)>2.2'],
+ ['a wasp takes half the pollen',kit+'const g=go(1);g.bag=40;const w=g.wasps[0];at(g,3.6,-4.2,0);g.bees=[];w.x=4.4;w.z=-4.2;w.mode="chase";w.t=3;run(.5)','T.G.bag===20&&T.G.dizzy>0','sting'],
+ ['the duster shoos a wasp',kit+'const g=go(1);const w=g.wasps[0];at(g,3.6,-4.2,1.57);w.x=5.4;w.z=-4.2;w.mode="chase";w.t=3;T.A.bot=()=>[0,0,true,1.57];run(.15);T.A.bot=null','T.G.wasps[0].mode==="away"&&T.G.dizzy<=0'],
+ ['the guard bee keeps wasps away',kit+'const g=go(1,{guard:1});g.bag=40;const w=g.wasps[0];at(g,3.6,-4.2,0);w.x=6.4;w.z=-4.2;w.mode="chase";w.t=3;run(.8)','T.G.bag>=40&&T.G.wasps[0].mode==="away"'],
+ ['a golden sunflower',kit+'const g=go();g.bees=[];g.gold={x:3.9,z:.6,n:4,t:8,age:1};at(g,3.9,-.4,0);T.A.bot=()=>[0,0,true,0];run(.5);T.A.bot=null','T.G.bag>=24','gold'],
+ ['a full jar, and the shop',kit+'const g=go();g.honey=g.Y().need-10;g.money=300;g.bag=20;at(g,0,2.6,3.14);run(1.4)','T.G.phase==="done"&&T.G.score>200','jar'],
+ ['the shop sells gear',kit+'run(4,()=>T.G.phase==="shop");run(.1)','T.G.phase==="shop"','shop'],
+ ['a card buys and the next day starts',kit+'T.G.buy("bees");T.G.next();run(.8)','T.G.day===1&&T.G.bees.length===4&&T.G.phase==="play"','day2'],
+ ['the last day with the best gear',kit+'const g=go(2,{duster:2,basket:2,bees:3,guard:1,shoes:1});T.A.bot=H.player(H.SKILL.good,R.seeded(4));run(12);T.A.bot=null','T.G.honey>=150','swarm'],
+ ['three full jars win',kit+'const g=go(2);g.honey=g.Y().need-5;g.bag=20;at(g,0,2.6,3.14);run(2.6)','T.G.won&&T.G.phase==="done"','won'],
+ ['the bell ends it',kit+'const g=go();g.left=.2;run(1)','T.G.phase==="over"&&!T.G.won']],
+ card:`const R=await import('/grow-kit.js');T.begin();const g=T.G=T.newGame(R.seeded(3),1);g.up.bees=2;g.up.basket=1;g.up.duster=1;g.start(1);g.honey=480;g.bag=60;g.want=2;g.wasps=[];Object.assign(g,{x:2.7,z:1.9,yaw:.5});g.bees.forEach((b,i)=>{b.x=1+Math.cos(i)*2;b.z=2+Math.sin(i)});const r=T.R.render;T.R.render=()=>{};T.A.bot=()=>[0,0,true,.5];for(let i=0;i<40;i++)T.advance(1/60);T.R.render=r;T.advance(1/60);view([1.0,3.5,10.4],[1.05,.85,0],26)`};
