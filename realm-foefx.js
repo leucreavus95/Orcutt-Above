@@ -134,7 +134,7 @@ async function owlStorm(u,e){const C=foeCol(FOE_FEATHER,u,'g'),W=foeCol(FOE_WIND
 // a whirlwind. path(t): where its foot is and how big it is (size 1 is 1.75 m tall); [x, y, size, opacity] or null
 const foeTwister=(m,dur,path)=>fxAdd(dur,0,(c,u,dt,t)=>{const P=path(t);if(P&&P[2]>.02&&P[3]>0)fx3Draw(c,'whirl',.16+.56*u,{x:P[0],y:P[1]},P[2]*m*.82,{a:P[3]})});
 // lifted off the ground, spun and dropped
-function foeLift(q,h,time=.62){const F=RlFig3d,el=document.getElementById('rlu-'+q.uid),n=el&&el.querySelector('.rlb-spr');if(!n)return;F.knock(q.uid);const y=-h*q.m,s=vSp();
+function foeLift(q,h,time=.62){const F=RlFig3d,el=document.getElementById('rlu-'+q.uid),n=el&&el.querySelector('.rlb-spr');if(!n)return;F.knock(q.uid,true);const y=-h*q.m,s=vSp();
   n.animate([{translate:'0px 0px',easing:'cubic-bezier(.2,.6,.4,1)'},{translate:`${.06*q.m}px ${y}px`,offset:.4},{translate:`${-.06*q.m}px ${y*.9}px`,offset:.7,easing:'ease-in'},{translate:'0px 0px'}],{duration:time*1000/s});
   fxLater(time,()=>{foeDust(q,.7*q.m);foeStones(q,3,q.m,{size:[.05,.09]});if(!F.down(q.uid))F.idle(q.uid,.25)})}
 // Cyclone: he spins a whirlwind up around himself and throws it through the whole team
