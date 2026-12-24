@@ -4,7 +4,7 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {MeshoptDecoder} from './three-meshopt.js';
-import {makeFace,facePics} from './student-face.js?v=202612240319';
+import {makeFace,facePics} from './student-face.js?v=202612240323';
 const files={},file=u=>files[u]??=fetch(new URL(u,import.meta.url)).then(r=>{if(!r.ok)throw Error(u+' '+r.status);return r.arrayBuffer()}).catch(e=>{delete files[u];throw e});
 // the models are packed (tools/student/pack.mjs), so they need the decoder
 const parse=async u=>{const[b]=await Promise.all([file(u),MeshoptDecoder.ready]);return new Promise((a,n)=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(b.slice(0),'',a,n))};
@@ -64,6 +64,9 @@ export async function makeStudent(){
   const d=await dress(g.scene),mixer=new THREE.AnimationMixer(g.scene),clips=Object.fromEntries(g.animations.map(c=>[c.name,mixer.clipAction(c)]));
   return{root,mixer,clips,...d};
 }
+// the body as it is, with its bones and moves but without hair, face or clothes: all that ready-made bodies need (realm-bodies.js)
+export async function bareBody(){const g=await parse(BODY),root=new THREE.Group();root.add(g.scene);root.updateMatrixWorld(true);let skin;g.scene.traverse(o=>{if(o.isSkinnedMesh)skin=o});
+  const mixer=new THREE.AnimationMixer(g.scene);return{root,skin,clips:Object.fromEntries(g.animations.map(c=>[c.name,mixer.clipAction(c)]))}}
 const lights=S=>{S.add(new THREE.HemisphereLight('#ffffff','#b9a48f',2.1));const k=new THREE.DirectionalLight('#fff3df',2);k.position.set(1.2,2.2,3);const r=new THREE.DirectionalLight('#bcd4ff',1.1);r.position.set(-2,1.6,-1.8);S.add(k,r)};
 /* ---------- still pictures, drawn one at a time on one hidden canvas ---------- */
 // what each picture frames: [middle height, height shown, turn, how far in front of the middle it looks]

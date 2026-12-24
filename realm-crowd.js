@@ -7,11 +7,11 @@
    same skeleton: `near` and `far`.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {makeStudent} from './student3d.js?v=202612240319';
-import {MeshoptSimplifier as Simplify} from './three-simplify.js?v=202612240319';
-import {EMOTES,makeEmoter} from './realm-emotes.js?v=202612240319';
-import {gaitOf,gaitRate,gaitTo,gaitClip} from './student-gait.js?v=202612240319';
-import {MOUNTS,loadMount,makeMount,makeRider} from './realm-ride.js?v=202612240319';
+import {makeStudent} from './student3d.js?v=202612240323';
+import {MeshoptSimplifier as Simplify} from './three-simplify.js?v=202612240323';
+import {EMOTES,makeEmoter} from './realm-emotes.js?v=202612240323';
+import {gaitOf,gaitRate,gaitTo,gaitClip} from './student-gait.js?v=202612240323';
+import {MOUNTS,loadMount,makeMount,makeRider} from './realm-ride.js?v=202612240323';
 const NEAR=14,FAR=75,TALL=1.65;
 const v=new THREE.Vector3(),q=new THREE.Quaternion(),qw=new THREE.Quaternion(),col=new THREE.Color();
 
@@ -27,7 +27,7 @@ async function thin(index,at,ex,sizes){
    A body takes 150 ms of work, half a second on a slow computer. It is cut into pieces of about 8 ms, one for each picture of the world.
    Under a loading picture nobody sees the world move, so there the pieces are bigger and follow each other at once. */
 const covered=()=>{try{return!!parent.document.querySelector('.cmx')}catch(e){return false}};
-const pause=()=>covered()?breath():new Promise(ok=>{let on=false;const go=()=>{if(!on){on=true;setTimeout(ok,0)}};requestAnimationFrame(go);setTimeout(go,50)}),piece=()=>covered()?30:8;   // the timer: a hidden page has no pictures to wait for
+export const pause=()=>covered()?breath():new Promise(ok=>{let on=false;const go=()=>{if(!on){on=true;setTimeout(ok,0)}};requestAnimationFrame(go);setTimeout(go,50)}),piece=()=>covered()?30:8;   // the timer: a hidden page has no pictures to wait for
 /* ---------- light bodies from a dressed figure ----------
    Everything the student wears becomes one mesh with its colors on the points, and is then thinned out
    (three-simplify.js) to each of the given numbers of triangles. The painted face stays a sheet of its own.

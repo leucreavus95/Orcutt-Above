@@ -9,12 +9,12 @@
    a workbench here, which opens the crafting screen; the scene
    that plays there is in realm-forge.js.
    ============================================================ */
-import {inTurn} from './realm-light.js?v=202612240319';
+import {inTurn} from './realm-light.js?v=202612240323';
 import * as THREE from './three.module.min.js';
-import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612240319';
-import {makeForge} from './realm-forge.js?v=202612240319';
-import {signPost} from './realm-village.js?v=202612240319';
-import {makeCook} from './realm-cook.js?v=202612240319';
+import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612240323';
+import {makeForge} from './realm-forge.js?v=202612240323';
+import {signPost} from './realm-village.js?v=202612240323';
+import {makeCook} from './realm-cook.js?v=202612240323';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),UP=V(0,1,0);
 export const TALL=1.65;            // how tall the student stands
 const BACK=30*60*1000;             // how long things stay cut down
@@ -112,11 +112,12 @@ export function makeGather(A){
     return proto[r]={leaves,fruit,col,long:P.long,ball:join(BALLS.map(b=>new THREE.IcosahedronGeometry(b[3],1).translate(b[0],b[1],b[2]))),ballM:L(P.leaf[0],{flatShading:true}),leafM:L('#fff',{flatShading:true,side:THREE.DoubleSide}),fruitG:FRUIT[P.fruit](),fruitM:L(P.c,{emissive:P.glow,flatShading:P.fruit!=='berry'})}}
   const m4=new THREE.Matrix4(),q4=new THREE.Quaternion(),v3=V(),v4=V(),sc=V();
   function fruitSet(b,i,on){const f=b.p.fruit[i];b.fruit.setMatrixAt(i,m4.compose(f.p,f.q,sc.setScalar(on?1:0)));b.has[i]=on;b.fruit.instanceMatrix.needsUpdate=true}
-  function plantOn(t){const p=plantProto(t.reg),g=new THREE.Group(),in_=new THREE.Group(),s=clamp(t.s/1.2,.85,1.2),b={g,in_,p,s,has:[],off:null,tug:0,kick:0,ka:0};g.position.set(t.x,t.y-.04,t.z);g.rotation.y=t.rot;g.scale.setScalar(s);g.add(in_);
+  // the bush seen from afar gives way without a jump: this one grows out of it for half a second, and only then the other one goes. Close by, as after a jump, it is there at once
+  function plantOn(t,d){const p=plantProto(t.reg),g=new THREE.Group(),in_=new THREE.Group(),s=clamp(t.s/1.2,.85,1.2),b={g,in_,p,s,has:[],off:null,tug:0,kick:0,ka:0,grow:d<24?1:.6};g.position.set(t.x,t.y-.04,t.z);g.rotation.y=t.rot;g.scale.setScalar(s*b.grow);g.add(in_);
     b.lv=shadow(new THREE.InstancedMesh(LEAF,p.leafM,p.leaves.length));b.fruit=shadow(new THREE.InstancedMesh(p.fruitG,p.fruitM,13));in_.add(shadow(new THREE.Mesh(p.ball,p.ballM)),b.lv,b.fruit);
     p.leaves.forEach((l,i)=>{b.lv.setMatrixAt(i,m4.compose(l.home,l.q,sc.set(l.s,l.s*p.long,l.s)));b.lv.setColorAt(i,p.col[i])});
     const left=down.has(t.id)?0:Math.ceil(13*t.hp/t.max);for(let i=0;i<13;i++)fruitSet(b,i,i<left);
-    scene.add(g);plants.set(t.id,b);setProp(t.id,false)}
+    scene.add(g);plants.set(t.id,b);if(b.grow===1)setProp(t.id,false)}
   function plantOff(id){const b=plants.get(id);if(!b)return;scene.remove(b.g);b.lv.dispose();b.fruit.dispose();plants.delete(id);setProp(id,true)}
   // leaves near a hand are pushed away from it, and spring back when it has gone
   function rustle(b,dt,hands){if(!hands&&!b.live)return;if(!b.off)b.off=b.p.leaves.map(()=>({o:V(),v:V()}));b.live=0;b.in_.updateWorldMatrix(true,false);const hs=hands?hands.map(h=>b.in_.worldToLocal(h.clone())):[];
@@ -267,7 +268,7 @@ export function makeGather(A){
   /* ---------- each frame ---------- */
   function tick(dt){// a few times a second: what is close, what grows back, and what needs drawing
     const now=Date.now();for(const[id,at]of down)if(now-at>BACK&&!propSeen(id)&&Math.hypot(byId.get(id).x-me.x,byId.get(id).z-me.z)>3)regrow(byId.get(id));
-    for(const t of things){const d=Math.hypot(t.x-me.x,t.z-me.z);if(t.job==='pick'){if(d<30){if(!plants.has(t.id))plantOn(t)}else if(d>36&&plants.has(t.id))plantOff(t.id)}
+    for(const t of things){const d=Math.hypot(t.x-me.x,t.z-me.z);if(t.job==='pick'){if(d<30){if(!plants.has(t.id))plantOn(t,d)}else if(d>36&&plants.has(t.id))plantOff(t.id)}
       else if(down.has(t.id)){if(d<75&&!stumps.has(t.id))stumpLoad(t);else if(d>95)stumpOff(t.id)}}
     for(const n of A.data().nodes)if(n.t==='town'&&Math.hypot(A.W2(n.x,n.y)[0]-me.x,A.W2(n.x,n.y)[1]-me.z)<90)settle(n)
     if(mats()&&mats().island&&!ferries.length&&benches.some(b=>b.node==='g0'))ferryIn(A.data().nodes.find(n=>n.id==='g0'))}
@@ -347,7 +348,7 @@ export function makeGather(A){
       if(s&&w)r.pose(s,w,job==='pick'?null:tools[job],give);
       if(sprig)sprig.visible=false;
       if(job==='pick'&&w>.5&&lastPose&&lastPose.p>2.5&&lastPose.p<3.92){sprig=sprigOf(lastPose.reg);const a=me.yaw,p=lastPose.p,k=p>3.4?Math.max(0,1-(p-3.4)/.5):1;sprig.visible=true;sprig.position.copy(r.fist(pk.left?'Left':'Right'));sprig.scale.setScalar(.55+.45*k);sprig.quaternion.setFromUnitVectors(UP,V(Math.sin(a)*.8*(2*k-1),.9*k+.12,Math.cos(a)*.8*(2*k-1)).normalize())}
-      for(const[id,b]of plants){if(b.kick>0)b.kick=Math.max(0,b.kick-dt*2.2);const on=work&&work.t.id===id&&work.st==='work';if(!on&&!b.live&&!b.kick&&!b.tug)continue;const a=b.kick>0?.17*b.kick*b.kick*Math.cos((1-b.kick)*19):b.tug,ka=b.ka-b.g.rotation.y;b.in_.quaternion.setFromAxisAngle(V(Math.cos(ka),0,-Math.sin(ka)),-a);rustle(b,dt,on&&w>.5?['Left','Right'].map(k=>r.fist(k)):null)}},
+      for(const[id,b]of plants){if(b.grow<1){b.grow=Math.min(1,b.grow+dt*.8);b.g.scale.setScalar(b.s*b.grow);if(b.grow===1)setProp(id,false)}if(b.kick>0)b.kick=Math.max(0,b.kick-dt*2.2);const on=work&&work.t.id===id&&work.st==='work';if(!on&&!b.live&&!b.kick&&!b.tug)continue;const a=b.kick>0?.17*b.kick*b.kick*Math.cos((1-b.kick)*19):b.tug,ka=b.ka-b.g.rotation.y;b.in_.quaternion.setFromAxisAngle(V(Math.cos(ka),0,-Math.sin(ka)),-a);rustle(b,dt,on&&w>.5?['Left','Right'].map(k=>r.fist(k)):null)}},
     // after the student has moved: the button, the ring, the camera and everything that is falling
     after(dt){life(dt);look();if(R)forge.after(dt,R.r);for(const b of[...benches,...stands]){const d=Math.hypot(b.x-me.x,b.z-me.z);b.lab.material.opacity=d<30?1:Math.max(0,1-(d-30)/10);b.lab.visible=d<40&&!work&&!forge.on}
       camK=lerp(camK,work?1:linger?.55:0,1-Math.exp(-dt*(work?2.6:3.4)));if(camK<.002)camK=0;
