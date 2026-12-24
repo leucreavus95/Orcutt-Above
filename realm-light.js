@@ -30,14 +30,16 @@ import * as THREE from './three.module.min.js';
 /* ---------- one heavy thing at a time ----------
    Houses, camps, monsters and stumps are put up while the student runs toward them. Several at once stopped the picture for up to a sixth of a second
    on a Chromebook. inTurn(f): f is done in one of the next pictures, in the order asked. Under a loading picture it is done at once, nobody sees that. */
-const jobs1=[],SHARE=3;let hid=()=>true,full=false;   // SHARE: ms of a picture; a longer job gets a picture of its own
+const jobs1=[],SHARE=3;let hid=()=>true,full=false,did=false;   // SHARE: ms of a picture; a longer job gets a picture of its own
 export function inTurnWhile(now){hid=now}
 const run1=f=>{try{f()}catch(e){console.error(e)}};
 export function inTurn(f){if(hid()&&!jobs1.length)f();else jobs1.push(f)}
 export const waitingTurns=()=>jobs1.length;
+export const turnDone=()=>did;   // something was put up in this picture
 export const turnTaken=()=>full;   // this picture has had its heavy job already
+export const turnUsed=()=>{full=!hid()};   // something heavy was done outside of inTurn, such as a camp put up
 // once for each picture
-export function takeTurns(){const at=performance.now(),end=at+(hid()?200:SHARE);while(jobs1.length){run1(jobs1.shift());if(performance.now()>end)break}full=!hid()&&performance.now()-at>SHARE}
+export function takeTurns(){did=jobs1.length>0;const at=performance.now(),end=at+(hid()?200:SHARE);while(jobs1.length){run1(jobs1.shift());if(performance.now()>end)break}full=!hid()&&performance.now()-at>SHARE}
 
 /* ---------- lighter enemies ---------- */
 const MID=20,AWAY=42,SIZES=[[9000,.012],[2600,.05]];   // from how far each copy is used; its triangles and how much it may differ
@@ -49,7 +51,7 @@ function thin(g,cb,sizes=SIZES){
   const P=g.attributes.position,N=g.attributes.normal,U=g.attributes.uv,n=P.count,at=new Float32Array(n*3),ex=new Float32Array(n*6);
   for(let i=0;i<n;i++){at[i*3]=P.getX(i);at[i*3+1]=P.getY(i);at[i*3+2]=P.getZ(i);if(N){ex[i*6]=N.getX(i);ex[i*6+1]=N.getY(i);ex[i*6+2]=N.getZ(i)}if(U){ex[i*6+3]=U.getX(i);ex[i*6+4]=U.getY(i)}}
   const id=++jobN;jobs.set(id,cb);worker.postMessage({id,index:new Uint32Array(g.index.array),at,ex,sizes})}
-const kinds=new Map(),foes=[];
+const kinds=new Map(),foes=[],round1=new WeakMap();   // round1: the circle around an enemy of each kind. It asks for every point of the skin, so it is measured once and not for each of them
 // the shape itself and, once they are ready, its lighter copies
 export function copies(g,sizes,ready){const K=[g];g.addEventListener('dispose',()=>{for(let i=1;i<K.length;i++)K[i].dispose()});thin(g,out=>out.forEach((ix,i)=>{const q=new THREE.BufferGeometry();for(const k in g.attributes)q.setAttribute(k,g.attributes[k]);q.setIndex(new THREE.BufferAttribute(ix instanceof Uint32Array&&g.attributes.position.count<65536?new Uint16Array(ix):ix,1));q.boundingSphere=g.boundingSphere;K[i+1]=q;if(ready)ready(q)}),sizes);return K}
 // a still thing, such as the walls of a camp: one lighter copy, used when its group is further than `from` away
@@ -57,7 +59,7 @@ export function thinStill(m,from=48){const g=m.geometry;if(!g.index||g.index.cou
 // root: an enemy's model, just made. Its meshes share their geometry with every other enemy of the kind
 export function thinFoes(root){root.traverse(m=>{if(!m.isSkinnedMesh)return;
     // out of the picture it costs nothing. The circle around it leaves room for its widest move
-    const s=new THREE.Sphere();m.geometry.computeBoundingSphere();m.computeBoundingSphere();s.copy(m.boundingSphere);s.radius*=2;m.boundingSphere=s;m.frustumCulled=true;
+    let s=round1.get(m.geometry);if(!s){m.geometry.computeBoundingSphere();m.computeBoundingSphere();round1.set(m.geometry,s=m.boundingSphere.clone());s.radius*=2}m.boundingSphere=s.clone();m.frustumCulled=true;
     const g=m.geometry;if(!g.index||g.index.count<15000)return;let K=kinds.get(g);
     if(!K)kinds.set(g,K=copies(g));
     foes.push({m,K})})}
@@ -244,10 +246,13 @@ export function sendAhead(renderer,scene,camera,far){const L=scene.children,quic
    by itself asks for the picture (onUpdate). It happens behind the haze or under the loading picture: seen() asks for things in time.
    Only for models loaded with keepFiles (three-gltf.js). Never read t.image of such a picture: it may be the stand-in. */
 const packs=new WeakMap(),kept=new Set(),line=[],NEARBY=110,HOLD=6000,PLAIN={premultiplyAlpha:'none',colorSpaceConversion:'none'};let making=0,clock=0;
-let opener,openN=0;const opens=new Map(),here=f=>createImageBitmap(f,PLAIN);
+let opener,openN=0;const opens=new Map(),here=(f,to=PLAIN)=>createImageBitmap(f,to);
 function open(f){if(opener===undefined)try{opener=new Worker(new URL('./realm-half.js'+new URL(import.meta.url).search,import.meta.url));
-    opener.onmessage=e=>{const q=opens.get(e.data.id);opens.delete(e.data.id);if(q)e.data.out?q.ok(e.data.out):here(q.f).then(q.ok,q.no)};opener.onerror=()=>{opener=null;for(const q of opens.values())here(q.f).then(q.ok,q.no);opens.clear()}}catch(e){opener=null}
+    opener.onmessage=e=>{const q=opens.get(e.data.id);opens.delete(e.data.id);if(q)e.data.out?q.ok(e.data.out):here(q.f,q.to).then(q.ok,q.no)};opener.onerror=()=>{opener=null;for(const q of opens.values())here(q.f,q.to).then(q.ok,q.no);opens.clear()}}catch(e){opener=null}
   return opener?new Promise((ok,no)=>{const id=++openN;opens.set(id,{f,ok,no});opener.postMessage({id,file:f})}):here(f)}
+// the stand-in, made from the file away from the page. On the page itself each took up to 10 ms of a Chromebook, three of them twice a second
+const stand=S=>{const to={...PLAIN,resizeWidth:Math.max(32,S.w>>3),resizeHeight:Math.max(32,S.h>>3),resizeQuality:'medium'},f=S.s.file;
+  return f&&opener?new Promise((ok,no)=>{const id=++openN;opens.set(id,{f,ok,no,to});opener.postMessage({id,file:f,to})}):createImageBitmap(S.s.data,to)};
 // t: a picture. make: how to unpack it again, if it has no file. Gives its pack, or null for a picture that is left alone
 function pack(t,make){const s=t.source;let S=packs.get(s);
   if(S===undefined){const i=s.data,f=s.file;S=typeof ImageBitmap==='function'&&i instanceof ImageBitmap&&i.width>=256&&(make||f)?{s,w:i.width,h:i.height,make:make||(()=>open(f)),full:true,small:null,users:new Set(),card:new Set(),near:clock,since:clock,busy:false}:null;packs.set(s,S);if(S)kept.add(S)}
@@ -264,7 +269,7 @@ export const unpacking=()=>making+line.length;
 // lets go of unpacked pictures, a few at a time. walking: false on the map, where nobody checks what is near. Then only what the graphics card has goes
 export function packPictures(now,walking){clock=now;let n=0;for(const S of kept){if(!S.full||S.busy||now-S.since<HOLD/4||!S.card.size&&!(walking&&now-S.near>HOLD*2))continue;
     S.busy=true;const done=()=>{S.busy=false;if(S.card.size||now-S.near>HOLD){const b=S.s.data;S.s.data=S.small;S.full=false;b.close()}};
-    if(S.small)done();else createImageBitmap(S.s.data,{...PLAIN,resizeWidth:Math.max(32,S.w>>3),resizeHeight:Math.max(32,S.h>>3),resizeQuality:'medium'}).then(b=>{S.small=b;done()},()=>{S.busy=false});
+    if(S.small)done();else stand(S).then(b=>{S.small=b;done()},()=>{S.busy=false});
     if(++n>=(walking?3:12))break}}
 
 /* ---------- pictures of places left behind ----------
@@ -307,11 +312,11 @@ export function makeNap(scene,renderer,hurry=()=>true){let away=[],soon=[],timer
    takes up room: 5.6 MB for 1024 points, 1.4 for 512, .4 for 256. So it is swapped for a smaller one where every point of the screen
    covers at least two (four) of its points, and swapped back before the student is close enough to tell. */
 const entries=new WeakMap(),grain=new WeakMap(),EASE=5000,SLACK=2.5,AHEAD=12;   // how long a picture must be too large before it is swapped, how many metres early the larger one is back, and how many more metres early it is unpacked
-let halver,askN=0;const asks=new Map();
+const NOTHING=Object.assign([],{small:[]});let halver,askN=0;const asks=new Map();
 // sizes(E): the picture at a half and at a quarter, made beside the page
 function sizes(E){if(halver===undefined)try{halver=new Worker(new URL('./realm-half.js'+new URL(import.meta.url).search,import.meta.url));
-    halver.onmessage=e=>{const ok=asks.get(e.data.id);asks.delete(e.data.id);if(ok)ok(e.data.out||[])};halver.onerror=()=>{halver=null;for(const ok of asks.values())ok([]);asks.clear()}}catch(e){halver=null}
-  if(!halver)return Promise.resolve([]);const S=pack(E.t[0]);
+    halver.onmessage=e=>{const ok=asks.get(e.data.id);asks.delete(e.data.id);if(ok)ok(Object.assign(e.data.out||[],{small:e.data.small||[]}))};halver.onerror=()=>{halver=null;for(const ok of asks.values())ok(NOTHING);asks.clear()}}catch(e){halver=null}
+  if(!halver)return Promise.resolve(NOTHING);const S=pack(E.t[0]);
   return(S&&!S.full?S.make():createImageBitmap(E.t[0].image)).then(image=>new Promise(ok=>{const id=++askN;asks.set(id,ok);halver.postMessage({id,image,dots:E.dots},[image])}))}
 /* A picture of 1024 points is 5.6 MB, and a small graphics card stands still while it comes. A slow computer draws about 500 lines of picture in all,
    so there 512 points are the most (coarse(true)), and the large one is never sent if there is time to make the smaller one. */
@@ -320,8 +325,8 @@ const least=E=>rough&&E.large>=1024&&halver!==null&&!E.bad?1:0;
 function tooFine(t){const E=entries.get(t);return!!E&&E.at<least(E)&&E.t[E.at]===t}
 function smaller(E){E.asked=true;E.dots=fits.filter(f=>f.E===E).flatMap(f=>dabs.get(f.o.geometry.attributes.position)||[]);
   // unpacked again later, a smaller one is made anew from the large one
-  const again=n=>()=>sizes(E).then(out=>{out.forEach((b,i)=>{if(i!==n)b.close()});if(!out[n])throw 0;return out[n]});
-  sizes(E).then(out=>out.forEach((b,i)=>{const t=E.t[0].clone();t.source=new THREE.Source(b);t.needsUpdate=true;pack(t,again(i));E.t.push(t);entries.set(t,E)})).catch(()=>{}).then(()=>{if(E.t.length<2)E.bad=true})}
+  const again=n=>()=>sizes(E).then(out=>{out.forEach((b,i)=>{if(i!==n)b.close()});out.small.forEach(b=>b.close());if(!out[n])throw 0;return out[n]});
+  sizes(E).then(out=>out.forEach((b,i)=>{const t=E.t[0].clone();t.source=new THREE.Source(b);t.needsUpdate=true;const S=pack(t,again(i));if(S)S.small=out.small[i]||null;E.t.push(t);entries.set(t,E)})).catch(()=>{}).then(()=>{if(E.t.length<2)E.bad=true})}
 // a picture this can be done for: one from a model file, drawn the usual way
 function entry(t){let E=entries.get(t);if(E===undefined){const i=t.image,ok=typeof ImageBitmap==='function'&&i instanceof ImageBitmap&&wide(t)>=512&&tall(t)>=512&&!t.flipY&&t.anisotropy===1&&t.generateMipmaps&&t.minFilter===THREE.LinearMipmapLinearFilter&&t.colorSpace===THREE.SRGBColorSpace;
     E=ok?{t:[t],at:0,since:0,large:Math.min(wide(t),tall(t))}:null;if(i)entries.set(t,E)}
@@ -353,8 +358,8 @@ export function fitPictures(scene,camera,renderer,now,on=true){const L=scene.chi
   if(on)for(let i=all?-L.length:0;i<(tick?12:40);i++){if(walk>=L.length){walk=0;fits=next;next=[];walked++;break}find(L[walk++])}
   if(!fits.length||on&&!all&&rest++%3)return;const P=camera.projectionMatrix.elements,f=renderer.domElement.height*P[5]/2*Math.sqrt(1+1/P[0]**2+1/P[5]**2);   // points of the screen for a metre at one metre, in the corners, where it is most
   for(const{E}of fits){E.want=E.soon=on?2:0;E.skip=false}
-  // measuring a new shape takes a while: 3 ms of a picture at most, and those left over keep the picture they have until it is their turn
-  let shrunk=hid()?-99:turnTaken()?1:0;const end=hid()?Infinity:turnTaken()?0:performance.now()+3,late=()=>performance.now()>end;
+  // measuring a new shape takes a while: 3 ms of a picture at most (1 on a slow computer, so one of them), and those left over keep the picture they have until it is their turn
+  let shrunk=hid()?-99:turnTaken()?1:0;const end=hid()?Infinity:turnTaken()?0:performance.now()+(rough?1:3),late=()=>performance.now()>end;
   for(const{o,E}of fits){if(!E.want)continue;const k=size(o);if(!k)continue;   // a group with nothing in it
     const g=o.geometry;if(on&&(o.isSkinnedMesh&&!o.boundingSphere||!grain.has(g.attributes.position))&&late()){E.skip=true;continue}
     if(o.isSkinnedMesh&&!o.boundingSphere){o.computeBoundingSphere();o.boundingSphere.radius*=1.5}   // room to move
