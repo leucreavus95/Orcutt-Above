@@ -447,10 +447,11 @@ const REN={GO:.36,BACK:1.24,DN:1.50,END:2.06,
   turn:t=>(p,u)=>t<.9?fxSoft((t-.33-.12*REN.late(p,u))/.22):1-fxSoft((t-1.12-.10*REN.late(p,u))/.22),
   burn:t=>(p,u)=>t<.9?fxSoft((t-.08-.15*REN.high(p,u))/.11):1-fxSoft((t-1.42-.16*(1-REN.high(p,u)))/.18),
   wild:t=>Math.max(0,1-Math.abs(t-.44)/.18,1-Math.abs(t-1.30)/.20),
-  // the fox speeds up at once and slows down only a little: it leaps up into her shape at her spot
-  run(t){const k=Math.min(1,Math.max(0,(t-REN.GO)/(REN.BACK-REN.GO)));return k<.25?k*k/.45:k>.85?1-(1-k)**2/.27:(k-.125)/.9},
+  // the fox speeds up in the first quarter of its time, runs evenly, and comes to rest at her spot in the last third (1.379: so that the three parts join and end at 1)
+  run(t){const k=Math.min(1,Math.max(0,(t-REN.GO)/(REN.BACK-REN.GO)));return 1.379*(k<.25?k*k*2:k<.7?k-.125:.725-(1-k)**2/.6)},
   way:t=>fxSoft((t-REN.GO-.04)/(REN.BACK-REN.GO-.08)),
-  up:t=>t<.8?(t>.18&&t<.62?.42*4*(t-.18)*(.62-t)/.1936:0):t<REN.DN&&t>REN.BACK-.06?.46*(1-((t-REN.BACK+.06)/(REN.DN-REN.BACK+.06))**2):0,
+  up:t=>t<.8?(t>.18&&t<.62?.42*4*(t-.18)*(.62-t)/.1936:0):t<REN.BACK-.06?.46*fxSoft((t-.88)/.3):t<REN.DN?.46*(1-((t-REN.BACK+.06)/(REN.DN-REN.BACK+.06))**2):0,   // she is up there, unseen, before the fox flows back into her
+ 
   lift:t=>.42*fxSoft((t-REN.BACK+.16)/.18)+.30*(1-fxSoft((t-REN.GO)/.16))};
 // ---- end of her change
 function renHome(u,a,st){const K=[1.12,1.2,1.3][st],{GO,BACK,DN,END,way,up,run}=REN,uid=u.uid,F=RlFig3d,OFF=1.80;
@@ -463,7 +464,7 @@ function renHome(u,a,st){const K=[1.12,1.2,1.3][st],{GO,BACK,DN,END,way,up,run}=
         c.save();c.globalAlpha=.42*glow;c.translate(o.x,o.y);c.scale(1,.34);fxPic(c,FX_DOT.fox0,0,0,1.25*K*o.m);c.restore();
         foxDraw(c,t,(x,z,y)=>pt(k,x*K,z*K,y*K+lift),K,{her,turn,burn,wild:REN.wild(t)})};
       // over her figure while it covers her. In between it runs behind her own team; on the other side of the field it runs toward the viewer
-      const leg=(from,to,floor)=>fxAdd(to-from,from,(c,_,dt,t)=>draw(c,t+from),null,floor),half=u.side?.50:GO+.34;leg(.08,half);leg(half,1.14,true);leg(1.14,OFF);
+      const leg=(from,to,floor)=>fxAdd(to-from,from,(c,u,dt,t)=>{if(u<1)draw(c,t+from)},null,floor),half=u.side?.50:GO+.34;leg(.08,half);leg(half,1.14,true);leg(1.14,OFF);
       // it leaves burning prints, embers fly off its brush
       let tk=0,tr=0;fxAdd(BACK-GO-.1,GO+.1,(c,_,dt,t)=>{t+=GO+.1;const k=run(t);tk+=dt;tr+=dt;while(tk>.055){tk-=.055;const q=pt(k,vR(-.5,-.1),vR(-.13,.13));renFlame(q,vR(.14,.24)*q.m,vR(.4,.6),0,0,true)}while(tr>.022){tr-=.022;const q=pt(k,vR(-1.1,-.5)*K,vR(-.1,.1),vR(.35,.65)*K);fxSparks('ember',q,1,q.m,{speed:.7,life:.6,size:.06,g:-.4,floor:true})}},null,true);
       fxLater(GO-.04,()=>{const q=pt(0,0,0,.7);renEmbers(q,10,q.m,2)});fxLater(1.40,()=>{const q=pt(1,0,0,.7);renEmbers(q,12,q.m,2)})},
