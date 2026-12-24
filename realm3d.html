@@ -1176,7 +1176,7 @@ function past(ox,oz,dt){goers.length=0;for(const T of walkers.towns)if(T.all)for
     if(dt>0&&Math.hypot(me.x-ox,me.z-oz)<Math.hypot(me.vx,me.vz)*dt){me.vx=(me.x-ox)/dt;me.vz=(me.z-oz)/dt}}}
 function offer(t,f){if(!t&&friends&&!still()&&!shutGate()&&!map.on&&!(roam&&roam.on)){const o=friends.near(me);if(o){t=friends.shown===o.id?'Close the card':'See '+o.name.split(' ')[0]+'’s card';f=()=>{friends.card(o)}}}useF=f;if(t!==useT){useT=t;useB.classList.toggle('on',!!t);useB.textContent=t?t+(document.body.classList.contains('touch')?'':'  (F)'):''}}
 // the camp whose shut gate, or the labyrinth whose unlocked door, the student stands at. F opens it, before anything else nearby
-function shutGate(){const c=!maze.on&&!race.on&&!(roam&&roam.on)&&near&&near.open&&D.story&&!D.story.calm&&((D.story.camps||{})[near.id]||(D.story.mazes||{})[near.id]);return c&&(c.enter||c.open&&!c.paid)?near.id:null}
+function shutGate(){const c=!maze.on&&!race.on&&!(roam&&roam.on)&&near&&near.open&&D.story&&((D.story.camps||{})[near.id]||(D.story.mazes||{})[near.id]);return c&&(c.enter||c.open&&!c.paid)?near.id:null}
 // the shut door of a house: right at it that comes first, a little farther off anything else does
 // the house doors and camp gates this student keeps open, for the classmates' screens
 function heldOpen(){let s='';for(const o of homes)if(o.mine)s+=(s&&',')+o.id;for(const c of camps.camps)if(c.mine)s+=(s&&',')+'g'+c.id;return s}
@@ -1332,9 +1332,20 @@ function landing(n){const[cx,cz]=W2(n.x,n.y),[ax,az]=W2(n.x+30,n.y+20),r0=Math.h
     let gap=3;for(let t=0;t<=12;t+=1)for(const h of near)gap=Math.min(gap,boxGap(h,x+Math.sin(a)*t,z+Math.cos(a)*t));
     const v=gap-i*.02;if(!best||v>best[0]+.01)best=[v,x,z,a+Math.PI];if(gap>=3)return best.slice(1)}
   return best?best.slice(1):[ax,az,a0+Math.PI]}
+/* Where a new student starts: a few steps from Odette, looking at her. Classmates who start at the same time stand beside each other, too far apart for F to open a
+   card. The connection can come after the arrival, so while the loading picture is up the one with the later id makes room (stepStart). */
+let started=null;
+function startSpots(){const[ox,oz]=W2(186,1236),[x,z]=W2(172,1248),a=Math.atan2(x-ox,z-oz),r=Math.hypot(x-ox,z-oz),L=[];
+  for(const[d,n]of[[r,6],[r+2.8,8]])for(let i=0;i<n;i++){const w=a+(i%2?1:-1)*Math.ceil(i/2)*2.9/d,u=ox+Math.sin(w)*d,v=oz+Math.cos(w)*d,p=pushOut(u,v,BODY+.15);
+    if(walkable(u,v)&&(!p||Math.hypot(p[0]-u,p[1]-v)<.02))L.push([u,v,Math.atan2(ox-u,oz-v)])}
+  return L.length?L:[[x,z,2.2]]}
+const onSpot=(x,z,o)=>!!o.at&&o.at[1]==='w'&&Math.hypot(o.at[2]-x,o.at[3]-z)<2;
+function starting(){const all=B.live?B.live.all():[],L=startSpots();started=L.find(s=>!all.some(o=>onSpot(s[0],s[1],o)))||L[0];moveTo(...started)}
+function stepStart(){if(!started)return;if(shown&&!arriving||Math.hypot(me.x-started[0],me.z-started[1])>.5){started=null;return}
+  const id=B.live&&B.live.id&&B.live.id();if(id&&B.live.all().some(o=>o.id<id&&onSpot(me.x,me.z,o)))starting()}
 function command(c){if(!c)return;if(c.k!=='maze'&&c.k!=='mazeOut')hop(NODE[c.id]&&NODE[c.id].n);if(c.say)say(c.say,10000);if(c.k==='gate')camps.toGate(c.id);else if(c.k==='maze')intoMaze(c);else if(c.k==='mazeOut')maze.leave();
   else if(c.k==='boss'){if(maze.on)maze.leave();const b=c.at?{x:c.at[0],z:c.at[1]-2}:roamAt(ROAMERS[c.r]||ROAMERS.g,Date.now());moveTo(b.x+1,b.z+10,Math.PI)}   // beside a land's roaming boss (r, or Greenhollow's), wherever it is now. at: the middle of the meadow where it is being fought
-  else if(c.k==='go'){if(maze.on)maze.leave();if(camps.has(c.id))camps.toGate(c.id);else moveTo(...landing(NODE[c.id]))}else if(c.k==='start'){const[x,z]=W2(172,1248);moveTo(x,z,2.2)}
+  else if(c.k==='go'){if(maze.on)maze.leave();if(camps.has(c.id))camps.toGate(c.id);else moveTo(...landing(NODE[c.id]))}else if(c.k==='start')starting()
   else if(c.k==='back'){const n=NODE.g0,[x,z]=W2(n.x+12,n.y+4);moveTo(x,z,Math.PI/2)}}
 window.__rlMap=v=>{if(v&&maze.on)return false;map.open(v);return true};window.__rlMapSel=id=>map.select(id);
 let visible=true;window.__rlVisible=v=>{visible=!!v;sound.show(visible);if(v){if(fought){fought=false;peace=PEACE;hop()}for(const k in keys)keys[k]=false;last=performance.now()}else hopOff()};
@@ -1522,7 +1533,7 @@ function frame(now){const began=performance.now();
   const dt=Math.max(0,Math.min(.075,(now-last)/1000));last=now;if(arriving){if(__rlSettled())arriving.there=true;else if(!arriving.there)arriving.gaps.length=0;hopStep(now)}   // there: once all was there, one late picture doesn't start the count over. If it takes long, the count sees that by itself
   takeTurns();
   if(map.on){if(!mapped){mapped=true;for(const id in places)places[id].userData.ring.visible=!!NODE[id].seen;for(const c of chests)c.children.forEach(q=>{q.visible=!c.userData.gone&&!c.userData.secret})}mood.plain();if(fitting())fitPictures(scene,camera,renderer,now);map.frame(dt,now,down);pace.rest(now);return}mapped=false;
-  fires(now);step(dt,now);if(friends)friends.step(dt,now/1000,me,me.fl,maze.on?'':heldOpen());if(roam){roam.step(dt,now,maze.on||!!(D.story&&D.story.calm),!!near&&near.t==='boss');roam.shake(dt)}camps.shake(dt);if(maze.on){mood.plain();life.off();animals.off()}else{mood.step(dt,{indoors:!!indoors,weak:light});life.step(dt,{house:indoors,weak:light});animals.step(dt,{house:indoors,weak:light});pieces.step(now)}sound.frame(dt,Math.hypot(me.vx,me.vz),me.gait==='run'||me.gait==='sprint');
+  fires(now);step(dt,now);stepStart();if(friends)friends.step(dt,now/1000,me,me.fl,maze.on?'':heldOpen());if(roam){roam.step(dt,now,maze.on||!!(D.story&&D.story.calm),!!near&&near.t==='boss');roam.shake(dt)}camps.shake(dt);if(maze.on){mood.plain();life.off();animals.off()}else{mood.step(dt,{indoors:!!indoors,weak:light});life.step(dt,{house:indoors,weak:light});animals.step(dt,{house:indoors,weak:light});pieces.step(now)}sound.frame(dt,Math.hypot(me.vx,me.vz),me.gait==='run'||me.gait==='sprint');
   if(Math.abs(camera.far-scene.fog.far-4)>.5){camera.far=scene.fog.far+4;camera.updateProjectionMatrix()}   // past the haze everything has the color of the sky, so nothing there is drawn
   if(fitting())fitPictures(scene,camera,renderer,now);
   if(light&&!renderer.shadowMap.none){renderer.shadowMap.none=1;if(friends)friends.crowd.round=true}rounds.step(now,light&&!maze.on);
