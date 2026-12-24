@@ -3,6 +3,7 @@
    Everything moves in steps of 1/60 s. What the player does comes in as {mx,mz,jump,hit,hold,aim}: mz -1 is toward the net, jump and hit are true for one step, hold while the hit button is down. */
 export const COURT={w:4.2,l:7.6,net:2.3,r:.21,wall:11.5,side:7.6};
 const {w:HW,l:HL,net:NET,r:BR}=COURT,G_=11.5,PG=12.5,HAND=1.74,DT=1/60;      // gravity on the ball and on players; how high a standing hand reaches
+export const PASS=1.02,SET=1.76,FRONT=.32,TOSS=.42;                           // how high the ball is when it is passed and when it is set, how far in front of the feet, and how long the toss before a serve takes
 export const WIN=5,CAP=7,GREEN=[.68,.87];                                     // first to 5 by 2, at 7 it ends anyway. The green part of the serve
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,hyp=Math.hypot,sq=Math.sqrt;
 
@@ -82,14 +83,15 @@ export function newGame(rnd=Math.random,{round=0,teach=false,powers=[]}={}){
     if(p.dive){if(d<1.05&&B.y<1.25)ground(p,p.ai?.35+p.skill*.3:.55,true);return}
     if(p.swing<=0)return;
     if(p.air&&p.y>.12){if(p.hitUp)return;const D=hyp(dx,B.y-(p.y+HAND*p.tall),dz+s*.22);if(D<.95){p.swing=0;if(B.y<2.05&&Math.abs(B.z)<.6)return;spike(p,D)}return}
-    const n=G.side===p.team?G.touches:0,ideal=n?1.92:1.02;if(d<1.25&&B.y<=ideal+.1&&B.y>.2&&(B.vy<0||B.y<ideal)){const late=B.vy<-.5?clamp((ideal-B.y-.12)/-B.vy,0,.3):0,e=Math.max(p.since-.05,0)+late*1.3;p.swing=0;ground(p,p.ai?clamp(.42+p.skill*.55+J(.2)):clamp(1.05-e*2.6-Math.max(0,d-.6)*.35))}}
+    const n=G.side===p.team?G.touches:0,ideal=n?SET:PASS;if(hyp(dx,dz+s*FRONT)<1.25&&B.y<=ideal+.1&&B.y>.2&&(B.vy<0||B.y<ideal)){const late=B.vy<-.5?clamp((ideal-B.y-.12)/-B.vy,0,.3):0,e=Math.max(p.since-.05,0)+late*1.3;p.swing=0;ground(p,p.ai?clamp(.42+p.skill*.55+J(.2)):clamp(1.05-e*2.6-Math.max(0,hyp(dx,dz+s*FRONT)-.6)*.35))}}
   // hands over the net
   function block(){if(B.kind!=='spike'&&B.kind!=='tip'&&B.kind!=='free'||!B.by)return;const s=sg(B.by.team);if(B.z*s<-.1||B.z*s>.45)return;for(const p of G.players){if(p.team===B.by.team||!p.air||Math.abs(p.z)>1.25||p.y<.18||p.act==='swing'&&p.actT<.3||p.act==='spike')continue;const wide=p===G.me&&has('foam')?1.15:.6*p.tall,dx=Math.abs(B.x-p.x),top=p.y+(HAND+.28)*p.tall+(p===G.me&&has('foam')?.35:0);if(dx>wide||B.y>top||B.y<p.y+.8)continue;
       const good=dx<wide*.62&&!B.hot&&(p.ai?rnd()<.25+p.skill*.45:true),me=-s;act(p,'block');const was=B.by;B.z=me*.05+s*.12;if(good){B.z=s*.3;send({x:B.x+J(1.3),z:s*(1.3+rnd()*2.2)},.42,{kind:'block',by:p,raw:1})}else send({x:clamp(B.x+J(2),-4.6,4.6),z:me*(2.5+rnd()*3)},1.35,{kind:'touch',by:p,raw:1});
       if(good)attack(p,'block');G.touches=0;G.last=null;G.side=good?was.team:p.team;G.lastTeam=p.team;if(p===G.me){if(good)G.stats.blocks++;gain(p,'good',good?.22:.06)}ev('block',{p,good});return}}
   /* ---------- a point ---------- */
-  function begin(){const S=G.serve,T=S.team,p=G.players.find(q=>q.team===T&&q.slot===S.who[T]);G.phase='serve';G.touches=0;G.last=null;G.side=T;G.rally=0;G.cue=null;S.by=p;S.on=false;S.p=0;S.up=1;S.wait=p.ai?1.15:0;B.live=false;B.held=p;B.fakes=[];B.curve=0;B.hot=false;B.kind='';for(const q of G.players){Object.assign(q,{swing:0,lock:0,dive:null,down:0,plan:'',mark:0});const s=sg(q.team);q.home=q===p?{x:s*1.6*(q.slot?1:-1),z:s*(HL+.35)}:q.team===T?{x:s*(q.slot?1:-1)*1.4,z:s*3}:base(q,true)}ev('serving',{p})}
-  function serve(p,m){const s=-sg(p.team),x=p.ai?J(3.3)*(.4+p.skill*.6):p.aim?clamp(p.aim.x,-3.8,3.8):(p.aimX||0)*3.3,green=m>=GREEN[0]&&m<=GREEN[1],rocket=p===G.me&&has('serve')&&green;B.held=null;B.live=true;B.x=p.x+.1*s;B.y=1.95*p.tall;B.z=p.z+s*.35;count(p);G.rally=0;act(p,'serve');
+  function begin(){const S=G.serve,T=S.team,p=G.players.find(q=>q.team===T&&q.slot===S.who[T]);G.phase='serve';G.touches=0;G.last=null;G.side=T;G.rally=0;G.cue=null;S.by=p;S.on=false;S.p=0;S.up=1;S.toss=0;S.wait=p.ai?1.15:0;B.live=false;B.held=p;B.fakes=[];B.curve=0;B.hot=false;B.kind='';for(const q of G.players){Object.assign(q,{swing:0,lock:0,dive:null,down:0,plan:'',mark:0});const s=sg(q.team);q.home=q===p?{x:s*1.6*(q.slot?1:-1),z:s*(HL+.35)}:q.team===T?{x:s*(q.slot?1:-1)*1.4,z:s*3}:base(q,true)}ev('serving',{p})}
+  const toss=m=>{G.serve.m=m;G.serve.toss=TOSS;ev('toss',{p:G.serve.by})};       // the ball goes up, and is hit when it comes down
+  function serve(p,m){const s=-sg(p.team),x=p.ai?J(3.3)*(.4+p.skill*.6):p.aim?clamp(p.aim.x,-3.8,3.8):(p.aimX||0)*3.3,green=m>=GREEN[0]&&m<=GREEN[1],rocket=p===G.me&&has('serve')&&green;B.held=null;B.live=true;B.x=p.x+.1*s;B.y=1.84*p.tall;B.z=p.z+s*.27;count(p);G.rally=0;act(p,'serve');
     let z=s*mix(4.6,6.7,clamp(m/.87)),T=mix(1.75,1.12,clamp(m/.87));if(green)T=.98;if(m>GREEN[1]+.05){z=s*mix(HL-.2,HL+2.6,(m-GREEN[1]-.05)/(.95-GREEN[1]));T=1.05}if(p.ai)T=mix(1.7,1.02,p.skill)+J(.08);if(rocket)T=.62;
     send({x:clamp(x+J(green?.15:.4),-HW,HW),z:z+J(.25)},T,{kind:'serve',by:p,hot:rocket,curve:p.ai&&p.curve?J(6):0});G.phase='rally';attack(p,'serve');ev('serve',{p,green,m,rocket})}
   function point(team,why,p){if(G.phase!=='rally')return;G.phase='point';G.wait=1.75;G.pts[team]++;B.fakes=[];const S=G.serve,A=G.att,own=A&&A.p.team===team&&G.rally-A.n<=1&&(why==='in'&&B.by===A.p||B.by&&B.by.team!==team),mine=!!own&&A.p===G.me;let how=why==='in'&&!own?'in':why;if(own)how={serve:'ace',spike:'kill',tip:'kill',block:'block'}[A.k];
@@ -114,8 +116,8 @@ export function newGame(rnd=Math.random,{round=0,teach=false,powers=[]}={}){
     if(G.taker===p&&here&&canTouchSoon(p)){
       if(p.out){p.goal={x:p.x,z:p.z};return}
       if(n===2||n===1&&rnd2(p)<.12*p.skill&&Math.abs(L.z)<3){const reach=HAND*p.tall+p.jump*.96,a=spot(reach);if(a&&Math.abs(a.z)<4.5){const ta=sq(2*p.jump/PG),X=a.x+p.ex*.4,Z=a.z+s*.24+p.ez*.3;const d=hyp(X-p.x,Z-p.z),run=d/p.speed+.12;p.goal=a.t>Math.max(run+.25,ta+.42)?{x:X,z:Z+s*1.5}:{x:X,z:Z};p.plan='attack';if(!p.air&&a.t<=ta+p.jit&&d<1.3)jump(p);return}}
-      const f=B.fakes[p.pick-1],h=n?1.92:1.02,a=spot(h,f||B)||L;p.goal={x:a.x+p.ex*(n?.5:1),z:clampSide(a.z+p.ez*(n?.5:1)+s*.12,s)};p.plan='take';if(p.air)return;const d=hyp(B.x-p.x,B.z-p.z);if(d<1.15&&B.y<h+.45&&B.vy<2)press(p);
-      else if(a.t<.42&&n<2){const D=hyp(a.x-p.x,a.z-p.z);if(D>1.15+p.speed*a.t*.75&&D<2.7){if(p.goUp===undefined)p.goUp=rnd()<.25+p.skill*.6;if(p.goUp&&a.t<.34)lunge(p,{...a,t:Math.max(a.t,.16)})}}return}
+      const f=B.fakes[p.pick-1],h=n?SET:PASS,a=spot(h,f||B)||L;p.goal={x:a.x+p.ex*(n?.5:1),z:clampSide(a.z+p.ez*(n?.5:1)+s*FRONT,s)};p.plan='take';if(p.air)return;const d=hyp(B.x-p.x,B.z-p.z+s*FRONT);if(d<1.15&&B.y<h+.45&&B.vy<2)press(p);
+      else if(a.t<.42&&n<2){const D=hyp(a.x-p.x,a.z-p.z+s*FRONT);if(D>1.15+p.speed*a.t*.75&&D<2.7){if(p.goUp===undefined)p.goUp=rnd()<.25+p.skill*.6;if(p.goUp&&a.t<.34)lunge(p,{...a,t:Math.max(a.t,.16)})}}return}
     if(p.air)return;p.plan='';
     if(mineSide||here){const m=other(p),t=G.touches;   // ours: be where the next ball will come
       if(!mineSide||t===0)p.goal={x:clamp(m.x*.35,-2,2),z:s*2.1};else if(t===1&&G.last===p)p.goal={x:clamp(p.x,-3.2,3.2)*.9||1.8,z:s*3.3};else p.goal={x:clamp(B.x*.4+(p.x>B.x?1:-1),-3,3),z:s*3.4};return}
@@ -133,7 +135,7 @@ export function newGame(rnd=Math.random,{round=0,teach=false,powers=[]}={}){
     if(p.down)p.vx=p.vz=0;
     p.x=clamp(p.x+p.vx*dt,-COURT.side+.5,COURT.side-.5);p.z+=p.vz*dt;const near=.46;if(p.z*s<near){p.z=near*s;if(p.vz*s<0)p.vz=0}p.z=clamp(p.z,-COURT.wall+.6,COURT.wall-.6)}
   function apart(){for(const t of[0,1]){const[a,b]=G.players.filter(p=>p.team===t),dx=b.x-a.x,dz=b.z-a.z,d=hyp(dx,dz)||.01;if(d<.75&&!a.dive&&!b.dive){const k=(.75-d)/d*.5,w=a===G.me?.25:1;a.x-=dx*k*w;a.z-=dz*k*w;b.x+=dx*k*(2-w);b.z+=dz*k*(2-w)}}}
-  function cue(){G.cue=null;if(G.phase!=='rally'||!B.live||G.taker!==G.me||G.last===G.me)return;const L=G.landing();if(!L||L.z<0)return;const n=G.side===0?G.touches:0;if(n===2||n===1&&B.kind==='pass'){const h=HAND+G.me.jump*.95,a=spot(h),t=sq(2*G.me.jump/PG);if(a&&a.z<4.2){if(n===2)return void(G.cue={k:'jump',x:a.x,z:a.z+.24,t:a.t-t,out:false})}}const a=spot(n?1.92:1.02)||L;G.cue={k:n===2?'over':n?'set':'pass',x:a.x,z:Math.max(.5,a.z+.1),t:a.t,out:!!G.out&&!inside(L.x,L.z,.05)}}
+  function cue(){G.cue=null;if(G.phase!=='rally'||!B.live||G.taker!==G.me||G.last===G.me)return;const L=G.landing();if(!L||L.z<0)return;const n=G.side===0?G.touches:0;if(n===2||n===1&&B.kind==='pass'){const h=HAND+G.me.jump*.95,a=spot(h),t=sq(2*G.me.jump/PG);if(a&&a.z<4.2){if(n===2)return void(G.cue={k:'jump',x:a.x,z:a.z+.24,t:a.t-t,out:false})}}const a=spot(n?SET:PASS)||L;G.cue={k:n===2?'over':n?'set':'pass',x:a.x,z:Math.max(.5,a.z+FRONT),t:a.t,out:!!G.out&&!inside(L.x,L.z,.05)}}
   function fly(dt){B.cool=Math.max(0,B.cool-dt);B.age+=dt;const z0=B.z;for(const f of[B,...B.fakes]){f.vx+=f.curve*dt;f.x+=f.vx*dt;f.z+=f.vz*dt;f.y+=f.vy*dt-.5*G_*dt*dt;f.vy-=G_*dt}
     // the net: under the tape it stops the ball, on the tape it may roll over
     if(z0*B.z<=0&&z0!==0&&Math.abs(B.x)<HW+.9&&B.y<NET+BR*.7){const s=Math.sign(z0);if(B.y>NET-.06){B.vz*=.35;B.vy=Math.max(B.vy,1.3);B.z=-s*.04}else{B.z=s*(BR+.02);B.vz*=-.12;B.vx*=.3;B.vy=Math.min(B.vy*.3,0)}B.curve=0;B.kind='net';B.hot=false;B.fakes=[];B.id++;ev('net')}
@@ -154,8 +156,8 @@ export function newGame(rnd=Math.random,{round=0,teach=false,powers=[]}={}){
       if(!p.ai&&!serving){if(I.jump)jump(p);if(I.hit)press(p)}else if(!p.ai&&serving&&S.by!==p&&I.jump)jump(p);
       body(p,dt);if(G.phase==='rally')contact(p)}
     apart();
-    if(G.phase==='serve'){const p=S.by,home=hyp(p.x-p.home.x,p.z-p.home.z)<.25;if(p.ai){if(home&&(S.wait-=dt)<=0)serve(p,.75)}
-      else{if(!S.on&&I.hold&&home){S.on=true;S.p=0;S.up=1;ev('charge')}else if(S.on&&!I.hold){S.on=false;serve(p,S.p)}else if(S.on){S.p+=S.up*dt/1.05;if(S.p>=1){S.p=1;S.up=-1}else if(S.p<=0){S.p=0;S.up=1}}}}
+    if(G.phase==='serve'){const p=S.by,home=hyp(p.x-p.home.x,p.z-p.home.z)<.25;if(S.toss>0){S.toss-=dt;if(S.toss<=0)serve(p,S.m)}else if(p.ai){if(home&&(S.wait-=dt)<=0)toss(.75)}
+      else{if(!S.on&&I.hold&&home){S.on=true;S.p=0;S.up=1;ev('charge')}else if(S.on&&!I.hold){S.on=false;toss(S.p)}else if(S.on){S.p+=S.up*dt/1.05;if(S.p>=1){S.p=1;S.up=-1}else if(S.p<=0){S.p=0;S.up=1}}}}
     if(B.held){const p=B.held,s=-sg(p.team);B.x=p.x+.3*s;B.y=p.y+1.05*p.tall;B.z=p.z+s*.32;B.vx=B.vy=B.vz=0}else fly(dt);cue()};
   function control(p,I,dt){let x=I.mx||0,z=I.mz||0;const m=hyp(x,z);if(m>1){x/=m;z/=m}const c=G.cue;if(m>.12){walk(p,x,z,p.speed*(p.air?.55:1),dt);return}
     // standing close to the right place without pressing anything: a small step does the rest
