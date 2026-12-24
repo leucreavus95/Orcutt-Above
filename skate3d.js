@@ -72,12 +72,12 @@ function draw(G,dt,t){const m=G.me;men.forEach((q,i)=>{if(!i)return rider(q,m,G,
 
 /* ---------- what the rules say happened ---------- */
 Object.assign(P.SOUND,{pop:()=>{tone(300,520,.09,.4,'triangle');hiss(2400,900,.05,.35)},roll:()=>hiss(420,300,.3,.16,.8),land:()=>{hiss(900,300,.12,.4);tone(150,90,.1,.4)},clean:()=>{tone(660,990,.12,.3,'triangle');tone(990,1320,.14,.22,'triangle',.07)},fall:()=>{hiss(1300,300,.3,.45,.6);tone(200,70,.25,.4)},letter:()=>{for(const[i,f]of[784,988,1175].entries())tone(f,f,.1,.3,'triangle',i*.05)}});
-const fmt=n=>n.toLocaleString('en-US');
+let told=false;const fmt=n=>n.toLocaleString('en-US');
 function happened(e,G){const m=G.me,x=board.position.x,y=board.position.y+1.5;switch(e.k){
   case'match':clothes(G.round);for(const q of men){P.soften(q);q.s={}}say(e.f.n,`${e.f.s}. Beat ${fmt(e.f.need)} points`,2.2);sound('tick');break;
   case'go':sound('whoosh');sound('roll');teach('jump',9);break;
   case'jump':sound('pop');if(e.q==='perfect'){pop('Perfect jump!',x*.9,y+.2,.3,'#7dffa0');P.taught('jump');teach('turn',10)}else if(e.q){P.taught('jump');teach('turn',10)}break;case'pop':sound('pop');break;
-  case'land':sound('land');if(e.n!=='Air'){P.taught('turn');if(e.p>0){pop(`${e.n}${e.same?' again':''}`,x*.86,y+.75,.3,e.clean?'#7dffa0':'#ffe9b0',1.4);pop(`+${fmt(e.p)}${e.x>1?'  x'+e.x.toFixed(2).replace(/0$/,''):''}`,x*.86,y+.2,.3,'#ffd23a',1.4)}if(e.clean){sound('clean');burst(x,board.position.y+.2,.2,['#ffffff','#ffd23a','#7dffa0'],6+Math.min(14,e.p/12),3,.06);if(e.p>70){sound('cheer');P.cheerUp(.9);W[2].glad=W[3].glad=1.3;P.shakeIt(.15)}}else P.cheerUp(.3);if(G.stats.tricks>2)teach('hold',9)}break;
+  case'land':sound('land');if(e.n!=='Air'){P.taught('turn');if(e.p>0){pop(`${e.n}${e.same?' again':''}`,x*.86,y+.75,.3,e.clean?'#7dffa0':'#ffe9b0',1.4);pop(`+${fmt(e.p)}${e.x>1?'  x'+e.x.toFixed(2).replace(/0$/,''):''}`,x*.86,y+.2,.3,'#ffd23a',1.4)}if(e.clean){sound('clean');burst(x,board.position.y+.2,.2,['#ffffff','#ffd23a','#7dffa0'],6+Math.min(14,e.p/12),3,.06);if(e.p>70){sound('cheer');P.cheerUp(.9);W[2].glad=W[3].glad=1.3;P.shakeIt(.15)}}else P.cheerUp(.3);if(G.stats.tricks>2&&!told){told=true;teach('hold',8)}}break;
   case'fall':sound('fall');sound('aww',500);pop('Ouch!',x*.9,y,.3,'#ffb3a8');P.shakeIt(.4);break;case'bounce':sound('boing');pop('Boing!',x*.9,y,.3,'#7dffa0');break;
   case'letter':sound('letter');burst(e.l.side*(EDGE-MID),RAD+e.l.h,0,['#ffffff','#ffd23a'],9,3,.06);if(e.all){say('S K A T E!',`+${fmt(e.n)}`,1.3);sound('big');P.confetti(0,6,0,60,6);P.cheerUp(1)}break;
   case'enough':pop('You beat the score!',x*.6,y+1.3,.3,'#7de3ff',1.6);sound('good');sound('cheer');P.cheerUp(1);break;

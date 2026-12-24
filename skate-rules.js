@@ -10,10 +10,10 @@ export const POWERS={
   flame:{n:'Hot wheels',d:'After a clean landing your wheels burn. The next trick counts double.'},
   helmet:{n:'Bouncy helmet',d:'The first fall in every run does not hurt. You bounce right back up.'}};
 export const FOES=[
-  {n:'Lunchbox Lou',s:'He just got his first board',need:100,time:36},
-  {n:'Spinner Priya',s:'She spins until she is dizzy',need:500,time:38},
-  {n:'Max Air',s:'He waves from above the edge',need:1000,time:40},
-  {n:'Double Bea',s:'One flip is never enough',need:1650,time:42},
+  {n:'Lunchbox Lou',s:'He just got his first board',need:200,time:36},
+  {n:'Spinner Priya',s:'She spins until she is dizzy',need:700,time:38},
+  {n:'Max Air',s:'He waves from above the edge',need:1200,time:40},
+  {n:'Double Bea',s:'One flip is never enough',need:1900,time:42},
   {n:'Omar the Legend',s:'His name is on the ramp',need:2600,time:44},
   {n:'Coach Wheels',s:'She built this pipe',need:3900,time:46}];
 // where the board is at s (0 = middle, + = right), and which way is up for the skater there
