@@ -37,6 +37,7 @@ async function route(){
   if(id==='sample'&&!isPreview())store=new PreviewLessons([LESSON_SAMPLE]);
   route.n=(route.n||0)+1;const turn=route.n;   // a second tap before this one loads wins
   if(!id)return store.role==='teacher'?LessonDesk.home():shelf();
+  if(store.role==='teacher'&&id==='scores')return LessonDesk.scores();
   if(store.role==='teacher'&&id.startsWith('results-'))return LessonDesk.results(id.slice(8));
   leave();app.innerHTML='<p class="wait">Opening your lesson…</p>';
   try{const{lesson,voiced}=await store.open(id),work=await store.work(id);if(turn!==route.n)return;

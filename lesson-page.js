@@ -65,13 +65,14 @@ const LessonPage=(()=>{
   // Solids with their measurements. One solid is there from the start, and the pen writes each label with its line.
   // A row of them (items) comes one by one, each with its labels.
   function solid(b){
-    if(b.items)return`<div class="sols">${b.items.map((q,i)=>{const g=Object.fromEntries(R.SOLIDS[q.shape].filter(k=>q[k]).map(k=>[k,q[k]])),a=solidArt(q.shape,g,q.size,(k,d,x,y,at)=>`<path class="dim" d="${d}"/><text class="lab" x="${x}" y="${y}" text-anchor="${at}">${R.esc(g[k])}</text>`);
+    if(b.items)return`<div class="sols">${b.items.map((q,i)=>{const g=Object.fromEntries(R.SOLIDS[q.shape].filter(k=>q[k]).map(k=>[k,q[k]])),a=solidArt(q.shape,g,q.size,q,(k,d,x,y,at)=>`<path class="dim" d="${d}"/><text class="lab" x="${x}" y="${y}" text-anchor="${at}">${R.esc(g[k])}</text>`);
       return`<figure><svg class="gr sol" style="width:${f1(a.W*1.35)}px" viewBox="0 0 ${f1(a.W)} ${f1(a.H)}" role="img" aria-label="${R.esc([q.shape,...Object.entries(g).map(e=>e.join(' '))].join(', '))}"><g class="hid" data-at="${b.id}.k${i+1}">${a.s}</g></svg>${q.cap?`<figcaption>${R.inline(q.cap)}</figcaption>`:''}</figure>`}).join('')}</div>`;
-    const g=b.labels||{},a=solidArt(b.shape,g,b.size,(k,d,x,y,at)=>`<g class="hid" data-at="${b.id}.${k}"><path class="gl" pathLength="1" d="${d}"/><text class="lab" x="${x}" y="${y}" text-anchor="${at}">${R.esc(g[k])}</text></g>`);
+    const g=b.labels||{},a=solidArt(b.shape,g,b.size,b,(k,d,x,y,at)=>`<g class="hid" data-at="${b.id}.${k}"><path class="gl" pathLength="1" d="${d}"/><text class="lab" x="${x}" y="${y}" text-anchor="${at}">${R.esc(g[k])}</text></g>`);
     return`<svg class="gr sol" viewBox="0 0 ${f1(a.W)} ${f1(a.H)}" role="img" aria-label="${R.esc([b.shape,...Object.entries(g).map(e=>e.join(' '))].join(', '))}">${a.s}</svg>`;
   }
   // w and h are the size of the solid itself. dim draws one measurement: its line, and where its label goes.
-  function solidArt(shape,g,size,dim){
+  // flip turns a cone point down, like a paper cup. inside puts a cone or a dome of the same width and height in it.
+  function solidArt(shape,g,size,{flip,inside},dim){
     const round=shape==='sphere'||shape==='hemisphere',[w,h0]=size||(shape==='box'?[166,134]:round?[190,190]:[170,160]),h=shape==='sphere'?w:shape==='hemisphere'?w/2:h0;
     const rx=w/2,ry=round?rx*.29:Math.max(8,Math.min(w*.15,26)),long=t=>String(t||'').length*9.5,f=f1;
     const L=Math.max(6,shape==='box'&&g.h?long(g.h)+20:0,!round&&shape!=='box'?long(g.r||g.d)/2-rx:0),cx=L+rx,o='stroke="#5a6878" stroke-width="2.5" fill="none" stroke-linejoin="round"',back='stroke="#9aa8b8" stroke-width="2" fill="none" stroke-dasharray="4 5"',wash='fill="#eaf1fb"';
@@ -79,10 +80,13 @@ const LessonPage=(()=>{
     // the line across a circle: a label that fits sits on it, a wide one goes above or below the circle
     const across=(y,low)=>{const fits=g.r?long(g.r)<rx-6:long(g.d)<w-20;return`${dot(y)}${mark('r',`M${f(cx)} ${f(y)}H${R2}`,cx+rx/2,fits&&!low?y-7:low?y+ry+19:y-ry-7)}${mark('d',`M${f(L)} ${f(y)}H${R2}`,cx,g.r?y+17:fits&&!low?y-7:low?y+ry+19:y-ry-7)}`};
     const tall=(y0,y1)=>mark('h',`M${f(L+w+13)} ${f(y0)}V${f(y1)}`,L+w+22,(y0+y1)/2+6,'start'),side=g.h?30+long(g.h):8;
-    if(shape==='cylinder'){const t=ry+(g.r||g.d?24:5),e=t+h;return{W:L+w+side,H:e+ry+6,s:`<path ${wash} d="M${f(L)} ${f(t)}V${f(e)}A${f(rx)} ${f(ry)} 0 0 0 ${R2} ${f(e)}V${f(t)}Z"/><path ${back} d="${arc(e,1)}"/><path ${o} d="M${f(L)} ${f(t)}V${f(e)}A${f(rx)} ${f(ry)} 0 0 0 ${R2} ${f(e)}V${f(t)}"/><ellipse cx="${f(cx)}" cy="${f(t)}" rx="${f(rx)}" ry="${f(ry)}" fill="#fff" stroke="#5a6878" stroke-width="2.5"/>${across(t)}${tall(t,e)}`}}
+    const fits=e=>{if(!inside)return'';const k='fill="#ffd9a0" fill-opacity=".75" stroke="#c4620f" stroke-width="2.5" stroke-linejoin="round"',base=`A${f(rx)} ${f(ry)} 0 0 1 ${f(L)} ${f(e)}Z`;
+      return inside==='cone'?`<path ${k} d="M${f(L)} ${f(e)}L${f(cx)} ${f(e-h)}L${R2} ${f(e)}${base}"/>`:`<path ${k} d="M${f(L)} ${f(e)}A${f(rx)} ${f(h)} 0 0 1 ${R2} ${f(e)}${base}"/>`};
+    if(shape==='cylinder'){const t=ry+(g.r||g.d?24:5),e=t+h;return{W:L+w+side,H:e+ry+6,s:`<path ${wash} d="M${f(L)} ${f(t)}V${f(e)}A${f(rx)} ${f(ry)} 0 0 0 ${R2} ${f(e)}V${f(t)}Z"/><path ${back} d="${arc(e,1)}"/><path ${o} d="M${f(L)} ${f(t)}V${f(e)}A${f(rx)} ${f(ry)} 0 0 0 ${R2} ${f(e)}V${f(t)}"/><ellipse cx="${f(cx)}" cy="${f(t)}" rx="${f(rx)}" ry="${f(ry)}" fill="#fff" ${inside?'fill-opacity="0" ':''}stroke="#5a6878" stroke-width="2.5"/>${fits(e)}${across(t)}${tall(t,e)}`}}
+    if(shape==='cone'&&flip){const t=ry+(g.r||g.d?24:5),e=t+h;return{W:L+w+side,H:e+8,s:`<path ${wash} d="M${f(L)} ${f(t)}L${f(cx)} ${f(e)}L${R2} ${f(t)}Z"/><path ${o} d="M${f(L)} ${f(t)}L${f(cx)} ${f(e)}L${R2} ${f(t)}"/><ellipse cx="${f(cx)}" cy="${f(t)}" rx="${f(rx)}" ry="${f(ry)}" fill="#fff" stroke="#5a6878" stroke-width="2.5"/>${across(t)}${tall(t,e)}`}}
     if(shape==='cone'){const t=6,e=t+h;return{W:L+w+side,H:e+ry+(g.r||g.d?26:6),s:`<path ${wash} d="M${f(cx)} ${t}L${f(L)} ${f(e)}A${f(rx)} ${f(ry)} 0 0 0 ${R2} ${f(e)}Z"/><path ${back} d="${arc(e,1)}"/><path ${o} d="M${f(L)} ${f(e)}A${f(rx)} ${f(ry)} 0 0 0 ${R2} ${f(e)}L${f(cx)} ${t}Z"/>${across(e,1)}${tall(t,e)}`}}
     if(shape==='sphere'){const y=6+rx;return{W:L+w+8,H:w+12,s:`<circle cx="${f(cx)}" cy="${f(y)}" r="${f(rx)}" ${wash}/><path ${back} d="${arc(y,1)}"/><path ${o} d="${arc(y,0)}"/><circle cx="${f(cx)}" cy="${f(y)}" r="${f(rx)}" ${o}/>${across(y)}`}}
-    if(shape==='hemisphere'){const y=6+rx,dome=`M${f(L)} ${f(y)}A${f(rx)} ${f(rx)} 0 0 1 ${R2} ${f(y)}A${f(rx)} ${f(ry)} 0 0 1 ${f(L)} ${f(y)}Z`;return{W:L+w+8,H:y+ry+6,s:`<path ${wash} d="${dome}"/><path ${back} d="${arc(y,1)}"/><path ${o} d="${dome}"/>${across(y)}`}}
+    if(shape==='hemisphere'){const y=6+rx,dome=`M${f(L)} ${f(y)}A${f(rx)} ${f(rx)} 0 0 1 ${R2} ${f(y)}A${f(rx)} ${f(ry)} 0 0 1 ${f(L)} ${f(y)}Z`;return{W:L+w+8,H:y+ry+6,s:`<path ${wash} d="${dome}"/><path ${back} d="${arc(y,1)}"/><path ${o} d="${dome}"/>${fits(y)}${across(y)}`}}
     const dx=Math.min(w,h)*.42,dy=dx*.8,t=6+dy,e=t+h,X=L+w;   // box
     return{W:X+dx+(g.w?22+long(g.w):8),H:e+(g.l?36:8),s:`<path ${wash} d="M${f(L)} ${f(t)}l${f(dx)} ${f(-dy)}h${f(w)}v${f(h)}l${f(-dx)} ${f(dy)}h${f(-w)}Z"/><path ${back} d="M${f(L)} ${f(e)}l${f(dx)} ${f(-dy)}v${f(-h)}m0 ${f(h)}h${f(w)}"/><path ${o} d="M${f(L)} ${f(t)}H${f(X)}V${f(e)}H${f(L)}ZM${f(L)} ${f(t)}l${f(dx)} ${f(-dy)}h${f(w)}l${f(-dx)} ${f(dy)}M${f(X+dx)} ${f(t-dy)}v${f(h)}l${f(-dx)} ${f(dy)}"/>${mark('l',`M${f(L)} ${f(e+11)}H${f(X)}`,L+w/2,e+31)}${mark('w',`M${f(X+10)} ${f(e+6)}l${f(dx)} ${f(-dy)}`,X+dx/2+19,e-dy/2+18,'start')}${mark('h',`M${f(L-12)} ${f(t)}V${f(e)}`,L-19,(t+e)/2+6,'end')}`};
   }
@@ -149,7 +153,7 @@ const LessonPage=(()=>{
     if(q.type==='choice')return`<div class="opts" role="group">${q.choices.map((c,i)=>`<button type="button" data-pick="${i}" aria-pressed="${v!=null&&v!==''&&+v===i}"${d}>${R.inline(c)}</button>`).join('')}</div>`;
     if(q.type==='number')return`<span class="num">${q.unit==='$'?'$':''}<input type="text" autocomplete="off" aria-label="Your answer" data-num="0" value="${E(v??'')}"${d}>${q.unit&&q.unit!=='$'?E(q.unit):''}</span>`;
     if(q.type==='pair')return`<span class="num pair">( <input type="text" autocomplete="off" aria-label="x" data-num="0" value="${E((v||[])[0]??'')}"${d}> , <input type="text" autocomplete="off" aria-label="y" data-num="1" value="${E((v||[])[1]??'')}"${d}> )</span>`;
-    if(q.type==='sort')return`<div class="sort">${q.items.map((t,i)=>`<div><b>${R.inline(t)}</b>${q.bins.map((b,k)=>`<button type="button" data-bin="${i}:${k}" aria-pressed="${(v||[])[i]===k}"${d}>${E(b)}</button>`).join('')}</div>`).join('')}</div>`;
+    if(q.type==='sort')return`<div class="sort">${q.items.map((t,i)=>`<div><b>${R.inline(t)}</b>${q.bins.map((b,k)=>`<button type="button" data-bin="${i}:${k}" aria-pressed="${(v||[])[i]===k}"${d}>${R.inline(b)}</button>`).join('')}</div>`).join('')}</div>`;
     return`<textarea class="open" aria-label="Your answer" maxlength="600"${d}>${E(v??'')}</textarea>`;
   }
   // Keeps the answer current while the student works: calls changed(value).

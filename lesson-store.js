@@ -48,12 +48,17 @@ class LiveLessons{
   change(id,what){return this.db.doc('lessons/'+id).update(what)}
   async remove(id){const ref=this.db.doc('lessons/'+id);for(const d of(await ref.collection('parts').where('owner','==',this.uid).get()).docs)await d.ref.delete();await this.db.doc('lessonkeys/'+id).delete();await ref.delete()}
   async classes(){return(await this.db.collection('classes').where('owner','==',this.uid).get()).docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.ord||0)-(b.ord||0))}
+  mine(c){return this.db.collection(c).where('owner','==',this.uid)}
   async results(id){
-    const mine=c=>this.db.collection(c).where('owner','==',this.uid);
-    const[key,kids,work]=await Promise.all([this.db.doc('lessonkeys/'+id).get(),mine('students').get(),mine('lessonwork').where('lid','==',id).get()]);
-    const by={};work.docs.forEach(d=>{const w=d.data();by[w.sid]={...w,...JSON.parse(w.json||'{}'),quiz:w.quiz?JSON.parse(w.quiz):null,marks:w.marks?JSON.parse(w.marks):null}});
-    return{key:key.exists?JSON.parse(key.data().json):[],students:kids.docs.map(d=>({id:d.id,name:d.data().name,classId:d.data().classId,ord:d.data().ord||0})).sort((a,b)=>a.name.localeCompare(b.name)),work:by};
+    const[key,kids,work]=await Promise.all([this.db.doc('lessonkeys/'+id).get(),this.mine('students').get(),this.mine('lessonwork').where('lid','==',id).get()]);
+    const by={};work.docs.forEach(d=>{by[d.data().sid]=this.read(d)});
+    return{key:key.exists?JSON.parse(key.data().json):[],students:this.kids(kids),work:by};
   }
+  read(d){const w=d.data();return{...w,...JSON.parse(w.json||'{}'),sent:w.sent||0,quiz:w.quiz?JSON.parse(w.quiz):null,marks:w.marks?JSON.parse(w.marks):null}}
+  kids(k){return k.docs.map(d=>({id:d.id,name:d.data().name,classId:d.data().classId,ord:d.data().ord||0})).sort((a,b)=>a.name.localeCompare(b.name))}
+  // every quiz that was sent, for the scores page
+  async scores(){const[keys,kids,work]=await Promise.all([this.mine('lessonkeys').get(),this.mine('students').get(),this.mine('lessonwork').get()]);
+    return{keys:Object.fromEntries(keys.docs.map(d=>[d.id,JSON.parse(d.data().json)])),students:this.kids(kids),work:work.docs.map(d=>this.read(d)).filter(w=>w.sent)}}
   saveMarks(id,sid,marks){return this.db.doc(`lessonwork/${id}~${sid}`).update({marks:JSON.stringify(marks)})}
   // gives the student the quiz back to do again
   reopen(id,sid){const no=firebase.firestore.FieldValue.delete();return this.db.doc(`lessonwork/${id}~${sid}`).update({sent:no,quiz:no,marks:no})}
