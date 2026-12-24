@@ -9,10 +9,10 @@
    The rating is kept on the student's arena record (live:{r,w,l}), which every classmate can read.
    Messages go through realm-live.js. Loaded after realm-coop.js.
    ================================================================ */
-const PV={lv:20,hp:.7,pick:20,ask:30,moves:40,   // the level everyone has (less health, for shorter matches); seconds for a skill and for a question; after this many moves the team with more health left wins
+const PV={lv:20,hp:.7,pick:20,ask:30,moves:40,back:30,   // the level everyone has (less health, for shorter matches); seconds for a skill, for a question and for a broken line to come back; after this many moves the team with more health left wins
   win:{gems:15,gold:1500},lose:{gems:3,gold:300},paid:5};   // rewards, for the first few matches of a day
 const RL_ARENAS={live:'Live Arena',saved:'Challenger Arena'};
-const RLPV={find:false,ask:null,no:{},inv:null,line:[]};
+const RLPV={find:false,ask:null,no:{},inv:null,line:[],again:false,me:''};   // again: the line broke while looking for a match, me: the line this page last knew
 const rlPvOn=()=>{const b=rlUI().b;return b&&b.pv?b.pv:null};
 const rlPvRec=sid=>rlArena(sid).live||{r:1000,w:0,l:0};
 // the team at the arena's strength. The second number is the champion's own level and the third its stage: in the Live Arena it brings its look and skill add-ons, but no stats
@@ -47,34 +47,45 @@ function rlPvMatch(T,seed,me){
 /* ---------- finding someone ---------- */
 const rlPvMe=()=>({r:rlPvRec(ui.sId).r});
 function rlPvNo(){toast(!RLLV.me?'You are not connected to your class right now':!rlCfg().arena?'Your teacher closed the arena':rlNoTeam())}
-function rlPvFind(){if(!rlPvCan())return rlPvNo();if(RLPV.ask)rlPvStop();RLPV.find=true;rlLvSay({k:'pv',s:'find',...rlPvMe()});rlPvDraw()}
-function rlPvAsk(id){if(!rlPvCan())return rlPvNo();if(RLPV.find)rlPvStop();RLPV.ask=id;delete RLPV.no[id];rlLvSay({k:'pv',s:'ask',to:id,...rlPvMe()});rlPvDraw()}
-function rlPvStop(){if(RLPV.find)rlLvSay({k:'pv',s:'stop'});if(RLPV.ask)rlLvSay({k:'pv',s:'un'});RLPV.find=false;RLPV.ask=null;rlPvDraw()}
+function rlPvFind(){RLPV.again=false;if(!rlPvCan())return rlPvNo();if(RLPV.ask)rlPvStop();RLPV.find=true;rlLvSay({k:'pv',s:'find',...rlPvMe()});rlPvDraw()}
+function rlPvAsk(id){if(!rlPvCan())return rlPvNo();if(RLPV.find)rlPvStop();RLPV.ask=id;RLPV.askN=rlCoName(id);delete RLPV.no[id];rlLvSay({k:'pv',s:'ask',to:id,...rlPvMe()});rlPvDraw()}
+function rlPvStop(){RLPV.again=false;if(RLPV.find)rlLvSay({k:'pv',s:'stop'});if(RLPV.ask)rlLvSay({k:'pv',s:'un'});RLPV.find=false;RLPV.ask=null;rlPvDraw()}
 function rlPvAnswer(yes){const v=RLPV.inv;if(!v)return;RLPV.inv=null;if(yes&&!rlPvCan()){rlPvNo();yes=false}rlLvSay({k:'pv',s:yes?'in':'no',by:v,...yes?rlPvMe():{}});rlPvDraw()}
 function rlPvGot(m){const c=rlPvOn();
   if(m.s==='q'){const q=(Array.isArray(m.q)?m.q:[]).filter(id=>id!==RLLV.me),fresh=q.find(id=>!RLPV.line.includes(id));RLPV.line=q;if(fresh&&rlPvCan()&&!rlPvBusy()&&rlUI().v!=='arena')toast(`${rlCoFirst(rlCoName(fresh))} wants a Live Arena match (${rlHowTo('p','Arena')})`);return rlPvDraw()}
   if(m.s==='ask'){if(rlPvBusy()||RLPV.inv||!rlPvCan())return rlLvSay({k:'pv',s:'no',by:m.by});RLPV.inv=m.by;if(typeof rlSfx==='function')rlSfx('warn');return rlPvDraw()}
   if(m.s==='un'){if(RLPV.inv===m.by)RLPV.inv=null;return rlPvDraw()}
-  if(m.s==='no'||m.s==='busy'){if(RLPV.ask===m.id)RLPV.ask=null;RLPV.no[m.id]=m.s;toast(`${rlCoFirst(rlCoName(m.id))} ${m.s==='busy'?'is in another match':'can’t play right now'}`);return rlPvDraw()}
+  if(m.s==='no'||m.s==='busy'){if(RLPV.ask===m.id)RLPV.ask=null;{const id=m.id;clearTimeout(RLPV.noT);delete RLPV.no[id];if(m.s==='no'){RLPV.no[id]=m.s;RLPV.noT=setTimeout(()=>{RLPV.no={};rlPvDraw()},60e3)}}toast(`${rlCoFirst(rlCoName(m.id))} ${m.s==='busy'?'is in another match':'can’t play right now'}`);return rlPvDraw()}
   if(m.s==='late'){toast('That match is no longer open');return rlPvDraw()}
   if(m.s==='go'){Object.assign(RLPV,{find:false,ask:null,inv:null,no:{},go:m});rlPvDraw();if(rlPvBusy()||!rlPvCan())return rlLvSay({k:'pv',s:'out'});return rlLvSay({k:'pv',s:'team',t:rlPvTeam(P_())})}
   if(m.s==='start'){const g=RLPV.go;RLPV.go=null;if(!g||rlPvBusy()||!rlPvStart(g,m))rlLvSay({k:'pv',s:'out'});return}
   if(!c){if(m.s==='over'&&RLPV.go){RLPV.go=null;toast('The match could not start. Try again.')}return}   // the other one was gone before it began
+  if(m.s==='back'){c.asked=0;return}
+  if(m.s==='none'){if(c.asked)rlPvLost(c);return}
+  if(m.nr){if(m.nr<=c.nr)return;c.nr=m.nr}
+  if(m.s==='gap'){c.away=m.on?performance.now()+m.ms:0;return rlPvNote(c)}
   if(m.s==='see')return rlPvSee(c,m);
   if(m.s==='over')c.over=m;else c.got[m.s]=m;
   c.wake()}
 
 /* ---------- the match ---------- */
 function rlPvStart(g,m){const s=S(ui.sId),p=P_(),R=rlUI(),me=g.P.findIndex(q=>q.id===RLLV.me),foe=g.P[1-me],M=me<0||!Array.isArray(m.T)?null:rlPvMatch(m.T,m.seed,me);if(!M||!s||!p)return false;
-  const n=rlCoFirst(foe.n),c={M,me,id:RLLV.me,foe:{...foe,n},n:0,got:{},over:null,wake:()=>{},note:'',until:0,ok:0,tot:0};
+  const n=rlCoFirst(foe.n),c={M,me,id:RLLV.me,foe:{...foe,n},n:0,got:{},over:null,wake:()=>{},note:'',until:0,ok:0,tot:0,line:RLLV.me,nr:m.nr||0,said:[],gap:0,asked:0,away:0};
   Object.assign(R,{v:'world',hero:null,modal:null});
   R.b={B:M.B,pv:c,ctx:{pv:1,arenaVs:{name:foe.n},title:`${RL_ARENAS.live}: ${foe.n.split(' ')[0]}`,el:M.B.side[1][0].el,lv:0},team:M.B.side[0].map(u=>u.id),phase:'go',actor:null,pick:null,speed:rlSpeedNow(),auto:false,math:null,res:null,kills:[],mons:[],log:[]};
   // a match counts as lost until it is over, so closing the page in the middle doesn't save the rating
   const a=rlArena(s.id);c.was={...rlPvRec(s.id)};c.d=w=>Math.round(32*(w-rlExpect(c.was.r,foe.r)));a.live={...c.was,r:Math.max(0,c.was.r+c.d(0)),l:c.was.l+1};rlArenaSign(s);save();
   fx3Battle(R.b);render();
-  // the connection is this match: without it there is no referee
-  c.watch=setInterval(()=>{if(rlPvOn()!==c)return clearInterval(c.watch);if(RLLV.me!==c.id&&!c.over){c.over={w:'void',why:'lost'};c.wake()}rlPvNote(c)},250);
+  // the connection is this match: without it there is no referee. A broken one has a while to come back
+  c.watch=setInterval(()=>{if(rlPvOn()!==c||c.done){c.done=true;clearInterval(c.watch);return rlCoNoLine(c)}rlPvLine(c);rlPvNote(c)},250);
   rlPvPlay(c).catch(e=>{console.error('live arena',e);if(rlPvOn()===c&&!R.b.res){rlLvSay({k:'pv',s:'out'});rlPvEnd(c,{w:'void',why:'odd'})}});return true}
+// a broken line: the page says what it has heard on the new one, gets the rest, and says its last words again, because they may never have arrived
+const rlPvLost=c=>{c.over={w:'void',why:'lost'};c.wake()};
+const rlPvTell=(c,o)=>{o={k:'pv',...o};if(o.s==='rdy')c.said=[];c.said.push(o);rlLvSay(o)};
+function rlPvLine(c){const now=performance.now();if(c.over)c.gap=0;
+  else if(RLLV.me){if(c.line!==RLLV.me){c.line=RLLV.me;c.gap=0;c.asked=now;rlLvSay({k:'pv',s:'back',id:c.id,nr:c.nr});for(const o of c.said)rlLvSay(o)}else if(c.asked&&now-c.asked>6000)rlPvLost(c)}
+  else{if(!c.gap){c.gap=now;c.line=''}if(!RLLV.key||RLLV.taken||now-c.gap>PV.back*1000){c.gap=0;rlPvLost(c)}}
+  rlCoNoLine(c)}
 // what the referee says next, or null when the match has ended
 const rlPvHear=(c,k)=>new Promise(f=>{c.wake=()=>{const m=c.got[k];if(m){delete c.got[k];c.wake=()=>{};f(m)}else if(c.over||rlPvOn()!==c){c.wake=()=>{};f(null)}};c.wake()});
 async function rlPvPlay(c){const b=rlUI().b,M=c.M,B=M.B,on=()=>rlPvOn()===c;
@@ -82,7 +93,7 @@ async function rlPvPlay(c){const b=rlUI().b,M=c.M,B=M.B,on=()=>rlPvOn()===c;
   await rlCoSay(`You against ${c.foe.n}`,'Same strength for everyone, so right answers decide',2200);
   while(on()&&!c.over&&c.n<PV.moves&&!M.over()){
     const q=M.next();if(!q)break;const u=q.u,mine=u.own===c.me;b.actor=u.uid;rlbSync();if(q.ev.length)await rlbPlay(q.ev);if(!on())return;if(!q.can)continue;
-    c.note=`Waiting for ${c.foe.n}…`;c.until=0;rlbPanel();rlLvSay({k:'pv',s:'rdy',n:++c.n,w:u.own,h:M.sum()});
+    c.note=`Waiting for ${c.foe.n}…`;c.until=0;rlbPanel();rlPvTell(c,{s:'rdy',n:++c.n,w:u.own,h:M.sum()});
     if(!await rlPvHear(c,'turn'))break;b.actor=u.uid;c.note='';c.shown=null;
     if(mine)rlPvPick(c);else{c.note=`${c.foe.n} is choosing a skill`;c.until=performance.now()+PV.pick*1000;rlbPanel();rlPvNote(c)}
     const a=await rlPvHear(c,'act');if(!on())return;
@@ -91,14 +102,14 @@ async function rlPvPlay(c){const b=rlUI().b,M=c.M,B=M.B,on=()=>rlPvOn()===c;
     rlbPanel();if(a.i<0||a.ok==null)rlbFloat(u.uid,'No answer','debuff');else if(!mine&&a.i>0&&a.ok!==2)rlbFloat(u.uid,a.ok?'Right answer':'Wrong answer',a.ok?'buff':'debuff');
     await rlbPlay(M.move(u,a));if(!on())return;await rlbSettle()}
   if(!on())return;b.actor=null;rlbSync();
-  if(!c.over){if(!M.over())await rlCoSay('Time is up','The team with more health left wins',2000);rlLvSay({k:'pv',s:'end',w:M.win()});c.note=`Waiting for ${c.foe.n}…`;rlbPanel();await rlPvHear(c,'over')}
+  if(!c.over){if(!M.over())await rlCoSay('Time is up','The team with more health left wins',2000);rlPvTell(c,{s:'end',w:M.win()});c.note=`Waiting for ${c.foe.n}…`;rlbPanel();await rlPvHear(c,'over')}
   if(on()&&c.over)rlPvEnd(c,c.over)}
 function rlPvPick(c){const b=rlUI().b,n=c.n;b.phase='pick';b.pick=null;c.until=performance.now()+PV.pick*1000;rlbPanel();
   setTimeout(()=>{if(rlPvOn()===c&&c.n===n&&b.phase==='pick'){b.phase='busy';rlPvSend(c,-1,0,null);rlbPanel()}},PV.pick*1000)}
-const rlPvSend=(c,i,t,ok)=>rlLvSay({k:'pv',s:'act',n:c.n,i,t:t||0,ok});
+const rlPvSend=(c,i,t,ok)=>rlPvTell(c,{s:'act',n:c.n,i,t:t||0,ok});
 const _rlbUsePv=rlbUse;rlbUse=function(i,tid){const c=rlPvOn(),b=rlUI().b;if(!c)return _rlbUsePv(i,tid);if(b.phase==='math')return;const sk=b.B.find(b.actor).sk[i];c.until=0;
   if(!(i>0&&rlCfg().mathSkills)){b.phase='busy';b.pick=null;rlPvSend(c,i,tid,2);return rlbPanel()}
-  rlLvSay({k:'pv',s:'see',n:c.n,i});const lv=(C(S(ui.sId).classId)||{level:2}).level;let q=genQuestion(lv);for(let k=0;q.slow&&k<40;k++)q=genQuestion(lv);   // both have the same time, so no long ones
+  rlPvTell(c,{s:'see',n:c.n,i});const lv=(C(S(ui.sId).classId)||{level:2}).level;let q=genQuestion(lv);for(let k=0;q.slow&&k<40;k++)q=genQuestion(lv);   // both have the same time, so no long ones
   let done;c.shown=new Promise(f=>done=f);b.math={q,sk,i,tid,secs:PV.ask,t0:Date.now(),done:false,go:()=>{b.math=null;b.phase='busy';b.pick=null;rlbPanel();done()}};b.phase='math';rlbPanel();
   const tick=()=>{const m=b.math;if(!m||m.done||rlUI().b!==b)return;const left=m.secs-(Date.now()-m.t0)/1000,el=document.getElementById('rlb-mt'),n=document.getElementById('rlb-ms');if(el)el.style.width=Math.max(0,left/m.secs*100)+'%';if(n){const t=String(Math.max(0,Math.ceil(left)));if(n.textContent!==t){n.textContent=t;n.closest('.rlb-mh').dataset.t=t<=5?'low':t<=10?'mid':''}}if(left<=0)rlbAnswer(null);else setTimeout(tick,100)};tick()};
 const _rlbAnswerPv=rlbAnswer;rlbAnswer=function(i){const c=rlPvOn(),b=rlUI().b,m=b&&b.math;if(!c||!m||m.done)return _rlbAnswerPv(i);
@@ -106,13 +117,13 @@ const _rlbAnswerPv=rlbAnswer;rlbAnswer=function(i){const c=rlPvOn(),b=rlUI().b,m
   const ok=i==null?null:m.q.choices[i]===m.q.answer?1:0;c.tot++;if(ok)c.ok++;rlPvSend(c,m.i,m.tid,ok)};
 function rlPvSee(c,m){if(m.n!==c.n)return;const u=c.M.B.find(rlUI().b.actor),sk=u&&u.sk[m.i];c.note=`${c.foe.n} is answering a question${sk?` for ${sk.n}`:''}`;c.until=performance.now()+PV.ask*1000;rlbPanel();rlPvNote(c)}
 // the line under the battlefield while the other one is busy, with the seconds they have left
-function rlPvNote(c){const b=rlUI().b;if(!c.note||b.res||b.math||b.phase==='pick')return;const h=document.querySelector('#rlb-panel .rlb-hint span');if(!h)return;const t=c.note+(c.until?` ·\u00a0${Math.max(0,Math.ceil((c.until-performance.now())/1000))}\u00a0s`:'');if(h.textContent!==t)h.textContent=t}
+function rlPvNote(c){const b=rlUI().b;if(!c.note||b.res||b.math||b.phase==='pick')return;const h=document.querySelector('#rlb-panel .rlb-hint span');if(!h)return;const end=c.away||c.until,t=(c.away?`Waiting for ${c.foe.n} to reconnect…`:c.note)+(end?` ·\u00a0${Math.max(0,Math.ceil((end-performance.now())/1000))}\u00a0s`:'');if(h.textContent!==t)h.textContent=t}
 
 /* ---------- the end ---------- */
-function rlPvEnd(c,m){const b=rlUI().b,p=P_(),s=S(ui.sId),a=rlArena(s.id);clearInterval(c.watch);const w=m.w===c.me?1:m.w===2?.5:m.w==='void'?null:0,won=w===1;let items=[],d=null;
-  const why=m.why==='left'?`${c.foe.n} left the match.`:m.why==='away'?won?`${c.foe.n} lost the connection.`:'Your page stopped answering.':m.why==='idle'?won?`${c.foe.n} missed 3 turns.`:'You missed 3 turns.':m.why==='lost'?'The connection to the class was lost. Your rating stays the same.':w==null?'The match was called off. Your rating stays the same.':'';
+function rlPvEnd(c,m){const b=rlUI().b,p=P_(),s=S(ui.sId),a=rlArena(s.id);c.done=true;clearInterval(c.watch);rlCoNoLine(c);const w=m.w===c.me?1:m.w===2?.5:m.w==='void'?null:0,won=w===1;let items=[],d=null;
+  const why=m.why==='left'?`${c.foe.n} left the match.`:m.why==='away'?`${c.foe.n} lost the connection.${w==null?' Your rating stays the same.':''}`:m.why==='quiet'&&w!=null?won?`${c.foe.n} stopped answering.`:'Your page stopped answering.':m.why==='idle'?won?`${c.foe.n} missed 3 turns.`:'You missed 3 turns.':m.why==='lost'?'The connection to the class was lost. Your rating stays the same.':w==null?'The match was called off. Your rating stays the same.':'';
   if(w==null)a.live=c.was;else{d=c.d(w);a.live={r:Math.max(0,c.was.r+d),w:c.was.w+(won?1:0),l:c.was.l+(w===0?1:0)};
-    if(!p.pvp||p.pvp.d!==rlDay())p.pvp={d:rlDay(),n:0};if(p.pvp.n<PV.paid&&m.why!=='idle'&&m.why!=='away'||won&&p.pvp.n<PV.paid){p.pvp.n++;const r=won?PV.win:PV.lose;p.gems+=r.gems;p.gold+=r.gold;items=[{k:'gems',v:r.gems},{k:'gold',v:r.gold}]}
+    if(!p.pvp||p.pvp.d!==rlDay())p.pvp={d:rlDay(),n:0};if(p.pvp.n<PV.paid&&m.why!=='idle'&&m.why!=='quiet'||won&&p.pvp.n<PV.paid){p.pvp.n++;const r=won?PV.win:PV.lose;p.gems+=r.gems;p.gold+=r.gold;items=[{k:'gems',v:r.gems},{k:'gold',v:r.gold}]}
     if(won)rlQ(p,'arena',{})}
   if(typeof rlSfxEnd==='function'&&w!=null)rlSfxEnd(won);b.math=null;b.phase='go';b.pick=null;b.actor=null;b.res={won,items,xp:{},ups:{},...d!=null?{arenaD:d,rating:a.live.r}:{},pv:{w,why,none:w!=null&&!items.length}};
   rlArenaSign(s);save();rlSave(s.id);rlbSync();rlbPanel();const q=document.querySelector('.rlb-top [data-a="rlbQuit"]');if(q)q.textContent='Leave'}
@@ -121,7 +132,7 @@ const _rlbResultPv=rlbResult;rlbResult=function(b){if(!b.pv)return _rlbResultPv(
   if(r.pv.none){const L=o.querySelector('.rl-ritems');if(L)L.outerHTML=`<p class="muted">Rewards come from your first ${PV.paid} matches of the day.</p>`}
   if(r.pv.why)h.insertAdjacentHTML('afterend',`<p>${esc(r.pv.why)}</p>`);return box.innerHTML};
 const _rlbQuitPv=REALM_ACTIONS.rlbQuit;REALM_ACTIONS.rlbQuit=function(...a){const c=rlPvOn();if(!c||rlUI().b.res)return _rlbQuitPv(...a);
-  confirmBox('Leave the match?',`${c.foe.n} wins, and your rating goes down.`,'Leave',()=>{if(rlPvOn()!==c||rlUI().b.res)return;clearInterval(c.watch);rlLvSay({k:'pv',s:'out'});rlUI().b=null;c.wake();render()})};
+  confirmBox('Leave the match?',`${c.foe.n} wins, and your rating goes down.`,'Leave',()=>{if(rlPvOn()!==c||rlUI().b.res)return;c.done=true;clearInterval(c.watch);rlCoNoLine(c);rlLvSay({k:'pv',s:'out'});rlUI().b=null;c.wake();render()})};
 const _rlbPanelPv=rlbPanel;rlbPanel=function(){_rlbPanelPv();const c=rlPvOn(),b=rlUI().b;if(!c||b.res||b.math)return;const el=document.getElementById('rlb-panel');if(!el)return;
   if(b.phase==='pick'){const left=Math.max(0,c.until-performance.now());el.insertAdjacentHTML('afterbegin',`<div class="co-time" role="timer" aria-label="${PV.pick} seconds to choose a skill"><i style="animation-delay:${(left/1000-PV.pick).toFixed(2)}s;animation-duration:${PV.pick}s"></i></div>`)}else rlPvNote(c)};
 const _rlbSyncPv=rlbSync;rlbSync=function(){_rlbSyncPv();const c=rlPvOn();if(!c)return;document.getElementById('rlb')?.classList.add('pv');const w=document.getElementById('rlb-wave');if(w)w.textContent=PV.moves-c.n<10?` · ${rlPlural(PV.moves-c.n,'move')} left`:''};
@@ -135,10 +146,10 @@ const _rlArenaViewPv=rlArenaView;rlArenaView=function(s,p){if(!rlCfg().arena)ret
   return`<div class="seg pv-tabs" role="group" aria-label="Arena">${Object.keys(RL_ARENAS).map(k=>`<button data-a="rlArTab" data-v="${k}" aria-pressed="${t===k}">${RL_ARENAS[k]}</button>`).join('')}</div>${t==='live'?rlPvView(s,p):_rlArenaViewPv(s,p)}`};
 function rlPvView(s,p){const me=rlPvRec(s.id),T=rlTier(me.r),here=RLLV.me?[...RLLV.all.values()]:[],able=rlPvCan(),L=RLPV;
   const board=Object.keys(state.arena||{}).filter(id=>state.arena[id].live&&rlArenaMeets(s,id)).map(id=>({id,...state.arena[id].live})).sort((a,b)=>b.r-a.r).slice(0,10);
-  const row=o=>`<div class="rl-opp pv-row"><div class="pic">${rlMatePic(o.look)}</div><b>${esc(o.n)}</b>${L.ask===o.id?'<span class="muted">Asking…</span><button class="btn" data-a="rlPvStop">Cancel</button>':`<span class="muted">${L.line.includes(o.id)?'Looking for a match':L.no[o.id]?L.no[o.id]==='busy'?'In a match':'Not now':o.at&&o.at[6]?'In a battle':''}</span><button class="btn${L.line.includes(o.id)?' pri':''}" data-a="rlPvAsk" data-v="${esc(o.id)}"${able?'':' disabled'}>Challenge</button>`}</div>`;
+  const row=o=>`<div class="rl-opp pv-row"><div class="pic">${rlMatePic(o.look)}</div><b>${esc(o.n)}</b>${L.ask===o.id?'<span class="muted">Asking…</span><button class="btn" data-a="rlPvStop">Cancel</button>':`<span class="muted">${L.line.includes(o.id)?'Looking for a match':o.at&&o.at[6]?'In a battle':L.no[o.id]?'Not now':''}</span><button class="btn${L.line.includes(o.id)?' pri':''}" data-a="rlPvAsk" data-v="${esc(o.id)}"${able?'':' disabled'}>Challenge</button>`}</div>`;
   return`<div class="rl-arena"><div class="stack"><div class="panel rl-rank" style="--tc:${T.c}"><p class="rl-kicker">Live rating</p><p class="big num">${me.r}</p><p><b style="color:${T.c}">${T.n}</b> · ${me.w} won, ${me.l} lost</p></div>
    <div class="panel"><h3 style="margin-bottom:8px">Ladder</h3>${board.map((b,i)=>`<div class="rl-qrow${b.id===s.id?' me':''}"><span><b class="num">${i+1}</b> &nbsp;${esc(rlArenaName(b.id))}</span><span class="num" style="color:${rlTier(b.r).c}">${b.r}</span></div>`).join('')||'<p class="muted">No matches yet.</p>'}</div></div>
-  <div class="stack"><div class="panel stack pv-find"><button class="btn pri big" data-a="${L.find?'rlPvStop':'rlPvFind'}"${able?'':' disabled'}>${L.find?'Stop looking':'Find a match'}</button><p class="muted" role="status">${!RLLV.me?'You are not connected to your class right now.':!able?'Add champions to your team first.':L.find?'Looking for a classmate… You can close this window.':'You and a classmate, live. Your skill upgrades count, levels and gear don’t.'}</p></div>
+  <div class="stack"><div class="panel stack pv-find"><button class="btn pri big" data-a="${L.find?'rlPvStop':'rlPvFind'}"${able?'':' disabled'}>${L.find?'Stop looking':'Find a match'}</button><p class="muted" role="status">${!RLLV.me?L.again?'Connection lost. The search goes on when it is back.':'You are not connected to your class right now.':!able?'Add champions to your team first.':L.find?'Looking for a classmate… You can close this window.':'You and a classmate, live. Your skill upgrades count, levels and gear don’t.'}</p></div>
    <div class="panel"><h3 style="margin-bottom:8px">Here now</h3><div class="stack" style="gap:8px">${here.map(row).join('')||'<p class="muted">No classmates in the Realm right now.</p>'}</div></div></div></div>`}
 Object.assign(REALM_ACTIONS,{rlArTab(d){rlUI().atab=d.v;render()},rlPvFind:()=>rlPvFind(),rlPvStop:()=>rlPvStop(),rlPvAsk:d=>rlPvAsk(d.v)});
 RL_MENUS.arena.sub=(s,p)=>rlCfg().arena?`${rlTier(rlPvRec(s.id).r).n} · fight classmates live`:'Closed right now';
@@ -146,11 +157,17 @@ RL_MENUS.arena.sub=(s,p)=>rlCfg().arena?`${rlTier(rlPvRec(s.id).r).n} · fight c
 let rlPvKey='';function rlPvDraw(){const v=RLPV.inv,R=rlUI();let q=document.getElementById('rl-pvask'),f=document.getElementById('rl-pvfind');
   if(!v)q?.remove();else{if(!q){q=document.createElement('section');q.id='rl-pvask';q.className='pv-box';q.setAttribute('role','alertdialog');document.body.append(q);q.onclick=e=>{const a=e.target.closest('[data-pv]');if(a)rlPvAnswer(a.dataset.pv==='yes')}}
     q.innerHTML=`<div class="pic">${rlMatePic((RLLV.all.get(v)||{}).look)}</div><p><b>${esc(rlCoName(v))}</b> challenges you to a Live Arena match.</p><div class="row"><button type="button" class="btn pri" data-pv="yes">Fight</button><button type="button" class="btn" data-pv="no">Not now</button></div>`}
-  const chip=(RLPV.find||RLPV.ask)&&R.v!=='arena'&&!R.b;if(!chip)f?.remove();else{if(!f){f=document.createElement('section');f.id='rl-pvfind';f.setAttribute('role','status');document.body.append(f);f.onclick=e=>{if(e.target.closest('button'))rlPvStop()}}f.innerHTML=`<span>${RLPV.ask?`Asking ${esc(rlCoFirst(rlCoName(RLPV.ask)))}`:'Looking for a match'}…</span><button type="button" class="btn sm">Cancel</button>`}
-  const k=JSON.stringify([RLPV.find,RLPV.ask,RLPV.no,RLPV.line,RLLV.me,[...RLLV.all.values()].map(o=>[o.id,o.at&&o.at[6]])]);if(k!==rlPvKey){rlPvKey=k;if(R.v==='arena'&&!R.b&&(R.atab||'live')==='live'&&ui.sTab==='realm')render()}}
-{const o=RLLV.also;RLLV.also=()=>{o&&o();if(!RLLV.me)Object.assign(RLPV,{find:false,ask:null,inv:null,go:null,line:[]});if(RLPV.inv&&!RLLV.all.has(RLPV.inv))RLPV.inv=null;rlPvDraw()}}
+  const chip=(RLPV.find||RLPV.ask||RLPV.again)&&R.v!=='arena'&&!R.b;if(!chip)f?.remove();else{if(!f){f=document.createElement('section');f.id='rl-pvfind';f.setAttribute('role','status');document.body.append(f);f.onclick=e=>{if(e.target.closest('button'))rlPvStop()}}f.innerHTML=`<span>${RLPV.ask?`Asking ${esc(rlCoFirst(rlCoName(RLPV.ask)))}`:RLPV.again?'Reconnecting':'Looking for a match'}…</span><button type="button" class="btn sm">Cancel</button>`}
+  const k=JSON.stringify([RLPV.find,RLPV.again,RLPV.ask,RLPV.no,RLPV.line,RLLV.me,[...RLLV.all.values()].map(o=>[o.id,o.at&&o.at[6]])]);if(k!==rlPvKey){rlPvKey=k;if(R.v==='arena'&&!R.b&&(R.atab||'live')==='live'&&ui.sTab==='realm')render()}}
+{const o=RLLV.also;RLLV.also=()=>{o&&o();rlPvNews();if(RLPV.inv&&!RLLV.all.has(RLPV.inv))RLPV.inv=null;rlPvDraw()}}
+// the line broke or is back. A search goes on by itself. A challenge is gone, as the referee has taken it back
+function rlPvNews(){const L=RLPV;if(L.me===RLLV.me)return;const was=L.me;L.me=RLLV.me;
+  if(was){if(L.ask)toast(`The connection was lost. Challenge ${rlCoFirst(L.askN||'your classmate')} again in a moment.`);Object.assign(L,{again:L.again||L.find,find:false,ask:null,inv:null,go:null})}
+  if(!L.me)return;
+  if(!rlPvOn()||rlPvOn().over)rlLvSay({k:'pv',s:'out'});   // no match on this page any more: whoever still waits for it needn't
+  if(L.again){L.again=false;if(rlPvCan()&&!rlPvBusy())rlPvFind()}}
 // a fight, or leaving the Realm, ends the search
-const _rl3dSyncPv=rl3dSync;rl3dSync=function(){_rl3dSyncPv();const away=ui.mode!=='student'||ui.sTab!=='realm',b=rlUI().b;if((away||b)&&(RLPV.find||RLPV.ask))rlPvStop();if((away||b)&&RLPV.inv)rlPvAnswer(false);if(document.getElementById('rl-pvfind')||RLPV.find||RLPV.ask)rlPvDraw()};
+const _rl3dSyncPv=rl3dSync;rl3dSync=function(){_rl3dSyncPv();const away=ui.mode!=='student'||ui.sTab!=='realm',b=rlUI().b;if((away||b)&&(RLPV.find||RLPV.ask||RLPV.again))rlPvStop();if((away||b)&&RLPV.inv)rlPvAnswer(false);if(document.getElementById('rl-pvfind')||RLPV.find||RLPV.ask)rlPvDraw()};
 const _rlMenuKeyPv=rlMenuKey;rlMenuKey=function(k){if(k==='Escape'&&RLPV.inv){rlPvAnswer(false);return true}return _rlMenuKeyPv(k)};
 // the way in from a classmate's card (realm-mate.js)
 const _rlMatePaintPv=rlMatePaint;rlMatePaint=function(o,c,late){_rlMatePaintPv(o,c,late);const f=document.querySelector('#rl-mate footer');if(!f||!rlCfg().arena)return;const b=document.createElement('button');b.type='button';b.className='btn pri m-fight';b.disabled=!rlPvCan();b.textContent='Live Arena match';b.onclick=()=>{rlMateClose();rlPvAsk(o.id)};const w=f.querySelector('[data-mate=fight]'),n=f.querySelector('.m-note');if(w){if(n)n.textContent='Live: you play each other, for your rating. Friendly: their team plays by itself, nothing is won or lost.';const r=document.createElement('div');r.className='m-two';w.replaceWith(r);r.append(b,w)}else{b.style.marginBottom='9px';f.prepend(b)}};   // side by side with the friendly battle, so that the team above has room
