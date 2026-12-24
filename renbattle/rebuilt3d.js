@@ -8,7 +8,7 @@ import {clone as skelClone} from '../three-skel.js';
 import {decoder} from './brontos3d.js';
 
 const BASE=new URL('..',import.meta.url).href;
-export const VER='?6',OWN={nyx:'?9',brontos:'?7',crag:'?7',digby:'?7',arlo:'?7',kai:'?7',milo:'?7',brenna:'?7'};   // raise it when a model file changes; OWN: for one champion only (the same value in NEW, realm-fig3d.js)
+export const VER='?6',OWN={nyx:'?9',brontos:'?7',crag:'?7',digby:'?7',arlo:'?7',kai:'?7',milo:'?7',brenna:'?7',thorne:'?7'};   // raise it when a model file changes; OWN: for one champion only (the same value in NEW, realm-fig3d.js)
 // clips: skill 1, 2, 3 -> [clip, the moment it strikes, where it is over], in seconds. K: how large he is, in metres of the arena pages (one number, or one for each stage)
 // a fourth entry slows him down between two blows: [from, until, how slow in the middle (1: not at all)], in seconds of the clip
 // more: clips that a skill plays one after another, and how long they are
@@ -61,7 +61,7 @@ const HERO={
   // both hands always hold her teapot, on a bone of its own; her right hand stands in for it here
   sage:{K:[1.44,1.47,1.6],clips:[['splash',.88,1.38],['pour',1.8,2.12],['draught',1.41,2.02]],down:2.2,grip:[0,0,0].map(()=>({tip:[.05,-.045,0],butt:[-.03,-.045,0],dir:[1,0,0],palm:[.012,-.048,0]}))},
   // no weapon: his antlers strike, and his right hand stands in for them here. rush (a gait, so not in `more`) is his charge, turn: the hop with which he turns around
-  thorne:{K:[1.9,1.94,2],clips:[['gore',.27,.92],['totem',1.32,2],['tempest',1.44,2.05]],more:{turn:.5},down:2.6,grip:[0,0,0].map(()=>({tip:[.05,-.045,0],butt:[-.03,-.045,0],dir:[1,0,0],palm:[.012,-.048,0]}))},
+  thorne:{K:[1.9,1.94,2],clips:[['gore',.27,.92],['totem',1.32,2],['tempest',1.44,2.05]],more:{turn:.5,ride:1.9},down:2.6,grip:[0,0,0].map(()=>({tip:[.05,-.045,0],butt:[-.03,-.045,0],dir:[1,0,0],palm:[.012,-.048,0]}))},
   // both hands hold his pitchfork: tip is the end of its middle tine. The hay bale on his back has a bone of its own
   milo:{K:[1.5,1.54,1.6],clips:[['thrust',.30,1],['haymaker',.44,1.38],['toss',1.78,3]],more:{ride:1.9},down:2.4,grip:[
     {tip:[.1061,.2678,.3513],butt:[-.08528,-.3058,-.5315],dir:[.1789,.5361,.825],palm:[.02197,-.06022,.00615]},
