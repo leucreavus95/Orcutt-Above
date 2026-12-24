@@ -105,7 +105,9 @@ export function makePicker({at,cls='',may,play,riding=()=>false,say=()=>{}}){
 .emo-w button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:70px;padding:6px 2px;border:0;border-radius:11px;background:rgba(255,255,255,.08);font-size:12.5px}.emo-w button span{font-size:26px;line-height:1}.emo-w button:hover,.emo-w button:focus-visible{background:rgba(255,210,63,.28)}
 .emo-w button[aria-disabled=true]{opacity:.4}
 .emo-b kbd,.emo-w kbd{font:700 11px/1 system-ui,sans-serif;border:1px solid currentColor;border-radius:5px;padding:2px 4px;opacity:.65;background:none}.emo-w kbd{position:absolute;right:4px;top:4px;border:0}
-.touch .emo-b kbd,.touch .emo-w kbd{display:none}@media(max-width:660px){.emo-w{grid-template-columns:repeat(4,1fr);width:min(360px,calc(100vw - 20px));box-sizing:border-box;bottom:auto;top:50%;transform:translate(-50%,-50%)}}`;document.head.append(st);
+.touch .emo-b kbd,.touch .emo-w kbd{display:none}@media(max-width:660px){.emo-w{grid-template-columns:repeat(4,1fr);width:min(360px,calc(100vw - 20px));box-sizing:border-box;bottom:auto;top:50%;transform:translate(-50%,-50%)}}
+/* an upright phone: at the lower edge, clear of the page's buttons at the right */
+@media(max-width:660px) and (min-height:481px){.emo-w{top:auto;bottom:12px;transform:translateX(-50%)}}`;document.head.append(st);
   const can=n=>EMOTES[n].arms||!riding();
   const open=on=>{on=on&&may();if(on)for(const k of w.children)k.setAttribute('aria-disabled',!can(k.dataset.e));w.classList.toggle('on',on);b.setAttribute('aria-expanded',on)},isOn=()=>w.classList.contains('on'),go=n=>{open(false);if(!may())return;if(can(n))play(n);else say('Get off your mount for that one. While riding you can wave and salute.')};
   b.addEventListener('pointerdown',e=>e.stopPropagation());b.onclick=()=>{open(!isOn());b.blur()};w.addEventListener('pointerdown',e=>e.stopPropagation());w.onclick=e=>{const k=e.target.closest('button');if(k){k.blur();go(k.dataset.e)}};
