@@ -186,7 +186,7 @@ export function makeGather(A){
 
   // the ferry to the housing island leaves from Orcutt Village: a sign on a post, like the houses have. It takes the clearest spot around the square, out of the roads, off the houses and the paths to their doors
   const ferries=[];
-  function spotFor(n,far,hw,gap){const paths=A.VILLAGE.filter(q=>q.n.id===n.id).flatMap(q=>q.walk.slice(1).map((w,i)=>[...q.walk[i],...w])),[cx,cz]=A.W2(n.x,n.y),ST=A.data().story||{},folk=[...(ST.folk||[]),...(ST.spots||[]).filter(s=>s.kind==='npc').map(s=>[s.x,s.y])].map(q=>A.spotAt(...q)),stall=A.stallOf(n.id);let best=null,bs=-1;
+  function spotFor(n,far,hw,gap){const paths=A.VILLAGE.filter(q=>q.n.id===n.id).flatMap(q=>q.walk.slice(1).map((w,i)=>[...q.walk[i],...w])),[cx,cz]=A.W2(n.x,n.y),ST=A.data().story||{},folk=[...(ST.folk||[]),...(ST.spots||[]).filter(s=>s.kind==='npc'&&s.id!=='dot').map(s=>[s.x,s.y])].map(q=>A.spotAt(...q)),stall=A.stallOf(n.id);let best=null,bs=-1;
     for(const d of far)for(let i=0;i<48;i++){const a=i/48*Math.PI*2,x=cx+Math.sin(a)*d,z=cz+Math.cos(a)*d;let room=9;
       if(gap&&paths.some(w=>A.segDist(x,z,...w)<gap+hw-.9))continue;
       if(!A.walkable(x,z)||!A.walkable(x+Math.sin(a)*1.2,z+Math.cos(a)*1.2)||Math.hypot(x-cx-stall.x,z-cz-stall.z)<4||things.some(t=>Math.hypot(t.x-x,t.z-z)<2.6)||folk.some(([u,v])=>Math.hypot(u-x,v-z)<4||Math.hypot(u-x+Math.sin(a)*1.1,v-z+Math.cos(a)*1.1)<4.5))continue;   // people start talking at 2.3
