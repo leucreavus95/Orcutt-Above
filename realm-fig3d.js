@@ -192,7 +192,7 @@ function fallStep(F,dt){const f=F.fall,up=(f.t+dt-LAND-f.lie)/RISE;f.t+=dt;if(up
 
 /* ---------- drawing ---------- */
 // download a team's models ahead of time, so they are at hand when a battle starts (files only: nothing is built or drawn)
-const asked=new Set(),NEW={kai:'?7',fern:'?6',crag:'?7',nyx:'?9',arlo:'?7',digby:'?7',chime:'?6',origa:'?6',garrow:'?6',tink:'?6',vexis:'?6',pip:'?6',sage:'?6',thorne:'?6',milo:'?6',brenna:'?6',wick:'?6',brontos:'?7',brakk:'?2',burl:'?2'}; // NEW: VER in renbattle/rebuilt3d.js, for wick VER in wick3d.js, for brakk and burl VER in their own files
+const asked=new Set(),NEW={renfire:'?2',kai:'?7',fern:'?6',crag:'?7',nyx:'?9',arlo:'?7',digby:'?7',chime:'?6',origa:'?6',garrow:'?6',tink:'?6',vexis:'?6',pip:'?6',sage:'?6',thorne:'?6',milo:'?6',brenna:'?6',wick:'?6',brontos:'?7',brakk:'?2',burl:'?2'}; // NEW: VER in renbattle/rebuilt3d.js, for wick VER in wick3d.js, for renfire, brakk and burl VER in their own files
 function fetchTeam(list){for(const[id,stage]of list){const ch=CHAMP[id],k=ch+'-'+stage;if(!ch||asked.has(k))continue;asked.add(k);
   fetch(new URL('models/'+k+'.glb'+(NEW[ch]||''),import.meta.url),{priority:'low'}).then(r=>r.arrayBuffer()).catch(()=>{});
   TRIPO[ch]().catch(()=>{})}}
@@ -315,6 +315,8 @@ export const fig={
   shade(cv){const F=figs.get(cv);return F&&F.dark?[R.domElement,...F.dark,F.dead?SHADE*.6:SHADE]:null},
   // is the battle in a 3D arena, its picture, and where a fighter's health bar goes there: [x, y] on the stage
   get full(){return full},draw,over(el){const cv=full&&el.querySelector('.rl-artcv'),F=cv&&figs.get(cv);return F&&F.top3||null},
+  // hide him or show him again, for the skills drawn in realm-arenafx.js
+  hide(uid,on){const u=document.getElementById('rlu-'+uid),F=u&&figs.get(u.querySelector('.rl-artcv'));if(F)F.gone=on?1:0},
   // is he out of sight right now (Digby under the floor, Vexis in his venom, Nyx among her moths)? Then his name and health bar go too
   away(el){const cv=full&&el.querySelector('.rl-artcv'),F=cv&&figs.get(cv);return !!(F&&F.gone)},
   has(uid){const u=document.getElementById('rlu-'+uid),cv=u&&u.querySelector('.rl-artcv');return !!(cv&&figs.has(cv)&&figs.get(cv).at)},
