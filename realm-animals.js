@@ -4,19 +4,22 @@
    the bones of all of them are in one small picture that the shader reads.
    To add one: a line in KIND, its skeleton in RIG, its model, and its land in LAND. */
 
+import {softCircle} from './realm-rounds.js?v=202612241954';
+
 /* gait: hop (the whole body jumps) or legs (a foot stays where it is put down while the body goes over it, then it is lifted and swung ahead).
    v, run: metres a second, calm and running away. near: how close somebody may come. herd: they like to stay together. shore: looks for the beach.
    Pairs are [calm, running]. step: metres for one round of the legs. hold: the part of a round a foot stands still. lift: how high it is picked up.
    sway: how far the spine bends from side to side. roll: rocks from foot to foot. nod: how far the back bends up and down. toes: how far a lifted foot points down.
    A hop: long [metres, metres], time [s, s], high [m, m], kick: how far the hind feet trail behind.
-   stretch: how much longer a leg may get when it unfolds (a toad's is folded up when it sits). splay: how far the hind feet go out to the sides. */
+   stretch: how much longer a leg may get when it unfolds (a toad's is folded up when it sits). splay: how far the hind feet go out to the sides. tail: how high the tail is carried in a run.
+   round: half the width and half the length of the soft shadow under it, in metres. */
 const KIND={
-  toad:{gait:'hop',v:.8,run:2.6,long:[.5,.85],time:[.5,.44],high:[.24,.36],kick:.34,stretch:1.4,splay:.05,tip:.4,near:3.4},
-  hare:{gait:'hop',v:.9,run:4.2,long:[.42,1.15],time:[.36,.34],high:[.12,.26],kick:.26,tip:.3,near:5},
-  penguin:{gait:'legs',v:.42,run:1.2,step:[.3,.46],hold:[.6,.52],lift:[.05,.07],roll:.15,toes:.15,near:3,herd:1},
-  turtle:{gait:'legs',v:.24,run:.55,step:[.4,.5],hold:[.58,.55],lift:[.11,.13],stretch:1.3,sway:.09,nod:.03,toes:0,near:2.2,shore:1},
-  lizard:{gait:'legs',v:.34,run:1.5,step:[.23,.42],hold:[.62,.42],lift:[.055,.065],sway:.16,toes:.5,near:3.6},
-  fennec:{gait:'legs',v:.65,run:2.6,step:[.36,.62],hold:[.58,.32],lift:[.075,.12],sway:.03,nod:.04,toes:.8,near:4.8},
+  toad:{gait:'hop',round:[.3,.32],v:.8,run:2.6,long:[.5,.85],time:[.5,.44],high:[.24,.36],kick:.34,stretch:1.4,splay:.05,tip:.4,near:3.4},
+  hare:{gait:'hop',round:[.16,.3],v:.9,run:4.2,long:[.42,1.15],time:[.36,.34],high:[.12,.26],kick:.26,splay:.035,tip:.3,near:5},
+  penguin:{gait:'legs',round:[.27,.26],v:.42,run:1.2,step:[.26,.38],hold:[.6,.52],lift:[.05,.065],stretch:1.5,roll:.15,toes:.15,near:3,herd:1},
+  turtle:{gait:'legs',round:[.42,.44],v:.24,run:.55,step:[.3,.36],hold:[.62,.58],lift:[.07,.08],stretch:1.7,sway:.09,nod:.02,toes:0,near:2.2,shore:1},
+  lizard:{gait:'legs',round:[.15,.5],v:.34,run:1.5,step:[.23,.42],hold:[.62,.42],lift:[.055,.065],sway:.16,toes:.5,stretch:1.12,near:3.6},
+  fennec:{gait:'legs',round:[.14,.36],v:.65,run:2.6,step:[.36,.62],hold:[.58,.32],lift:[.075,.12],sway:.03,nod:.04,toes:.8,tail:.3,stretch:1.14,near:4.8},
 };
 const LAND={g:'hare',e:'lizard',t:'turtle',l:'fennec',d:'toad',s:'penguin',a:'hare'};
 const LEAN={legs:1,hop:.8};   // how far a body tips with the slope it stands on
@@ -24,6 +27,7 @@ const MANY=5,FEW=2,SIGHT=68;
 
 /* THE SKELETONS. Every joint is a place in the resting model (metres, nose to +z, the left side is +x); the right side is the same turned over.
    body: name, the bone it hangs on, its joint, where it ends, how thick the body is there.
+   apart: the legs are pieces of their own in the model, so the skin of the body never stretches along with them.
    legs: the bone it hangs on, hip, knee, ankle, (toe joint,) end of the foot, how thick each piece is, and when in the round it steps (the right side half a round later). */
 const RIG={
   fennec:{body:[['trunk',-1,[0,.36,-.1],[0,.36,.08],.085],['chest',0,[0,.36,.08],[0,.35,.24],.085],['head',1,[0,.41,.29],[0,.46,.4],.075],['tail',0,[0,.4,-.18],[0,.32,-.29],.045],['tip',3,[0,.31,-.29],[0,.12,-.44],.05],['ear',2,[.06,.51,.35],[.13,.62,.36],.03,1]],
@@ -35,7 +39,7 @@ const RIG={
   hare:{body:[['trunk',-1,[0,.15,-.14],[0,.15,-.02],.1],['chest',0,[0,.15,0],[0,.15,.1],.09],['head',1,[0,.18,.16],[0,.18,.25],.07],['tail',0,[0,.08,-.23],[0,.075,-.29],.035],['ear',2,[.045,.24,.19],[.095,.36,.155],.03,1]],
     legs:[{on:1,j:[[.07,.13,.09],[.08,.065,.105],[.095,.032,.185]],end:[.1,.02,.24],r:[.04,.03,.022,.022],at:0},
       {on:0,j:[[.095,.14,-.12],[.108,.1,-.05],[.108,.03,-.175]],end:[.115,.015,0],r:[.065,.06,.022,.022],at:.5}]},
-  toad:{body:[['trunk',-1,[0,.25,-.12],[0,.25,.03],.265],['chest',0,[0,.3,.03],[0,.32,.1],.23],['head',1,[0,.42,.1],[0,.45,.24],.12]],
+  toad:{apart:1,body:[['trunk',-1,[0,.25,-.12],[0,.25,.03],.265],['chest',0,[0,.3,.03],[0,.32,.1],.23],['head',1,[0,.42,.1],[0,.45,.24],.12]],
     legs:[{on:1,j:[[.19,.27,.1],[.225,.15,.14],[.17,.04,.15]],end:[.165,.02,.2],r:[.03,.045,.045,.035],at:0},
       {on:0,j:[[.21,.12,-.09],[.25,.11,.07],[.24,.035,-.09]],end:[.25,.02,.06],r:[.05,.07,.04,.035],at:.5}]},
   penguin:{body:[['trunk',-1,[0,.1,0],[0,.35,0],.27],['head',0,[0,.48,.02],[0,.6,.04],.22],['wing',0,[.255,.45,-.01],[.31,.3,-.01],.03,1]],
@@ -48,6 +52,9 @@ const RIG={
 const ease=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)},mix=(p,k)=>p[0]+(p[1]-p[0])*k;
 
 export function makeAnimals({THREE,scene,me,prop,partOf,ground,free,regionAt,shore}){
+  // a soft shadow right under each of them, as people have: the sun's own shadow starts a little beside the feet
+  const under=new THREE.InstancedMesh(new THREE.PlaneGeometry(2,2).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:softCircle(),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),MANY);
+  under.count=0;under.frustumCulled=false;under.renderOrder=1;scene.add(under);
   const still=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches),rnd=(a,b)=>a+Math.random()*(b-a),turn=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
   const V3=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),X=V3(1,0,0);
   const herds={},all=[];for(let i=0;i<MANY;i++)all.push({k:null,wait:0,x:0,z:0,rot:0,size:0});
@@ -57,16 +64,25 @@ export function makeAnimals({THREE,scene,me,prop,partOf,ground,free,regionAt,sho
   function skeleton(k){const R=RIG[k],bones=[],legs=[],at={},flip=(p,s)=>V3(p[0]*s,p[1],p[2]);
     R.body.forEach(([name,on,a,b,r,two],i)=>{at[i]=bones.length;for(const s of two?[1,-1]:[1])bones.push({name,side:s,on:on<0?-1:at[on],a:flip(a,s),b:flip(b,s),r,m:new THREE.Matrix4()})});
     for(const L of R.legs)for(const s of[1,-1]){const j=L.j.map(p=>flip(p,s)),end=flip(L.end,s),first=bones.length,P=[...j,end];
-      j.forEach((a,i)=>bones.push({name:'leg',side:s,a,b:P[i+1],r:L.r[i],m:new THREE.Matrix4()}));
+      j.forEach((a,i)=>bones.push({name:'leg',leg:legs.length,side:s,a,b:P[i+1],r:L.r[i],m:new THREE.Matrix4()}));
       const[h,n,t]=j,line=t.clone().sub(h).normalize(),bend=n.clone().sub(h);bend.addScaledVector(line,-bend.dot(line)).normalize();
       legs.push({on:at[L.on],j,end,first,side:s,front:L===R.legs[0],at:L.at+(s<0?.5:0),up:n.clone().sub(h),low:t.clone().sub(n),bend,l1:h.distanceTo(n),l2:n.distanceTo(t),sole:0})}
     return{bones,legs}}
 
+  // for a model whose legs are pieces of their own: which leg every corner belongs to, -1 for the body, which is the biggest piece
+  function pieces(P,S){const N=P.count,up=[],at={},id=[],root=i=>{while(up[i]!==i)i=up[i]=up[up[i]];return i};
+    for(let i=0;i<N;i++){const k=P.getX(i).toFixed(4)+','+P.getY(i).toFixed(4)+','+P.getZ(i).toFixed(4);if(at[k]==null){at[k]=up.length;up.push(up.length)}id.push(at[k])}
+    for(let i=0;i<N;i+=3){up[root(id[i+1])]=root(id[i]);up[root(id[i+2])]=root(id[i])}
+    const of={};for(let i=0;i<N;i++){const o=of[root(id[i])]??={n:0,x:0,z:0};o.n++;o.x+=P.getX(i);o.z+=P.getZ(i)}
+    const all=Object.values(of),big=all.reduce((a,o)=>o.n>a.n?o:a);
+    for(const o of all){let low=1e9;o.leg=-1;if(o!==big)S.legs.forEach((l,n)=>{const m=l.j.reduce((a,p)=>[a[0]+p.x/l.j.length,a[1]+p.z/l.j.length],[0,0]),d=Math.hypot(o.x/o.n-m[0],o.z/o.n-m[1]);if(d<low){low=d;o.leg=n}})}
+    return id.map(i=>of[root(i)].leg)}
+
   // which bones each corner of the model follows: the nearest ones, softly shared where two meet
-  function skin(g,S){const P=g.attributes.position,N=P.count,I=new Float32Array(N*4),W=new Float32Array(N*4),p=V3(),q=V3(),d=V3(),low=S.legs.map(()=>9),soft=.045,seen={};
+  function skin(g,S,apart){const P=g.attributes.position,N=P.count,I=new Float32Array(N*4),W=new Float32Array(N*4),p=V3(),q=V3(),d=V3(),low=S.legs.map(()=>9),soft=.045,seen={},own=apart?pieces(P,S):null;
     for(let i=0;i<N;i++){p.set(P.getX(i),P.getY(i),P.getZ(i));const same=p.x.toFixed(4)+p.y.toFixed(4)+p.z.toFixed(4),old=seen[same];   // every corner is there several times
       if(old!=null){for(let c=0;c<4;c++){I[i*4+c]=I[old*4+c];W[i*4+c]=W[old*4+c]}continue}seen[same]=i;
-      const L=S.bones.map((b,n)=>{d.copy(b.b).sub(b.a);const t=Math.max(0,Math.min(1,q.copy(p).sub(b.a).dot(d)/d.lengthSq()));return[q.copy(b.a).addScaledVector(d,t).distanceTo(p)-b.r,n]}).sort((a,b)=>a[0]-b[0]).slice(0,4);
+      const L=S.bones.map((b,n)=>{if(own&&own[i]!==(b.leg??-1))return[9,n];d.copy(b.b).sub(b.a);const t=Math.max(0,Math.min(1,q.copy(p).sub(b.a).dot(d)/d.lengthSq()));return[q.copy(b.a).addScaledVector(d,t).distanceTo(p)-b.r,n]}).sort((a,b)=>a[0]-b[0]).slice(0,4);
       let sum=0;const w=L.map(([v])=>{const u=Math.max(0,1-(v-L[0][0])/soft);sum+=u*u;return u*u});
       L.forEach(([,n],c)=>{I[i*4+c]=n;W[i*4+c]=w[c]/sum});
       S.legs.forEach((l,n)=>{if(L[0][1]===l.first+l.j.length-1)low[n]=Math.min(low[n],p.y)})}
@@ -75,7 +91,7 @@ export function makeAnimals({THREE,scene,me,prop,partOf,ground,free,regionAt,sho
 
   // the mesh of a kind, loaded the first time the student is in its land
   function herd(k){if(herds[k])return herds[k];const S=skeleton(k),H=herds[k]={o:null,S};
-    prop('animal-'+k,parts=>{if(!parts)return;const g=partOf(parts);skin(g,S);
+    prop('animal-'+k,parts=>{if(!parts)return;const g=partOf(parts);skin(g,S,RIG[k].apart);
       const w=S.bones.length*3,data=new Float32Array(w*MANY*4),tex=H.tex=new THREE.DataTexture(data,w,MANY,THREE.RGBAFormat,THREE.FloatType);tex.needsUpdate=true;
       const pose=sh=>{sh.uniforms.uBones={value:tex};sh.vertexShader=`attribute vec4 aBone,aShare;uniform sampler2D uBones;
         mat4 boneOf(float b){int i=int(b+.5)*3;return transpose(mat4(texelFetch(uBones,ivec2(i,gl_InstanceID),0),texelFetch(uBones,ivec2(i+1,gl_InstanceID),0),texelFetch(uBones,ivec2(i+2,gl_InstanceID),0),vec4(0.,0.,0.,1.)));}
@@ -136,8 +152,8 @@ export function makeAnimals({THREE,scene,me,prop,partOf,ground,free,regionAt,sho
       by('trunk',(b,p)=>bend(b,p,nod*Math.sin(r*W*2),-sw*s*.6,-(K.roll||0)*Math.max(m,a.lift*.6)*s,breath*.002+m*(K.roll?.012:.006)*Math.cos(r*W*2)-(K.nod&&!K.shore?.036*a.pace:0)));
       by('chest',(b,p)=>bend(b,p,-nod*1.6*Math.sin(r*W*2),sw*s*1.3,0));
       by('head',(b,p)=>bend(b,p,nod*.6*Math.sin(r*W*2)+Math.max(0,look)*.2,look-sw*s*.7,(K.roll||0)*m*s*.6));
-      by('tail',(b,p)=>bend(b,p,-.12*a.pace,sw*1.2*Math.sin(r*W-.9)+Math.sin(T*1.1+i)*.08*calm,0));by('mid',(b,p)=>bend(b,p,0,sw*1.8*Math.sin(r*W-1.9),0));
-      by('tip',(b,p)=>bend(b,p,-.15*a.pace,sw*2*Math.sin(r*W-2.7)+Math.sin(T*1.1+i-.8)*.12*calm,0));
+      by('tail',(b,p)=>bend(b,p,(K.tail||-.12)*a.pace,sw*1.2*Math.sin(r*W-.9)+Math.sin(T*1.1+i)*.08*calm,0));by('mid',(b,p)=>bend(b,p,0,sw*1.8*Math.sin(r*W-1.9),0));
+      by('tip',(b,p)=>bend(b,p,(K.tail||-.15)*a.pace,sw*2*Math.sin(r*W-2.7)+Math.sin(T*1.1+i-.8)*.12*calm,0));
       by('ear',(b,p)=>bend(b,p,-.35*a.pace,0,b.side*(-.2*a.pace+.06*Math.max(0,Math.sin(T*3+i*5+b.side)-.8)*5*calm)));
       by('wing',(b,p)=>bend(b,p,0,0,b.side*(.12*m+.35*a.pace*m+.1*m*Math.sin(r*W*2))));
       for(const l of S.legs){const p=(r+l.at)%1,u=(p-hold)/(1-hold);l.down=p<hold;
@@ -146,7 +162,7 @@ export function makeAnimals({THREE,scene,me,prop,partOf,ground,free,regionAt,sho
     else{const up=a.jump>0,q=up?1-a.jump/a.long:0,air=up?Math.sin(Math.PI*q):0,crouch=up?1-ease(0,.12,q):Math.max(Math.sin(a.land*Math.PI)*.8,a.go>0?1-ease(0,.14,a.rest):0),big=up?a.up/K.high[1]:0,D=a.far||0;
       rise=air*(up?a.up:0);pitch=up?-K.tip*big*Math.sin(q*W)*(q<.5?1:.7):0;const c=Math.cos(pitch),e=Math.sin(pitch);
       by('trunk',(b,p)=>bend(b,p,-.05*crouch,0,0,breath*.003-.035*crouch));by('chest',(b,p)=>bend(b,p,.1*crouch-.12*air*big,0,0));
-      by('head',(b,p)=>bend(b,p,-.08*crouch-pitch*.5,look*.7,0));by('ear',(b,p)=>bend(b,p,-.75*air*big-.1*crouch,0,b.side*.12*Math.max(0,Math.sin(T*3+i*5+b.side)-.8)*5*calm));by('tail',(b,p)=>bend(b,p,-.3*air,0,0));
+      by('head',(b,p)=>bend(b,p,-.08*crouch-pitch*.5,look*.7,0));by('ear',(b,p)=>bend(b,p,-.75*air*big-.1*crouch,0,b.side*.12*Math.max(0,Math.sin(T*3+i*5+b.side)-.8)*5*calm));by('tail',(b,p)=>bend(b,p,1.1*Math.max(air,ease(0,.12,q)*(1-ease(.85,1,q))),0,0));
       for(const l of S.legs){const k=big*(D?1:.4);
         // where the foot would be if it still stood on the ground it jumped from, or already on the ground it comes down to, seen from the tipped body
         const held=(w)=>{const y=l.end.y-rise,z=l.end.z+w;return[y*c+z*e-l.end.y,z*c-y*e-l.end.z]},[oy,oz]=held(-D*q),[ly,lz]=held(D*(1-q));let y=0,z=0,tip=0,x=0;l.down=!up;
@@ -157,7 +173,7 @@ export function makeAnimals({THREE,scene,me,prop,partOf,ground,free,regionAt,sho
 
   const P=V3(),G=V3(),A=new THREE.Euler(0,0,0,'YXZ'),AQ=new THREE.Quaternion(),count={};let T=0;
   return{all,herds,KIND,LAND,RIG,
-    off(){for(const k in herds)if(herds[k].o)herds[k].o.count=0;for(const a of all)a.k=null;fresh=true},
+    off(){under.count=0;for(const k in herds)if(herds[k].o)herds[k].o.count=0;for(const a of all)a.k=null;fresh=true},
     step(dt,{house,weak}){T+=dt;const reg=regionAt(me.x,me.z),k=LAND[reg],many=still?0:weak?FEW:MANY;
       if(k&&!still)herd(k);
       all.forEach((a,i)=>{
@@ -166,7 +182,7 @@ export function makeAnimals({THREE,scene,me,prop,partOf,ground,free,regionAt,sho
           Object.assign(a,{k,x:p[0],z:p[1],hx:p[0],hz:p[1],rot:rnd(0,6.283),go:0,flee:0,jump:0,rest:0,far:0,up:0,long:1,land:0,next:rnd(0,3),move:0,lift:0,speed:0,pace:0,round:Math.random(),size:fresh?1:0,lie:null,tip:null,big:rnd(.88,1.12),bump:0,side:0});a.want=a.rot}
         a.size=Math.min(1,a.size+dt*2);think(a,KIND[a.k],dt)});
       if(k&&herds[k]&&herds[k].o)fresh=false;
-      for(const q in herds)count[q]=0;
+      for(const q in herds)count[q]=0;under.count=0;
       all.forEach((a,i)=>{if(!a.k)return;const K=KIND[a.k],H=herds[a.k],j=count[a.k]++,s=a.big*a.size;
         // it stands on the ground as it is drawn and tips with it, so nobody hovers on a slope; measured again only after a few steps
         if(!a.lie||Math.hypot(a.lie[0]-a.x,a.lie[1]-a.z)>.07){const r=.3;a.lie=[a.x,a.z,ground(a.x,a.z),(ground(a.x+r,a.z)-ground(a.x-r,a.z))/(2*r),(ground(a.x,a.z+r)-ground(a.x,a.z-r))/(2*r)];a.tip=a.tip||a.lie.slice(2)}
@@ -175,6 +191,9 @@ export function makeAnimals({THREE,scene,me,prop,partOf,ground,free,regionAt,sho
         A.set(pitch-Math.atan(f)*l,a.rot,Math.atan(u)*l);a.y=g+rise*s-Math.min(.08,Math.hypot(f,u)*(1-l)*.2);
         M.compose(P.set(a.x,a.y,a.z),AQ.setFromEuler(A),G.set(s,s,s));H.o.setMatrixAt(j,M);
         const D=H.tex.image.data,w=H.S.bones.length*12;H.S.bones.forEach((b,n)=>{const v=b.m.elements,o=j*w+n*12;for(let r=0;r<3;r++)for(let q=0;q<4;q++)D[o+r*4+q]=v[q*4+r]});
+        // flat on the slope, and smaller while the animal is in the air
+        const wide=s*(1-Math.min(.45,rise*1.1));A.set(-Math.atan(f),a.rot,Math.atan(u));M2.compose(P.set(a.x,g+.03,a.z),AQ.setFromEuler(A),G.set(K.round[0]*wide,1,K.round[1]*wide));under.setMatrixAt(under.count++,M2);
         if(window.__feet)__feet(a,H.S,M)});
       for(const q in herds){const H=herds[q];if(!H.o)continue;H.o.count=count[q];H.o.visible=count[q]>0;if(count[q]){H.o.instanceMatrix.needsUpdate=true;H.tex.needsUpdate=true}}
+      under.visible=under.count>0;if(under.count)under.instanceMatrix.needsUpdate=true;
     }}}

@@ -1577,7 +1577,7 @@ function step(dt,now){
 }
 // the circles for what stands about and for the wild animals (realm-rounds.js); a house's lies under its walls and shows a little all around
 const ROUND={lamp:.45,column:.95,crystal:.8,shelf:1.1,lava:-1};   // how wide, where the usual rule (a tree's crown, a rock's foot) doesn't fit
-const rounds=makeRounds({scene,me,heightAt,movers:add=>{for(const a of animals.all)if(a.k)add(a.x,a.z,.42*a.big*a.size)},
+const rounds=makeRounds({scene,me,heightAt,
   things(add){const R=42;for(const o of homes)if(Math.hypot(o.q.x-me.x,o.q.z-me.z)<R+12){const H=HOUSES[o.q.k],s=o.q.s*1.5;add(o.q.x,o.q.z,H.out[0]*s,H.out[1]*s,o.q.rot)}
     for(const g of chests){const e=g.matrixWorld.elements;if(g.visible&&!g.userData.gone&&g.parent&&g.parent.visible&&Math.hypot(e[12]-me.x,e[14]-me.z)<R)add(e[12],e[14],.95)}
     for(const g of groves){const T=TREES[g.k],k=ROUND[g.k]||(T.ore||T.plain||!T.w?Math.max(T.w*1.25,T.s*.34):T.s*.36);if(k>0)for(const q of g.sq)if(Math.abs(q.x-me.x)<R+Q/2&&Math.abs(q.z-me.z)<R+Q/2)for(const t of q.list)if(!t.hid&&Math.hypot(t[0]-me.x,t[2]-me.z)<R)add(t[0],t[2],k*t[3])}}});
