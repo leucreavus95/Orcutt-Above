@@ -23,9 +23,10 @@ import { Pvp } from './pvp.js';
 import { Roam, ROAMERS, ofTag } from '../../realm-roamrules.js';   // the roaming bosses: the same rules the page uses
 
 const PROJECT = 'orcuttabove-88244';
+// the labyrinths lie far out beside the world, the last one at x 7050 (realm-maze.js), so a place may be up to 20,000 away
 const MAX_HERE = 150, MAX_MSG = 6000, MAX_LOOK = 1400;
 // what the browsers know is in realm-emotes.js. HOLD: these go on until the student walks, so whoever comes later sees them too
-const HOLD = ['dance', 'disco', 'sit'], EMOTES = ['wave', 'cheer', 'clap', 'laugh', 'bow', 'flex', ...HOLD, 'leap', 'spin', 'salute', 'shrug', 'facepalm'], FLUSH = 100;
+const HOLD = ['dance', 'disco', 'sit'], EMOTES = ['wave', 'cheer', 'clap', 'laugh', 'bow', 'flex', ...HOLD, 'leap', 'spin', 'salute', 'shrug', 'facepalm', 'jump'], FLUSH = 100;
 const MAX_CARD = 1500, ASK = 8000;
 const MON = /^[a-z][0-8]$/, FIGHT = 15 * 60e3, REST = 2 * 60e3;   // the nine roaming monsters of each land; how long a fight holds one, and how long a beaten one is away
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -109,7 +110,7 @@ export class Crew extends DurableObject {
     const now = Date.now(), b = this.rate.get(a.id) || { n: 20, t: now }; b.n = Math.min(20, b.n + (now - b.t) * .008); b.t = now; this.rate.set(a.id, b); if (b.n < 1) return; b.n--;
     if (Array.isArray(x)) {   // [place, x, z, their clock in ms, height above the ground, in battle, emote, which way they face, doors and gates they keep open: 'd3,gg1']
       const [p, X, z, t, up, f, e, w, h = ''] = x;
-      if (typeof p !== 'string' || p.length > 24 || !num(X, 5000) || !num(z, 5000) || !num(t, 1e14) || !num(up || 0, 100) || !num(w || 0, 7) || typeof h !== 'string' || h.length > 80 || /[^\w,-]/.test(h)) return;
+      if (typeof p !== 'string' || p.length > 24 || !num(X, 2e4) || !num(z, 2e4) || !num(t, 1e14) || !num(up || 0, 100) || !num(w || 0, 7) || typeof h !== 'string' || h.length > 80 || /[^\w,-]/.test(h)) return;
       const moved = p !== a.p, me = { ...a, p, x: X, z, t, up: up || 0, f: f ? 1 : 0, w: w || 0, h };
       if (HOLD.includes(e)) me.e = [e, X, z]; else if (me.e && (e || moved || Math.hypot(X - me.e[1], z - me.e[2]) > .3)) delete me.e;
       ws.serializeAttachment(me);

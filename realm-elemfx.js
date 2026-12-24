@@ -13,7 +13,7 @@ const FXK_EL={fire:'fire',water:'water',wind:'gust',light:'gold',dark:'dusk'};
 // the Gilded Arbiter is of the light, but his power is a wraith's
 const fxKind=u=>u.name==='The Gilded Arbiter'?'dusk':u.kind==='hero'?FXK_HERO[u.id]||FXK_EL[u.el]||'gold':u.id==='golem'||u.id==='papergolem'?'dust':u.el==='water'&&typeof rlFoeReg==='function'&&rlFoeReg('water')==='s'?'frost':FXK_EL[u.el]||'gold';
 // skills ask for a ring by color; this finds the element that color belongs to
-const FXK_COL={fire:'#ff8a3a',volt:'#8fd8ff',sound:'#3c8d8c',dust:'#d8c090',gold:'#ffe27a',dusk:'#b98aff',frost:'#dcf2ff',gust:'#9fe8b0',toxic:'#8fd048',water:'#3da5ff'},FXK_SEEN={'#fff0cf':'dust','#9fe6ff':'volt','#7fd0ff':'volt','#3b78cf':'volt','#8fd8f2':'water','#ffffff':'gold','#d9be7c':'gold','#f4ede0':'sound','#6fe6ee':'water','#7fdcf0':'water'};
+const FXK_COL={fire:'#ff8a3a',volt:'#8fd8ff',sound:'#3c8d8c',dust:'#d8c090',gold:'#ffe27a',dusk:'#b98aff',frost:'#dcf2ff',gust:'#9fe8b0',toxic:'#8fd048',water:'#3da5ff'},FXK_SEEN={'#ffb414':'gold','#fff0cf':'dust','#9fe6ff':'volt','#7fd0ff':'volt','#3b78cf':'volt','#8fd8f2':'water','#ffffff':'gold','#d9be7c':'gold','#f4ede0':'sound','#6fe6ee':'water','#7fdcf0':'water'};
 const fxHex=h=>{const n=parseInt(h.slice(1),16);return[n>>16,n>>8&255,n&255]};
 function fxKindOf(col){if(col[0]!=='#')return col;const k=col.toLowerCase();if(!FXK_SEEN[k]){const a=fxHex(k);let b=1e9;for(const n in FXK_COL){const c=fxHex(FXK_COL[n]),d=(a[0]-c[0])**2+(a[1]-c[1])**2+(a[2]-c[2])**2;if(d<b){b=d;FXK_SEEN[k]=n}}}return FXK_SEEN[k]}
 

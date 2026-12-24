@@ -4,7 +4,7 @@
    (models/wolf.glb) in its own coat, with its trot, lope and gallop.
      makeMount(gltf,clone)   one mount: {g, step(dt,speed), seat, dispose}
      makeRider(group)        puts the student's body on it: before(), after(), sit(at,tall,w,gallop)
-     makeRide(A)             the student's own: call it, get on, get off, in either page
+     makeRide(A)             a student's mount: call it, get on, get off. For the student in either page, and for each classmate (realm-crowd.js)
    Works on any body with the student's bone names that faces +z.
    ================================================================ */
 import * as THREE from './three.module.min.js';
@@ -14,7 +14,7 @@ const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),Q=()=>new THREE.Quaternion(),cla
 // size: how much larger than the file. seat: where the rider sits, from the spine bone, in the file's own size (x is ahead). gaits: the clips it moves with, slowest first:
 // [clip, metres a second it covers at its own speed, where it takes over from the one before]. A clip plays faster or slower to match, so a paw stays where it lands. coat: brighter and colder than any wolf enemy's
 // fur: another coat on the same model, [the paws, the body, the top of the back and mane, glow]. The fur keeps its own light and dark, and goes from the paws' color up to the back's. Eyes and mouth stay as they are
-const WOLF={file:'wolf',size:1.75,back:'wSpine',seat:[-.02,.135],gaits:[['trot',2.8,.5],['lope',7,4.2],['gallop',9.6,8.6]]};
+const WOLF={file:'wolf',fore:1.55,size:1.75,back:'wSpine',seat:[-.02,.135],gaits:[['trot',2.8,.5],['lope',7,4.2],['gallop',9.6,8.6]]};
 export const MOUNTS={wolf:{...WOLF,n:'Silver wolf',coat:'#dfe8f5'},
   ember:{...WOLF,n:'Ember wolf',fur:['#120c0c','#7d1f10','#ff8a1e',.35]},
   midnight:{...WOLF,n:'Midnight wolf',pace:{trot:8,gallop:11},fur:['#08081a','#1c1c4e','#6552d6',.25]},
@@ -43,6 +43,7 @@ const files={};
 // the wolf's file is packed, so it needs the same unpacker as the enemies in realm3d.html. Without it there is no mount, and the student walks
 export const loadMount=(k,f=MOUNTS[k].file)=>files[f]??=(async()=>{try{const d=(await import('./three-meshopt.js')).MeshoptDecoder;await d.ready;const L=new GLTFLoader();L.setMeshoptDecoder(d);return await L.loadAsync('models/'+f+'.glb?gaits=3')}catch(e){}
   delete files[f];return null})();
+const TUCK={FUp:-.75,FLow:1.35,FPaw:.35,HUp:.4,HCan:.3};   // how far each part of a leg turns, in radians. fore: a mount whose front legs need more
 export function makeMount(k,gltf){const M=MOUNTS[k],g=new THREE.Group(),o=clone(gltf.scene),turn=new THREE.Group();o.rotation.y=-Math.PI/2;o.scale.setScalar(M.size);turn.add(o);g.add(turn);
   const own=[];o.traverse(m=>{if(!m.isMesh)return;m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;m.material=m.material.clone();if(!M.fur)m.material.color.set(M.coat);else if(m.material.map)dye(m.material,M.fur);own.push(m.material)});
   const mx=new THREE.AnimationMixer(o),clip=n=>mx.clipAction(gltf.animations.find(a=>a.name===n)),pose=clip('pose'),L=M.gaits.map(([n,v,from])=>({n,v,from,a:clip(n)}));let cur=pose,at=-1,pace=0;cur.play();const bone=o.getObjectByName(M.back),seat=V(),rest=V();mx.update(0);
@@ -55,8 +56,12 @@ export function makeMount(k,gltf){const M=MOUNTS[k],g=new THREE.Group(),o=clone(
   const go=i=>{const a=i<0?pose:L[i].a,part=i>=0&&at>=0?cur.time/cur.getClip().duration:0;a.reset();a.time=part*a.getClip().duration;a.play();cur.crossFadeTo(a,.25,false);cur=a;at=i};
   // where the rider sits, in the mount's own space: it goes up and down with the back
   const find=()=>{g.updateWorldMatrix(true,true);bone.getWorldPosition(seat);g.worldToLocal(seat);if(!rest.y)rest.copy(seat);seat.set(0,seat.y+M.seat[1]*M.size,seat.z+M.seat[0]*M.size)};find();
-  return{g,seat,k,fade,step(dt,spd){pace+=(spd-pace)*Math.min(1,dt*12);let i=at;while(i+1<L.length&&pace>L[i+1].from)i++;while(i>=0&&pace<L[i].from-(i?.5:.2))i--;if(i!==at)go(i);
-      if(at>=0)for(const g of L)g.a.timeScale=clamp(pace/g.v,.45,1.5);mx.update(dt);find()},get gait(){return at<0?'pose':L[at].n},dispose(){mx.stopAllAction();own.forEach(m=>m.dispose())}}}
+  // in the air it tucks its front legs and stretches the hind ones. tuck: how much, 0 to 1. Taken off again before the clips move the bones, like the student's jump (realm-emotes.js)
+  const legs=[],bent=[],right=V(),qa=Q(),qb=Q();let tuck=0;o.traverse(b=>{const n=/^w?[RL]_(FUp|FLow|FPaw|HUp|HCan)$/.exec(b.name);if(n)legs.push([b,TUCK[n[1]]*(n[1]==='FUp'?(M.fore||1)*(/L_/.test(b.name)?1.25:1):1)])});
+  const bend=()=>{if(tuck<.01)return;g.updateWorldMatrix(true,true);right.set(1,0,0).applyQuaternion(g.getWorldQuaternion(qa));for(const[b,a]of legs){bent.push([b,b.quaternion.clone()]);b.parent.updateWorldMatrix(true,false);b.parent.getWorldQuaternion(qa).invert();
+    b.quaternion.premultiply(qb.setFromAxisAngle(V().copy(right).applyQuaternion(qa),a*tuck))}};
+  return{g,seat,k,fade,step(dt,spd,air=0){for(const[b,q]of bent)b.quaternion.copy(q);bent.length=0;tuck+=(air-tuck)*Math.min(1,dt*20);pace+=(spd-pace)*Math.min(1,dt*12);let i=at;while(i+1<L.length&&pace>L[i+1].from)i++;while(i>=0&&pace<L[i].from-(i?.5:.2))i--;if(i!==at)go(i);
+      if(at>=0)for(const g of L)g.a.timeScale=clamp(pace/g.v,.45,1.5);mx.update(dt);bend();find()},get gait(){return at<0?'pose':L[at].n},dispose(){mx.stopAllAction();own.forEach(m=>m.dispose())}}}
 /* The rider's seat: hips on the back, knees out and around the ribs, hands in the fur of the neck, eyes ahead.
    Lengths are in the student's heights. */
 const SIT={knee:[.62,.35],foot:[.135,-.235,-.03],hand:[.052,.1,.2],lean:.2};
@@ -76,26 +81,27 @@ export function makeRider(group){
         const h=SIT.hand;limb(B[k+'Arm'],B[k+'ForeArm'],B[k+'Hand'],to(h[0]*s,h[1]-gallop*.015,h[2]+gallop*.03),right.clone().multiplyScalar(s*.9).addScaledVector(up,-.7).addScaledVector(fwd,-.2))}
       if(was)all.forEach((b,i)=>b.quaternion.copy(was[i].slerp(b.quaternion,w)))}}}
 /* The student's own mount. A: {scene, me, heightAt(x,z), body(): the student's group, tall, may(): can they ride now, never(): a place no mount goes, say(text), told(k): it was called or sent away}
-   me has x, z, vx, vz, yaw and up(): how high the student's feet are above the ground. Pages call step(dt) after the student's own animation. */
+   me has x, z, vx, vz, yaw and up(): how high the student's feet are above the ground. air(), if the page has it: how high they jump right now. Pages call step(dt) after the student's own animation. */
 // metres a second. A mount with its own pace has it in MOUNTS
 const PACE={trot:7,gallop:9.5};
 export function makeRide(A){
-  const me=A.me;let k=null,st='',w=0,t=0,M=null,R=null,Rg=null,gal=0,x=0,z=0,yaw=0,busy=false,low=0,tilt=0;
+  const me=A.me;let k=null,st='',w=0,t=0,M=null,R=null,Rg=null,gal=0,x=0,z=0,yaw=0,busy=false,low=0,tilt=0,from=0;
   const gone=()=>{if(M){A.scene.remove(M.g);M.dispose();M=null}st='';w=0};
   const off=now=>{if(!st)return;const was=st;if(now||was==='come'){gone()}else if(was==='on')st='off';if(was==='come'||was==='on')A.told(null)};
-  async function call(){if(!k||st||busy||!A.may())return;busy=true;const f=await loadMount(k);busy=false;if(!f){A.say('Your wolf can’t come right now. Check your connection.');return}if(st||!k||!A.may())return;
+  // here: a classmate who already rode when they came into sight, so nothing comes running
+  async function call(here){if(!k||st||busy||!A.may())return;busy=true;const f=await loadMount(k);busy=false;if(!f){A.say('Your mount can’t come right now. Check your connection.');return}if(st||!k||!A.may())return;
     // it comes running from behind the student
-    M=makeMount(k,f);A.scene.add(M.g);const a=(me.yaw||0)+Math.PI+.5;x=me.x+Math.sin(a)*7;z=me.z+Math.cos(a)*7;yaw=a+Math.PI;st='come';t=0;w=0;A.told(k)}
-  return{own(v){const n=v&&Object.hasOwn(MOUNTS,v)?v:null;if(n===k)return;k=n;off(true)},toggle(){st==='on'||st==='come'?off():call()},off,get has(){return k},get pace(){return MOUNTS[k]?.pace||PACE},get on(){return st==='on'},get up(){return w},get state(){return st},get mount(){return M},
+    M=makeMount(k,f);A.scene.add(M.g);const a=(me.yaw||0)+Math.PI+.5;x=me.x+Math.sin(a)*7;z=me.z+Math.cos(a)*7;yaw=a+Math.PI;st='come';t=0;w=0;if(here===true){st='on';w=1;x=me.x;z=me.z;yaw=me.yaw||0}A.told(k)}
+  return{own(v){const n=v&&Object.hasOwn(MOUNTS,v)?v:null;if(n===k)return;k=n;off(true)},toggle(){st==='on'||st==='come'?off():call()},call,off,get has(){return k},get pace(){return MOUNTS[k]?.pace||PACE},get on(){return st==='on'},get up(){return w},get state(){return st},get mount(){return M},
     // undoes the seat, so the page's own animation starts from its own pose. Call before it
     before(){if(R&&R.used){R.before();R.used=false}},
     step(dt){if(!st)return;const spd=Math.hypot(me.vx,me.vz);if(A.never())return off(true);if(!A.may())off();if(!st)return;t+=dt;let v=spd,s=1;
       if(st==='come'){const dx=me.x-x,dz=me.z-z,d=Math.hypot(dx,dz),go=Math.max(11,spd+7);v=go;s=Math.min(1,t/.35);if(d<go*dt+.4||t>2.5){st='on';t=0}else{x+=dx/d*go*dt;z+=dz/d*go*dt;yaw=Math.atan2(dx,dz)}}
       if(st==='on'){w=Math.min(1,w+dt/.4);x=me.x;z=me.z;const d=(me.yaw||0)-yaw;yaw+=Math.atan2(Math.sin(d),Math.cos(d))*Math.min(1,dt*12)}
-      if(st==='off'){w=Math.max(0,w-dt/.3);x=me.x;z=me.z;if(!w){st='away';t=0;yaw+=.7}}
-      if(st==='away'){v=8;x+=Math.sin(yaw)*v*dt;z+=Math.cos(yaw)*v*dt;s=1-clamp((t-.3)/.9,0,1);if(t>1.2)return gone()}
-      const y=A.heightAt(x,z),up=st==='on'||st==='off'?me.up():0,ground=(st==='on'||st==='off')&&t>.3?low+(y-low)*Math.min(1,dt*14):y;low=ground;
+      if(st==='off'){w=Math.max(0,w-dt/.3);x=me.x;z=me.z;if(!w){st='away';t=0;from=yaw}}
+      if(st==='away'){v=8;const e=Math.min(1,t/.35);yaw=from+.7*e*e*(3-2*e);x+=Math.sin(yaw)*v*dt;z+=Math.cos(yaw)*v*dt;s=1-clamp((t-.3)/.9,0,1);if(t>1.2)return gone()}
+      // on a slope it leans with the ground, so all four paws reach it, and over a crest it stands as low as its paws do
+      const nx=Math.sin(yaw)*.75,nz=Math.cos(yaw)*.75,front=A.heightAt(x+nx,z+nz),rear=A.heightAt(x-nx,z-nz),y=Math.min(A.heightAt(x,z),(front+rear)/2),up=st==='on'||st==='off'?me.up():0,ground=(st==='on'||st==='off')&&t>.3?low+(y-low)*Math.min(1,dt*14):y;low=ground;
       M.g.position.set(x,ground+up,z);M.g.rotation.order='YXZ';M.g.rotation.y=yaw;
-      // on a slope it leans with the ground, so all four paws reach it
-      const nx=Math.sin(yaw)*.75,nz=Math.cos(yaw)*.75,lean=clamp(Math.atan2(A.heightAt(x-nx,z-nz)-A.heightAt(x+nx,z+nz),1.5),-.4,.4);tilt+=((up>.05?0:lean)-tilt)*Math.min(1,dt*10);M.g.rotation.x=tilt;M.fade(s);M.step(dt,v);gal+=((v>8?1:v>4?.45:0)-gal)*Math.min(1,dt*6);
+      const lean=clamp(Math.atan2(rear-front,1.5),-.4,.4);tilt+=((up>.05?0:lean)-tilt)*Math.min(1,dt*10);M.g.rotation.x=tilt;M.fade(s);M.step(dt,v,A.air?clamp(A.air()*1.6,0,1):0);gal+=((v>8?1:v>4?.45:0)-gal)*Math.min(1,dt*6);
       if(w>0){const g=A.body();if(!g)return;if(g!==Rg){Rg=g;R=makeRider(g)}R.after();R.used=true;const e=w*w*(3-2*w),at=M.g.localToWorld(M.seat.clone());at.y+=Math.sin(w*Math.PI)*.3;R.sit(at,A.tall,e,gal)}}}}
