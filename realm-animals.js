@@ -4,7 +4,7 @@
    the bones of all of them are in one small picture that the shader reads.
    To add one: a line in KIND, its skeleton in RIG, its model, and its land in LAND. */
 
-import {softCircle} from './realm-rounds.js?v=202612242130';
+import {softCircle} from './realm-rounds.js?v=202612242134';
 
 /* gait: hop (the whole body jumps) or legs (a foot stays where it is put down while the body goes over it, then it is lifted and swung ahead).
    v, run: metres a second, calm and running away. near: how close somebody may come. herd: they like to stay together. shore: looks for the beach.
@@ -19,7 +19,7 @@ const KIND={
   penguin:{gait:'legs',round:[.27,.26],v:.42,run:1.2,step:[.26,.38],hold:[.6,.52],lift:[.05,.065],stretch:1.5,roll:.15,toes:.15,near:3,herd:1},
   turtle:{gait:'legs',spin:1.2,round:[.42,.44],v:.24,run:.55,step:[.3,.36],hold:[.62,.58],lift:[.07,.08],stretch:1.7,sway:.09,nod:.02,toes:0,near:2.2,shore:1},
   lizard:{gait:'legs',round:[.15,.5],v:.34,run:1.5,step:[.23,.42],hold:[.62,.42],lift:[.055,.065],sway:.16,toes:.5,stretch:1.3,near:3.6},
-  fennec:{gait:'legs',round:[.14,.36],v:.65,run:2.6,step:[.36,.62],hold:[.58,.32],lift:[.075,.12],sway:.03,nod:.04,toes:.8,tail:.3,stretch:1.14,near:4.8},
+  fennec:{gait:'legs',round:[.14,.36],v:.65,run:2.6,step:[.36,.62],hold:[.58,.32],lift:[.075,.12],sway:.03,nod:.04,toes:.8,tail:.3,stretch:1.14,hind:.55,near:4.8},
 };
 const LAND={g:'hare',e:'lizard',t:'turtle',l:'fennec',d:'toad',s:'penguin',a:'hare'};
 const LEAN={legs:1,hop:.8};   // how far a body tips with the slope it stands on
@@ -170,7 +170,8 @@ export function makeAnimals({THREE,scene,me,prop,partOf,ground,free,regionAt,sho
       by('wing',(b,p)=>bend(b,p,0,0,b.side*(.12*m+.35*a.pace*m+.1*m*Math.sin(r*W*2))));
       inv.copy(M).invert();a.feet??=[];S.legs.forEach((l,i)=>{const p=(r+l.at)%1,u=(p-hold)/(1-hold),F=(plant(a,l,i,p<hold?far*(.5-p/hold):far*(-.5+ease(0,1,u)),p<hold?-1:u,far,far*.5+.07),a.feet[i]);l.down=p<hold&&!(F.t>0);
         if(p<hold)leg(S,l,F.x,F.t>0?.35*mix(K.lift,0)*Math.sin(Math.PI*F.t/SETTLE):0,F.z,K.stretch?0:K.toes*.45*m*ease(.72,1,p/hold),K.stretch);
-        else leg(S,l,F.x,lift*Math.sin(Math.PI*u),F.z,K.toes*m*(.45*(1-ease(0,.3,u))+Math.sin(Math.PI*Math.min(1,u*1.35))*.6)-.12*K.toes*m*Math.sin(Math.PI*ease(.6,1,u)),K.stretch)})}
+        else{const up=Math.sin(Math.PI*u),low=l.front?1:K.hind||1;   // hind: a hind leg that folds up less, and a little outward, or the thigh sinks into the body
+          leg(S,l,F.x+(l.front||!K.hind?0:l.side*.025*up*m),lift*low*up,F.z,low*K.toes*m*(.45*(1-ease(0,.3,u))+Math.sin(Math.PI*Math.min(1,u*1.35))*.6)-.12*K.toes*m*Math.sin(Math.PI*ease(.6,1,u)),K.stretch)}})}
     else{const up=a.jump>0,q=up?1-a.jump/a.long:0,air=up?Math.sin(Math.PI*q):0,crouch=up?1-ease(0,.12,q):Math.max(Math.sin(a.land*Math.PI)*.8,a.go>0?1-ease(0,.14,a.rest):0),big=up?a.up/K.high[1]:0,D=a.far||0;
       rise=air*(up?a.up:0);pitch=up?-K.tip*big*Math.sin(q*W)*(q<.5?1:.7):0;const c=Math.cos(pitch),e=Math.sin(pitch);
       by('trunk',(b,p)=>bend(b,p,-.05*crouch,0,0,breath*.003-.035*crouch));by('chest',(b,p)=>bend(b,p,.1*crouch-.12*air*big,0,0));
