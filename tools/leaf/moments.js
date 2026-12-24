@@ -13,4 +13,4 @@ module.exports={page:'leaf3d.html',test:'LEAF',name:'Leaf Day',apart:'#goal,#blo
  ['the big yard with the best gear',kit+'const g=go(2,{power:2,wide:2,shoes:1,help:2});g.start(2);g.windIn=1e9;T.A.bot=H.player(H.SKILL.good,R.seeded(4));run(12)','T.G.in>120','storm'],
  ['three clean yards win',kit+'const g=go(2);full(g);run(2.4)','T.G.won&&T.G.phase==="done"','won'],
  ['the bell ends it',kit+'const g=go();g.left=.2;run(1)','T.G.phase==="over"&&!T.G.won']],
- card:`const R=await import('/grow-kit.js');T.begin();const g=T.G=T.newGame(R.seeded(3),1);g.heap=.75;g.in=300;Object.assign(g,{x:3.1,z:2.2,yaw:-1.9});T.A.bot=()=>[-.02,-.01,true];for(let i=0;i<34;i++)T.advance(1/60);view([1.3,3.0,9.2],[.55,.75,0],27)`};
+ card:`const R=await import('/grow-kit.js');T.begin();const g=T.G=T.newGame(R.seeded(3),1);g.heap=.75;g.in=300;Object.assign(g,{x:-3.0,z:2.3,yaw:1.75});T.A.bot=()=>[0,0,true];for(let i=0;i<34;i++)T.advance(1/60);view([-1.3,3.0,9.2],[-.55,.75,0],27)`};
