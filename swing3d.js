@@ -132,8 +132,9 @@ const poolM=new THREE.ShaderMaterial({uniforms:{t:{value:0},r:{value:[0,1,2,3].m
 const pool=new THREE.Mesh(new THREE.PlaneGeometry(70,34).rotateX(-PI/2).translate(0,0,8),poolM);pool.visible=false;scene.add(pool);
 {const o=[];for(const z of[-6.9,-3.3,3.9,7.5])for(let i=0;i<40;i++)o.push(part(rod(.13,.13,.5,8),i%8<4?'#ff5d4a':'#ffffff',[i*.6+.3,.02,z],[0,0,PI/2]));lane(2,o,24)}
 
-// the front edge of the pits, which only an upright phone is high enough to show: gym mats, and painted boards at the fair
+// the front edge of the pits, which only an upright phone is high enough to show: gym mats, a hedge under the trees, and painted boards at the fair
 lane(0,Array.from({length:8},(_,i)=>part(slab(2.92,14,.7,.16,.1),i%4===1?'#e2504a':'#2f6fd0',[i*3+1.5,-6.3,8.5])),24);
+lane(1,[box('#4a9440',13,-7.9,13.2,26,14,1.2),...Array.from({length:104},(_,i)=>part(orb,PITC.trees[Math.floor(noise(i*3)*5)],[(i%26)+.5+(noise(i+7)-.5)*.5,-1.3-Math.floor(i/26)*1.15-noise(i)*.5,13.9+Math.floor(i/26)*.2],[0,0,0],[.95+noise(i+2)*.35,.8+noise(i+5)*.3,.7]))],26);
 lane(3,[...Array.from({length:20},(_,i)=>part(slab(1.22,14,.4,.05,.03),i%2?'#fff4e0':'#e2504a',[i*1.25+.625,-6.5,8.5])),box('#ffc62e',12.5,.55,8.5,25,.24,.7)],25);
 
 /* ---------- the things of a level ---------- */
@@ -205,7 +206,10 @@ function drawStudent(G,k,dt,t){const p=me,S=G.s,m=S.me,P=p.P,go=(q,v,r)=>p[q]+=(
   p.roll+=clamp(angle(want-p.roll)*(1-Math.exp(-dt*(on?22:4))),-dt*(on?15:5),dt*(on?15:5));
   go('hang',on?1:0,on?24:14);go('ground',standing?1:0,standing?26:14);go('win',won&&m.down&&Math.abs(m.vx)<.6?1:0,9);
   // the somersault goes all the way round, and a rope that catches early only finishes it
-  if(p.spin){p.turn+=dt/.65*(on||standing?1.15:1);p.flip=TAU*ease(p.turn**1.3);if(p.turn>=1)p.flip=p.turn=p.spin=0}const tuck=p.spin?clamp(Math.min(p.flip/.8,(TAU-p.flip)/1.1)):0;go('tuck',on||standing?0:ease(tuck),18);
+  if(p.spin){let pace=(on||standing?1.15:1)/.65;
+    // on the way down to the landing it has to be over in time: a little faster, or back again if it has hardly begun
+    if(!on&&!standing&&!m.out){const h=y-DECK-.75,left=(m.vy+Math.sqrt(Math.max(0,m.vy*m.vy+34*h)))/17-.04;if(h>0&&x+Math.min(m.vx,9)*left>G.R.end){const need=(1-p.turn)/Math.max(left,.01);if(need>2.6&&p.turn<.4)pace=-Math.max(1.5,Math.min(2.6,p.turn/Math.max(left,.01)));else pace=clamp(need,pace,2.6)}}
+    p.turn=Math.max(0,p.turn+dt*pace);p.flip=TAU*ease(p.turn**1.3);if(p.turn>=1||p.turn<=0)p.flip=p.turn=p.spin=0}const tuck=p.spin?clamp(Math.min(p.flip/.8,(TAU-p.flip)/1.1)):0;go('tuck',on||standing?0:ease(tuck),18);
   go('lean',on?-.43:0,on?14:4);go('sw',on?clamp((m.vx*Math.cos(p.roll)+m.vy*Math.sin(p.roll))/8,-1,1):0,9);
   go('fall',!on&&!won&&!p.spin&&(m.vy<-6.5||m.out)?1:0,7);
   const face=won&&m.down&&Math.abs(m.vx)<1.6?.3:won&&m.down?1.52:title?.75:m.go?1.12:.95;p.yaw+=clamp((face-p.yaw)*(1-Math.exp(-dt*9)),-dt*9,dt*9);
