@@ -22,6 +22,8 @@ const MAW=4.8;   // how far the beast's head is from the middle of the end wall
 const CELL=1.7,W=7,H8=8,spot=([c,r])=>[(c-3)*CELL,(r-3.5)*CELL],START=[0,4];
 const FIRES={red:1,blue:2,green:4,cut:8},TINT={red:'#ff5a48',blue:'#4f7dff',green:'#3fd66a',cut:'#ffffff'},NAMES=['red','blue','green','cut'];
 export const slide=(map,p,d)=>{let[c,r]=p;for(;;){const a=c+d[0],b=r+d[1];if(a<0||b<0||a>=W||b>=H8||map[b][a]==='#')return{at:[c,r]};c=a;r=b;if(map[r][c]==='o')return{at:[c,r],hole:true}}};
+// from a spot on the lake: next = where the first slide of the shortest way to the star ends (null: no way left), hole = one can still fall in and begin again
+export const lakeWay=(map,end,p)=>{const seen=new Set([p+'']),Q=[[p,null]];let next=null,hole=false;while(Q.length){const[a,f]=Q.shift();if(a+''===end+''){next=f||a;break}for(const d of[[1,0],[-1,0],[0,1],[0,-1]]){const q=slide(map,a,d);if(q.hole)hole=true;else if(!seen.has(q.at+'')){seen.add(q.at+'');Q.push([q.at,f||q.at])}}}return{next,hole}};
 
 // two painted sheets, 512 wide: snow with soft hollows, and lake ice with clouds, frost and cracks that branch
 const paint=(f)=>{const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');let s=77;const r=()=>(s=s*16807%2147483647)/2147483647;f(x,r,(a,b,w,q)=>{for(const u of[-512,0,512])for(const v of[-512,0,512]){if(a+u+w<0||a+u-w>512||b+v+w<0||b+v-w>512)continue;const g=x.createRadialGradient(a+u,b+v,0,a+u,b+v,w);g.addColorStop(0,`rgba(${q})`);g.addColorStop(1,`rgba(${q.replace(/[^,]+$/,'0')})`);x.fillStyle=g;x.fillRect(a+u-w,b+v-w,w*2,w*2)}});
@@ -58,7 +60,7 @@ export const GLACIER={X0:6000,LAY,NICHES,MAPS,look:{stone:'#a9c6da',floor:'#d2e6
     const hallReset=()=>{B.t=0;B.pv=null;B.left=PILLAR.map(()=>1);Z.pil&&Z.pil.forEach((q,i)=>{q.visible=true;q.scale.y=1;if(!B.drop[i]){const[x,z]=q.userData.at;B.drop[i]=A.solidC(x,z,.75)}})};
     const fall=i=>{if(!B.left[i])return;B.left[i]=0;if(B.drop[i]){A.dropSolid(B.drop[i]);B.drop[i]=null}};
     // the lake
-    const L={on:false,at:START,to:null,hole:false,wait:0},board=()=>Z.M.lakes[Math.min(1,st().page)],rim=[],put0=()=>{const[a,b]=mid(Z.M.rooms.ink),[x,z]=spot(L.at);me.x=a+x;me.z=b+z;me.vx=me.vz=0};
+    const L={on:false,at:START,to:null,hole:false,wait:0,n:0},HELP=25,upright=()=>innerWidth<innerHeight,board=()=>Z.M.lakes[Math.min(1,st().page)],rim=[],put0=()=>{const[a,b]=mid(Z.M.rooms.ink),[x,z]=spot(L.at);me.x=a+x;me.z=b+z;me.vx=me.vz=0};
     function freezeLake(){rim.splice(0).forEach(A.dropSolid);const s=st(),done=s.page>1;if(!Z.cells)return;const[cx,cz]=mid(Z.M.rooms.ink),m=board();
       if(!done){for(const x of[-1,1])for(const[z,d]of x<0?[[-3.55,6.9],[4.5,5]]:[[0,14.4]])rim.push(A.solidB(cx+x*6.6,cz+z,1,d,0));for(const z of[-1,1])rim.push(A.solidB(cx,cz+z*7.4,14,1,0))}
       Z.bank.visible=!done;Z.sheet.material=done?snow:ice2;Z.cells.forEach((q,i)=>{const c=i%W,r=i/W|0,k=done?'.':m.map[r][c];q.rock.visible=k==='#';q.hole.visible=k==='o'});const[a,b]=spot(m.end);Z.star.position.set(a,.09,b);Z.star.visible=!done;Z.ring.visible=!done;L.on=false;L.to=null}
@@ -94,7 +96,7 @@ export const GLACIER={X0:6000,LAY,NICHES,MAPS,look:{stone:'#a9c6da',floor:'#d2e6
           Z.bank=new THREE.Group();const rocks=[],lump=(x,z)=>rocks.push([x,-.12,z,R()*6.28,.72+R()*.22]);for(let i=-5;i<=5;i++){lump(i*1.3,7.4);lump(i*1.3,-7.4)}for(let i=-5;i<=5;i++){const z=i*1.3;lump(6.6,z);if(z<-.55||z>2.3)lump(-6.6,z)}Z.bank.add(many('maze-s-snowrock',rocks,{col:[1.5,1.6,1.75]}));h.add(Z.bank);
           Z.cells=[];for(let i=0;i<W*H8;i++){const[a,b]=spot([i%W,i/W|0]),q=new THREE.Group(),o=new THREE.Group();q.position.set(a,0,b);o.position.set(a,0,b);q.add(real('maze-s-snowrock',{col:[1.5,1.6,1.75],shape:b=>b.scale(1.05,.95,1.05)}));q.rotation.y=i*2.4;
             o.add(new THREE.Mesh(HOLE.water,HOLE.deep),new THREE.Mesh(HOLE.rim,HOLE.crust));o.rotation.y=i*1.9;h.add(q,o);Z.cells.push({rock:q,hole:o})}
-          Z.star=star(.62);const[a,b]=spot(START);Z.ring=new THREE.Mesh(new THREE.RingGeometry(.45,.68,24).rotateX(-Math.PI/2),glowM('#7a3fe0'));Z.ring.position.set(a,.085,b);h.add(Z.star,Z.ring)}
+          Z.star=star(.62);const[a,b]=spot(START);Z.ring=new THREE.Mesh(new THREE.RingGeometry(.45,.68,24).rotateX(-Math.PI/2),glowM('#7a3fe0'));Z.ring.position.set(a,.085,b);Z.hint=new THREE.Mesh(new THREE.RingGeometry(.45,.72,28).rotateX(-Math.PI/2),glowM('#ffd60a'));Z.hint.visible=false;h.add(Z.star,Z.ring,Z.hint)}
         // the fires
         Z.fires={};for(const k in FIRES){const[x,z]=k==='green'?mid(M.rooms.green):tile(M.rooms[k],k==='blue'?1.4:5.6,k==='cut'?4.2:4.7),q=new THREE.Group(),f=flame(.44,1.15);q.add(real('maze-s-firebowl',{col:[1.7,1.7,1.75],shape:b=>b.scale(1.08,1.02,1.08)}));for(let i=0;i<4;i++){const a=i/4*6.283+.785,e=real('camp-icespike',{...gem(k),shape:b=>b.scale(.42,.4,.42)});e.position.set(Math.sin(a)*.74,-.02,Math.cos(a)*.74);e.rotation.y=a*2.3;q.add(e)}f.position.y=1.02;q.add(f);Z.fires[k]=f;put('bowl'+k,q,x,z,.8)}
         // the walls of ice, with their two stones on rocks at both sides of the way, before and behind
@@ -116,7 +118,8 @@ export const GLACIER={X0:6000,LAY,NICHES,MAPS,look:{stone:'#a9c6da',floor:'#d2e6
         for(const q of Z.ices){const o=openWay(q);if(o&&q.solid){A.dropSolid(q.solid);q.solid=null}else if(!o&&!q.solid)q.solid=A.solidB(q.x,q.z,4.4,1,q.yaw);for(const[e,n]of q.gems)e.scale.setScalar(lit(n)?1.35:.8)}
         if(Z.pageWas!==s.page){Z.pageWas=s.page;freezeLake()}if(Z.thin)Z.thin.visible=!s.crack;{const l=Z.props.beam.userData.l;if(s.calm){l.position.set(MAW-2.7,1.12,.05);l.rotation.set(0,0,Math.PI/2);l.scale.set(.86,.7,.7)}else{l.position.set(0,0,0);l.rotation.set(0,1.25,0);l.scale.setScalar(1)}}if(s.calm)Z.pil.forEach((q,i)=>q.visible=!!B.left[i])},
       hud(s,box){if(s.page>1&&!s.open){const q=document.createElement('p');q.textContent='Burning: '+(['red','blue','green','white'].filter((n,i)=>s.lit&1<<i).join(', ')||'nothing');box.appendChild(q)}},
-      enter(){hallReset();L.on=false;L.to=null;L.wait=0},
+      board:(k,s)=>k==='ink'&&s.page<2,far:()=>upright()&&Z.room==='ink'&&st().page<2?10:0,
+      enter(){hallReset();L.on=false;L.to=null;L.wait=0;L.n=0},
       into(k,s){K.hud();if(k==='hush'&&!s.calm)say('Something huge is asleep behind that wall. Every few seconds it breathes out. Get behind a pillar!',4200);if(k==='ink'&&s.page<2)say('Ice as smooth as glass. The purple ring is the way on, and you have to come to a stop on the star.',4400)},
       step(dt,now,k,s,quiet,p){
         // the breath
@@ -136,11 +139,15 @@ export const GLACIER={X0:6000,LAY,NICHES,MAPS,look:{stone:'#a9c6da',floor:'#d2e6
         L.wait=Math.max(0,L.wait-dt);if(k==='ink'&&s.page<2&&!quiet){const[ix,iz]=here('ink'),[ox,oz]=mid(Z.M.rooms.ink);
           if(!L.on){const[a,b]=spot(START);if(!L.wait&&(Math.hypot(ix-a,iz-b)<.8||Math.abs(ix)<CELL*W/2-.1&&Math.abs(iz)<CELL*H8/2-.1)){L.on=true;L.at=START;L.to=null;L.wait=.25;put0()}}
           else if(L.to){const[a,b]=spot(L.to),dx=a-L.x,dz=b-L.z,d=Math.hypot(dx,dz),m=Math.min(d,10.5*dt);L.x+=d?dx/d*m:0;L.z+=d?dz/d*m:0;me.x=ox+L.x;me.z=oz+L.z;me.vx=me.vz=0;me.yaw=L.yaw;
-              if(d-m<.01){L.at=L.to;L.to=null;L.wait=.12;if(L.hole){L.hole=false;L.at=START;L.wait=.5;put0();const r=act('hole');if(r&&r.msg)say(r.msg,3000)}
-                else if(L.at[0]===board().end[0]&&L.at[1]===board().end[1]){const last=s.page>0,r=act('page');L.at=START;if(!last){L.on=true;L.wait=.8;put0()}else L.on=false;if(r&&r.msg)say(r.msg,5200)}}}
+              if(d-m<.01){L.at=L.to;L.to=null;L.wait=.12;L.n++;if(L.hole){L.hole=false;L.at=START;L.wait=.5;put0();const r=act('hole');if(r&&r.msg)say(r.msg,3000)}
+                else if(L.at[0]===board().end[0]&&L.at[1]===board().end[1]){const last=s.page>0,r=act('page');L.at=START;if(!last){L.on=true;L.wait=.8;put0()}else L.on=false;L.n=0;if(r&&r.msg)say(r.msg,5200)}
+                // a corner with no way on and no hole to fall into: back to the ring. With Dot's help on, from any spot that has no way left
+                else{const w=lakeWay(board().map,board().end,L.at);if(!w.next&&(!w.hole||L.n>=HELP)){L.at=START;L.wait=.7;put0();say('There is no way on from that corner. Dot pulls you back to the ring.',3400)}}
+                if(L.n===HELP)say('Dot whispers: “I think I see the way. Slide to the golden ring!”',4600)}}
           else{put0();const w=A.want,ax=Math.abs(w.x),az=Math.abs(w.z);if(!L.wait&&Math.max(ax,az)>1.5){const d=ax>az?[Math.sign(w.x),0]:[0,Math.sign(w.z)];
               if(L.at[0]===0&&L.at[1]===START[1]&&d[0]<0){L.on=false;L.wait=.6;me.x=ox-7.7}
               else{const q=slide(board().map,L.at,d);if(q.at[0]!==L.at[0]||q.at[1]!==L.at[1]){L.to=q.at;L.hole=!!q.hole;[L.x,L.z]=spot(L.at);L.yaw=Math.atan2(d[0],d[1])}}}}}
+        {const on=k==='ink'&&s.page<2&&L.on&&!L.to&&L.n>=HELP,w=on&&lakeWay(board().map,board().end,L.at).next;Z.hint.visible=!!w;if(w){const[a,b]=spot(w);Z.hint.position.set(a,.1,b);Z.hint.scale.setScalar(1+Math.sin(now*.005)*.1)}}
         // walls of ice melt into the ground and grow back; the stones on them turn
         for(const q of Z.ices){const o=openWay(q);q.y+=((o?-3.2:0)-q.y)*Math.min(1,dt*2.6);q.w.position.y=q.y;q.w.visible=q.y>-3;for(const[e]of q.gems)e.rotation.y=now*.0012}
         for(const n in Z.fires)if(Z.fires[n].visible)Z.fires[n].userData.go(now);if(Z.heart)Z.heart.color.setRGB(1.5,1.45,1.42).multiplyScalar(1+Math.sin(now*.003)*.12);Z.star.rotation.y=now*.001},
