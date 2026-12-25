@@ -5,7 +5,7 @@
      makeRoam(A)  A.door: how the page talks to whoever keeps the fight
        hear(fn)   fn gets every message {k:'rb', e:...}      say(m)   sends one      me()   this student's id
        ask()      a new question {topic, q, c: [answers as HTML], a: index of the right one, slow}
-       card(on)   the scores are up or not
+       card(on)   the scores are up or not      sound(what,m,far,side)   its recordings
        live()     is it the live server that keeps the fight
        now()      the time by the clock of whoever keeps the fight: he walks by it
        told(ok)   the answer, for the student's own math count   fight(on)   they are in it or not, so the page can tidy its own things away
@@ -13,11 +13,11 @@
    Nothing here decides anything, except whether this student stood in the way.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {redCircles} from './realm-danger.js?v=202612252137';
-import {makeZones} from './realm-roamzones.js?v=202612252137';
-import {makeExit} from './realm-roamexit.js?v=202612252137';
-import {makeHelpers} from './realm-helpers.js?v=202612252137';
-import {RB,ROAMERS,roamAt,LANE,lanes} from './realm-roamrules.js?v=202612252137';
+import {redCircles} from './realm-danger.js?v=202612252200';
+import {makeZones} from './realm-roamzones.js?v=202612252200';
+import {makeExit} from './realm-roamexit.js?v=202612252200';
+import {makeHelpers} from './realm-helpers.js?v=202612252200';
+import {RB,ROAMERS,roamAt,LANE,lanes} from './realm-roamrules.js?v=202612252200';
 const {min,max,hypot,atan2,sin,cos,abs,PI,round,ceil,random}=Math,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),ease=x=>{x=min(1,max(0,x));return x*x*(3-2*x)};
 const GLOW=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,1,32,32,31);g.addColorStop(0,'#fff');g.addColorStop(.25,'rgba(255,255,255,.85)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})();
 const DUST=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');for(let i=0;i<14;i++){const a=i*2.4,r=i*1.1,g=x.createRadialGradient(32+cos(a)*r,32+sin(a)*r,1,32+cos(a)*r,32+sin(a)*r,15);g.addColorStop(0,'rgba(255,255,255,.3)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64)}return new THREE.CanvasTexture(c)})();
@@ -206,11 +206,12 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
     e.classList.add('on');door.card(true);e.querySelector('button').onclick=()=>{e.classList.remove('on');door.card(false);ended=null}}
   $('.rb-end').addEventListener('pointerdown',e=>e.stopPropagation());
   /* ---------- messages ---------- */
-  const hear=m=>{const now=performance.now();if(m.e==='line'){line=true;later=[];leaps=[];hold=null;for(const k of marks.splice(0))k.off=true;zones.clear();return}
+  const at=V(),sound=(what,m)=>{if(!door.sound)return;if(what==='stop'||what==='ready')return door.sound(what);if(hid)return;at.set(bx,heightAt(bx,bz)+2,bz).applyMatrix4(camera.matrixWorldInverse);door.sound(what,m,hypot(me.x-bx,me.z-bz),at.x/(at.length()||1))};
+  const hear=m=>{const now=performance.now();if(m.e==='line'){line=true;sound('stop');later=[];leaps=[];hold=null;for(const k of marks.splice(0))k.off=true;zones.clear();return}
     if(m.e==='s'){const old=S,cut=line;line=false;S=m;
     if(m.go)m.go.t0=now-m.go.gone;
       // the leap or run he is in goes on as it is, with how it looks; and once the fight is over he stays where he is seen
-      if(m.go&&old&&old.go&&(/beaten|gone/.test(m.on)||hypot(m.go.b[0]-old.go.b[0],m.go.b[1]-old.go.b[1])<.1))m.go=old.go;left=m.left;weak=m.weak/1000;const mine=m.who.find(w=>w.id===door.me()),was=fight;fight=m.on==='fight'&&!!mine&&mine.in;
+      if(m.go&&old&&old.go&&(/beaten|gone/.test(m.on)||hypot(m.go.b[0]-old.go.b[0],m.go.b[1]-old.go.b[1])<.1))m.go=old.go;left=m.left;weak=m.weak/1000;const mine=m.who.find(w=>w.id===door.me()),was=fight;fight=m.on==='fight'&&!!mine&&mine.in;if(m.on==='fight')sound('ready');if(old&&old.on==='fight'&&/beaten|gone/.test(m.on)){sound('stop');sound(m.on==='beaten'?'won':'gone')}
       if(m.on==='roam'||m.on==='fight'){if(!boss||boss.userData.go){away();make()}if(mode==='down')mode=''}
       if(fight&&!was){if(ride().on)ride().toggle();miss=0;Q=null;ask();cam=0;say('Answer to attack. Walk to dodge!',3200)}
       if(cut&&was&&!fight&&m.on==='roam')say(door.live()?'The fight ended while your connection was gone.':'The connection is still gone. You can fight here alone until it is back.',5200);
@@ -223,7 +224,7 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
     else if(m.e==='shard')shard(m.s);
     else if(m.e==='got'){const o=shards.get(m.i);if(o){shards.delete(m.i);scene.remove(o);const f=glow('#8fe6ff',2);f.position.copy(o.position);add(f,.4,k=>{f.scale.setScalar(2+k*3);f.material.opacity=1-k})}if(m.id===door.me())say('A glowing shard! Your next right answer hits half again as hard.',2600)}
     else if(m.e==='stone'){if(m.on){S.stone={got:0,need:m.need,at:m.at};lights(m.at);weak=0;hold=null;halt(()=>play(M&&M.A.test?'test':'harden',M&&M.A.test?1:.8));for(const k of marks.splice(0))k.off=true;zones.clear();}else{S.stone=null;hold=null;lights();weak=m.weak/1000;if(m.weak){if(help)help.tell('open');const y=heightAt(bx,bz);stones(bx,y+2.5,bz,26,.3,7);shake=.6;play('hit',.35);later=[]}}}
-    else if(m.e==='move'){face=m.go?null:m.face;const T=m.in/1000;if(m.go){S.go={...m.go,t0:now-(m.go.gone||0)}}if(blind())return;
+    else if(m.e==='move'){face=m.go?null:m.face;const T=m.in/1000;if(m.go){S.go={...m.go,t0:now-(m.go.gone||0)}}if(blind())return;sound(m.m,m);
       leaps=(m.hops||[]).map(h=>({...h,t0:now+h.at}));const wind=(t,f)=>{later.push({t:now+t*1000,f})};
       if(m.haz){zones.add(m.haz);const[c,hit,then]=(own||{})[m.m]||['slam',...SLAM],T0=m.hops?m.hops[0].at/1000:T,leap=then==='leap',ts=own?max(1,hit/T0):SLAM[1];
           for(const h of m.hops||[])wind(h.at/1000,()=>{S.go={a:h.a,b:h.b,ms:h.ms,up:h.up,t0:performance.now()};if(leap)play(then,1,false,true)});
@@ -240,7 +241,7 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
     else if(m.e==='dim'){say(m.why==='lit'?'Stand in a circle of light. Only answers from there count now.':'Your books are back! Give the others a moment to return theirs.',2400)}
     else if(m.e==='end'){halt();hold=null;lights();finish(m)}};
   // what he was about to do is off. With then: he ends the leap or run he is in and does that; without, he drops where he is
-  function halt(then){const now=performance.now(),g=S.go,on=g&&g.ms&&g.t0<=now&&now<g.t0+g.ms;later=[];leaps=[];
+  function halt(then){if(!S||S.on==='fight')sound('stop');const now=performance.now(),g=S.go,on=g&&g.ms&&g.t0<=now&&now<g.t0+g.ms;later=[];leaps=[];
     if(on&&then)return void later.push({t:g.t0+g.ms,f:then});if(boss)air=max(0,boss.position.y-heightAt(bx,bz));if(g)S.go={a:[bx,bz],b:[bx,bz],ms:0,t0:now};if(then)then()}
   // a menu lies over the world: nothing moves here, though the fight goes on. What he did meanwhile is over when the student looks again
   let seen=performance.now();const blind=()=>performance.now()-seen>2500;
@@ -251,7 +252,7 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
     key(code){const i=/^(?:Digit|Numpad)([1-9])$/.exec(code);return fight&&i?(pick(+i[1]-1),true):false},
     // mine: how far off the tree, rock or bush in reach is (9: none). The nearer one gets F, so a boss that passes by doesn't take it; a fight that is on always does
     use(mine=9){const far=hypot(me.x-bx,me.z-bz);if(hid||fight||!S||!boss||!M||!/roam|fight/.test(S.on)||leaving()||far>RB.join||lairNear(far)||S.on==='roam'&&mine<9&&mine<far)return null;return[S.on==='fight'?'Join the fight':'Fight '+short,()=>door.say({a:'in'})]},
-    step(dt,now,hide,mute){hid=hide;mut=mute;if(blind()){later=[];leaps=[];hold=null;for(const k of marks.splice(0))k.off=true;zones.clear()}seen=performance.now();
+    step(dt,now,hide,mute){hid=hide;mut=mute;if(blind()){if(later.length)sound('stop');later=[];leaps=[];hold=null;for(const k of marks.splice(0))k.off=true;zones.clear()}seen=performance.now();
       while(later.length&&later.some(l=>l.t<=now)){const i=later.findIndex(l=>l.t<=now),l=later.splice(i,1)[0];l.f()}
       zoned=zones.step(dt);if(zoned.hit&&fight&&now>after){hurt();after=down+1500}   // time to get off the hot ground
       if(help){const n=S&&S.on==='fight'&&boss&&!hide&&hypot(me.x-bx,me.z-bz)<60?S.help||0:0;if(hide)help.clear();else help.step(dt,n);for(const w of help.all)if(zones.hot(w.x,w.z)&&!w.y)help.hit(w)
