@@ -47,8 +47,8 @@ Object.assign(REALM_ACTIONS,{
 /* ---------- the scene after a summon ---------- */
 const RLPULL={el:null,t:[]};
 function rlPullEnd(){RLPULL.t.forEach(clearTimeout);RLPULL.t=[];if(RLPULL.el)RLPULL.el.remove();RLPULL.el=null;delete BH_AZ.pull}
-// out: what rlSummon returned. Champions who reached a new stage get their own scene afterwards (rlRise)
-function rlPull(out){rlPullEnd();const top=Math.max(...out.map(o=>RL_H[o.id].r)),one=out.length===1?out[0]:null,H=one&&RL_H[one.id],el=RLPULL.el=document.createElement('div'),sfx=n=>{if(typeof rlSfx==='function')rlSfx(n)},at=(ms,f)=>RLPULL.t.push(setTimeout(()=>{if(RLPULL.el===el)f()},ms));
+// then: what follows once it is closed (the first ten, realm-story.js); a card opens nothing there. out: what rlSummon returned. Champions who reached a new stage get their own scene afterwards (rlRise)
+function rlPull(out,then){rlPullEnd();const top=Math.max(...out.map(o=>RL_H[o.id].r)),one=out.length===1?out[0]:null,H=one&&RL_H[one.id],el=RLPULL.el=document.createElement('div'),sfx=n=>{if(typeof rlSfx==='function')rlSfx(n)},at=(ms,f)=>RLPULL.t.push(setTimeout(()=>{if(RLPULL.el===el)f()},ms));
   const what=o=>o.note==='new'?'New champion!':o.note==='stage'?`Stage ${o.st}!`:`${RL_ICON['sk'+Math.min(5,RL_H[o.id].r)]} Skill Tome`,col=r=>RL_RAR[r][1];
   // the best one turns over last
   const L=out.slice().sort((a,b)=>RL_H[a.id].r-RL_H[b.id].r);
@@ -59,7 +59,7 @@ function rlPull(out){rlPullEnd();const top=Math.max(...out.map(o=>RL_H[o.id].r))
   document.body.appendChild(el);el.focus({preventScroll:true});
   const done=()=>{if(el.classList.contains('done'))return;el.classList.add('done');el.querySelector('.rs-skip').remove();el.querySelector('[data-sm=done]').focus({preventScroll:true})},
     cards=[...el.querySelectorAll('.sm-card')],turn=b=>b.classList.add('up'),
-    close=id=>{rlPullEnd();if(id)REALM_ACTIONS.rlHero({v:id});rlRise(out)},
+    close=id=>{rlPullEnd();if(then)return then();if(id)REALM_ACTIONS.rlHero({v:id});rlRise(out)},
     // he is there, or the picture that stands in for him is
     here=()=>!one||window.RlFig3d&&RlFig3d.has('pull')&&!!RLSUM.r[one.id+one.st],
     show=()=>{el.classList.add('show');sfx(top>=4?'win':'ready');
