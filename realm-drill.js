@@ -16,7 +16,7 @@
 const RL_BOONE=[263,1207];
 
 /* ---------- what he says ---------- */
-RL_TALK.drill=[['boone','Hold on, Keeper. Those three have never fought side by side.'],['boone','I’m Boone. I fought in the arena for thirty years. My knees quit before I did.'],['boone','I brought three practice dummies. Careful, they hit back. Ready?']];
+RL_TALK.drill=[['boone','Hold on, Keeper. A camp is harder than two slimes. Let Ren, Kai and Fern practice with me first. Your fourth champion can rest.'],['boone','I’m Boone. I fought in the arena for thirty years. My knees quit before I did.'],['boone','I brought three practice dummies. Careful, they hit back. Ready?']];
 RL_TALK.drillback=[['boone','My dummies are still standing. Let’s finish the job.']];
 RL_TALK.drillmore=[['boone','Want another round with my dummies?']];
 RL_TALK.drillwin=[['boone','Now that’s a team! Watch the little signs over a fighter’s head. They tell you what is going on.']];
