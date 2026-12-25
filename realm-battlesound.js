@@ -288,9 +288,10 @@ function makeBattleSound(ctx,rand=Math.random){
 
 /* ---------- in a battle ---------- */
 const RLBS={S:null,got:{},nap:0,last:{},n:0,since:0,el:null,by:null,line:null,lines:{}};
-// fetches the recordings this battle can need: the ones for everybody, and those of the champions and magic on the field
-function rlSfxLoad(){const s=RLBS.S,b=rlUI().b;if(!s||!b||!b.B||RLBS.of===b)return;RLBS.of=b;const ai=rlAiSounds();if(ai!==RLBS.ai){RLBS.ai=ai;RLBS.got={};s.buf={}}   // another student: other files
-  const all=b.B.all(),has=new Set(all.flatMap(u=>[rlSfxWho(u),rlSfxKind(u)])),ver=((document.querySelector('script[src*="realm-battlesound"]')||{}).src||'').split('?')[1]||'';
+// fetches the recordings this battle can need: the ones for everybody, and those of the champions, enemies and magic in it, also of its later waves
+function rlSfxLoad(){const s=RLBS.S,b=rlUI().b;if(!s||!b||!b.B)return;const all=[...b.B.all(),...(b.B.waves||[]).flat().map(d=>({...d,side:1}))],ai=rlAiSounds(),of=ai+all.map(u=>rlSfxKey(u)+u.el).join();if(RLBS.of===of)return;RLBS.of=of;
+  if(ai!==RLBS.ai){RLBS.ai=ai;RLBS.got={};s.buf={}}   // another student: other files
+  const has=new Set(all.flatMap(u=>[rlSfxWho(u),rlSfxKind(u)])),ver=((document.querySelector('script[src*="realm-battlesound"]')||{}).src||'').split('?')[1]||'';
   const get=f=>{if(RLBS.got[f])return;RLBS.got[f]=1;const to=s.buf;rlSfxBytes(f,ver).then(a=>s.ctx.decodeAudioData(a)).then(d=>{to[f]=d}).catch(()=>{RLBS.got[f]=0})};
   for(const[k,q]of Object.entries(RL_SFX_FILE)){if(!q||!q.f)continue;const w=q.for||(k.split(':')[1]||'').split('.')[0];if(!w||has.has(w))get(q.f)}
   for(const u of all){const k=rlSfxKey(u);if(RL_MOVES[k])get('move-'+k);if(RL_FEET[k])get('step-'+RL_FEET[k][0])}}
