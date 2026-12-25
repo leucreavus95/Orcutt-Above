@@ -33,10 +33,11 @@ export const BACKWEAR=['backpack','wings','cape','guitar','skateboard','satchel'
 // long hair lies against the back, so a board or guitar rides behind it, this far (its strap stays on the shoulder)
 const LONGHAIR={D:.06,F:.03,Q:.06,V:.06,W:.085,Y:.076,S2:.06},RIDES=['skateboard','guitar'],PACKS=['satchel','backpack','jetpack','shellpack','bearpack'];
 function behind(g,far,strap){const c=g.clone(),P=c.attributes.position=c.attributes.position.clone();for(let i=0;i<P.count;i++){const z=P.getZ(i);P.setZ(i,z-far*(strap?P.getY(i)>.58?0:Math.min(1,Math.max(0,(-z-.07)/.015)):1))}return c}
-/* under a pack, long hair is pressed flat: from the shoulders down all of it lies between BACK and FLAT, so the pack only has to sit CARRY further out, whatever the hair. more: how much further out all of it lies on a thick top */
-const BACK=.09,FLAT=.112,CARRY=.03;
-function tucked(g,more){const BK=BACK+more,FL=FLAT+more;const c=g.clone(),S=g.attributes.position,P=c.attributes.position=new THREE.BufferAttribute(new Float32Array(S.count*3),3);let far=FL;for(let i=0;i<S.count;i++)if(S.getY(i)<.72)far=Math.max(far,-S.getZ(i));
-  const k=(FL-BK)/(far-BK);for(let i=0;i<S.count;i++){const y=S.getY(i),z=S.getZ(i),f=Math.min(1,Math.max(0,(.8-y)/.08));P.setXYZ(i,S.getX(i),y,-z>BK?z+(-BK-(-z-BK)*k-z)*f:z)}return c}
+/* under a pack, long hair is pressed flat: from the shoulders down all of it lies between BACK and FLAT, so the pack can touch the back as it does over short hair, only CARRY further out: what sticks out of the hair ends inside the pack. The back slopes out below WAIST. more: how much further out all of it lies on a thick top.
+   wide: thicker hair, over the satchel's strap. hood: the hair lies over the hood */
+const BACK=.072,FLAT=.096,CARRY=.007,WAIST=.58,WIDE=.014,HOOD=.016;
+function tucked(g,more,wide,hood){const BK=BACK+more,FL=FLAT+more+(wide?WIDE:0);const c=g.clone(),S=g.attributes.position,P=c.attributes.position=new THREE.BufferAttribute(new Float32Array(S.count*3),3);let far=FL;for(let i=0;i<S.count;i++)if(S.getY(i)<.72)far=Math.max(far,-S.getZ(i));
+  const k=(FL-BK)/(far-BK);for(let i=0;i<S.count;i++){const y=S.getY(i),z=S.getZ(i),f=Math.min(1,Math.max(0,(.8-y)/.08));P.setXYZ(i,S.getX(i),y,-z>BK?z+(-BK-(-z-BK)*k-Math.max(0,WAIST-y)*.12-(hood?HOOD*Math.min(1,Math.max(0,(y-.62)/.04)):0)-z)*f:z)}return c}
 /* over a cape, long hair lies on the cloth: from the shoulders down it is laid as far back as the cape hangs there, SINK of it under the cloth, so no gap shows, and it moves with that
    spot of the cloth. o: the part, g: its geometry, main: the cloth, cg: the cloth's geometry */
 const SINK=.008,CELL=.01;
@@ -115,7 +116,7 @@ export async function dress(body){
       for(const o of got[k].parts){const n=o.material.name;o.visible=!(k==='shoes'&&/fur$/.test(n)&&l.bottom&&LONG.includes(l.bottom.m));if(k==='hair'||k==='beard'){if(!/band/.test(n))o.material.color.set(l.hairc).multiplyScalar(1.25)}else{const c=(l[k].c||{})[n.split('-').pop()];o.userData.own??=o.material.color.clone();if(c)o.material.color.set(c);else o.material.color.copy(o.userData.own);if(/glass$/.test(n)){o.material.transparent=true;o.material.opacity=.14;o.material.depthWrite=false;o.castShadow=false}else if(/lens$/.test(n))o.material.roughness=.25}}
       for(const t of got[k].hide)off.add(t)}
     if(got.hair){const fits=['hat','eyewear'].filter(k=>got[k]&&got[k].fit),key='fit '+fits.map(k=>l[k].m).join(' ');for(const o of got.hair.parts){o.userData.full??=o.geometry;o.geometry=fits.length?(o.userData[key]??=fits.reduce((g,k)=>pressed(g,got[k].fit,got.hair.fit||undefined),o.userData.full)):o.userData.full;
-      if(got.extra&&LONGHAIR[l.hair]&&PACKS.includes(l.extra.m)){const more=l.top&&PADDED.includes(l.top.m)?.0115:0;o.geometry=o.userData['tucked '+more+key]??=tucked(o.geometry,more)}
+      if(got.extra&&LONGHAIR[l.hair]&&PACKS.includes(l.extra.m)){const more=l.top&&PADDED.includes(l.top.m)?.0115:0,wide=l.extra.m==='satchel',hood=!!l.top&&l.top.m==='hoodie';o.geometry=o.userData['tucked '+more+wide+hood+key]??=tucked(o.geometry,more,wide,hood)}
       else if(got.extra&&LONGHAIR[l.hair]&&l.extra.m==='cape'){const thick=!!l.top&&PADDED.includes(l.top.m),q=got.extra.parts.find(q=>/main$/.test(q.material.name));q.userData.full??=q.geometry;o.geometry=o.userData['cape '+thick+key]??=draped(o,o.geometry,q,thick?(q.userData.over??=over(q.userData.full)):q.userData.full)}}}
     if(got.extra){const thick=l.top&&PADDED.includes(l.top.m);for(const o of got.extra.parts){o.userData.full??=o.geometry;const pack=PACKS.includes(l.extra.m),strap=/trim$/.test(o.material.name),far=(pack||RIDES.includes(l.extra.m)&&!/loop$/.test(o.material.name))&&LONGHAIR[l.hair]&&(pack?CARRY:LONGHAIR[l.hair]);o.geometry=thick&&(pack||!far)?(o.userData.over??=over(o.userData.full)):o.userData.full;
       if(far)o.geometry=o.userData['behind'+far+(pack&&thick)]??=behind(o.geometry,far,pack&&strap);
