@@ -123,7 +123,7 @@ async function fxRunIn(u,tgt,k,{reach,lead,early=0,run='run',after=.5,own=false,
   await rlbDelay((R.time-Math.min(.1,early))*1000);if(live){A.want=face;if(fly){L.way=null;L.strike()}else L=live.start();if(L){bhStep(u,from,to,live.run.path,.75);await Promise.race([L.hit,rlbDelay(4000)])}}else{F.move(uid,k,lead);if(go)bhStep(u,from,to,path,lead);await rlbDelay(lead*1000)}A.way={p:to,q:to,t0:0,ms:1};A.want=face;
   // run.own (or, for a boss or a monster, fxOwnWay): he has his own way home, and it ends when he is there (Garrow spins back in his shell)
   const back=L&&live.run.own,home=async()=>{if(back)fxLater(1.2,()=>fxClose(null));await(L?Promise.race([L.end,rlbDelay(back?9000:4000)]):rlbDelay(after*1000));const way=!live&&!F.down(uid)&&F.wayHome&&fxOwnWay(u);if(way){fxLater(.7,()=>fxClose(null));unit.style.zIndex='';await Promise.race([way.end,rlbDelay(6000)])}
-    else if(!F.down(uid)&&!back){const b=bhRun(u,to,p);if(fly)L.leg('back',b.time);fxLater(b.time*.4,()=>fxClose(null));unit.style.transition=`z-index ${b.time/vSp()}s linear`;unit.style.zIndex='';await b.done}if(fly)L.home();
+    else if(!F.down(uid)&&!back){const b=bhRun(u,to,p);if(fly){L.leg('back',b.time);rlSfxWay(uid,'paper-home',b.time)}fxLater(b.time*.4,()=>fxClose(null));unit.style.transition=`z-index ${b.time/vSp()}s linear`;unit.style.zIndex='';await b.done}if(fly)L.home();
     fxClose(null);bhRest(uid);if(!F.down(uid))F.idle(uid,.2);ring.style.visibility=unit.style.transition=unit.style.zIndex=''};
   // `back` tells his next skill when he is home; the damage numbers do not wait for it
   return{q,d,home(){rlArenaBack[uid]=home()}}}
@@ -755,9 +755,9 @@ async function voltHome(u,a,p,to,st,ring){fxClose(null);const F=RlFig3d,uid=u.ui
     at=k=>{const o=bhSee(p[0]+(to[0]-p[0])*k,p[1]+(to[1]-p[1])*k);return{x:a.x+o.x-o0.x,y:a.y+o.y-o0.y,m:m*o.k/o0.k}},ease=k=>k*k*(3-2*k),seen=on=>{for(const x of body){x.style.transition=`opacity ${.07/sp}s`;x.style.opacity=on?'':'0'}},
     // a tangle of arcs as tall as he is
     tangle=(q,n,w=.05,life=.1)=>{for(let i=0;i<n;i++){const x=()=>q.x+vR(-.24,.24)*q.m;voltBolt({x:x(),y:q.y-vR(0,.25)*q.m},{x:x(),y:q.y-vR(1,1.4)*q.m},q.m,{w,life,amp:.13,forks:1})}},s=at(0);
-  A.want=bhAngle(p,to);F.idle(uid,.2);for(let t=.04;t<t0;t+=.05)fxLater(t,()=>{const r=vR(0,6.283),h=vR(.1,.35)+t*2.6;voltBolt({x:s.x+Math.cos(r)*.5*s.m,y:s.y+Math.sin(r)*.5*s.m*FX_FLAT},{x:s.x+vR(-.2,.2)*s.m,y:s.y-h*s.m},s.m,{w:.032,life:.12,amp:.13,forks:0})});
+  A.want=bhAngle(p,to);F.idle(uid,.2);rlSfxWay(uid,'bolt-up');for(let t=.04;t<t0;t+=.05)fxLater(t,()=>{const r=vR(0,6.283),h=vR(.1,.35)+t*2.6;voltBolt({x:s.x+Math.cos(r)*.5*s.m,y:s.y+Math.sin(r)*.5*s.m*FX_FLAT},{x:s.x+vR(-.2,.2)*s.m,y:s.y-h*s.m},s.m,{w:.032,life:.12,amp:.13,forks:0})});
   await rlbDelay(t0*1000);
-  if(unit.isConnected&&!F.down(uid)){seen(false);tangle(s,4,.06,.16);voltZap({x:s.x,y:s.y-.7*s.m},1.7*K,s.m,.2);fxRing(s,1.1*K,.4,'#7fd0ff',s.m);voltSparks({x:s.x,y:s.y-.6*s.m},16,s.m,3);
+  if(unit.isConnected&&!F.down(uid)){seen(false);rlSfxWay(uid,'bolt-go',D);tangle(s,4,.06,.16);voltZap({x:s.x,y:s.y-.7*s.m},1.7*K,s.m,.2);fxRing(s,1.1*K,.4,'#7fd0ff',s.m);voltSparks({x:s.x,y:s.y-.6*s.m},16,s.m,3);
     // unseen, he moves along with it, and so does his health bar
     const old=A.runs||[],Q=Array.from({length:13},(_,i)=>{const o=at(ease(i/12));return{transform:`translate(${(o.x-a.x).toFixed(1)}px,${(o.y-a.y).toFixed(1)}px) scale(${(o.m/m).toFixed(3)})`}});
     A.runs=body.map(x=>{x.style.transformOrigin=x.classList.contains('rlb-spr')?'50% 100%':'50% 50%';return x.animate(Q,{duration:D*1000/sp,fill:'both'})});old.forEach(r=>r.cancel());
@@ -765,7 +765,7 @@ async function voltHome(u,a,p,to,st,ring){fxClose(null);const F=RlFig3d,uid=u.ui
       const b=at(Math.max(0,e-.38));voltBolt({x:b.x,y:b.y-.62*b.m},{x:q.x,y:q.y-.62*q.m},q.m,{w:.11*K,life:.2,amp:.05,forks:3});voltBolt({x:b.x,y:b.y-.04*b.m},{x:q.x,y:q.y-.04*q.m},q.m,{w:.045,life:.32,amp:.07,forks:1,floor:true})});
     unit.style.transition=`z-index ${D/sp}s linear`;unit.style.zIndex='';await rlbDelay(D*1000)}
   bhRest(uid);bhFace(uid,bhHome(u.side),'now');A.hold=0;if(!F.down(uid))F.idle(uid,.05);seen(true);
-  if(unit.isConnected&&rlUI().b){tangle(a,5,.06,.2);voltZap({x:a.x,y:a.y-.7*m},2*K,m,.24);fxRing(a,1.3*K,.45,'#7fd0ff',m);voltCrackle(a,m,.8*K,6,.4);voltSparks({x:a.x,y:a.y-.5*m},18,m,3.2);for(let i=0;i<6;i++)fxLater(.1+i*.08,()=>tangle(a,1,.024,.13))}
+  if(unit.isConnected&&rlUI().b){rlSfxWay(uid,'bolt-in');tangle(a,5,.06,.2);voltZap({x:a.x,y:a.y-.7*m},2*K,m,.24);fxRing(a,1.3*K,.45,'#7fd0ff',m);voltCrackle(a,m,.8*K,6,.4);voltSparks({x:a.x,y:a.y-.5*m},18,m,3.2);for(let i=0;i<6;i++)fxLater(.1+i*.08,()=>tangle(a,1,.024,.13))}
   ring.style.visibility=unit.style.zIndex='';await rlbDelay(200);for(const x of body)x.style.transition='';unit.style.transition=''}
 // Thunderclap Fist: he runs in with his right gauntlet loading and drives it into the target, which stays charged with Static
 async function voltFist(u,e,st,after){const uid=u.uid,A=BH_AZ[uid],a=fxSpot(uid),p=A&&[A.x,A.z],ring=document.querySelector('#rlu-'+uid+' .rlb-ring');
@@ -977,8 +977,8 @@ function solHeal(s,K){const m=s.m;solRing(s,.85*K,m,.7);for(let i=0;i<24;i++){co
 
 const RL_ARENA={fox:[renSlash,renBolt,renWard],turtle:fxLives([kaiThrust,kaiWave,kaiCurrent]),ram:fxLives([cragSeismic,cragCrystal,cragBulwark]),moth:fxLives([nyxDash,nyxVolley,nyxNightfall]),tree:fxLives([fernSnare,fernSeeds,fernBloom]),
   ice:fxLives([arloCleave,arloLances,arloWard]),mole:fxLives([digJab,digToss,digBurrow]),bell:fxLives([chimeSound,chimeShards,chimeBurst]),thun:fxLives([brCleave,brVolley,brTempest]),wick:[wickGlob,wickSpit,wickFlick],beav:[burlWhack,burlToss,burlWall],crab:[brkGuard,brkSnap,brkLunge],lynx:[voltFist,voltChain,voltStorm],glass:[lysShard,lysSnare,lysFall],phx:[solArrow,solVolley,solRain],
-  // Origa, Garrow, Tink, Vexis, Pip, Sage, Thorne, Milo, Brenna and Kestran have only their 3D effects: without them the battle plays its usual version
-  crane:fxLives([0,0,0].map(()=>()=>false)),tort:fxLives([0,0,0].map(()=>()=>false)),bug:fxLives([0,0,0].map(()=>()=>false)),bas:fxLives([0,0,0].map(()=>()=>false)),shroom:fxLives([0,0,0].map(()=>()=>false)),herb:fxLives([0,0,0].map(()=>()=>false)),stag:fxLives([0,0,0].map(()=>()=>false)),lance:fxLives([0,0,0].map(()=>()=>false)),med:fxLives([0,0,0].map(()=>()=>false)),pan:fxLives([0,0,0].map(()=>()=>false)),
+  // Origa, Garrow, Tink, Vexis, Pip, Sage, Thorne, Milo, Brenna, Kestran and Ignis have only their 3D effects: without them the battle plays its usual version
+  crane:fxLives([0,0,0].map(()=>()=>false)),tort:fxLives([0,0,0].map(()=>()=>false)),bug:fxLives([0,0,0].map(()=>()=>false)),bas:fxLives([0,0,0].map(()=>()=>false)),shroom:fxLives([0,0,0].map(()=>()=>false)),herb:fxLives([0,0,0].map(()=>()=>false)),stag:fxLives([0,0,0].map(()=>()=>false)),lance:fxLives([0,0,0].map(()=>()=>false)),med:fxLives([0,0,0].map(()=>()=>false)),pan:fxLives([0,0,0].map(()=>()=>false)),sal:fxLives([0,0,0].map(()=>()=>false)),
   'm:treant':[treSwat,treTimber]};
 const rlArenaBack={};   // uid -> when she is back on her own spot
 const rlArenaAway={};   // the same for fighters that others have to wait for, too

@@ -11,7 +11,8 @@ import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone} from './three-skel.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),Q=()=>new THREE.Quaternion(),clamp=THREE.MathUtils.clamp,ease=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
-const BESIDE=.8,CLIMB=.75,across=w=>ease((w-.4)/.6);   // how far beside the animal a student gets on and off, in metres, how long it takes, and how much of the way over to the back is done at w
+const TURN=6.5,BRAKE=30,   // a mount that comes back: how fast it turns (radians a second) and how hard it brakes and sets off (metres a second, each second)
+  BESIDE=.8,CLIMB=.75,across=w=>ease((w-.4)/.6);   // how far beside the animal a student gets on and off, in metres, how long it takes, and how much of the way over to the back is done at w
 // size: how much larger than the file. seat: where the rider sits, from the spine bone, in the file's own size (x is ahead). gaits: the clips it moves with, slowest first:
 // [clip, metres a second it covers at its own speed, where it takes over from the one before]. A clip plays faster or slower to match, so a paw stays where it lands. coat: brighter and colder than any wolf enemy's
 // fur: another coat on the same model, [the paws, the body, the top of the back and mane, glow]. The fur keeps its own light and dark, and goes from the paws' color up to the back's. Eyes and mouth stay as they are
@@ -90,19 +91,41 @@ export function makeRider(group){
    me has x, z, vx, vz, yaw and up(): how high the student's feet are above the ground. air(), if the page has it: how high they jump right now. Pages call step(dt) after the student's own animation. */
 // metres a second. A mount with its own pace has it in MOUNTS
 const PACE={trot:7,gallop:9.5};
+/* The shortest ways from one place and direction to another for something that can't turn tighter than r: arcs and straight pieces, [turn (1 left, -1 right, 0 straight), metres]. Angles as in rotation.y */
+function ways(x,z,yaw,x2,z2,yaw2,r){const dz=(z2-z)/r,dx=(x2-x)/r,d=Math.hypot(dx,dz),T=Math.PI*2,m=v=>{v=(v%T+T)%T;return v>T-1e-6?0:v},th=Math.atan2(dx,dz),a=m(yaw-th),b=m(yaw2-th),sa=Math.sin(a),sb=Math.sin(b),ca=Math.cos(a),cb=Math.cos(b),c=Math.cos(a-b),out=[];
+  const add=(k,t,p,q)=>out.push([[k[0],m(t)*r],[k[1],(k[1]?m(p):p)*r],[k[2],m(q)*r]]);let p=2+d*d-2*c+2*d*(sa-sb),q;
+  if(p>=0){q=Math.atan2(cb-ca,d+sa-sb);add([1,0,1],q-a,Math.sqrt(p),b-q)}
+  p=2+d*d-2*c+2*d*(sb-sa);if(p>=0){q=Math.atan2(ca-cb,d-sa+sb);add([-1,0,-1],a-q,Math.sqrt(p),q-b)}
+  p=d*d-2+2*c+2*d*(sa+sb);if(p>=0){p=Math.sqrt(p);q=Math.atan2(-ca-cb,d+sa+sb)-Math.atan2(-2,p);add([1,0,-1],q-a,p,q-b)}
+  p=d*d-2+2*c-2*d*(sa+sb);if(p>=0){p=Math.sqrt(p);q=Math.atan2(ca+cb,d-sa-sb)-Math.atan2(2,p);add([-1,0,1],a-q,p,b-q)}
+  return out}
+const along=(P,s)=>{let[x,z,w]=P.from;for(const[k,n]of P.legs){const l=Math.min(s,n);if(k){const e=w+k*l/P.r;x+=k*P.r*(Math.cos(w)-Math.cos(e));z+=k*P.r*(Math.sin(e)-Math.sin(w));w=e}else{x+=Math.sin(w)*l;z+=Math.cos(w)*l}s-=l;if(s<=0)break}return[x,z,w]};
 export function makeRide(A){
-  const me=A.me;let k=null,st='',w=0,t=0,M=null,R=null,Rg=null,gal=0,x=0,z=0,yaw=0,busy=false,low=0,tilt=0,from=0,side=1,free=true,ox=0,oz=0,out=0;
-  const gone=()=>{if(M){A.scene.remove(M.g);M.dispose();M=null}st='';w=0};
-  const off=now=>{if(!st)return;const was=st;if(now||was==='come'){gone()}else if(was==='on'){st='off';[ox,oz]=out>.02?[ox,oz]:beside()}if(was==='come'||was==='on')A.told(null)};
+  const me=A.me;let k=null,st='',w=0,t=0,M=null,R=null,Rg=null,gal=0,x=0,z=0,yaw=0,busy=false,low=0,tilt=0,from=0,side=1,free=true,ox=0,oz=0,out=0,again=false,bright=0,go=null,vel=0,path=null;
+  const gone=()=>{if(M){A.scene.remove(M.g);M.dispose();M=null}st='';w=0;again=false};
+  const off=now=>{if(!st)return;again=false;const was=st;if(now||was==='come'){gone()}else if(was==='on'){st='off';[ox,oz]=out>.02?[ox,oz]:beside()}if(was==='come'||was==='on')A.told(null)};
   // here: a classmate who already rode when they came into sight, so nothing comes running
   // the side to get on and off: the student's left, or the right where there is no room. (ox, oz): from the student to the animal while they stand beside it, out: how much of that is left
   const beside=()=>{const y=me.yaw||0,a=Math.cos(y)*BESIDE,b=-Math.sin(y)*BESIDE;free=true;for(side of[1,-1])if(!A.room||A.room(me.x+a*side,me.z+b*side)){return[-a*side,-b*side]}side=1;free=false;return[0,0]};
   let lx=me.x,lz=me.z;const busyNow=()=>st==='off'||st==='on'&&w<1;
   const shift=to=>{if(A.shift)A.shift(-ox*(out-to),-oz*(out-to));out=to};
-  async function call(here){if(!k||st||busy||!A.may())return;busy=true;const f=await loadMount(k);busy=false;if(!f){A.say('Your mount can’t come right now. Check your connection.');return}if(st||!k||!A.may())return;
+  // Ride pressed again while it is still leaving (again): it turns round and comes back
+  function back(){again=false;if(!A.may())return;st='come';t=0;w=0;path=null;place(side);
+    const d=Math.hypot(me.x+ox-x,me.z+oz-z),n=(me.yaw||0)-yaw;if(d<.9&&Math.hypot(me.x-x,me.z-z)>.55&&Math.abs(Math.atan2(Math.sin(n),Math.cos(n)))<.6||d<.15)path={end:true};else plan();A.told(k)}
+  // where it stands for getting on: on side s, on the other one if there is no room, or under the student
+  function place(s){const a=me.yaw||0;free=true;for(side of[s,-s]){ox=-Math.cos(a)*BESIDE*side;oz=Math.sin(a)*BESIDE*side;if(!A.room||A.room(me.x+ox,me.z+oz))return}side=1;free=false;ox=oz=0}
+  // the way back to the student's side: it brakes, turns in a bow and ends up looking where the student looks. The shortest way that goes round the student and past walls, or the one that touches least
+  function plan(){const a=me.yaw||0,X=me.x+ox,Z=me.z+oz,all=[];for(const r of[.85,.6]){const v=r*TURN,run=Math.max(0,(vel*vel-v*v)/(2*BRAKE)),x0=x+Math.sin(yaw)*run,z0=z+Math.cos(yaw)*run;for(const l of ways(x0,z0,yaw,X,Z,a,r)){const legs=[[0,run],...l];all.push({from:[x,z,yaw],legs,r,len:legs.reduce((n,l)=>n+l[1],0),X,Z,a,at:t})}}
+    all.sort((p,q)=>p.len-q.len);let best=null;for(const p of all){let hit=0;for(let s=.3;s<p.len;s+=.3){const[u,v,w]=along(p,s),sx=Math.sin(w),sz=Math.cos(w);if(free&&(Math.hypot(u-me.x,v-me.z)<.62||Math.hypot(u+sx*.8-me.x,v+sz*.8-me.z)<.5||Math.hypot(u-sx*.7-me.x,v-sz*.7-me.z)<.5))hit+=4;if(!clear(u,v))hit+=2;else if(!clear(u+sx*.8,v+sz*.8))hit++}
+      p.hit=hit;if(!best||hit*2+p.len<best.hit*2+best.len)best=p;if(!hit)break}path=best;path.s=0}
+  // which way it leaves: ahead and away from the student, or the first way that meets no wall or tree, head included. Where every way does, the longest, and it is gone before it gets there. Hemmed in, it fades where it stands. [turn, seconds, stays]
+  const clear=A.clear||A.room||(()=>true),fits=(x,z,w)=>[-.3,0,.3].every(d=>clear(x+Math.cos(w)*d,z-Math.sin(w)*d)),nose=(x,z,w)=>clear(x+Math.sin(w),z+Math.cos(w));
+  const heads=(a,t)=>{const e=Math.min(1,t/(.35*Math.max(1,a/1.3)));return[from-side*a*e*e*(3-2*e),a>1?8*(.05+.95*e*e):8]};   // where it looks t seconds after it set off, and how fast it goes: a wide turn is made nearly on the spot
+  function leaving(){let best=null;for(const a of[.7,1.3,1.9,2.5,3.1]){let X=x,Z=z,t=0,open=nose(x,z,yaw);while(t<1.2){t+=.05;const[w,v]=heads(a,t);X+=Math.sin(w)*v*.05;Z+=Math.cos(w)*v*.05;if(Math.hypot(X-x,Z-z)>.8&&!fits(X,Z,w))break;if(nose(X,Z,w))open=true;else if(open||t>.4)break}if(!best||t>best[1]+.05)best=[a,Math.min(1.2,t)];if(t>=1.2)break}return best[1]<.5?[0,.35,true]:best}
+  async function call(here){if(k&&(st==='off'||st==='away')&&!here&&A.may()){again=true;return}if(!k||st||busy||!A.may())return;busy=true;const f=await loadMount(k);busy=false;if(!f){A.say('Your mount can’t come right now. Check your connection.');return}if(st||!k||!A.may())return;
     // it comes running from behind the student
-    M=makeMount(k,f);A.scene.add(M.g);const a=(me.yaw||0)+Math.PI+.5;x=me.x+Math.sin(a)*7;z=me.z+Math.cos(a)*7;yaw=a+Math.PI;st='come';t=0;w=0;if(here===true){st='on';w=1;out=0;t=9;x=me.x;z=me.z;yaw=me.yaw||0}else{const a=(me.yaw||0);free=true;side=1;ox=-Math.cos(a)*BESIDE;oz=Math.sin(a)*BESIDE;if(A.room&&!A.room(me.x+ox,me.z+oz)){if(A.room(me.x-ox,me.z-oz)){side=-1;ox=-ox;oz=-oz}else{free=false;ox=oz=0}}}A.told(k)}
-  return{own(v){const n=v&&Object.hasOwn(MOUNTS,v)?v:null;if(n===k)return;k=n;off(true)},toggle(){st==='on'||st==='come'?off():call()},call,off,get has(){return k},get pace(){return MOUNTS[k]?.pace||PACE},get on(){return st==='on'},get up(){return w},
+    M=makeMount(k,f);A.scene.add(M.g);const a=(me.yaw||0)+Math.PI+.5;x=me.x+Math.sin(a)*7;z=me.z+Math.cos(a)*7;yaw=a+Math.PI;st='come';bright=0;path=null;t=0;w=0;if(here===true){st='on';w=1;out=0;t=9;x=me.x;z=me.z;yaw=me.yaw||0}else place(1);A.told(k)}
+  return{own(v){const n=v&&Object.hasOwn(MOUNTS,v)?v:null;if(n===k)return;k=n;off(true)},toggle(){st==='on'||st==='come'||again?off(false):call()},call,off,get has(){return k},get pace(){return MOUNTS[k]?.pace||PACE},get on(){return st==='on'},get up(){return w},
     // they are getting on or off: the pages let them walk slowly then
     get busy(){return busyNow()},get state(){return st},get mount(){return M},
     // undoes the seat, so the page's own animation starts from its own pose. Call before it
@@ -110,10 +133,19 @@ export function makeRide(A){
     step(dt){if(!st)return;const spd=Math.hypot(me.vx,me.vz);if(A.never())return off(true);if(!A.may())off();if(!st)return;t+=dt;let v=spd,s=1;
       // carried off to another place (a map, a gate) while getting on or off: that is over then
       if(busyNow()&&Math.hypot(me.x-lx,me.z-lz)>3+spd*dt*2){out=0;if(st==='on')w=1;else return gone()}lx=me.x;lz=me.z;
-      if(st==='come'){const dx=me.x+ox-x,dz=me.z+oz-z,d=Math.hypot(dx,dz),go=Math.max(11,spd+7)*Math.min(1,.3+d/3);v=go;s=Math.min(1,t/.35);if(d<go*dt+.12||t>2.5){st='on';t=0;out=1;if(d<2){ox=x-me.x;oz=z-me.z}}else{x+=dx/d*go*dt;z+=dz/d*go*dt;const to=d<1.4?me.yaw||0:Math.atan2(dx,dz);yaw+=Math.atan2(Math.sin(to-yaw),Math.cos(to-yaw))*Math.min(1,dt*12)}}
+      if(st==='come'&&path){s=Math.max(bright,Math.min(1,t/.35));const a=me.yaw||0,n=a-(path.a??a);
+        if(path.end||path.s>=path.len||t>4){path=null;st='on';t=0;out=1;ox=x-me.x;oz=z-me.z;if(Math.hypot(ox,oz)>2)place(side);v=spd}
+        else if(spd>1.5){   // the student is on the way: it runs after them, turning no faster than in its bows, until it is beside them
+          place(side);const dx=me.x+ox-x,dz=me.z+oz-z,d=Math.hypot(dx,dz),q=(d<.8?a:Math.atan2(dx,dz))-yaw,e=Math.atan2(Math.sin(q),Math.cos(q));
+          yaw+=clamp(e,-TURN*dt,TURN*dt);const top=Math.abs(e)>.5?.85*TURN:Math.min(Math.max(11,spd+7),spd+d*4);vel+=clamp(top-vel,-BRAKE*dt,BRAKE*dt);x+=Math.sin(yaw)*vel*dt;z+=Math.cos(yaw)*vel*dt;v=vel;path.X=1e9;path.at=-1;if(d<.6&&Math.abs(Math.atan2(Math.sin(a-yaw),Math.cos(a-yaw)))<.6)path.end=true}
+        else{if(t-path.at>.2&&(Math.hypot(me.x+ox-path.X,me.z+oz-path.Z)>.35||Math.abs(Math.atan2(Math.sin(n),Math.cos(n)))>.35)){place(side);plan()}   // the student walked on or turned
+          // slower in the bows and at the end, fast in between
+          let p=path.s,far=0,top=Math.max(11,spd+7);const bow=path.r*TURN;for(const[k,l]of path.legs){if(p<l){if(k){top=Math.min(top,far?Math.sqrt(bow*bow+2*BRAKE*far):bow);if(far)break}far+=l-p;p=0}else p-=l}
+          const rest=path.len-path.s;top=Math.min(top,Math.sqrt(Math.max(2,spd)**2+2*BRAKE*rest));vel+=clamp(top-vel,-BRAKE*dt,BRAKE*dt);path.s=Math.min(path.len,path.s+vel*dt);[x,z,yaw]=along(path,path.s);v=vel}}
+      else if(st==='come'){const dx=me.x+ox-x,dz=me.z+oz-z,d=Math.hypot(dx,dz),pace=Math.max(11,spd+7)*Math.min(1,.3+d/3);v=pace;s=Math.max(bright,Math.min(1,t/.35));if(d<pace*dt+.12||t>2.5){st='on';t=0;out=1;if(d<2){ox=x-me.x;oz=z-me.z}}else{x+=dx/d*pace*dt;z+=dz/d*pace*dt;const to=d<1.4?me.yaw||0:Math.atan2(dx,dz);yaw+=Math.atan2(Math.sin(to-yaw),Math.cos(to-yaw))*Math.min(1,dt*12)}}
       if(st==='on'){w=Math.min(1,w+dt/CLIMB);shift(1-across(w));x=me.x+ox*out;z=me.z+oz*out;const d=(me.yaw||0)-yaw;yaw+=Math.atan2(Math.sin(d),Math.cos(d))*Math.min(1,dt*(12+t*40))}   // once they sit, both turn as one
-      if(st==='off'){w=Math.max(0,w-dt/CLIMB);shift(1-across(w));x=me.x+ox*out;z=me.z+oz*out;if(!w){st='away';t=0;from=yaw}}
-      if(st==='away'){v=8;const e=Math.min(1,t/.35);yaw=from-side*.7*e*e*(3-2*e);x+=Math.sin(yaw)*v*dt;z+=Math.cos(yaw)*v*dt;s=1-clamp((t-.3)/.9,0,1);if(t>1.2)return gone()}
+      if(st==='off'){w=Math.max(0,w-dt/CLIMB*(A.mate&&spd>3?2:1));shift(1-across(w));x=me.x+ox*out;z=me.z+oz*out;if(!w){if(again){bright=1;vel=0;back()}else{st='away';t=0;from=yaw;go=leaving()}}}
+      if(st==='away'){[yaw,v]=heads(go[0],t);if(go[2])v=0;vel=v;x+=Math.sin(yaw)*v*dt;z+=Math.cos(yaw)*v*dt;s=1-clamp((t/go[1]-.25)/.75,0,1);if(t>go[1]){if(again){bright=0;back()}else return gone()}else if(again){bright=s;back()}}
       // on a slope it leans with the ground, so all four paws reach it, and over a crest it stands as low as its paws do
       const nx=Math.sin(yaw)*.75,nz=Math.cos(yaw)*.75,front=A.heightAt(x+nx,z+nz),rear=A.heightAt(x-nx,z-nz),y=Math.min(A.heightAt(x,z),(front+rear)/2),up=st==='on'||st==='off'?me.up():0,ground=(st==='on'||st==='off')&&t>.3?low+(y-low)*Math.min(1,dt*14):y;low=ground;
       M.g.position.set(x,ground+up,z);M.g.rotation.order='YXZ';M.g.rotation.y=yaw;M.g.rotation.z=(me.bank||0)*w;

@@ -7,7 +7,7 @@
    here; the rules and the saves are in realm-mere.js, the dark itself
    in realm-dark.js.
    ================================================================ */
-import {darkOf,hushModel} from './realm-dark.js?v=202612250521';
+import {darkOf,hushModel} from './realm-dark.js?v=202612251020';
 const T=2,N=8;
 const LAY={in:[0,0,'soft',4.3,3.5,5],hush:[0,19,'hall'],guard:[0,39,'six',4.4],ink:[-21,39,'page'],chest:[-21,19,'round',3.6,3.6],red:[21,0,'round',4.3,3.9],fire:[42,-1,'clover'],
   blue:[43,19,'soft',4.5,4.3,4.4],green:[21,19,'flower'],cut:[21,39,'cloud'],store:[64,20,'round',4.6,3.8],gate:[43,39,'six',4.4],warden:[43,59,'flower'],nook:[21,50,'round',3.1,2.5],under:[64,33,'round',3,2.7]};
@@ -20,6 +20,10 @@ const MAPS=Object.fromEntries(Object.keys(LAY).map(k=>[k,k==='guard'||k==='gate'
 const ROWS=[[5.4,-3.6],[2.9,3.1],[.4,-1.1],[-2.1,4.3],[-4.6,-2.4]],DEEP=.62,STONE=.8,HALLX=6.2,TOUCH=1.5,LOOPS=13;
 /* The page: 5 squares of 1.7 m across, 6 up. */
 const CELL=1.7,spot=([c,r])=>[(c-2)*CELL,(r-2.5)*CELL];
+// the next square of a line that fills the whole page from here (seen: the squares already written), or null when some white would be left over
+export const pageNext=(B,at,seen)=>{const no=new Set(B.no.map(String)),S=new Set(seen),all=30-B.no.length,end=B.end+'',near=([c,r])=>[[c+1,r],[c-1,r],[c,r+1],[c,r-1]].filter(q=>q[0]>=0&&q[1]>=0&&q[0]<5&&q[1]<6&&!no.has(q+'')&&!S.has(q+''));
+  const go=p=>{if(S.size===all)return p+''===end;if(p+''===end)return false;const F=new Set(),L=[p];while(L.length)for(const q of near(L.pop()))if(!F.has(q+'')){F.add(q+'');L.push(q)}if(F.size<all-S.size)return false;   // some white is cut off
+    for(const q of near(p)){S.add(q+'');if(go(q))return q;S.delete(q+'')}return false};return go(at)||null};
 const BOWL={red:1,blue:2,green:4,cut:8},TINT={red:'#ff5a48',blue:'#5a8cff',green:'#58e07a',cut:'#fff4dc'};
 const LAMP=4.4,FLAME=6.4,FIRE=8;   // how far they shine
 
@@ -39,10 +43,12 @@ export const NIGHT={X0:5000,real:{door:'maze-d-askdoor',wide:1.1,tablet:'maze-d-
     const along=(w,x,z)=>[(x-w.x)*w.u+(z-w.z)*w.v,-(x-w.x)*w.v+(z-w.z)*w.u];
     const lit=k=>!!BOWL[k]&&(st().open||!!(st().lit&BOWL[k])),safe=w=>st().open||lit(w.a)||lit(w.b);
     // the page
-    const P={on:false,at:null,seen:new Set(),t:0},board=()=>K.act&&Z.M.pages[Math.min(1,st().page)];
+    const HELP=5,P={on:false,at:null,seen:new Set(),t:0,n:0,next:null},board=()=>K.act&&Z.M.pages[Math.min(1,st().page)];
     const cellAt=(x,z)=>{const c=Math.round(x/CELL+2),r=Math.round(z/CELL+2.5);if(c<0||r<0||c>4||r>5)return null;const[a,b]=spot([c,r]);return Math.hypot(x-a,z-b)<.68?[c,r]:null};
-    function wipe(msg){P.on=false;P.at=null;P.seen.clear();P.t=.6;if(msg)say(msg,3000);paint()}
-    function paint(){if(!Z.squares)return;const s=st(),B=board(),done=s.page>1;Z.squares.forEach((q,i)=>{const c=i%5,r=i/5|0,no=!done&&B.no.some(n=>n[0]===c&&n[1]===r),in_=done||P.seen.has(c+','+r);q.material.color.set(no?'#0a0812':in_?'#241d3a':'#efe6d0');q.position.y=no?.03:.045;Z.blots[i].visible=no});
+    function wipe(msg){P.on=false;P.at=null;P.seen.clear();P.t=.6;P.next=null;P.n++;if(P.n===HELP)say('Dot whispers: “I think I see it. Begin at the ring, and follow the golden squares!”',5200);else if(msg)say(msg,3000);paint()}
+    // Dot's help after five spoiled pages: the next square of the line is gold
+    function hint(){P.next=P.n>=HELP&&P.on&&P.seen.size<30-board().no.length?pageNext(board(),P.at,P.seen):null;if(P.n>=HELP&&P.on&&!P.next&&P.seen.size<30-board().no.length)say('Dot: “This line leaves white behind. Step off the page, and begin again.”',3600);paint()}
+    function paint(){if(!Z.squares)return;const s=st(),B=board(),done=s.page>1;Z.squares.forEach((q,i)=>{const c=i%5,r=i/5|0,no=!done&&B.no.some(n=>n[0]===c&&n[1]===r),in_=done||P.seen.has(c+','+r);q.material.color.set(no?'#0a0812':in_?'#241d3a':P.next&&P.next[0]===c&&P.next[1]===r?'#ffc928':'#efe6d0');q.position.y=no?.03:.045;Z.blots[i].visible=no});
       const[a,b]=spot(B.end);Z.star.position.set(a,.075,b);Z.star.visible=!done;const[c,d]=spot([2,5]);Z.ring.position.set(c,.075,d);Z.ring.visible=!done&&!P.on}
     const solids=[];function blocks(){solids.splice(0).forEach(A.dropSolid);if(st().page>1)return;const[cx,cz]=mid(Z.M.rooms.ink);for(const q of board().no){const[a,b]=spot(q);solids.push(A.solidC(cx+a,cz+b,.62))}}
     // the Hush of the silent hall
@@ -90,9 +96,10 @@ export const NIGHT={X0:5000,real:{door:'maze-d-askdoor',wide:1.1,tablet:'maze-d-
         if(k==='hush'&&!s.calm)add(p.bell.position,2,'Ring the closing bell',()=>act('calm'));
         if(k==='fire'&&s.page>1&&!s.open)add(p.fire.position,2.6,s.c?'Put the flame back':'Take a flame',()=>act(s.c?'back':'flame'));
         for(const n in BOWL)if(k===n&&!s.open&&!closed(n)){const on=s.lit&BOWL[n];if(on&&!s.c)add(p['bowl'+n].position,2.2,'Take the flame',()=>act('take',n));else if(!on&&s.c)add(p['bowl'+n].position,2.2,'Light the bowl',()=>act('put',n))}},
-      sync(s){for(const k in BOWL)Z.fires[k].visible=lit(k);Z.hearth.visible=s.page>1;look();if(Z.pageWas!==s.page){Z.pageWas=s.page;blocks();P.on=false;P.at=null;P.seen.clear()}paint();for(const n in Z)if(/^sh\d|^odd$/.test(n)&&Z[n])Z[n].visible=!s.crack},
+      sync(s){for(const k in BOWL)Z.fires[k].visible=lit(k);Z.hearth.visible=s.page>1;look();if(Z.pageWas!==s.page){Z.pageWas=s.page;blocks();P.on=false;P.at=null;P.seen.clear();P.next=null;P.n=0}paint();for(const n in Z)if(/^sh\d|^odd$/.test(n)&&Z[n])Z[n].visible=!s.crack},
       hud(s,box){const line=t=>{const q=document.createElement('p');q.textContent=t;box.appendChild(q)};if(s.page>1&&!s.open)line('Flames out there: '+((s.c?1:0)+[1,2,4,8].filter(b=>s.lit&b).length)+' of 2');if(s.c)line('You carry a flame')},
       enter(){H.mad=0;H.t=0;air=false;P.on=false;P.at=null;P.seen.clear();const s=st();if(s.c)act('back');paint()},
+      board:(k,s)=>k==='ink'&&s.page<2,far:()=>innerWidth<innerHeight&&Z.room==='ink'&&st().page<2?6:0,
       into(k,s){K.hud();if(k==='hush'&&!s.calm)say('A sign: QUIET. Walk slowly, and mind the floor.',3200);if(k==='ink'&&s.page<2)say('A page as big as a room. The ring is where the pen goes down, the star is where it lifts.',4200)},
       step(dt,now,k,s,quiet,p){
         // the silent hall
@@ -107,12 +114,12 @@ export const NIGHT={X0:5000,real:{door:'maze-d-askdoor',wide:1.1,tablet:'maze-d-
         // the page
         P.t=Math.max(0,P.t-dt);if(k==='ink'&&s.page<2&&!quiet&&!P.t){const[x,z]=here('ink'),c=cellAt(x,z),B=board(),out=Math.abs(x)>CELL*2.5+.1||Math.abs(z)>CELL*3+.1;
           if(P.on&&out)wipe('You step off the page, and the ink runs dry. Begin at the ring again.');
-          else if(c&&!P.on){if(c[0]===2&&c[1]===5){P.on=true;P.at=c;P.seen.add(c+'');paint()}}
+          else if(c&&!P.on){if(c[0]===2&&c[1]===5){P.on=true;P.at=c;P.seen.add(c+'');paint();hint()}}
           else if(c&&(c[0]!==P.at[0]||c[1]!==P.at[1])){const next=Math.abs(c[0]-P.at[0])+Math.abs(c[1]-P.at[1])===1;
             if(P.seen.has(c+''))wipe('You step in wet ink, and the whole page runs. Begin at the ring again.');
             else if(!next)wipe('The line breaks. A pen only moves to the square next door. Begin at the ring again.');
             else{P.at=c;P.seen.add(c+'');paint();if(P.seen.size===30-B.no.length){const r=act('page');if(r&&r.msg)say(r.msg,5200)}
-              else if(c[0]===B.end[0]&&c[1]===B.end[1])say('The star, but there is still white on the page.',2600)}}}
+              else if(c[0]===B.end[0]&&c[1]===B.end[1])say('The star, but there is still white on the page.',2600);if(s.page<2)hint()}}}
         // moths and the thick dark
         const y=me.jy||0;Z.hand.visible=!!s.c;Z.hand.position.set(me.x+Math.sin(me.yaw)*.5,y+1.15,me.z+Math.cos(me.yaw)*.5);
         for(const f of[Z.hand,Z.hearth,...Object.values(Z.fires)])if(f.visible)f.userData.go(now);

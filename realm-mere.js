@@ -107,13 +107,14 @@ Object.assign(RL_PICKS,{d1:{r:'rare',o:[[11,'spd','mistwalker'],[9,'cr','mistwal
 
 /* ---------- side quests ----------
    Who Am I?: the guest book at the Forgotten Crypt says something about five guests, and three people in the Hamlet say something about themselves.
-   Lamplighters: six posts from the Hamlet to the bog, in order. The first lamp burns for LAMP_T seconds, and all six have to burn at once. */
+   Lamplighters: six posts from the Hamlet to the bog, in order. The first lamp burns for LAMP_T seconds, and all six have to burn at once.
+   After every miss (L.m) it burns LAMP_MORE seconds longer, up to LAMP_MOST. */
 const RL_GUESTBOOK=['d3',[6,5]],RL_GUESTS=['Ada','Bertil','Cosima','Dov','Emmeline'];
 const RL_BOOK=['Room one, Ada. Snores. Paid in buttons, and counted them twice.','Room two, Bertil. Bought new boots at the market in a hurry and in the dark.','Room three, Cosima. Asked for the room under the roof with the window to the north.','Room four, Dov, wants no cheese in the house and sleeps until noon.','Room five, Emmeline, refused breakfast and told me our version isn’t how it’s done.'];
 const RL_WHO=[['guest1',2,'My neck hurts so much from looking up, and hundreds of chalk numbers cover my wall. I think I wrote them myself.'],['guest2',1,'I walk in circles. Always to the left. Look at my feet! Both of these are left ones, so what does that make me?'],['guest3',4,'I woke wide awake at four with white dust in my pockets, and my hands keep wanting to press something soft.']];
 // what each of the three says after a wrong name, while that name still pinches, after the right one, and from then on
 const RL_WHOSAYS=[['Hmm. If you say so, that name feels too tight around my shoulders.','Hmm. If you say so, that name feels too tight around my shoulders.','Cosima! Oh yes, that fits!','I just realized what all those chalk numbers are. They’re star charts!'],['Hm. If you say so.','I am trying on that other name you gave me. It is too tight around the shoulders. Ask me again in a moment.','Bertil... Bertil! Yes! That one fits!','Bertil. Bertil. Bertil! It even sounds like boots.'],['Hmm, if you say so.','No, that name feels far too tight around my shoulders.','Emmeline! Yes, of course I’m Emmeline!','Oh, Mercy! My dough’s been rising since four! It’s going to cover the whole kitchen!']];
-const RL_POSTS=[[325,318],[365,312],[415,318],[470,300],[535,314],[636,272]],LAMP_T=18;
+const RL_POSTS=[[325,318],[365,312],[415,318],[470,300],[535,314],[636,272]],LAMP_T=18,LAMP_MORE=4,LAMP_MOST=60,rlLampT=L=>Math.min(LAMP_MOST,LAMP_T+LAMP_MORE*(L.m||0));
 Object.assign(RL_SIDE,{
  names:{n:'Who Am I?',d:['Three guests in Lantern Hamlet have lost their names. Ask Nessa.','Read the guest book in the Forgotten Crypt.','Talk to the three guests in Lantern Hamlet and give each one the right name.','All three have their names back. Tell Nessa in Lantern Hamlet.'],at:'d1',rw:{xp:120,gold:6500,gems:40},pick:'names',open:(p,st)=>!!p.clr.d2&&!!st.flags.met_nessa},
  lamps:{n:'Lamplighters',d:['The road across Hollowmere is dark. Ask Tam in Lantern Hamlet.','Light the six lamps between Lantern Hamlet and Whisper Bog, one after another, before the first one goes out.'],at:'d1',rw:{xp:120,gems:120},open:(p,st)=>!!p.clr.d0&&!!st.flags.met_nessa}});
@@ -145,13 +146,13 @@ RL_TOUCH.tam=(p,st)=>{const L=st.side.lamps||(st.side.lamps={});
   else rlSays(p,'tam','tam');
   rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}};
 let rlLampClock=0;
-const rlLampsOut=()=>{clearTimeout(rlLampClock);const p=P_(),L=p&&rlSt(p).side.lamps;if(!L||L.done||!L.n)return;L.n=0;rlSave(ui.sId);rl3dPush();rl3dSay(rlDotSays('The first lamp failed. Quick! Restart back near Lantern Hamlet.'))};
+const rlLampsOut=()=>{clearTimeout(rlLampClock);const p=P_(),L=p&&rlSt(p).side.lamps;if(!L||L.done||!L.n)return;L.n=0;L.m=(L.m||0)+1;rlSave(ui.sId);rl3dPush();rl3dSay(rlDotSays('The first lamp failed. Quick! Restart back near Lantern Hamlet.')+` It burns ${rlLampT(L)} seconds now.`)};
 RL_POSTS.forEach((_,i)=>RL_TOUCH['post'+i]=(p,st)=>{const L=st.side.lamps;if(!L||!L.s||L.done)return{ok:false};
-  const left=Math.ceil(((L.t||0)-Date.now())/1000);if(L.n&&left<=0)L.n=0;   // the page was closed while they burned
+  const left=Math.ceil(((L.t||0)-Date.now())/1000);if(L.n&&left<=0){L.n=0;L.m=(L.m||0)+1}   // the page was closed while they burned
   if(i!==L.n)return{ok:false,msg:rlDotSays('Watch out, Keeper. That match just died.')+(L.n?' The next lamp in the row comes first.':' Start with the lamp closest to Lantern Hamlet.')};
-  if(!i){L.t=Date.now()+LAMP_T*1000;clearTimeout(rlLampClock);rlLampClock=setTimeout(rlLampsOut,LAMP_T*1000)}
+  if(!i){const T=rlLampT(L)*1000;L.t=Date.now()+T;clearTimeout(rlLampClock);rlLampClock=setTimeout(rlLampsOut,T)}
   L.n=i+1;if(L.n===RL_POSTS.length){clearTimeout(rlLampClock);L.done=1;rlScene('lampsall');rlSidePay(p,'lamps');rlSceneShow()}
-  rlSave(ui.sId);rl3dPush();return{ok:true,msg:L.done?'':`Lamp ${L.n} of ${RL_POSTS.length} burns. ${i?left:LAMP_T} seconds left.`}});
+  rlSave(ui.sId);rl3dPush();return{ok:true,msg:L.done?'':`Lamp ${L.n} of ${RL_POSTS.length} burns. ${i?left:rlLampT(L)} seconds left.`}});
 
 /* ---------- the Eraser Wraith ----------
    Every third turn he wipes one strong skill off a champion. A right answer writes the skill that went first back. After two of those he
