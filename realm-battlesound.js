@@ -222,7 +222,7 @@ function rlSfxPan(uid){const p=typeof rlbPt==='function'&&rlbPt(uid);return p&&V
 const rlSfxUnit=uid=>{const b=rlUI().b;return b&&b.B.find(+uid)};
 function rlSfxMove(uid,k,lead){const u=rlSfxUnit(uid);if(!u||!u.sk[k])return;const s=u.sk[k],sp=vSp(),l=Math.max(.06,lead/sp),pan=rlSfxPan(uid),ring=document.querySelector(`#rlu-${CSS.escape(uid)} .rlb-ring`),foe=s.tg==='e1'||s.tg==='eA';
   // someone who ran up to the enemy swings; everyone else casts from where they stand
-  if(foe&&ring&&ring.style.visibility==='hidden'&&s.tg==='e1'){const o={len:l,pan,who:u.id,sk:k+1};RLBS.only=RLBS.only||rlSfxReal('swing',o);return rlSfx('swing',o)}
+  if(foe&&ring&&ring.style.visibility==='hidden'&&s.tg==='e1'){const o={len:l,pan,who:u.id,sk:k+1};RLBS.only=rlSfxReal('swing',o)||rlSfxReal('hit',o);return rlSfx('swing',o)}   // his magic's recording never plays here, so it must not mute the blow
   const kind=rlSfxKind(u);rlSfx('charge',{kind,who:u.id,sk:k+1,len:l,pan,g:foe?1:.7});if(foe){const o={kind,who:u.id,sk:k+1,pan,g:.8};const q=rlSfxReal('shot',o)?rlSfxFile('shot',o):{};if(!q.jumps)for(const a of[0,...(q.again||[])])rlSfx('shot',o,l+a/sp)}}
 // a champion's own way home (realm-arenafx.js, renbattle/fx/): which moment of it (WAY above), and how many seconds it lasts
 function rlSfxWay(uid,kind,len=0){rlSfx('way',{kind,len:len/vSp(),pan:rlSfxPan(uid)})}
