@@ -37,7 +37,7 @@ const rlMenuPauses=()=>{const v=rlUI().v;return v==='menu'||!!RL_MENUS[v]&&!RL_M
 /* the map is the world from above; this is what the page adds to it: a card for the place the student picked */
 function rlMapPick(id){rlUI().pick=id&&RL_N[id]?id:null;render()}
 function rlMapCard(s,p){const N=rlNext(p),n=RL_N[rlUI().pick],K={town:'Village',battle:'Monster camp',elite:'Stronghold',boss:'Boss',chest:'Treasure',shrine:'Shrine',dungeon:'Dungeon',tower:'Tower'};
-  if(!n)return`<div class="rlm-place"><p class="rl-kicker">Next step</p><h3>${esc(N.n)}</h3><p class="muted">${esc(N.d)}</p>${RL_N[N.at]&&!N.look?`<button class="btn" data-a="rlMapShow" data-v="${N.at}">${RL_ARROW} Show it</button>`:''}<p class="muted">Tap a village to travel.</p></div>`;
+  if(!n)return`<div class="rlm-place"><p class="rl-kicker">Next step</p><h3>${esc(N.n)}</h3><p class="muted">${esc(N.d)}</p>${RL_N[N.at]&&!N.look?`<button class="btn" data-a="rlMapShow" data-v="${N.side==='roam'?N.go:N.at}">${RL_ARROW} Show it</button>`:''}<p class="muted">Tap a village to travel.</p></div>`;
   const vis=p.vis[n.id],open=rlNodeOpen(p,n.id),reg=RL_REG[n.reg],way=rlCanTravel(p,n.id),near=open&&!way&&rlNearVillage(p,n.id),done=p.clr[n.id]||p.chests[n.id]||p.shr[n.id],back=rlIsCamp(n.id)&&p.clr[n.id]&&rlCampOpen(p,n.id),lv=rlNodeLv(p,n);
   return`<div class="rlm-place"><p class="rl-kicker">${vis?K[n.t]:'Not explored yet'}${!vis||!done?'':back?rlRetaken(p)===n.id?' · taken back':' · monsters are back':' · done'}</p><h3>${vis?esc(n.n):'Unknown place'}</h3><p class="muted">${esc(reg.n)}${lv?' · Level '+lv:''}</p>
    ${n.id===N.at&&!N.look?`<p>${esc(N.d)}</p>`:''}${way?`<button class="btn pri" data-a="rlGo" data-v="${n.id}">Travel here</button>`:`<p class="muted">${!open?`Sealed. First beat ${reg.req.map(id=>esc(RL_N[id].boss[2])).join(' and ')}.`:n.t==='town'&&(vis||p.seen[n.id])?'Walk here once to unlock travel.':'Walk here.'}</p>${near?`<button class="btn" data-a="rlGo" data-v="${near.id}">Travel to ${esc(near.n)}</button>`:''}`}</div>`}
@@ -107,7 +107,7 @@ Object.assign(REALM_TCHANGE,{rlVolume(el){const v=+el.value;rlSoundSet({on:v>0,v
   rlVoiceVol(el){const s=+el.value;rlSoundSet({s,...s&&!RLSO.on&&{on:true}});render()}});
 Object.assign(REALM_ACTIONS,{
   // move the map over a place and pick it
-  rlMapShow(d){if(rlUI().v!=='map')rlMenuOpen('map');try{const m=RL3.f.contentWindow.__rl3.map,n=RL_N[d.v],[x,z]=RL3.f.contentWindow.__rl3.W2(n.x,n.y);Object.assign(m.M,{x,z});m.select(d.v);m.bound()}catch(e){}rlMapPick(d.v)},
+  rlMapShow(d){if(rlUI().v!=='map')rlMenuOpen('map');if(d.v.startsWith('roam:')){try{const m=RL3.f.contentWindow.__rl3.map,q=m.M.pins.get('boss');if(q){Object.assign(m.M,{x:q.x,z:q.z});m.bound()}}catch(e){}return}try{const m=RL3.f.contentWindow.__rl3.map,n=RL_N[d.v],[x,z]=RL3.f.contentWindow.__rl3.W2(n.x,n.y);Object.assign(m.M,{x,z});m.select(d.v);m.bound()}catch(e){}rlMapPick(d.v)},
   rlMenu(d){rlMenuOpen(d.v)},
   rlSound(){rlSoundSet(RLSO.on&&RLSO.v>0?{on:false}:{on:true,v:RLSO.v||50});
     // in a battle only the button changes: drawing the page again would build every fighter again

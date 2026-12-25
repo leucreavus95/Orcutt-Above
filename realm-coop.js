@@ -114,11 +114,20 @@ setInterval(()=>{const L=RLCO.lob;if(!L)return;const me=rlCoSpot(RLLV.me).here,o
   const k=JSON.stringify([L.P.map(rlCoSpot),on]);if(k!==L.key){L.key=k;rlCoDraw()}},500);
 function rlCoLeave(){if(!RLCO.lob)return;RLCO.lob=null;clearTimeout(RLCO.late);rlLvSay({k:'co',s:'out'});rlCoDraw();rl3dPush()}
 function rlCoAnswer(yes){const v=RLCO.inv;if(!v)return;RLCO.inv=null;clearTimeout(v.t);if(yes&&!rlCoCan()){toast(rlNoTeam());yes=false}rlLvSay({k:'co',s:yes?'in':'no',id:v.id,...yes?{t:rlCoTeam()}:{}});rlCoDraw()}
+// over a talk, which covers the whole screen, a message stands at the top, clear of the words
+{const st=document.createElement('style');st.textContent='body:has(.rl-scene) #toast .toast{z-index:2147482000;left:50%;right:auto;top:14px;bottom:auto;transform:translateX(-50%);width:max-content;max-width:min(560px,calc(100vw - 28px))}';document.head.append(st)}
+/* An invitation that comes while a talk covers the screen waits until the talk is over, and a line says that it is there. After 45 seconds the answer is no.
+   RLHOLD: what waits, by kind ('co' here, 'pv' in realm-pvp.js): {id, me, go, t} */
+const RLHOLD={},rlTalking=()=>typeof RLSC!=='undefined'&&!!RLSC.on;
+function rlHold(k,id,go,no){RLHOLD[k]={id,me:RLLV.me,go,t:setTimeout(()=>{delete RLHOLD[k];no()},45e3)}}
+function rlUnhold(k,id){const h=RLHOLD[k];if(!h||id!=null&&h.id!==id)return null;clearTimeout(h.t);delete RLHOLD[k];return h}
+setInterval(()=>{for(const k in RLHOLD)if(RLHOLD[k].me!==RLLV.me)rlUnhold(k);else if(!rlTalking()){const t=document.getElementById('toast');if(t)t.innerHTML='';rlUnhold(k).go()}},300);
 function rlCoGot(m){const L=RLCO.lob;
-  if(m.s==='ask'){if(rlUI().b||L||RLCO.inv||!rlCoCan()||rlPaused()||(typeof RLSC!=='undefined'&&RLSC.on))return rlLvSay({k:'co',s:'no',id:m.id});
-    if(!CO_B[m.b||'g8']||!rlCoKnows(P_(),m.b||'g8'))return rlLvSay({k:'co',s:'no',id:m.id,w:1});RLCO.b=m.b||'g8';
+  if(m.s==='ask'){const no=()=>rlLvSay({k:'co',s:'no',id:m.id}),K=CO_B[m.b||'g8'],who=rlCoFirst(rlCoName(m.by));if(rlUI().b||L||RLCO.inv||RLHOLD.co||!rlCoCan()||rlPaused())return no();
+    if(!K||!rlCoKnows(P_(),m.b||'g8')){if(K)toast(`${who} wants to fight ${K.n} with you. Beat him alone first.`,0,5000);return rlLvSay({k:'co',s:'no',id:m.id,w:1})}
+    if(rlTalking()){rlHold('co',m.id,()=>rlCoGot(m),no);return toast(`${who} invites you to fight ${K.n}. Finish reading first.`,0,5000)}RLCO.b=m.b||'g8';
     RLCO.inv={id:m.id,by:m.by,t:setTimeout(()=>rlCoAnswer(false),45e3)};if(typeof rlSfx==='function')rlSfx('warn');return rlCoDraw()}
-  if(m.s==='un'){if(RLCO.inv&&RLCO.inv.id===m.id){clearTimeout(RLCO.inv.t);RLCO.inv=null;rlCoDraw()}return}   // the group is gone, or has begun without them
+  if(m.s==='un'){rlUnhold('co',m.id);if(RLCO.inv&&RLCO.inv.id===m.id){clearTimeout(RLCO.inv.t);RLCO.inv=null;rlCoDraw()}return}   // the group is gone, or has begun without them
   if(m.s==='lobby'){clearTimeout(RLCO.late);RLCO.b=m.b||'g8';RLCO.lob={...L||{no:{},min:!rlCoSpot(RLLV.me).here},wait:0,P:m.P,asked:m.asked};if(!L)rl3dPush();return rlCoDraw()}
   if(m.s==='far')return toast(`Everyone has to stand at ${rlCoPlace()} first`);
   if(m.s==='shut'||m.s==='late'){RLCO.lob=null;toast(m.s==='late'?'That fight has already started or is full':'The group waited too long and broke up');rl3dPush();return rlCoDraw()}

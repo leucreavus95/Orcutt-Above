@@ -29,6 +29,11 @@ export const TURN=8.5,RIDE=6;
 const round=a=>Math.atan2(Math.sin(a),Math.cos(a)),held=(v,m)=>Math.max(-m,Math.min(m,v));
 export function turnTo(o,want,dt,most=TURN){let to=0,d=0;o.tr=o.tr||0;if(want!=null){d=round(want-(o.yaw||0));if(Math.abs(d)>2.4&&d*o.tr<0)d-=Math.sign(d)*Math.PI*2;to=held(d*11,most)}
   o.tr+=held(to-o.tr,90*dt);let go=o.tr*dt;if(want!=null&&go*d>0&&Math.abs(go)>Math.abs(d)){go=d;o.tr=d/Math.max(dt,.001)}o.yaw=(o.yaw||0)+go}
+/* A turn on the spot before an emote: start(yaw,e), then `want` goes to turnTo each frame and the feet step as in any other turn. step() gives e back once the
+   student nearly looks that way, or at once when they walk off, so the arm goes up at the end of the turn */
+export function makeFaceTurn(){let to=null,e=null,t=0;return{get want(){return to},start(yaw,n){to=yaw;e=n;t=0},stop(){to=e=null},
+  step(o,dt,moving){if(to===null)return null;t+=dt;const d=Math.abs(round(to-(o.yaw||0)));if(moving||t>1.2||d<.005)to=null;if(!e||to!==null&&d>.12)return null;const n=e;e=null;return n}}}
+export const turnedTo=(o,yaw)=>Math.abs(round(yaw-(o.yaw||0)))<.12;
 /* The body leans into a turn (o.bank) and against a start or a stop (o.tip). spd: metres a second. Put them on a group whose rotation order is YXZ */
 export function leanTo(o,spd,dt){if(!dt)return;const f=held((spd-(o.was??spd))/dt,40),e=Math.min(1,dt*9);o.was=spd;o.bank=(o.bank||0)+(held(-(o.tr||0)*spd*.0065,.17)-(o.bank||0))*e;o.tip=(o.tip||0)+(held(f*.0045,.11)-(o.tip||0))*e}
 // how much of their speed someone has who looks away from where they want to go: they turn first, then run
