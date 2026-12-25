@@ -13,7 +13,7 @@ const BH={wide:{pos:[0,16.5,34],at:[0,2.3,-4],fov:33,asp:16/9},tall:{pos:[0,25.5
   floor:.5,        // height of the arena floor in the picture's world
   man:4.15,        // height of a fighter's square there
   // places on the floor: how far across, for a team of 1, 2, 3 or 4. Each team stands in one straight row, so far away from the middle
-  row:{a:6.2,e:-9.5,pa:8,pe:-8.5,pn:5.6,ps:6.6},   // pn: the champions on an upright but nearly square screen (an open folding phone), clear of the skill buttons; ps: on a short upright phone, for the same reason
+  row:{a:6.2,e:-12.7,el:-11.1,pa:8,pe:-11.7,pn:5.6,ps:6.6},   // el: the enemies on a low screen, a phone held sideways, where a tall one would reach the buttons at the top; pn: the champions on an upright but nearly square screen (an open folding phone), clear of the skill buttons; ps: on a short upright phone, for the same reason
   a:[[0],[-4.6,4.6],[-7.6,0,7.6],[-9.6,-3.2,3.2,9.6]],e:[[0],[-4.6,4.6],[-7.8,0,7.8],[-9.6,-3.2,3.2,9.6]],
   // on an upright phone the rows are shorter
   pa:[[0],[-2.6,2.6],[-4.4,0,4.4],[-5,-1.7,1.7,5]],pe:[[0],[-3,3],[-4.8,0,4.8],[-6,-2,2,6]]};
@@ -33,7 +33,7 @@ function bhSpots(B,u){const side=B.side[u.side],n=Math.min(4,side.length),k=(bhT
   if(boss&&n===3){const o=side.filter(q=>q!==boss);list=[o[0],boss,o[1]]}
   // on a nearly square screen the rows move together, so that nobody stands past its edge
   const S=bhStage(),r=S.width/S.height,near=Math.min(1,r/(bhTall()?.5625:1.3));
-  return[X[Math.max(0,Math.min(n-1,list.indexOf(u)))]*near,k!=='pa'?BH.row[k]:r>.7?BH.row.pn:bhShort()?BH.row.ps:BH.row.pa]}
+  return[X[Math.max(0,Math.min(n-1,list.indexOf(u)))]*near,k!=='pa'?BH.row[k==='e'&&S.height<=500?'el':k]:r>.7?BH.row.pn:bhShort()?BH.row.ps:BH.row.pa]}
 /* ---------- which way everybody faces ----------
    An angle on the floor: 0 is straight away from the viewer (how the champions stand), PI straight at him (the monsters).
    Whoever has nothing to do turns back to face the other team. */
