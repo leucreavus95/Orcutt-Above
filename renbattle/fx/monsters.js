@@ -11,7 +11,7 @@ const each=(M,f)=>Object.fromEntries(Object.entries(M).map(([k,v])=>[k,f(v)]));
 const SOIL={g:'#a3916a',e:'#7a5a4c',t:'#c9bd9c',l:'#dcc998',d:'#7a6ea0',s:'#e4f1fb',a:'#a8876a'},
   STONE={g:'#4c6638',e:'#8f2f1c',l:'#3a68a8',s:'#7f96b0',a:'#8d8578'},GOO={g:'#2f8016',e:'#a02a0c',t:'#0d6688'},QUILL={g:'#1f8a4e',l:'#b97a12',d:'#7a2cb4',s:'#2a68b4',a:'#8a5a24'},
   // white hot, in the middle, at the edge
-  FIRE={e:['#fff0a0','#ff8a1c','#d42a08'],d:['#f4dcff','#b04cff','#5a10b8']},WISP={t:['#e2fbff','#2aa6f4','#0b4fb0'],l:['#fff6c8','#ffb414','#d06a08'],s:['#ffffff','#7fd8ff','#2f86d0'],a:['#fff0a0','#ff7a14','#c42c08']},
+  FIRE={e:['#fff0a0','#ff8a1c','#d42a08'],d:['#f4dcff','#b04cff','#5a10b8']},WISP={t:['#e2fbff','#2aa6f4','#0b4fb0'],l:['#fff8e0','#ff9a48','#d4381a'],s:['#ffffff','#7fd8ff','#2f86d0'],a:['#fff0a0','#ff7a14','#c42c08']},
   BREATH={e:FIRE.e,t:['#e4fbff','#38b8e8','#0b5f9a'],l:['#ffffff','#fff0b0','#f2b53a'],s:['#ffffff','#bfe6ff','#6fa9d6']},GHOST={t:['#8fecec','#0f6673'],l:['#ffe9a8','#4a66b8'],d:['#c9a0ff','#5a2a9c'],s:['#dff3ff','#4a78a8'],a:['#ffd098','#8a5a24']};
 
 /* ---------- pieces ---------- */
