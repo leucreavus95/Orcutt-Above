@@ -8,7 +8,7 @@
 
 /* ---------- which element ---------- */
 // champions whose power is not simply their element's: a hammer of lightning, a bell, a shovel
-const FXK_HERO={ram:'dust',mole:'dust',beav:'dust',ice:'frost',thun:'volt',lynx:'volt',bell:'sound',crab:'water',turtle:'water',moth:'dusk',tree:'gust',glass:'gold',fox:'fire',wick:'fire',phx:'fire',crane:'gust',tort:'dust',bug:'dust',bas:'dusk',shroom:'gust',herb:'gust',stag:'gust',lance:'gust',med:'gold',pan:'dust',sal:'fire'};
+const FXK_HERO={ram:'dust',mole:'dust',beav:'dust',ice:'frost',thun:'volt',lynx:'volt',bell:'sound',crab:'water',turtle:'water',moth:'dusk',tree:'gust',glass:'gold',fox:'fire',wick:'fire',phx:'fire',crane:'gust',tort:'dust',bug:'dust',bas:'dusk',shroom:'gust',herb:'gust',stag:'gust',lance:'gust',med:'gold',pan:'dust',sal:'fire',raven:'dusk'};
 const FXK_EL={fire:'fire',water:'water',wind:'gust',light:'gold',dark:'dusk'};
 // the Gilded Arbiter is of the light, but his power is a wraith's
 // what a heavy step throws up: snow in the ice land, dust everywhere else
@@ -31,8 +31,8 @@ function fxWave(kind,p,r,m,{life=.6,delay=0,back=false,a=1}={}){r=Math.min(r,2.1
 
 /* ---------- before a skill ---------- */
 // power runs in over the floor to the fighter's feet, stands around them for a moment, and lets go.
-// It goes on by itself; the skill does not wait for it. A third skill gathers more, except Ignis's: his own fire has already carried him off by then
-function fxCast(u,si,st=0){const q=fxSpot(u.uid);if(!q)return;const k=fxKind(u),big=si===2&&u.id!=='sal',m=q.m*(1+.06*st)*(big?1.18:1),hold=big?.95:.6,el=document.getElementById('rlu-'+u.uid);
+// It goes on by itself; the skill does not wait for it. A third skill gathers more, except Ignis's and Corvin's: by then his own fire has carried the one off, and the other is a flock of ravens
+function fxCast(u,si,st=0){const q=fxSpot(u.uid);if(!q)return;const k=fxKind(u),big=si===2&&u.id!=='sal'&&u.id!=='raven',m=q.m*(1+.06*st)*(big?1.18:1),hold=big?.95:.6,el=document.getElementById('rlu-'+u.uid);
   // the aura of whose turn it is makes room for it
   if(el){el.classList.add('casting');setTimeout(()=>el.classList.remove('casting'),(hold+.15)*1000/vSp())}
   fxWave(k,q,big?1.35:1.05,m,{life:.36,back:true});

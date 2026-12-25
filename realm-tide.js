@@ -110,12 +110,14 @@ const RL_BELLS=[['red','#c8423a',[-8,6]],['green','#3f9a5a',[8,7]],['white','#e8
 const rlOff=(id,[x,z])=>[RL_N[id].x+x/.18,RL_N[id].y+z/.18];
 const rlBellNew=()=>RL_BELLS.map(b=>[Math.random(),b[0]]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]);
 const rlBellRhyme=([a,b,c,d])=>`The ${d} bell comes last, when the boats are in. The ${b} bell answers the ${a} one, never the other way round. The ${c} bell keeps quiet until the ${b} one has rung.`;
+// the same in a few words, for the corner of a phone
+const rlBellShort=([a,b,c,d])=>`${d} last, ${b} after ${a}, ${c} after ${b}`;
 Object.assign(RL_SIDE,{
  lost:{n:'The Last Passenger',d:['Silas, the old ferryman, is looking at the water in Saltwind Docks. Ask him what he lost.','Find what the tide took. Things shine in the sand only when the tide is out.'],at:'t1',rw:{xp:70,gems:50},pick:'shell',open:(p,st)=>!!st.flags.met_nerys},
  bells:{n:'Bell Weather',d:['The four harbour bells near the Sunken Bell ring in the wrong order, and boats get lost in the fog. Ask Nerys.','Ring the four bells near the Sunken Bell in the right order.'],at:'t3',rw:{xp:70,gold:3000,tomes:1},pick:'bells',open:(p,st)=>!!p.clr.t2&&!!st.flags.met_nerys}});
 // the clue so far, so nobody has to remember it: in the journal, and in the corner while the quest is followed (realm-lesson.js)
 function rlTideClues(p){const st=rlSt(p),L=st.side.lost,B=st.side.bells;
-  RL_SIDE.lost.d[1]='Things shine in the sand only when the tide is out. '+(L&&L.s?(RL_LOST[L.n||0]||['','','You have all five. Bring them to Silas.'])[2]:'');RL_SIDE.bells.d[1]='Ring the four bells near the Sunken Bell in the right order. '+(B&&B.o?rlBellRhyme(B.o):'')}
+  RL_SIDE.lost.d[1]='Things shine in the sand only when the tide is out. '+(L&&L.s?(RL_LOST[L.n||0]||['','','You have all five. Bring them to Silas.'])[2]:'');RL_SIDE.bells.d[1]='Ring the four bells near the Sunken Bell in the right order'+(B&&B.o?`: ${rlBellShort(B.o)}. ${(B.r||[]).length} of 4 rung.`:'.')}
 const _rlQuestViewT=rlQuestView;
 rlQuestView=function(s,p){rlTideClues(p);return _rlQuestViewT(s,p)};
 RL_SPOTS.push((p,st,add)=>{if(!rlRegOpen(p,'t'))return;const M=rlMainNow(st),N=k=>({who:rlFolk(k),label:RL_CAST[k].n}),L=st.side.lost||{},B=st.side.bells||{};
@@ -139,7 +141,7 @@ RL_TOUCH.silas=(p,st)=>{const L=st.side.lost||(st.side.lost={});
 RL_LOST.forEach(([,what],i)=>RL_TOUCH['lost'+i]=(p,st)=>{const L=st.side.lost;if(!L||!L.s||L.n!==i)return{ok:false};L.n++;rlSave(ui.sId);rl3dPush();const q=RL_LOST[L.n];return{ok:false,ms:7000,msg:`You found ${what}. ${q?q[2]:'That is all five. Bring them to Silas.'}`}});
 RL_BELLS.forEach(([k])=>RL_TOUCH['bell-'+k]=(p,st)=>{const B=st.side.bells;if(!B||!B.s||B.done||B.r.includes(k))return{ok:false};B.r.push(k);let msg='The '+k+' bell rings out over the water.';
   if(B.r.length===4){if(B.r.every((x,i)=>x===B.o[i])){B.done=1;rlScene('bells');rlSidePay(p,'bells');rlSceneShow()}
-    else{B.r=[];B.o=rlBellNew();msg='Wrong order. Fog rolls in, and the bells mix up their voices. The rhyme has changed: '+rlBellRhyme(B.o)}}
+    else{B.r=[];B.o=rlBellNew();msg=`Wrong order. Fog rolls in, and the rhyme has changed: ${rlBellShort(B.o)}.`}}
   rlSave(ui.sId);rl3dPush();return{ok:false,msg,ms:B.r.length?2600:9000}});
 
 /* ---------- the Leviathan ----------
