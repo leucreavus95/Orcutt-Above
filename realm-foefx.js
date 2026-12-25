@@ -338,3 +338,11 @@ async function foeCata(u,e){const T=foeAims(e),a=fxSpot(u.uid),M={golem:.95,slim
 Object.assign(RL_ARENA,{'m:golem':[golSlam,golHarden,foeCata],'m:slime':[sliGloop,sliSplash,foeCata],'m:wolf':[wolPounce,wolHowl,foeCata],'m:drake':[draWhip,draBreath,foeCata],
   'm:leviathan':[levBite,levDive,levRise],'m:frostfang':[fngClaw,fngBreath,fngAvalanche],'m:arbiter':[arbSentence,arbOrder,arbVerdict],'m:wraith':[wraQuill,wraWipe,wraPage],'m:specter':[speTouch,speGrasp,foeCata],'m:wisp':[wisFlicker,wisGlow,foeCata],'m:owl':[owlStorm,owlCyclone,foeCata],'m:imp':[impBolt,impSnatch,foeCata],'m:crab':[craPinch,craShell,foeCata],
   'm:inkling':[inkSpit,inkBlot,foeCata],'m:papergolem':[papSlam,(u,...a)=>(u.tale?blaForget:papShuffle)(u,...a),(u,...a)=>(u.tale?blaCold:foeCata)(u,...a),foeCata]});RL_ARENA['m:treant'][2]=foeCata;
+
+/* ---------- the practice dummy: it never leaves its place, its ball knocks stones at the team ---------- */
+const dumStone=(u,d,q,i,big)=>{const p=fxHand(u.uid,d);if(!p||!q)return;const m=q.m,b=fxAt(q,d,-.15,.75),n=fxTint(CRAG_ROCK[i%4],'#b9b2a6')||CRAG_ROCK[i%4];
+  fxShot(n,p,b,(big?.26:.22)*m,{time:.3,ax:.5,via:{x:(p.x+b.x)/2,y:Math.min(p.y,b.y)-.35*m},trail:x=>foePuff(x,.1*m,{life:.22,col:'#cbbf9f',grow:.2,a:.35}),onHit(){vfxPuff(b,big?16:12,m);foeStones({x:b.x,y:q.y},big?6:4,m,{size:[.05,.1]});foeDust({x:q.x,y:q.y},.6*m);rlbShake(big)}})};
+async function dumSwat(u,e){const q=fxSpot(e.t[0]),a=fxSpot(u.uid),d=fxDir(u),lead=.6;if(!q||!a)return false;RlFig3d.move(u.uid,0,lead);await rlbDelay(lead*1000);foeDust(a,.6*a.m);dumStone(u,d,q,0);await rlbDelay(330);return true}
+async function dumWhirl(u,e){const T=foeAims(e),a=fxSpot(u.uid),d=fxDir(u),lead=1.1;if(!T.length||!a)return false;RlFig3d.move(u.uid,2,lead);
+  for(const t of[.55,.8,1.05,1.3])fxLater(t,()=>foeDust(a,.9*a.m));await rlbDelay(lead*1000);T.forEach((q,i)=>fxLater(i*.16,()=>dumStone(u,d,q,i,true)));await rlbDelay((T.length-1)*160+330);return true}
+RL_ARENA['m:dummy']=[dumSwat,dumSwat,dumWhirl];
