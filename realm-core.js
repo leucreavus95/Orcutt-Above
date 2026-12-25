@@ -52,6 +52,8 @@ function rlLoad(sid,again){
 const rlOwes=sid=>!!(RLS.timers[sid]||RLS.busy[sid]);
 // the teacher comes to a student's Realm: the student may have played on since this page read the save, so it is read again
 function rlForget(sid){if(RLS.busy[sid]||ui.rl&&ui.rl.b)return;if(RLS.timers[sid])rlFlush(sid);delete RLS.cache[sid];delete RLS.bad[sid]}
+// admin mode (realm-admin.js): the test account on this page has it switched on. Never true for anyone else
+const rlAdOn=()=>{const p=RLS.cache[ui.sId];return!!(p&&p.adm)&&rlTestAccount(ui.sId)};
 function rlSave(sid){clearTimeout(RLS.timers[sid]);RLS.timers[sid]=setTimeout(()=>rlFlush(sid),700)}
 async function rlFlush(sid){
   clearTimeout(RLS.timers[sid]);delete RLS.timers[sid];
@@ -126,7 +128,8 @@ const RL_ADDON={
   med:[{s:'ATK Up for the team, 2 turns',fx:[['team','atkUp',2]]},{s:'Heals the team 10%',fx:[['team','healT',10]]}],
   pan:[{s:'DEF Up, 2 turns',fx:[['self','defUp',2]]},{s:'Kestran takes 25% less damage, 2 turns',fx:[['self','bulwark',2]]}],
   sal:[{s:'Crit Up, 2 turns',fx:[['self','critUp',2]]},{s:'50% chance: enemies take 25% more damage, 1 turn',fx:[['mark',1,50]]}],
-  raven:[{s:'Removes 1 buff',fx:[['strip',1]]},{s:'ATK Up for the team, 2 turns',fx:[['team','atkUp',2]]}]};
+  raven:[{s:'Removes 1 buff',fx:[['strip',1]]},{s:'ATK Up for the team, 2 turns',fx:[['team','atkUp',2]]}],
+  star:[{s:'Crit Up, 2 turns',fx:[['self','critUp',2]]},{s:'Next turn comes sooner',fx:[['self','atb',25]]}]};
 // a champion's skills at a stage, add-ons included
 function rlStageSk(id,st){const A=RL_ADDON[id],K=RL_H[id].sk;return!A||!(st>1)?K:K.map((k,i)=>i&&st>i&&A[i-1]?{...k,add:A[i-1]}:k)}
 

@@ -94,7 +94,7 @@ RL_MAZE.e6={n:'Magma Forge',todo:z=>z.open?'Find the great hammer':!z.lit?'Bring
     if(act==='crack'){if(z.crack)return{ok:false};z.crack=1;return done('You squeeze through the broken pipe. A secret room!')}
     if(act==='loot'&&(arg==='flue'||arg==='under'||arg==='chest')){const k='loot_'+arg,t=z.tier||0,first=z.tier==null;if(z[k])return{ok:false};z[k]=1;
       const rw=arg==='chest'?{gold:1800*(t+1),find:['e',3]}:arg==='flue'?{gems:first?50:10,tomes:2}:{core:['e',1],gems:first?40:10};
-      rlScene({card:1,t:arg==='chest'?'Treasure room':arg==='flue'?'Inside the pipe':'Under the coal',s:arg==='flue'?'Scratched into the iron: “It is not hungry. It is only not finished.”':arg==='under'?'A child’s drawing of the mountain, with a face. It is smiling.':'',got:rlReward(p,rw)});rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}}
+      rlScene({card:1,t:arg==='chest'?'Treasure room':arg==='flue'?'Inside the pipe':'Under the coal',d:arg==='flue'?'Scratched into the iron: “It is not hungry. It is only not finished.”':arg==='under'?'A child’s drawing of the mountain, with a face. It is smiling.':'',got:rlReward(p,rw)});rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}}
     return null}};
 
 /* ---------- the main quest ---------- */
