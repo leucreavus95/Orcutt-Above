@@ -15,10 +15,10 @@
    from it. What a classmate cut down is gone here too, and grows back as after a villager.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {makeForge} from './realm-forge.js?v=202612250834';
-import {makeFire} from './realm-fire.js?v=202612250834';
-import {loadOf,BACK} from './realm-campgoals.js?v=202612250834';
-import {makeCook} from './realm-cook.js?v=202612250834';
+import {makeForge} from './realm-forge.js?v=202612250900';
+import {makeFire} from './realm-fire.js?v=202612250900';
+import {loadOf,BACK} from './realm-campgoals.js?v=202612250900';
+import {makeCook} from './realm-cook.js?v=202612250900';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,ease=x=>x*x*(3-2*x),UP=V(0,1,0),none=()=>{};
 // the steps at the bench and the pot in their order. Those of one number belong to different pieces
 const STEP={lay:0,heat:1,cut:1,fold:2,pour:2,work:3,bend:4,cool:4,set:4,tap:5,ask:6,lift:7,show:8},HOLD=/^(heat|cut|fold|pour|bend|set)$/,HELD=/^(lift|show)$/;
@@ -91,7 +91,7 @@ export function makeMateWork(A,K){
     let load=null,cup=0;const flame=()=>!!now.load&&/^[fn]$/.test(now.load.k);
     function carry(){const q=now.load;if(load&&(!q||load.k!==q.k)){A.scene.remove(load.g);load=null}if(!q)return;shown=true;
       if(!load){load={k:q.k,g:q.k==='f'?makeFire(.42,1.3):q.k==='n'?makeFire(.17,.5):loadOf(A,q.k,q.s)};A.scene.add(load.g)}
-      const p=spot(),a=o.yaw+round,f=flame(),d=f?q.k==='n'?.5:.46:-BACK.off;load.g.visible=true;load.g.position.set(p.x+Math.sin(a)*d,p.y+(f?q.k==='n'?1.15:1.06:BACK.up),p.z+Math.cos(a)*d);load.g.rotation.y=a;
+      const p=spot(),a=o.yaw+round,f=flame(),d=f?.53:-BACK.off;load.g.visible=true;if(f&&R&&cup>.02)R.over(load.g,a);else load.g.position.set(p.x+Math.sin(a)*d,p.y+(f?1.02:BACK.up),p.z+Math.cos(a)*d);load.g.rotation.y=a;
       if(f)load.g.scale.setScalar(load.at=load.at?load.at+(q.s-load.at)*.1:q.s);else load.g.scale.setScalar(BACK.size)}
     const hub=V(),turned=p=>p.sub(hub).applyAxisAngle(UP,round).add(hub);
 
@@ -117,7 +117,7 @@ export function makeMateWork(A,K){
       // somebody else has the anvil, at work or watching, and this one is drawn beside it: the piece shows while they hold it, in the tongs or in their hands
       if(f&&f.P&&!/^(heat|cool|go|lift|show)$/.test(f.st)&&beside()){f.veil=f.P.g.visible;f.P.g.visible=false}}
 
-    const api={bench:null,carry,get rig(){return R},get scene(){const F=scene();return F&&F.state},get on(){return w>.02||!!cur||!!scene()},told,place,goal,get round(){return round},
+    const api={bench:null,carry,get loaded(){return!!now.load&&!flame()},get rig(){return R},get scene(){const F=scene();return F&&F.state},get on(){return w>.02||!!cur||!!scene()},told,place,goal,get round(){return round},
       // before the body's own moves: what was put on top of them last time goes away
       before(){if(dirty){R.before();dirty=false}},
       step(dt){shown=true;if(!R&&(cur||now.make||flame()))R=kit.rig(o.turn,1);if(!R)return;   // 1: this body has its size already
@@ -125,7 +125,7 @@ export function makeMateWork(A,K){
         w=lerp(w,(cur&&cur.W||tail>0)&&!f&&!walks?1:0,Math.min(1,dt*(cur?12:9)));if(w<.01)w=0;
         for(const k in tools)tools[k].visible=false;
         cup+=((flame()&&!f&&!w&&!(o.emo&&o.emo.on)?1:0)-cup)*Math.min(1,dt*8);   // both hands under the flame, as in realm3d.html
-        if(cup>.02&&!f&&!w){R.after();dirty=true;R.pose({arms:true,left:V(.06,.62,.265),right:V(-.06,.62,.265)},cup)}
+        if(cup>.02&&!f&&!w){R.after();dirty=true;R.cup(cup,o.saddle?o.saddle.up:0)}
         if(f||w&&last){R.after();dirty=true;if(f)R.pose(f[0],f[1],f[2],f[3]);else{const t=last.job!=='pick'&&tool(last.job);R.pose(pose(),w,t||null,last.give||0);if(t)t.visible=w>.4}}
         bunch();light(dt)},
       // out of sight: the time goes on, but nothing is drawn

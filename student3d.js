@@ -4,7 +4,7 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {MeshoptDecoder} from './three-meshopt.js';
-import {makeFace,facePics} from './student-face.js?v=202612250834';
+import {makeFace,facePics} from './student-face.js?v=202612250900';
 const files={},file=u=>files[u]??=fetch(new URL(u,import.meta.url)).then(r=>{if(!r.ok)throw Error(u+' '+r.status);return r.arrayBuffer()}).catch(e=>{delete files[u];throw e});
 // the models are packed (tools/student/pack.mjs), so they need the decoder
 const parse=async u=>{const[b]=await Promise.all([file(u),MeshoptDecoder.ready]);return new Promise((a,n)=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(b.slice(0),'',a,n))};
@@ -29,6 +29,8 @@ function pressed(g,f,h={}){const c=g.clone(),P=c.attributes.position,[cy,a,b,d,k
 const PADDED=['puffer','vest'];   // thick tops: straps and ribbons lie further out on them
 function over(g){const c=g.clone(),P=c.attributes.position=c.attributes.position.clone();for(let i=0;i<P.count;i++){const y=P.getY(i),z=P.getZ(i);P.setZ(i,z+.0115*Math.max(-1,Math.min(1,(z+.012)/.03))*Math.min(1,Math.max(0,(.748-y)/.02)))}return c}
 // long hair lies against the back, so a board or guitar rides behind it (its strap stays on the shoulder)
+// what is worn on the back. It comes off while they carry something there (bare)
+export const BACKWEAR=['backpack','wings','cape','guitar','skateboard','satchel','jetpack','butterfly','dragonwings','foxtail','bearpack','shellpack'];
 const LONGHAIR={D:.06,F:.03,Q:.06,V:.06,W:.085,Y:.076,S2:.06},RIDES=['skateboard','guitar'];
 function behind(g,far){const c=g.clone(),P=c.attributes.position=c.attributes.position.clone();for(let i=0;i<P.count;i++)P.setZ(i,P.getZ(i)-far);return c}
 /* A chain or ribbon round the neck, laid on the top that is worn, whatever it is: wherever it would sink into the cloth it comes up to lie on it, and it moves with that spot of the
@@ -78,7 +80,7 @@ export async function dress(body){
     if(!k)skels.push(k=new THREE.Skeleton(B,I));return k};
   const bind=o=>{o.removeFromParent();o.bind(shared(o.skeleton),skin.bindMatrix);o.castShadow=o.receiveShadow=true;o.frustumCulled=false;o.visible=false;skin.parent.add(o)};
   const load=(id,url,node)=>pieces[id]??=parse(url).then(q=>{const at=node?q.scene.getObjectByName(node):q.scene,parts=[];let hide=[],fit=null;at.traverse(o=>{if(o.userData.hide)hide=o.userData.hide;if(o.userData.fit)fit=o.userData.fit;if(o.isSkinnedMesh)parts.push(o)});parts.forEach(bind);return{parts,hide,fit}}).catch(e=>{delete pieces[id];throw e});
-  let turn=0;
+  let turn=0,light=false,back=false;const bare=v=>{light=v;if(on.extra&&back)for(const o of on.extra.parts)o.visible=!v};
   // changes the look; the figure keeps its old look until every new part has arrived. pause: where nobody is looking at the figure, waits between two pieces of work
   async function set(l,pause){
     const my=++turn,want={hair:l.hair?load('hair-'+l.hair,worn('hair-'+l.hair)):null,beard:l.beard&&l.beard!=='A'?load('beard-'+l.beard,worn('beard-'+l.beard)):null};
@@ -91,10 +93,11 @@ export async function dress(body){
     if(got.hair){const fits=['hat','eyewear'].filter(k=>got[k]&&got[k].fit),key='fit '+fits.map(k=>l[k].m).join(' ');for(const o of got.hair.parts){o.userData.full??=o.geometry;o.geometry=fits.length?(o.userData[key]??=fits.reduce((g,k)=>pressed(g,got[k].fit,got.hair.fit||undefined),o.userData.full)):o.userData.full}}
     if(got.extra){const thick=l.top&&PADDED.includes(l.top.m);for(const o of got.extra.parts){o.userData.full??=o.geometry;const far=RIDES.includes(l.extra.m)&&!/loop$/.test(o.material.name)&&LONGHAIR[l.hair];o.geometry=far?(o.userData['behind'+far]??=behind(o.userData.full,far)):thick?(o.userData.over??=over(o.userData.full)):o.userData.full;
       if(got.top&&LAID.includes(l.extra.m))o.geometry=o.userData['on '+l.top.m]??=laid(o,o.geometry,got.top.parts)}}
+    back=!!(l.extra&&BACKWEAR.includes(l.extra.m));bare(light);
     const ix=skin.geometry.index;let n=0;for(let t=0;t<full.length/3;t++)if(!off.has(t)){ix.array[n++]=full[t*3];ix.array[n++]=full[t*3+1];ix.array[n++]=full[t*3+2]}ix.needsUpdate=true;skin.geometry.setDrawRange(0,n);return true}
   // how high and how far out to the side the hat and hair reach, for framing
   const reach=()=>{let top=0,side=0;for(const k of['hat','hair'])if(on[k])for(const o of on[k].parts){const g=o.geometry;g.boundingBox||g.computeBoundingBox();top=Math.max(top,g.boundingBox.max.y);if(k==='hair')side=Math.max(side,g.boundingBox.max.x)}return{top,side}};
-  return{skin,bones,face,set,reach};
+  return{skin,bones,face,set,bare,reach};
 }
 export async function makeStudent(){
   const g=await parse(BODY),root=new THREE.Group();root.add(g.scene);root.updateMatrixWorld(true);
