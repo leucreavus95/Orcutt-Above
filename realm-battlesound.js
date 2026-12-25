@@ -180,9 +180,12 @@ function makeBattleSound(ctx,rand=Math.random){
     // Brontos: the hammer tears him off his feet, and comes down
     'haul-off':(p,t,l,g)=>{thud(p,t,.6*g);puff(p,0,'bandpass',300,1500,1.1,t,l,.20*g,l*.6);bits(p,8,t+.05,l*.9,2400,4800,.05*g,.018)},
     'haul-down':(p,t,l,g)=>{thud(p,t,1.35*g,82);puff(p,0,'highpass',2600,1100,.6,t,.08,.16*g,.001);bits(p,7,t+.03,.34,2300,5000,.09*g,.018);puff(p,1,'lowpass',240,70,.7,t+.04,.6,.7*g,.02)},
+    // Ignis: the bag bursts empty in one roar, the fire carries him, and he lands on both feet
+    'blast-off':(p,t,l,g)=>{thud(p,t,.8*g,92);puff(p,1,'lowpass',900,240,.7,t,l,1.1*g,.03);puff(p,0,'bandpass',700,1900,.7,t,l*.9,.12*g,.04);bits(p,7,t+.06,l*.8,1200,3200,.06*g,.025)},
+    'blast-down':(p,t,l,g)=>{thud(p,t,1.05*g,86);puff(p,1,'lowpass',420,120,.7,t+.03,.4,.6*g,.02);bits(p,4,t+.05,.25,900,2200,.06*g,.03)},
   };
   // measured: he lands as loud as a small blow, sets out softer, and what carries him stays under both
-  const WAY_LOUD={'bubble-up':2.54,'bubble-ride':1.86,'bubble-pop':1.05,'log-up':0.67,'log-roll':0.17,'log-off':1.14,'slab-up':0.62,'slab-ride':0.13,'slab-end':0.77,'dig-in':1.04,'dig-run':0.17,'dig-out':0.81,'surf-up':0.58,'surf-ride':0.18,'surf-end':1.12,'ice-road':2.02,'ice-skate':2.14,'ice-stop':1.55,'fox-up':0.48,'fox-run':0.17,'fox-out':0.73,'fork-in':1.76,'fork-fly':1.64,'straw-land':0.83,'lamp-up':0.81,'lamp-ride':0.92,'lamp-land':0.9,'leap-off':0.7,'leap-fly':1.55,'leap-down':0.65,'venom-in':1.1,'venom-swim':0.37,'venom-out':1.14,'haul-off':0.98,'haul-down':0.64};
+  const WAY_LOUD={'bubble-up':2.54,'bubble-ride':1.86,'bubble-pop':1.05,'log-up':0.67,'log-roll':0.17,'log-off':1.14,'slab-up':0.62,'slab-ride':0.13,'slab-end':0.77,'dig-in':1.04,'dig-run':0.17,'dig-out':0.81,'surf-up':0.58,'surf-ride':0.18,'surf-end':1.12,'ice-road':2.02,'ice-skate':2.14,'ice-stop':1.55,'fox-up':0.48,'fox-run':0.17,'fox-out':0.73,'fork-in':1.76,'fork-fly':1.64,'straw-land':0.83,'lamp-up':0.81,'lamp-ride':0.92,'lamp-land':0.9,'leap-off':0.7,'leap-fly':1.55,'leap-down':0.65,'venom-in':1.1,'venom-swim':0.37,'venom-out':1.14,'haul-off':0.98,'haul-down':0.64,'blast-off':0.7,'blast-down':0.8};
   const S={
     way:(p,t,o)=>WAY[o.kind](p,t,o.len,o.g*WAY_LOUD[o.kind]),
     charge:(p,t,o)=>CHARGE[o.kind](p,t,o.len,o.g),

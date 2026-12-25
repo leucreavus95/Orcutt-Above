@@ -1,4 +1,4 @@
-// Kai, Fern, Crag, Nyx, Arlo, Digby, Chime, Origa, Garrow, Tink, Vexis, Pip, Sage, Thorne, Milo, Brenna, Brontos and Kestran: one player for all eighteen. Same controls as every other fighter (used by realm-fig3d.js).
+// Kai, Fern, Crag, Nyx, Arlo, Digby, Chime, Origa, Garrow, Tink, Vexis, Pip, Sage, Thorne, Milo, Brenna, Brontos, Kestran and Ignis: one player for all nineteen. Same controls as every other fighter (used by realm-fig3d.js).
 // Their models come from Tripo; their skeletons and every move were made for them in code and saved as clips, as in their approved 3D arena pages.
 // Files: models/<name>-<stage>.glb (model and all moves). What flies when they strike is in renbattle/fx/<name>.js.
 import * as THREE from '../three.module.min.js';
@@ -8,7 +8,7 @@ import {clone as skelClone} from '../three-skel.js';
 import {decoder} from './brontos3d.js';
 
 const BASE=new URL('..',import.meta.url).href;
-export const VER='?6',OWN={nyx:'?9',brontos:'?7',crag:'?7',digby:'?7',arlo:'?7',kai:'?7',milo:'?7',brenna:'?7',thorne:'?7',fern:'?7',vexis:'?7'};   // raise it when a model file changes; OWN: for one champion only (the same value in NEW, realm-fig3d.js)
+export const VER='?6',OWN={nyx:'?9',brontos:'?7',crag:'?7',digby:'?7',arlo:'?7',kai:'?7',milo:'?7',brenna:'?7',thorne:'?7',fern:'?7',vexis:'?7',kestran:'?7'};   // raise it when a model file changes; OWN: for one champion only (the same value in NEW, realm-fig3d.js)
 // clips: skill 1, 2, 3 -> [clip, the moment it strikes, where it is over], in seconds. K: how large he is, in metres of the arena pages (one number, or one for each stage)
 // a fourth entry slows him down between two blows: [from, until, how slow in the middle (1: not at all)], in seconds of the clip
 // more: clips that a skill plays one after another, and how long they are
@@ -78,7 +78,12 @@ const HERO={
     {tip:[-.003172,.2472,.2098],butt:[-.006223,-.3408,-.4342],dir:[.0035,.6743,.7385],palm:[.01779,-.02746,.02769]},
     {tip:[-.002634,.2736,.2124],butt:[-.004812,-.2683,-.3075],dir:[.0029,.7216,.6923],palm:[.02683,-.04313,.06654]}]},
   // no weapon: his tail strikes, and his right hand stands in for it here. charge (a gait, so not in `more`): his way to an enemy, vault and vault3: thrown home by his tail
-  kestran:{K:[1.5,1.54,1.62],clips:[['smash',.44,.86],['rain',1.02,1.9],['quake',.73,1.06]],more:{vault:1.526,vault3:1.526},down:2.6,grip:[0,0,0].map(()=>({tip:[.05,-.045,0],butt:[-.03,-.045,0],dir:[1,0,0],palm:[.012,-.048,0]}))}};
+  kestran:{K:[1.5,1.54,1.62],clips:[['smash',.44,.86],['rain',1.02,1.9],['quake',.73,1.06]],more:{vault:1.526,vault3:1.526},down:2.6,grip:[0,0,0].map(()=>({tip:[.05,-.045,0],butt:[-.03,-.045,0],dir:[1,0,0],palm:[.012,-.048,0]}))},
+  // his bellows: tip is their mouth. charge (a gait, so not in `more`): his own fire drives him to an enemy, blast and blast3: his last blast throws him home
+  ignis:{K:[1.5,1.54,1.62],clips:[['bolt',.59,.74],['arc',1.27,2.06],['burst',.80,.94]],more:{blast:1.46,blast3:1.46},down:2.6,grip:[
+    {tip:[.2,.085,.085],butt:[.14,.022,-.305],dir:[.1511,.1574,.9759],palm:[.02,-.03,.03]},
+    {tip:[.195,.087,.11],butt:[.141,.015,-.28],dir:[.1349,.1799,.9744],palm:[.02,-.03,.03]},
+    {tip:[.185,.082,.148],butt:[.166,.008,-.244],dir:[.0483,.1866,.9813],palm:[.02,-.03,.03]}]}};
 const MOVE=['slash','bolt','ward'],files=shelf();
 function load(name,stage){const k=name+'-'+stage;return files[k]||(files[k]=(async()=>{const L=new GLTFLoader();L.setMeshoptDecoder(await decoder());
   const g=await L.loadAsync(BASE+'models/'+k+'.glb'+(OWN[k.split('-')[0]]||VER));g.scene.traverse(m=>{if(m.isMesh)m.material.side=THREE.DoubleSide});return{scene:g.scene,clips:g.animations}})().catch(e=>{delete files[k];throw e}))}
