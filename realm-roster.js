@@ -137,9 +137,9 @@ const RL_ROSTER=[
      sk:[rlSk('Lightning Cleave',{m:3.8,splash:.3,fx:[['static',2,70]]}),
          rlSk('Chain-Bolt Volley',{cd:3,tg:'eA',m:1.4,bounce:4,vsStatic:.5,fx:[['static',2,40]]}),
          rlSk('Tempest Drive',{cd:5,tg:'eA',m:2.3,discharge:1.6,fx:[['self','spdUp',2]]})]}},
-  // Aster, the astral sorcerer (chibi art). LEGENDARY. Brands enemies with Sigils: his lance pierces and
-  // brands the target, his sigil-bolts each brand a random enemy, and Rift Sweep detonates every Sigil
-  // (bonus damage per Sigil) while his orbiting star-sphere refreshes the team's cooldowns.
+  // Aster, the star mage. LEGENDARY. He fights with a star ring as tall as he is, a crystal floating in its gap, and brands enemies
+  // with Sigils: his lance pierces and brands the target, his sigil-bolts each brand a random enemy, and Rift Sweep, the thrown
+  // ring, detonates every Sigil (bonus damage per Sigil) and refreshes the team's cooldowns.
   {id:'star',col:{c:'#7b5cff',l:'#ece4ff',d:'#15102e'},vp:['#ffffff','#ece4ff','#a98bff','#2a1f5a'],
    hero:{n:'Aster',r:5,role:'atk',spd:115,it:'staff',o:'robe',hg:'',lk:[4,9,1,4,1,2,1,1,3,4],ld:{s:'cd',v:20},
      ev:['Aster','Aster Voidweave','Aster, the Star Sovereign'],
@@ -352,7 +352,7 @@ const RL_ROSTER=[
    old paintings are concept art, kept outside the repository. To bring one in,
    add its models (CHAMP in realm-fig3d.js, MODELS in realm3d.html), its card pictures (art/3d) and its id here; students
    who had it get it back by themselves (rlShelve). */
-const RL_CARD3D=new Set(['fox','turtle','ram','moth','tree','ice','mole','bell','thun','wick','beav','crab','lynx','glass','phx','crane','tort','bug','bas','shroom','herb','stag','lance','med','pan','sal','raven']);
+const RL_CARD3D=new Set(['fox','turtle','ram','moth','tree','ice','mole','bell','thun','wick','beav','crab','lynx','glass','phx','crane','tort','bug','bas','shroom','herb','stag','lance','med','pan','sal','raven','star']);
 RL_EL.any={n:'Star',c:'#ffd96a',d:'#8a6a00',l:'#fff6c9',beats:null};
 (function(){
   for(const R of RL_ROSTER){
