@@ -11,9 +11,9 @@
    Only models of the camps, villages and labyrinths are used. Everything stands in the same place for every student.
    What is found is saved by the page around the world (rl3dFind in realm-ui.js), which also pays for it, once.
    ================================================================ */
-import {MARKS,SIZE} from './realm-pieces.js?v=202612252054';
-import {chimeSign} from './realm-mazegale.js?v=202612252054';
-import {fireBowl} from './realm-cold.js?v=202612252054';
+import {MARKS,SIZE} from './realm-pieces.js?v=202612252137';
+import {chimeSign} from './realm-mazegale.js?v=202612252137';
+import {fireBowl} from './realm-cold.js?v=202612252137';
 
 // where: x and z in metres. room: how far trees and rocks stay away
 export const SPOTS={'pz-g':{x:-91,z:166,room:5.6},'sc-g':{x:-57,z:84,room:2.7},'pz-e':{x:25,z:83,room:7},'sc-e':{x:106,z:170,room:3.6}};
@@ -26,8 +26,8 @@ export function makeFinds(A){
   const{THREE,scene,me,prop,propMat,partOf,heightAt,solidC,solidB,later}=A,places=[],spots={},trails={},ground=[];
   const done=id=>!!(A.data().finds||{})[id];
   // the nearest point of a road from where nothing stands in the way to a spot: no house, no camp, no water
-  function roadTo(x,z,room){const L=[];for(const q of A.ROADS){const l=Math.hypot(q.bx-q.ax,q.bz-q.az),n=Math.ceil(l/2);for(let i=0;i<=n;i++){const u=q.ax+(q.bx-q.ax)*i/n,w=q.az+(q.bz-q.az)*i/n,d=Math.hypot(u-x,w-z);if(d<70)L.push({x:u,z:w,d})}}
-    L.sort((a,b)=>a.d-b.d);return L.find(R=>{const u=(R.x-x)/R.d,w=(R.z-z)/R.d;for(let d=room;d<R.d-2;d+=1)for(const o of[-1.4,0,1.4])if(!A.open(x+u*d+w*o,z+w*d-u*o))return false;return true})||{...L[0],shut:true}}
+  function roadTo(x,z,room){const L=[];for(const q of A.ROADS){const l=Math.hypot(q.bx-q.ax,q.bz-q.az),n=Math.ceil(l/2);for(let i=0;i<=n;i++){const u=q.ax+(q.bx-q.ax)*i/n,w=q.az+(q.bz-q.az)*i/n,d=Math.hypot(u-x,w-z);if(d<70&&!A.shrine(u,w))L.push({x:u,z:w,d})}}
+    L.sort((a,b)=>a.d-b.d);return L.find(R=>{const u=(R.x-x)/R.d,w=(R.z-z)/R.d;for(let d=room;d<R.d-2;d+=1)for(const o of[-1.4,0,1.4])if(!A.open(x+u*d+w*o,z+w*d-u*o)||A.shrine(x+u*d,z+w*d))return false;return true})||{...L[0],shut:true}}
   // one model, standing on the ground at x, z
   function stand(g,name,x,z,rot,o={}){const q=new THREE.Group();q.position.set(x,heightAt(x,z)+(o.y||0),z);q.rotation.y=rot;q.scale.setScalar(o.s||1);if(o.flat)A.lean(q,x,z,rot);g.add(q);
     later(x,z,()=>prop(name,m=>{if(!m)return;const b=new THREE.Mesh(partOf(m),propMat(name,m));b.castShadow=b.receiveShadow=true;q.add(b)}));return q}

@@ -88,7 +88,7 @@ RL_MAZE.d6={n:'Night Archive',todo:z=>z.open?'Find the First Lantern':z.page<2?`
     if(act==='crack'){if(z.crack)return{ok:false};z.crack=1;return done('The whole shelf swings round. A secret room!')}
     if(act==='loot'&&(arg==='nook'||arg==='under'||arg==='chest')){const k='loot_'+arg,t=z.tier||0,first=z.tier==null;if(z[k])return{ok:false};z[k]=1;
       const rw=arg==='chest'?{gold:3000*(t+1),find:['d',3]}:arg==='nook'?{gems:first?60:10,tomes:3}:{core:['d',1],gems:first?50:10};
-      rlScene({card:1,t:arg==='chest'?'Treasure room':arg==='nook'?'Behind the shelf':'Past the last light',s:arg==='nook'?'A list of every book that was ever returned late. The last line says: “One story. Not finished. The writer said they would come back.”':arg==='under'?'Words scratched low on the wall, where a child could reach: “Once there was a”':'',got:rlReward(p,rw)});rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}}
+      rlScene({card:1,t:arg==='chest'?'Treasure room':arg==='nook'?'Behind the shelf':'Past the last light',d:arg==='nook'?'A list of every book that was ever returned late. The last line says: “One story. Not finished. The writer said they would come back.”':arg==='under'?'Words scratched low on the wall, where a child could reach: “Once there was a”':'',got:rlReward(p,rw)});rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}}
     return null}};
 
 /* ---------- the main quest ---------- */
