@@ -9,14 +9,14 @@
    a workbench here, which opens the crafting screen; the scene
    that plays there is in realm-forge.js.
    ============================================================ */
-import {inTurn} from './realm-light.js?v=202612252314';
+import {inTurn} from './realm-light.js?v=202612252315';
 import * as THREE from './three.module.min.js';
-import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612252314';
-import {makeForge} from './realm-forge.js?v=202612252314';
-import {signPost} from './realm-village.js?v=202612252314';
-import {readRooms} from './realm-rooms.js?v=202612252314';
-import {makeCook} from './realm-cook.js?v=202612252314';
-import {makeMateWork} from './realm-matework.js?v=202612252314';
+import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612252315';
+import {makeForge} from './realm-forge.js?v=202612252315';
+import {signPost} from './realm-village.js?v=202612252315';
+import {readRooms} from './realm-rooms.js?v=202612252315';
+import {makeCook} from './realm-cook.js?v=202612252315';
+import {makeMateWork} from './realm-matework.js?v=202612252315';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),UP=V(0,1,0);
 export const TALL=1.65;            // how tall the student stands
 const BACK=30*60*1000;             // how long things stay cut down
@@ -287,7 +287,7 @@ export function makeGather(A){
   /* ---------- each frame ---------- */
   function tick(dt){// a few times a second: what is close, what grows back, and what needs drawing
     const now=Date.now();for(const[id,at]of down)if(now-at>BACK&&!propSeen(id)&&Math.hypot(byId.get(id).x-me.x,byId.get(id).z-me.z)>3)regrow(byId.get(id));
-    for(const t of things){const d=Math.hypot(t.x-me.x,t.z-me.z);if(t.job==='pick'){if(d<30){if(!plants.has(t.id))plantOn(t,d)}else if(d>36&&plants.has(t.id))plantOff(t.id)}
+    for(const t of things){const d=Math.hypot(t.x-me.x,t.z-me.z);if(A.gone(t.id)){if(plants.has(t.id))plantOff(t.id);if(stumps.has(t.id))stumpOff(t.id)}else if(t.job==='pick'){if(d<30){if(!plants.has(t.id))plantOn(t,d)}else if(d>36&&plants.has(t.id))plantOff(t.id)}
       else if(down.has(t.id)){if(d<75&&!stumps.has(t.id))stumpLoad(t);else if(d>95)stumpOff(t.id)}}
     for(const n of A.data().nodes)if(n.t==='town'&&Math.hypot(A.W2(n.x,n.y)[0]-me.x,A.W2(n.x,n.y)[1]-me.z)<90)settle(n)
     if(mats()&&mats().island&&!ferries.length&&settled.has('g0'))ferryIn(A.data().nodes.find(n=>n.id==='g0'))}
@@ -299,7 +299,7 @@ export function makeGather(A){
   function look(){near=null;if(forge.on||!mats()||A.busy()||A.maze()||A.data().story&&A.data().story.calm)return;
     {let bd=1.7;for(const b of[...stations(),...sellers,...ferries]){if(!within(b))continue;const d=Math.hypot(b.fx-me.x,b.fz-me.z);if(d<bd){bd=d;near=b}}if(near)return}
     // of the things within reach, the one the student is facing: a rock beside a tree can still be picked out
-    let bs=9;const mx=me.x,mz=me.z;for(const t of things){const dx=t.x-mx,dz=t.z-mz,far=t.r+1.8;if(dx*dx+dz*dz>far*far)continue;const l=Math.hypot(dx,dz)||1,d=l-t.r;if(d>=1.7||down.has(t.id))continue;
+    let bs=9;const mx=me.x,mz=me.z;for(const t of things){const dx=t.x-mx,dz=t.z-mz,far=t.r+1.8;if(dx*dx+dz*dz>far*far)continue;const l=Math.hypot(dx,dz)||1,d=l-t.r;if(d>=1.7||down.has(t.id)||A.gone(t.id))continue;
       const s=d+(1-(dx*Math.sin(me.yaw||0)+dz*Math.cos(me.yaw||0))/l)*1.5;if(s<bs){bs=s;near=t}}}
   const smith=makeForge(A,{TALL,chips,ring,onScreen,float,benches,rigOf:()=>R&&R.r}),cook=makeCook(A,{TALL,chips,ring,onScreen,float,rigOf:()=>R&&R.r,busy:()=>!!work||forge.on});
   // the workbench scene and the cooking scene, as one: whichever is playing (or still fading out) answers
@@ -315,8 +315,8 @@ export function makeGather(A){
     if(go==='fight'){const lv=(A.data().story||{}).lv||99;let w=null,d=1e9,soon=null,left=1e9,hard=q=>q.lv>lv+1;for(const q of A.wild){if(q.r!==reg||q.off||ore&&!ore.split(',').includes(q.m.id))continue;const M=A.monAt(q.key);if(M.rest){if(q.tr)continue;if(!soon||hard(q)<hard(soon)||hard(q)===hard(soon)&&M.back<left){left=M.back;soon=q}continue}const l=Math.hypot(q.x-me.x,q.z-me.z)+(q.tr?25:0)+(A.bossBy(q.x,q.z)?1e4:0)+Math.max(0,q.lv-lv-1)*1e3;if(l<d){d=l;w=q}}if(w&&!(hard(w)&&soon&&!hard(soon)))return[w.x,w.z,0,hard(w)?w.lv:0];return soon?[soon.hx,soon.hz,left,hard(soon)?soon.lv:0]:null}
     if(go==='bench'||go==='fire'){const L=go==='bench'?benches:cook.fires,b=L.find(b=>b.node[0]===reg)||(want==='fire'?L[0]:null);return!b?null:within(b)?[b.x,b.z]:[b.q.dx,b.q.dz]}   // to the door first, then to the place in the room
     if(go==='stand'){const far=b=>Math.hypot(b.q.dx-me.x,b.q.dz-me.z),b=stands.filter(b=>b.q&&b.node[0]===reg).sort((a,b)=>far(a)-far(b))[0];return!b?null:within(b)?[b.x,b.z]:[b.q.dx,b.q.dz]}   // the nearest one of the land, in the same way
-    let best=null,bd=1e9;for(const t of things)if(t.job===go&&t.reg===reg&&(!ore||matOf(t)===ore)&&!down.has(t.id)){const d=Math.hypot(t.x-me.x,t.z-me.z)+(t.o.plain?25:0);if(d<bd){bd=d;best=t}}
-    if(led&&led.job===go&&led.reg===reg&&(!ore||matOf(led)===ore)&&!down.has(led.id)&&Math.hypot(led.x-me.x,led.z-me.z)<bd*1.4+2)best=led;led=best;return best?[best.x,best.z]:null}
+    let best=null,bd=1e9;for(const t of things)if(t.job===go&&t.reg===reg&&(!ore||matOf(t)===ore)&&!down.has(t.id)&&!A.gone(t.id)){const d=Math.hypot(t.x-me.x,t.z-me.z)+(t.o.plain?25:0);if(d<bd){bd=d;best=t}}
+    if(led&&led.job===go&&led.reg===reg&&(!ore||matOf(led)===ore)&&!down.has(led.id)&&!A.gone(led.id)&&Math.hypot(led.x-me.x,led.z-me.z)<bd*1.4+2)best=led;led=best;return best?[best.x,best.z]:null}
   // what a villager needs to do the same work (realm-workers.js). They get no goods, and nothing of it is saved with a student
   const kit={tools,rig,reach,swing,pose,pickAt,chips,fruitSet,sprigOf,TALL,WIND,DROP,LOOP,plants,down,things,
     get theirs(){return work&&work.t},
@@ -343,6 +343,7 @@ export function makeGather(A){
     drive(dt,il){
       if(forge.on)return forge.drive(dt,il);
       if(work&&(il>.25||A.held()||A.maze()||Math.hypot(me.x-work.sp.x,me.z-work.sp.z)>(work.st==='go'?9:1))){tail=0;stop()}   // walked off, or was taken somewhere else
+      if(work&&A.gone(work.t.id)){tail=0;stop()}   // it made room for a roaming boss
       if((slow-=dt)<=0){slow=.4;if(!A.maze())tick(dt)}
       if(linger&&((linger.t-=dt)<=0||work||il>.25))linger=null;   // the camera stays a moment, to watch it fall
       if(!work)return null;const{t,sp:p,W}=work;work.at+=dt;
