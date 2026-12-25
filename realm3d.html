@@ -1127,7 +1127,7 @@ function buildLocks(){
    Eight per land, each tucked behind a rock, a tree or a pillar, on the side away from the road. Every chest has its own few hiding places.
    A found one is gone for D.hunt ms and then stands in its next hiding place, so the hunt never ends. D.wch: how often each was found (n) and when (at). */
 const hidden=[],CHESTS=8,HIDES=4,nearBoss=(x,z)=>[[0,0],[1.2,0],[-1.2,0],[0,1.2],[0,-1.2]].some(([a,b])=>bossWay(x+a,z+b));
-const hideFree=(x,z,r)=>{const[mx,my]=M2(x,z);return regAt(mx,my)===r&&sampleLand(mx,my)>.8&&roadDist(x,z)>7&&!PADS.some(P=>Math.hypot(P.x-x,P.z-z)<padR(P,10,10))&&!inVillage(x,z)&&!nearBoss(x,z)&&!camps.clear(x,z)&&standsFree(x,z,1.7)};
+const hideFree=(x,z,r)=>{const[mx,my]=M2(x,z);return regAt(mx,my)===r&&sampleLand(mx,my)>.8&&roadDist(x,z)>7&&!PADS.some(P=>Math.hypot(P.x-x,P.z-z)<padR(P,10,10))&&!inVillage(x,z)&&!nearBoss(x,z)&&!camps.clear(x,z)&&!finds.by(x,z,9)&&standsFree(x,z,1.7)};
 // how plainly a spot is seen from the roads: every 2.5 m of road within 32 m with nothing in the way counts, the near ones by far the most
 let roadDots=null;
 function inSight(x,z,own){if(!roadDots){roadDots=[];for(const q of ROADS){const l=Math.hypot(q.bx-q.ax,q.bz-q.az),n=Math.ceil(l/2.5);for(let i=0;i<=n;i++)roadDots.push([q.ax+(q.bx-q.ax)*i/n,q.az+(q.bz-q.az)*i/n])}}
@@ -1140,9 +1140,9 @@ function hidesOf(r){const rnd=seed('hides-'+r),L=[],own=COVER.filter(c=>c[4]===r
   // the ones hardest to see, well apart, dealt out over the chests in a mixed order
   L.sort((a,b)=>a.v-b.v);if(HOOK[r])return dealt(L,rnd);const out=[];for(const q of L)if(out.length<CHESTS*HIDES&&!out.some(o=>Math.hypot(o.x-q.x,o.z-q.z)<9))out.push(q);
   return mix(out)}
-/* The first two lands are small and seen first, so there the eight chests lie far from each other: each has a part of the land to itself, and its
+/* The first three lands are seen first, so there the eight chests lie far from each other: each has a part of the land to itself, and its
    hiding places all lie in that part. The order is that of hides: chest k%CHESTS, round k/CHESTS */
-const HOOK={g:1,e:1};
+const HOOK={g:1,e:1,t:1};
 function dealt(L,rnd){const pool=[];for(const q of L)if(pool.length<CHESTS*HIDES*1.6&&!pool.some(o=>Math.hypot(o.x-q.x,o.z-q.z)<9))pool.push(q);
   const gap=(q,S)=>Math.min(1e9,...S.map(o=>Math.hypot(o.x-q.x,o.z-q.z))),best=(Q,f)=>Q.reduce((a,q)=>f(q)>f(a)?q:a),own=[];
   let a=pool[rnd()*pool.length|0];for(a=best(pool,q=>gap(q,[a]));own.length<CHESTS;a=best(pool,q=>gap(q,own.map(T=>T[0])))){own.push([a]);pool.splice(pool.indexOf(a),1);if(!pool.length)break}
@@ -1409,8 +1409,8 @@ if(PADS.some(P=>P.n.t==='town'&&Math.hypot(P.x-me.x,P.z-me.z)<40))for(const k of
 // a slow computer makes the drawing programs of all lands behind the first loading picture (realm-warm.js). Asked for before the land is built, so the graphics card makes them meanwhile
 const warm=makeWarm({renderer,camera,scene,me,seeThrough,tiled,cutMat,campMats:campMats({THREE,tiled,seeThrough,NEAR_CAMP}),houses:map=>[...new Set(VILLAGE.map(q=>q.k))].map(k=>{const was=houseMats[k];delete houseMats[k];const m=houseMat(k,{map});if(was)houseMats[k]=was;else delete houseMats[k];return m})});
 if(light)warm.start(12);
-// landmarks with a view, two puzzles, two small scenes and the footsteps to them, in the first two lands: realm-finds.js
-const finds=makeFinds({THREE,scene,camera,me,mat,prop,partOf,propMat,makeFire,heightAt,lean,solidB,solidC,chestModel,ROADS,W2,B,open:(x,z)=>sampleLand(...M2(x,z))>.55&&!inVillage(x,z)&&!camps.clear(x,z),shrine:(x,z)=>PADS.some(P=>P.n.t==='boss'&&Math.hypot(P.x-x,P.z-z)<13),data:()=>D,later:(x,z,go)=>farTowns.push({x,z,go}),room:(x,z,r)=>FOOT.push([x,z,r]),say:(t,ms)=>say(t,ms),hold:v=>{hold=v},hear:(k,n)=>sound.hit(k,true,n)});
+// landmarks with a view, three puzzles, small scenes, the captain's chest and the footsteps to them, in the first three lands: realm-finds.js
+const finds=makeFinds({pace:PACE.walk,THREE,scene,camera,me,mat,prop,partOf,propMat,makeFire,heightAt,lean,solidB,solidC,chestModel,ROADS,W2,B,open:(x,z)=>sampleLand(...M2(x,z))>.55&&!inVillage(x,z)&&!camps.clear(x,z),shrine:(x,z)=>PADS.some(P=>P.n.t==='boss'&&Math.hypot(P.x-x,P.z-z)<13),data:()=>D,later:(x,z,go)=>farTowns.push({x,z,go}),room:(x,z,r)=>FOOT.push([x,z,r]),say:(t,ms)=>say(t,ms),hold:v=>{hold=v},hear:(k,n)=>sound.hit(k,true,n)});
 buildTerrain();buildDecor();for(const c of CAMPS){const n=NODE[c.id];if(n.t==='elite')pieces.banners(c,D.el[D.regs[n.reg].el]||'#c2382e')}syncPlaces();loadTowns();buildLocks();buildHidden();
 // a save from before things were solid (or a new house) can leave the student inside something
 {const q=pushOut(me.x,me.z,BODY);if(q&&walkable(q[0],q[1])){me.x=q[0];me.z=q[1]}}
