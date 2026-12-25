@@ -13,10 +13,10 @@
    Nothing here decides anything, except whether this student stood in the way.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {redCircles} from './realm-danger.js?v=202612250821';
-import {makeZones} from './realm-roamzones.js?v=202612250821';
-import {makeHelpers} from './realm-helpers.js?v=202612250821';
-import {RB,ROAMERS,roamAt,LANE,lanes} from './realm-roamrules.js?v=202612250821';
+import {redCircles} from './realm-danger.js?v=202612250834';
+import {makeZones} from './realm-roamzones.js?v=202612250834';
+import {makeHelpers} from './realm-helpers.js?v=202612250834';
+import {RB,ROAMERS,roamAt,LANE,lanes} from './realm-roamrules.js?v=202612250834';
 const {min,max,hypot,atan2,sin,cos,abs,PI,round,ceil,random}=Math,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),ease=x=>{x=min(1,max(0,x));return x*x*(3-2*x)};
 const GLOW=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,1,32,32,31);g.addColorStop(0,'#fff');g.addColorStop(.25,'rgba(255,255,255,.85)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})();
 const DUST=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');for(let i=0;i<14;i++){const a=i*2.4,r=i*1.1,g=x.createRadialGradient(32+cos(a)*r,32+sin(a)*r,1,32+cos(a)*r,32+sin(a)*r,15);g.addColorStop(0,'rgba(255,255,255,.3)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64)}return new THREE.CanvasTexture(c)})();
@@ -171,7 +171,7 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
   let hid=false,mut=false,close=false,listed='',told=false,view='0';const small=()=>innerWidth<760||innerHeight<=480;
   // upright, his name stands below the quest box, however many lines that has
   let looked=0,low=150;const below=now=>{if(now<looked||innerWidth>760||innerHeight<=480)return;looked=now+400;const q=document.querySelector('.next'),b=q?ceil(q.getBoundingClientRect().bottom)+6:0,y=max(150,b);if(y!==low){low=y;document.body.style.setProperty('--rbtop',y+'px');try{parent.document.body.style.setProperty('--rbtop',y+'px')}catch(e){}}};
-  function hud(now){const near=!hid&&!mut&&boss&&S&&/roam|fight/.test(S.on)&&hypot(me.x-bx,me.z-bz)<34;el.classList.toggle('on',!!(near||fight||ended));el.classList.toggle('fight',fight);close=!!near;if(!fight)below(now);if(fight!==told){told=fight;document.body.classList.toggle('roam',fight);door.fight(fight)}
+  function hud(now){const near=!hid&&!mut&&!me.noRide&&boss&&S&&/roam|fight/.test(S.on)&&hypot(me.x-bx,me.z-bz)<34;el.classList.toggle('on',!!(near||fight||ended));el.classList.toggle('fight',fight);close=!!near;if(!fight)below(now);if(fight!==told){told=fight;document.body.classList.toggle('roam',fight);door.fight(fight)}
     // the question is at the top of an upright phone and at the right of one held sideways, so the picture moves out from under it and the boss stays in view
     const W=innerWidth,H=innerHeight,side=!fight||!document.body.classList.contains('touch')?0:H>W?1:H<=480?2:0,v=side?side+' '+W+' '+H:'0';if(v!==view){view=v;if(side)camera.setViewOffset(W,H,side===2?round(W*.15):0,side===1?-round(H*.13):0,W,H);else camera.clearViewOffset()}if(!S)return;
     el.classList.toggle('stone',!!S.stone);el.classList.toggle('weak',weak>0);$('.rb-top').style.display=near||fight?'':'none';if(near||fight){{const b=$('.rb-top b'),t=small()?short:name;if(b.textContent!==t)b.textContent=t}const s=max(0,left/1000|0);$('.rb-top span').textContent=S.on==='fight'?(s/60|0)+':'+String(s%60).padStart(2,'0'):'';const k=max(0,S.hp/S.top);$('.rb-hp i').style.transform=$('.rb-hp u').style.transform=`scaleX(${k})`;$('.rb-hp').setAttribute('aria-valuenow',round(k*100));$('.rb-hp em').textContent=S.hp.toLocaleString('en-US')+' / '+S.top.toLocaleString('en-US')}

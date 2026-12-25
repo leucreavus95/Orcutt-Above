@@ -1,7 +1,7 @@
 // Swappable faces for the shared student body. Eyes, eyebrows and mouths are painted layers on one thin sheet that follows the head;
 // noses are small raised shapes grown out of the head surface, so they join the skin without an edge. Everything sits on the Head bone.
 // Positions use the pixels of the front picture: 1024 px = .36 body heights, centred on x 0, y .875.
-import pics from './student-facepics.js?v=202612250821';
+import pics from './student-facepics.js?v=202612250834';
 const PX=.36/1024,X0=274,Y0=380,X1=750,Y1=830,W=952,H=900,px=x=>(x-512)*PX,py=y=>.875-(y-512)*PX;
 // bumps: [x, y, half width, reach up, reach down, height]; holes: [x, y, half width, half height]
 const NOSE={
