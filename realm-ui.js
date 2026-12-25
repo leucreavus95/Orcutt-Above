@@ -190,7 +190,7 @@ function rl3dData(){
     seen:!!p.seen[n.id],vis:!!p.vis[n.id],open:rlNodeOpen(p,n.id),clr:p.clr[n.id]||0,done:!!((n.t==='chest'&&p.chests[n.id])||(n.t==='shrine'&&p.shr[n.id]))}));
   const eq=s.equip,key=JSON.stringify(eq);
   const d={nodes,edges:RL_EDGES,regs,land,mons,el:Object.fromEntries(Object.entries(RL_EL).map(([k,v])=>[k,v.c])),
-    npc:Object.fromEntries(RL_NODES.filter(n=>n.t==='town').map(n=>[n.id,rlFolk('merchant '+n.id)])),folk:Object.fromEntries(RL_NODES.filter(n=>n.t==='town').map(n=>[n.id,rlVillagers(n.id)])),wch:Object.assign({},p.wch||{}),hunt:RL_HUNT,clock:rlNow()-Date.now(),seenKey:Object.keys(p.seen).length,
+    npc:Object.fromEntries(RL_NODES.filter(n=>n.t==='town').map(n=>[n.id,rlFolk('merchant '+n.id)])),folk:Object.fromEntries(RL_NODES.filter(n=>n.t==='town').map(n=>[n.id,rlVillagers(n.id)])),wch:Object.assign({},p.wch||{}),hunt:RL_HUNT,finds:Object.assign({},p.finds||{}),song:rlSong(),clock:rlNow()-Date.now(),seenKey:Object.keys(p.seen).length,
     me:{key,look:lookOf(eq),mount:p.mount||null,pos:p.pos,wpos:p.wpos||null},
     lastWild:RL3.lastWild};
   RL3.lastWild=null;return d;
@@ -204,6 +204,8 @@ function rl3dBridge(){
     near(id){const p=P_(),R=rlUI();if(!p)return;if(id&&rlNodeOpen(p,id)){if(!p.vis[id]){rlVisit(p,id);rl3dPush()}else p.pos=id;rlSave(ui.sId)}R.node=id||null;rl3dPanel()},
     wild(o){return rlLaunchWild(o)},
     chest(id,r){return rl3dChest(id,r)},
+    find:id=>rl3dFind(id),read(id){rlScene({card:1,t:RL_FINDS[id].t,d:id==='pz-g'?rlSongTold():'All five bowls must burn at the same moment. The wind here blows small fires out first.'});rlSceneShow()},
+    tip:id=>rlDotSays(id==='pz-g'?`Listen, Keeper. I think the ${rlSong()[0]} rings first.`:'The big bowls burn the longest. Light the biggest one first and the smallest one last!'),
     openHere:rlOpenHere,
     sound:()=>rlSoundNow(),
     savePos(mx,my){const p=P_();if(!p)return;p.wpos=[Math.round(mx),Math.round(my)];rlSave(ui.sId)},
@@ -225,7 +227,23 @@ const RL_HUNT=30*60e3;
 function rl3dChest(id,r){const p=P_();if(!p)return'';p.wch=p.wch||{};const w=p.wch[id],n=w?w.n||1:0;if(w&&rlNow()-(w.at||0)<RL_HUNT)return'';p.wch[id]={n:n+1,at:rlNow()};
   const tier={g:1,e:2,t:2,l:3,d:3,s:3,a:4}[r]||1,rw=n?{gold:150*tier*tier}:{gold:600*tier*tier,gems:8*tier};if(Math.random()<(n?.1:.3))rw.find=[r];
   const got=rlReward(p,rw);rlSave(ui.sId);
-  return'Hidden chest: '+got.map(g=>g.k==='gear'?`${g.g.r} ${rlGearName(g.g)}`:`${rlNum(g.v)} ${g.k}`).join(', ')}
+  const all=got.map(g=>g.k==='gear'?`${g.g.r} ${rlGearName(g.g)}`:`${rlNum(g.v)} ${g.k}`).join(', '),f=rlHiddenFound(p,r);
+  return'Hidden chest: '+all+(n?'':f<RL_HIDDEN?`. ${f} of ${RL_HIDDEN} found in ${RL_REG[r].n}`:`. You found all ${RL_HIDDEN} in ${RL_REG[r].n}!`)}
+const RL_HIDDEN=8,rlHiddenFound=(p,r)=>Object.keys(p.wch||{}).filter(k=>k.startsWith('h'+(r||''))).length;   // how many of a land's hidden chests (or of all) were found at least once
+/* What stands off the roads in the first two lands (realm-finds.js), paid once each. t: over the card, d: what Dot says.
+   p.finds[id]: 1 when found or solved */
+const RL_FINDS={
+  'lm-g':{t:'The giant turtle',d:'It lay down for a nap so long ago that trees grew on its back. Shh, let it sleep. You can see all of Greenhollow from here!',rw:{gold:200,gems:5}},
+  'lm-e':{t:'The dragon skull',d:'And this is only its head! Even the hot wind goes quiet around it. From here you can see all of Emberpeak.',rw:{gold:800,gems:10}},
+  'pz-g':{t:'The song of the wind',d:'You played it! I have not heard that song since before the ink ran out.',rw:{gold:800,gems:10}},
+  'pz-e':{t:'The five fires',d:'All five at once! You were faster than the wind.',rw:{gold:3200,gems:20}},
+  'sc-g':{t:'A boat on the shore',d:'The ashes are still warm. Somebody slept here last night, and walked off toward the trees.',rw:{gold:100,gems:5}},
+  'sc-e':{t:'An egg in the ashes',d:'It is warm, and something in it is knocking. Let’s leave it here. Its mother will be back soon.',rw:{gold:400,gems:5}}};
+function rl3dFind(id){const p=P_(),F=RL_FINDS[id];if(!p||!F)return;p.finds=p.finds||{};if(p.finds[id])return;p.finds[id]=1;
+  rlScene({card:1,t:F.t,s:'',d:'Dot: “'+F.d+'”',got:rlReward(p,F.rw)});rlSave(ui.sId);rl3dPush();rlSceneShow()}
+// the order of Greenhollow's wind chimes: every student has their own. The stone tells it in three steps that fit one order only
+const rlSong=()=>{const r=rlSeed('song '+ui.sId),L=['sun','leaf','moon','star'];for(let i=4;i>1;){const k=r()*i--|0;[L[i],L[k]]=[L[k],L[i]]}return L};
+const rlSongTold=()=>{const[a,b,c,d]=rlSong();return`The ${d} rings last. The ${b} comes right after the ${a}. The ${c} waits for the ${b}.`};
 function rl3dPush(){try{RL3.f&&RL3.f.contentWindow&&RL3.f.contentWindow.__rlUpdate&&RL3.f.contentWindow.__rlUpdate(rl3dData())}catch(e){console.warn(e)}}
 // the place panel sits on top of the 3D world, outside the frame
 function rl3dPanel(){if(!RL3.panel)return;const R=rlUI(),s=S(ui.sId),p=P_(),n=R.node&&RL_N[R.node];
@@ -398,7 +416,7 @@ const rlRwRow=(rw,xp)=>Object.entries(rw).map(([k,v])=>`<span>${rlRwText({[k]:v}
 const rlQuestRow=(Q,st,daily)=>{const n=Q.goal.n,v=Math.min(n,st.p),ready=v>=n&&!st.c;return`<div class="rl-quest${st.c?' done':ready?' ready':''}"><div class="stack" style="gap:4px"><b>${esc(Q.n)}</b>${Q.d?`<span class="muted">${esc(Q.d)}</span>`:''}<div class="bar"><i style="width:${v/n*100}%"></i></div><span class="rl-rws num">${rlRwRow(Q.rw)}</span></div>${st.c?'<span class="good">✓</span>':ready?`<button class="btn pri" data-a="${daily?'rlClaimD':'rlClaim'}" data-v="${Q.id}">Claim</button>`:daily&&rlDailyWay(Q.id)?`<div class="rl-qgo"><b class="num">${v}/${n}</b><button class="btn sm" data-a="rlDailyGo" data-v="${Q.id}" aria-label="Go there: ${esc(Q.n)}">${RL_ARROW} Go there</button></div>`:`<b class="num">${v}/${n}</b>`}</div>`};
 const rlDailyHTML=p=>`<div class="panel stack"><h3>Daily quests</h3>${rlDailies(p).list.map(st=>rlQuestRow(RL_DAILY.find(x=>x.id===st.id),st,true)).join('')}</div>`;
 const rlRecordsHTML=p=>{const visd=Object.keys(p.vis).length,chests=Object.keys(p.chests).length,shr=Object.keys(p.shr).length;
-  return`<div class="panel stack rl-recs"><h3>Your records</h3><div>${[['Places explored',`${visd}/${RL_NODES.length}`],['Treasure chests',`${chests}/${RL_NODES.filter(n=>n.t==='chest').length}`],['Shrines blessed',`${shr}/${RL_NODES.filter(n=>n.t==='shrine').length}`],['Bosses defeated',`${RL_NODES.filter(n=>n.t==='boss'&&p.clr[n.id]).length}/${RL_NODES.filter(n=>n.t==='boss').length}`],['Champions found',`${Object.keys(p.heroes).length}/${RL_HEROES.length}`],['Tower record',`Floor ${p.tower}`],['Skill questions',`${p.math.ok}/${p.math.tot} correct`],['Monsters defeated',Object.values(p.kills).reduce((a,b)=>a+b,0)]].map(r=>`<p><b class="num">${r[1]}</b><span>${r[0]}</span></p>`).join('')}</div></div>`};
+  return`<div class="panel stack rl-recs"><h3>Your records</h3><div>${[['Places explored',`${visd}/${RL_NODES.length}`],['Treasure chests',`${chests}/${RL_NODES.filter(n=>n.t==='chest').length}`],['Hidden chests found',`${rlHiddenFound(p)}/${RL_HIDDEN*Object.keys(RL_REG).length}`],['Shrines blessed',`${shr}/${RL_NODES.filter(n=>n.t==='shrine').length}`],['Bosses defeated',`${RL_NODES.filter(n=>n.t==='boss'&&p.clr[n.id]).length}/${RL_NODES.filter(n=>n.t==='boss').length}`],['Champions found',`${Object.keys(p.heroes).length}/${RL_HEROES.length}`],['Tower record',`Floor ${p.tower}`],['Skill questions',`${p.math.ok}/${p.math.tot} correct`],['Monsters defeated',Object.values(p.kills).reduce((a,b)=>a+b,0)]].map(r=>`<p><b class="num">${r[1]}</b><span>${r[0]}</span></p>`).join('')}</div></div>`};
 // the quests of other lands: a box only when there is something in it
 const rlMoreQuests=p=>{const act=RL_QUESTS.filter(q=>p.q[q.id]),n=RL_QUESTS.length-act.length;
   return act.length?`<div class="panel stack"><h3>Quests in other lands</h3>${act.map(Q=>rlQuestRow(Q,p.q[Q.id])).join('')}</div>`:n?`<p class="muted rl-morq">${rlPlural(n,'more quest')} in other villages</p>`:''};
