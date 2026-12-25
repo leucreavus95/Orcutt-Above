@@ -4,19 +4,23 @@ export const GLOW=0xffd9a0;
 // one line per skill: its clip and the moments when something happens, in seconds of the clip. at: it needs a target, others: whoever else it hurts counts too,
 // team: it also helps his team, land: which blow makes the battle go on (the first), run: he runs there (reach: how close, go: the last bit during the blow, along path; own: from `out` on he makes his own way home)
 export const SKILLS=[{clip:'jab',beats:[.42,.64],at:1,out:.90,run:{reach:1.16,go:.22,path:t=>sstep(t,.26,.44),own:1}},{clip:'toss',beats:[.36,.47,.68],at:1},{clip:'burrow',beats:[.52],at:1},{clip:'down',beats:[.88]}];
-const mat=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.92,flatShading:true,...o}),MROCK=[mat(0x5a5650),mat(0x6e675d),mat(0x4a4640)],MSOIL=mat(0x6b5038),MDIRT=[mat(0x6b4a2e),mat(0x7d5938),mat(0x57391f)],MGRASS=mat(0x5f7d3a);
+const mat=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.92,flatShading:true,...o}),MROCK=[mat(0x5a5650),mat(0x6e675d),mat(0x4a4640)],MDIRT=[mat(0x6b4a2e),mat(0x7d5938),mat(0x57391f)],MGRASS=mat(0x5f7d3a);
 // a stone: a lump whose corners are knocked about, so no two are the same
 const GROCK=[0,1,2,3].map(()=>{const g=new T.IcosahedronGeometry(1,1),p=g.attributes.position,m={};for(let i=0;i<p.count;i++){const k=[p.getX(i),p.getY(i),p.getZ(i)].map(v=>v.toFixed(2)).join(),s=m[k]??=.78+Math.random()*.34;p.setXYZ(i,p.getX(i)*s,p.getY(i)*s,p.getZ(i)*s)}g.computeVertexNormals();return g}),rock=i=>{const m=new T.Mesh(GROCK[i%4],MROCK[i%3]);m.castShadow=m.receiveShadow=true;return m};
-const T_DUST=dot([[0,'rgba(196,172,138,.6)'],[.6,'rgba(170,146,112,.22)'],[1,'rgba(150,126,96,0)']]);
+const T_DUST=dot([[0,'rgba(255,255,255,.6)'],[.6,'rgba(236,236,236,.22)'],[1,'rgba(220,220,220,0)']]);
+// what he digs up belongs to the land he fights in: [three stones, three kinds of earth, the tuft of grass on a clod, the dust]. The first is the brown earth of the meadow
+const LAND={wind:[0x5a5650,0x6e675d,0x4a4640,0x6b4a2e,0x7d5938,0x57391f,0x5f7d3a,0xc4ac8a],arena:[0x7a6248,0x8c7153,0x64503a,0x8a5f36,0x9e7142,0x744c29,0x8a7a3a,0xd8b27c],light:[0x9a8c6c,0xaea07c,0x82755a,0x8f7446,0xa58a58,0x776038,0x9a8f45,0xdcc79a],water:[0x7f8d8c,0x9aa8a4,0x68777a,0x94805a,0xab966c,0x7b6a4a,0x4f8f78,0xcfc9ac],
+  fire:[0x3d322d,0x4c3d35,0x2f2623,0x4a2f22,0x5a3a29,0x38241b,0x4a3a2a,0x6d4c3b],dark:[0x3a3450,0x494163,0x2c2740,0x41345a,0x50406c,0x322848,0x5b4a8c,0x5a4a80],snow:[0x56677c,0x6c7e93,0x455468,0x8fa5b8,0xc3d3df,0x6f8599,0x7f9aa0,0xb9cddb],archive:[0x4a4f63,0x5b6076,0x3a3f52,0x363f5e,0x2a3659,0x3c3b50,0x8a6a35,0x6a6880]};
+let hue=LAND.wind;const dress=land=>{hue=LAND[land]||LAND.wind;[...MROCK,...MDIRT,MGRASS].forEach((m,i)=>m.color.set(hue[i]))};
 // cracks in the floor: jagged lines that run outward, dark with a last glow deep inside
 const MCRACK=onFloor(new T.MeshBasicMaterial({color:0x140c07})),MHOT=onFloor(new T.MeshBasicMaterial({color:0x3a2413}));
 const jag=(a,b,n,amp)=>{const d=b.clone().sub(a),l=d.length()||1,w=V(-d.z/l,0,d.x/l),q=[];for(let i=0;i<=n;i++)q.push(a.clone().addScaledVector(d,i/n).addScaledVector(w,i&&i<n?rnd(amp):0));return q};
 // a clod: one big lump with smaller ones pressed into it and a tuft of grass
 const clodMesh=s=>{const g=new T.Group(),q=(x,y,z,r,m)=>{const o=new T.Mesh(GROCK[(Math.random()*4)|0],m);o.position.set(x,y,z);o.scale.setScalar(r);o.rotation.set(rnd(3),rnd(3),rnd(3));o.castShadow=true;g.add(o)};q(0,0,0,1,MDIRT[1]);for(let i=0;i<7;i++){const a=i*2.4,y=1-2*(i+.5)/7,r=Math.sqrt(1-y*y);q(Math.cos(a)*r*.62,y*.62,Math.sin(a)*r*.62,.42+.18*Math.random(),MDIRT[i%3])}for(let i=0;i<4;i++){const b=new T.Mesh(GBLADE,MGRASS);b.position.set(rnd(.22),.85,rnd(.22));b.rotation.set(rnd(.5),rnd(3),rnd(.5));g.add(b)}g.scale.setScalar(s);return g},GBLADE=new T.ConeGeometry(.07,.62,4).translate(0,.25,0);
 const GPLATE=new T.CylinderGeometry(.10,.075,.03,5),MPLATE=mat(0x8d8f94,{metalness:.35,roughness:.55});
-export default E=>{const{HOME,HOMEZ,TG,way,add,later,tipAt,hitFoe,shake,halo,on,time,here,put,clip,show,home}=E;
+export default E=>{const{HOME,HOMEZ,TG,way,add,later,tipAt,hitFoe,shake,halo,on,time,here,put,clip,show,home,sound}=E;
   function rocks(p,n,sp=1.8,size=.06,o={}){for(let i=0;i<n;i++){const m=rock(i),a=o.dir!==undefined?o.dir+rnd(o.fan||.7):Math.random()*6.283,s=size*(.45+Math.random()),v=V(Math.cos(a)*.75,(o.up||1)*(.9+Math.random()*.9),-Math.sin(a)*.75).multiplyScalar(sp*(.5+Math.random()*.7)),w=V(rnd(12),rnd(12),rnd(12)),L=1.1+Math.random()*.6;let nb=0;m.position.copy(p).add(V(rnd(.1),0,rnd(.1)));add(m,(f,dt)=>{v.y-=9*dt;m.position.addScaledVector(v,dt);if(m.position.y<s*.6&&v.y<0){m.position.y=s*.6;v.y*=-.32;v.x*=.55;v.z*=.55;w.multiplyScalar(.45);nb++}m.rotation.x+=w.x*dt;m.rotation.y+=w.y*dt;m.rotation.z+=w.z*dt;m.scale.setScalar(s*Math.min(1,(L-f.t)*4));return f.t<L})}}
-  function dust(p,n,s=.45,out=.8){for(let i=0;i<n;i++){const o=sprite(T_DUST,false),a=i/n*6.283+rnd(.6),v=V(Math.cos(a)*out,.12+Math.random()*.25,Math.sin(a)*out).multiplyScalar(.6+Math.random()*.6),L=.55+Math.random()*.4;o.position.copy(p).setY(p.y+.06);add(o,(f,dt)=>{v.multiplyScalar(1-2.6*dt);o.position.addScaledVector(v,dt);const k=f.t/L;o.scale.setScalar(s*(.5+k));o.material.opacity=(1-k)**1.3;return k<1})}}
+  function dust(p,n,s=.45,out=.8){for(let i=0;i<n;i++){const o=sprite(T_DUST,false),a=o.material.color.set(hue[7])&&i/n*6.283+rnd(.6),v=V(Math.cos(a)*out,.12+Math.random()*.25,Math.sin(a)*out).multiplyScalar(.6+Math.random()*.6),L=.55+Math.random()*.4;o.position.copy(p).setY(p.y+.06);add(o,(f,dt)=>{v.multiplyScalar(1-2.6*dt);o.position.addScaledVector(v,dt);const k=f.t/L;o.scale.setScalar(s*(.5+k));o.material.opacity=(1-k)**1.3;return k<1})}}
   function crack(lines,W,life=1.8,o={}){const g=new T.Group(),mk=(w,m,y)=>{const p=[],ix=[],at_=[];for(const{q,w:lw,t0,t1}of lines){const n=q.length;for(let i=0;i<n;i++){const a=q[Math.max(0,i-1)],b=q[Math.min(n-1,i+1)],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,h=W*w*lw*(1-i/(n-1))**.8*(.75+.5*((i*7+3)%5)/5),e=p.length/3;p.push(q[i].x-dz/l*h,y,q[i].z+dx/l*h,q[i].x+dz/l*h,y,q[i].z-dx/l*h);const t=t0+(t1-t0)*i/(n-1);at_.push(t);if(i<n-1)ix.push(e,e+1,e+2,e+1,e+3,e+2)}}
       const gm=new T.BufferGeometry();gm.setAttribute('position',new T.Float32BufferAttribute(p,3));const col=new Float32Array(p.length/3*4).fill(1);gm.setAttribute('color',new T.BufferAttribute(col,4));gm.setIndex(ix);const mt=m.clone();mt.vertexColors=true;mt.side=T.DoubleSide;const ms=new T.Mesh(gm,mt);g.add(ms);return{ms,col,at_}};
     const A_=[mk(1,MCRACK,.008),mk(.34,MHOT,.011)],grow=o.grow||.18;add(g,f=>{const u=Math.min(1,f.t/grow),out=1-sstep(f.t/life,.72,1);A_.forEach(({ms,col,at_},k)=>{for(let i=0;i<at_.length;i++)col[i*8+3]=col[i*8+7]=at_[i]<=u?1:0;ms.geometry.attributes.color.needsUpdate=true;ms.material.opacity=k?.95*Math.max(0,1-f.t/(o.hot||.8))*out:.85*out});if(f.t>=life){A_.forEach(q=>{q.ms.geometry.dispose();q.ms.material.dispose()});return false}return true});return g}
@@ -28,7 +32,7 @@ export default E=>{const{HOME,HOMEZ,TG,way,add,later,tipAt,hitFoe,shake,halo,on,
   // a mound: a heap of soil that swells out of the floor and sinks again
   function mound(p,s,life=.9){const g=new T.Group();for(let i=0;i<6;i++){const m=new T.Mesh(GROCK[i%4],MDIRT[i%3]),a=i*2.4,r=i?.55:0;m.position.set(Math.cos(a)*r,i?-.15:.05,Math.sin(a)*r);m.scale.set(.75-.25*!!i,.62-.2*!!i,.75-.25*!!i);m.rotation.set(rnd(3),rnd(3),rnd(3));m.castShadow=m.receiveShadow=true;g.add(m)}g.position.copy(p);g.scale.setScalar(s);add(g,f=>{const u=EO(Math.min(1,f.t/.12)),o=sstep(f.t/life,.45,1);g.position.y=-s*.75+s*.72*u-s*.8*o;g.scale.set(s*(1+.15*o),s*(1-.3*o),s*(1+.15*o));return f.t<life})}
   let load_=null;
-  function onUse(k){if(load_){load_.on=0;load_=null}}
+  function onUse(k){dress(E.land);if(load_){load_.on=0;load_=null}}
   const blade=(b=-.17)=>tipAt(b);
   function beat(k,n){const F=TG(),p0=F.at(0).setY(0),d=way(F),yaw=Math.atan2(-d.z,d.x);
     if(k==='down'){dust(V(HOME-.45,0,HOMEZ),12,.5,.8);soil(V(HOME-.5,.08,HOMEZ),10,1.2,.035);shake(.06)}
@@ -64,13 +68,13 @@ export default E=>{const{HOME,HOMEZ,TG,way,add,later,tipAt,hitFoe,shake,halo,on,
   function wayHome(dt){const z=mole,b=z.t,t=z.t+=dt,past=x=>b<x&&t>=x,side=V(-z.d.z,0,z.d.x);
     if(z.ph==='dive'){if(past(.22))dust(z.p,8,.38,.8);
       // the blade goes in, soil flies up round him and falls back over the hole
-      if(past(.56)){star(z.c,.72,1.9,8);slabs(z.c,.36,8,.075,1.5);soil(z.c.clone().setY(.08),26,2.3,.05,{up:1.5,out:.5,r:.2});dust(z.c,10,.48,.9);shake(.07)}
+      if(past(.56)){sound('dig-in');star(z.c,.72,1.9,8);slabs(z.c,.36,8,.075,1.5);soil(z.c.clone().setY(.08),26,2.3,.05,{up:1.5,out:.5,r:.2});dust(z.c,10,.48,.9);shake(.07)}
       if(t>.58&&t<.90){z.n+=dt;while(z.n>.028){z.n-=.028;soil(z.c.clone().setY(.06),3,1.9,.045,{up:1.5,out:.55,r:.3})}}
       if(past(.84)){mound(z.c,.30,1.5);dust(z.c,6,.42,.6)}
-      if(t>=.88){show(false);z.ph='dig';z.t=0;z.n=0;z.T=.24+z.L/6.2;heap(z)}return}
+      if(t>=.88){show(false);z.ph='dig';z.t=0;z.n=0;z.T=.24+z.L/6.2;sound('dig-run',z.T);heap(z)}return}
     if(z.ph==='dig'){const k=Math.min(1,t/z.T),u=z.u=k<.3?k*k/.6/.85:(k-.15)/.85,w=.13*Math.sin(u*9.4)*Math.sin(Math.PI*u);z.q=z.c.clone().lerp(z.to,u).addScaledVector(side,w);
       z.n+=dt;while(z.n>.042){z.n-=.042;const g=z.q.clone().addScaledVector(z.d,-.16);mound(g.addScaledVector(side,rnd(.08)),.15+.05*Math.random(),.95);soil(z.q.clone().setY(.10),3,1.5,.034,{up:1.3,out:.6,r:.2});if(Math.random()<.5)dust(z.q,1,.36,.35);if(Math.random()<.25)rocks(z.q.clone().setY(.08),1,1.5,.04)}
-      if(u>=1){z.ph='pop';z.t=0;put(HOME,HOMEZ,0);clip('pop',0);show(true);const c=z.to.clone();star(c,.85,1.9,9);slabs(c,.44,9,.085,1.5);soil(c.clone().setY(.1),44,3.0,.06,{up:1.6,out:.6,r:.5});rocks(c.clone().setY(.1),8,2.4,.045,{up:1.4});dust(c,14,.56,1.1);shake(.09)}return}
+      if(u>=1){z.ph='pop';z.t=0;sound('dig-out',.58);put(HOME,HOMEZ,0);clip('pop',0);show(true);const c=z.to.clone();star(c,.85,1.9,9);slabs(c,.44,9,.085,1.5);soil(c.clone().setY(.1),44,3.0,.06,{up:1.6,out:.6,r:.5});rocks(c.clone().setY(.1),8,2.4,.045,{up:1.4});dust(c,14,.56,1.1);shake(.09)}return}
     if(past(.10))soil(z.to.clone().setY(.2),14,2.3,.045,{up:1.5,out:.55,r:.25});
     if(past(.58)){dust(z.to.clone(),9,.42,.9);shake(.05)}
     // he shakes himself, crumbs fly out of his fur

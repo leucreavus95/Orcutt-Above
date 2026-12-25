@@ -181,9 +181,9 @@ export function draw({R,scene,sun,rim,hemi,figs,box,now,fx,lights}){enter(scene)
   P.U.time.value=now/1000%1e4;const night=document.querySelector('.rlb-night');P.U.dark.value=night?+night.style.opacity||0:0;
   for(const F of figs){if(stand(F,now))seat(F);else F.hold.visible=false}
   if(fx)fx();
-  // rings
+  // rings. Whoever is out of sight (Digby under the floor) leaves none behind
   for(const[F,r]of rings)if(!figs.includes(F)){scene.remove(r);rings.delete(F)}
-  for(const F of figs){if(!F.see)continue;let r=rings.get(F);const n=F.see.ring;if(!r){if(!n)continue;rings.set(F,r=ring());scene.add(r)}const u=r.material.uniforms;if(n)u.t.value=aura(n);u.a.value+=((n?1:0)-u.a.value)*.2;r.visible=u.a.value>.02&&!!u.t.value.image;u.f.value=Math.floor(now/1000*16)%16;u.w.value=1.38*F.boxH;r.position.copy(F.see.p).setY(BH.floor);r.updateMatrixWorld()}
+  for(const F of figs){if(!F.see)continue;let r=rings.get(F);const n=F.gone?'':F.see.ring;if(!r){if(!n)continue;rings.set(F,r=ring());scene.add(r)}const u=r.material.uniforms;if(n)u.t.value=aura(n);u.a.value+=((n?1:0)-u.a.value)*.2;r.visible=u.a.value>.02&&!!u.t.value.image;u.f.value=Math.floor(now/1000*16)%16;u.w.value=1.38*F.boxH;if(!F.gone){r.position.copy(F.see.p).setY(BH.floor);r.updateMatrixWorld()}}
   // the effects on the floor and of a blow from close by, moved along with the camera like their canvases (bhCamera)
   for(const[o,c,set]of[[sheet,fxFloorCv,fxFloorOn],[hits,fxHitCv,fxHitOn]]){const on=c&&c.isConnected&&c.width&&set.size&&send(R,o.material.uniforms,c);o.visible=!!on;if(on){const u=o.material.uniforms;
     const[s,x,y]=BH_EYE.m||[1,0,0],{S,bw,bh,x0,y0}=view;u.m.value.set(2*S.width*s/bw,2*S.height*s/bh,(x-x0)/bw*2-1,1-(y-y0)/bh*2)}}
