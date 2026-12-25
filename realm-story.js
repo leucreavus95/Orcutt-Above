@@ -172,7 +172,7 @@ rlEncounter=function(id,o){const enc=_rlEncounter(id,o);if(id!=='g8')return enc;
   const w=enc.waves[1],boss=w.find(u=>u.boss);boss.stats={...boss.stats,hp:Math.round(boss.stats.hp*1.15),atk:rlR1(boss.stats.atk*1.15)};boss.rootHeal=.05;boss.warns=1;
   const root=()=>{const u=rlMonUnit('root','wind',enc.lv);u.inert=1;if(!axe)u.stats.hp*=3;return u};
   enc.waves[1]=[boss,root(),root()];return rlHardBoss(id,enc)};
-RL_MON.root={n:'Thornback’s root',m:[1.5,.1,.9,50],sk:[rlSk('Grip',{m:0})]};
+RL_MON.root={n:'Root',m:[1.5,.1,.9,50],sk:[rlSk('Grip',{m:0})]};
 // pictures of the root's 3D model, whole and broken
 CR_CACHE.root={box:[62,42,178,228],top:[120,44],art:'<g class="rl-root"><image class="on" href="models/realm/root-living.webp" x="13.500" y="21" width="213" height="230"/><image class="off" href="models/realm/root-broken.webp" x="13.500" y="21" width="213" height="230"/></g>'};
 
@@ -375,7 +375,9 @@ Object.assign(REALM_ACTIONS,{
     if(!z.paid){if(c.energy&&rlEnergy(p)<M.cost){toast(`Not enough energy. It refills 1 every ${c.energyMin} minutes.`);return}if(c.energy)p.energy-=M.cost;z.paid=1;if(p.clr[d.v])z.tier=rlFloor(p,d.v);rlSave(ui.sId)}
     if(rl3dOn()&&document.getElementById('rl3d')){R.node=null;RL3.cmd={k:'maze',id:d.v,at:rlMazeAt(d.v,z)};rl3dPush();rl3dPanel();try{RL3.f.focus()}catch(e){}}
     else{const nx=Object.keys(M.packs).find(k=>!z.k[k]);rlMazeFight(d.v,nx,'face')}},
-  rlTutGo(){const p=P_(),N=rlNext(p),t=rlTut(p);if(t&&t<5){rlTouch(N.at);return}if(rlUI().v==='map'){REALM_ACTIONS.rlMapShow({v:N.at});return}rlUI().v='world';rlUI().node=N.at;render()},
+  rlTutGo(){const p=P_(),N=rlNext(p),t=rlTut(p);if(t&&t<5){rlTouch(N.at);return}if(rlUI().v==='map'){REALM_ACTIONS.rlMapShow({v:N.at});return}rlUI().v='world';
+    // on a phone the place's card would lie over the goal box, which leads there anyway
+    if(innerWidth>700)rlUI().node=N.at;render()},
 });
 // A choice counts only once the student has seen it: the second half of a double click, or of a quick double tap, on the button that brought it does nothing
 addEventListener('click',e=>{const b=RLSC.el&&RLSC.el.contains(e.target)&&e.target.closest('[data-a="rlGive"],[data-a="rlPickR"],[data-a="rlScOpt"],[data-a="rlScAns"],[data-a="rlFirst"]');

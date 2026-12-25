@@ -140,7 +140,9 @@ addEventListener('keydown',e=>{const t=e.target;if(e.code!=='KeyF'||e.repeat||e.
 // cap: the captain's name in RL_CAMPS
 // name: what is written below, for a land's boss
 const rlBossWord=n=>n.startsWith('The ')?n.split(' ').pop():n.split(' ')[0];
-const rlFoe=(id,el,reg,boss,cap,name)=>`<div class="rl-foe">${rlMonSVG(id,el,boss,{reg,art:cap&&RL_CAP[cap]?.art})}<b${name&&name.length>8?' style="font-size:11px"':''}>${esc(name?name:cap?cap.split(' ').pop():id==='root'?'Root':RL_MON[id].n.split(' ').pop())}</b></div>`;
+// a long name breaks in two on its small picture
+const RL_FOEBREAK=Object.fromEntries(['Scorch-wing','Pinch-worth','Cinder-paw','Moss-back','Slag-tooth','Book-worm'].map(n=>[n.replace('-',''),n.replace('-','\u00ad')]));
+const rlFoe=(id,el,reg,boss,cap,name)=>`<div class="rl-foe">${rlMonSVG(id,el,boss,{reg,art:cap&&RL_CAP[cap]?.art})}<b${name&&name.length>8?' style="font-size:11px"':''}>${esc(name?name:cap?RL_FOEBREAK[cap.split(' ').pop()]||cap.split(' ').pop():id==='root'?'Root':RL_MON[id].n.split(' ').pop())}</b></div>`;
 function rlNodePanel(s,p,n){
   const reg=RL_REG[n.reg],open=rlNodeOpen(p,n.id),here=p.pos===n.id,c=rlCfg(),en=rlEnergy(p),cost=RL_COST[n.t]||0;
   let body='';
