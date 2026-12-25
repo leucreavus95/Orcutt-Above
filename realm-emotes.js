@@ -47,7 +47,7 @@ const POSES={
   // the same, but they stay down, dizzy, until somebody calls stop()
   out:t=>POSES.floor(min(t,1.2),0,t),
   floor:(t,deep,at=t)=>{const k=ramp(t,0,.32)*(1-ramp(t,2.6,3.2)),d=k*sin(at*5)*.09;   // thrown onto their seat, dizzy, and up again
-    return{hip:[0,-.338*k,-.12*k],lean:-.22*k*(1-ramp(t,.5,1.1)*.7),side:d*.6,head:[.12*k,d*2,d],L:[.17-.03*k,-.29+.07*k,.03-.16*k],R:[-.17+.03*k,-.29+.07*k,.03-.16*k],Lp:[1,-.1,-.7],Rp:[-1,-.1,-.7],Lf:[.02*k,.012*k,.2*k],Rf:[-.03*k,.05*k,.17*k],toe:[-.9*k,-.7*k]}},
+    return{hip:[0,-.372*k,-.12*k],lean:-.22*k*(1-ramp(t,.5,1.1)*.7),side:d*.6,head:[.12*k,d*2,d],L:[.17-.03*k,-.29+.07*k,.03-.16*k],R:[-.17+.03*k,-.29+.07*k,.03-.16*k],Lp:[1,-.1,-.7],Rp:[-1,-.1,-.7],Lf:[.02*k,.012*k,.2*k],Rf:[-.03*k,.05*k,.17*k],toe:[-.9*k,-.7*k]}},
   facepalm:t=>{const k=ramp(t,.1,.55),n=sin(max(0,t-.8)*5)*.12*bump(t,.8,1,2.1,2.4);return{lean:.12*k,hip:[0,-.008*k,0],head:[.5*k,n,0],R:[-.17+.145*k,-.29+.425*k,.03+.125*k],Rp:[-1,-.55,.25],L:[.12,-.19,.09],Lp:[1,-.4,-.35]}}};
 
 export function makeEmoter(group){

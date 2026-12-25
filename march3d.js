@@ -1,6 +1,6 @@
 /* The look and the controls of Marble March. The tracks, the row of marbles and the points are in march-rules.js; puzzle-kit.js has what all small puzzle games share. */
-import {THREE,P,V,clamp,mix,ease,TAU,J,any,CALM,seeded,part,join,ball,cube,rod,slab,flatSlab,canvas,texture,solid,star,starGeo,tone,hiss,notes,step5,FONT,PAPER,signs,makeKit} from './puzzle-kit.js?v=202612252223';
-import {newGame,BOARDS,D} from './march-rules.js?v=202612252223';
+import {THREE,P,V,clamp,mix,ease,TAU,J,any,CALM,seeded,part,join,ball,cube,rod,slab,flatSlab,canvas,texture,solid,star,starGeo,tone,hiss,notes,step5,FONT,PAPER,signs,makeKit} from './puzzle-kit.js?v=202612252225';
+import {newGame,BOARDS,D} from './march-rules.js?v=202612252225';
 const O='stroke="#1b2440" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"',dot=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" ${O}/>`,POW={
   aim:{n:'Long aim',d:'The dots reach all the way to the marble you hit',i:`<path d="M8 40L34 14" stroke="#2f8bff" stroke-width="5" stroke-dasharray="1 9" stroke-linecap="round"/>${dot(37,11,7,'#e5453a')}${dot(9,39,5,'#ffc62e')}`},
   slow:{n:'Sticky track',d:'The row always rolls slower',i:`<path d="M6 34c10-14 26-14 36 0" stroke="#d9a05a" stroke-width="10" fill="none"/>${dot(14,24,7,'#37c97a')}${dot(28,20,7,'#e5453a')}`},
