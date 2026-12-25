@@ -140,7 +140,9 @@ addEventListener('keydown',e=>{const t=e.target;if(e.code!=='KeyF'||e.repeat||e.
 // cap: the captain's name in RL_CAMPS
 // name: what is written below, for a land's boss
 const rlBossWord=n=>n.startsWith('The ')?n.split(' ').pop():n.split(' ')[0];
-const rlFoe=(id,el,reg,boss,cap,name)=>`<div class="rl-foe">${rlMonSVG(id,el,boss,{reg,art:cap&&RL_CAP[cap]?.art})}<b${name&&name.length>8?' style="font-size:11px"':''}>${esc(name?name:cap?cap.split(' ').pop():id==='root'?'Root':RL_MON[id].n.split(' ').pop())}</b></div>`;
+// a long name breaks in two on its small picture
+const RL_FOEBREAK=Object.fromEntries(['Scorch-wing','Pinch-worth','Cinder-paw','Moss-back','Slag-tooth','Book-worm'].map(n=>[n.replace('-',''),n.replace('-','\u00ad')]));
+const rlFoe=(id,el,reg,boss,cap,name)=>`<div class="rl-foe">${rlMonSVG(id,el,boss,{reg,art:cap&&RL_CAP[cap]?.art})}<b${name&&name.length>8?' style="font-size:11px"':''}>${esc(name?name:cap?RL_FOEBREAK[cap.split(' ').pop()]||cap.split(' ').pop():id==='root'?'Root':RL_MON[id].n.split(' ').pop())}</b></div>`;
 function rlNodePanel(s,p,n){
   const reg=RL_REG[n.reg],open=rlNodeOpen(p,n.id),here=p.pos===n.id,c=rlCfg(),en=rlEnergy(p),cost=RL_COST[n.t]||0;
   let body='';
@@ -353,13 +355,17 @@ function rlUpBox(p,g){const L=rlUI().upd,o=L&&L.i===g.i?L:null,u=RL_STAT[g.m].p?
   return`<div class="rl-up${o?' '+o.r:''}">${say}<div class="rl-uprow rl-uphead"><b>+${g.lv} <i>→</i> +${n}</b><b class="rl-upodds${ch===100?' good':''}">${ch}%</b></div><div class="rl-upbar"><i style="width:${ch}%"></i></div>
    <div class="rl-uprow"><span>${RL_STAT[g.m].n} ${rlGearVal(g)}${u} <i>→</i> <b class="good">${rlGearVal({...g,lv:n})}${u}</b></span>${n%3===0?'<b class="good">+1 bonus stat</b>':''}</div>
    ${ch<100?`<div class="rl-uprow rl-uppity" title="After ${rlUpPity(n)} fails the next try always works"><span>Guaranteed</span><span class="rl-uppb"><i style="width:${rlUpFails(g)/rlUpPity(n)*100}%"></i></span><b class="num">${rlUpFails(g)}/${rlUpPity(n)}</b></div>`:''}
-   <div class="rl-upgos">${pick(0,poor,'Upgrade',gold,ch<100&&(falls?`drops to +${g.lv-1}`:`stays +${g.lv}`),!falls)}${falls?pick(1,poor||has<st,'Protect',`<span class="${has<st?'bad':''}">${rlMatIcon('pstone')}${has}/${st}</span>${gold}`,`stays +${g.lv}`,1):''}</div></div>`}
+   <div class="rl-upgos">${pick(0,poor,'Upgrade',gold,ch<100&&(falls?`drops to +${g.lv-1}`:`stays +${g.lv}`),!falls)}${falls?pick(1,poor||has<st,'Protect',`<span class="${has<st?'bad':''}">${rlMatIcon('pstone')}${has}/${st}</span>${gold}`,`stays +${g.lv}`,1):''}</div>${rlUpFind(p,poor?c:0,falls?st-has:0)}</div>`}
+// what an upgrade still needs, and the way to it: gold (n: how much it costs) and protection stones (m: how many are missing)
+function rlUpFind(p,n,m){const way=(k,w,t)=>rlCanSeek(p,k)?`<button class="btn sm rl-find" data-a="rlSeek" data-v="${k}" data-w="${w}">${RL_ARROW}${t}</button>`:'',sh=m*RL_STONE.need[0].n,
+    gold=n?way('coins',n,'Find gold'):'',stone=m<1?'':rlMatHave(p,'shard')>=sh?'<span class="muted">Make stones at a workbench</span>':way('shard',sh,'Find crystals')||`<span class="muted">Protection: crystals from ${RL_REG.l.n}</span>`;
+  return gold||stone?`<div class="rl-upfind">${gold}${stone}</div>`:''}
 function rlGearDetail(p,g,forHero){
-  const S=RL_SETS[g.set],own=rlOwner(p,g.i);
+  const S=RL_SETS[g.set],own=rlOwner(p,g.i),v=forHero&&own!==forHero?rlGain(p,forHero,g,rlUI().modal&&rlUI().modal.slot):null;   // v: how much stronger the champion gets
   return`<div class="panel stack rl-gdet ${g.r}"><div class="row" style="justify-content:space-between"><span class="rar ${g.r}">${g.r}</span><span class="muted">${RL_SLOTS[g.s].n}</span><button class="rl-gx" data-a="rlGShut" aria-label="Close">✕</button></div><h3>${rlGearName(g)} ${rlLvTag(g)}</h3>
-   <p class="rl-main">${RL_STAT[g.m].n} <b>+${rlGearVal(g)}${RL_STAT[g.m].p?'%':''}</b></p>${g.sub.map(q=>`<p class="rl-sub">${RL_STAT[q[0]].n} +${q[1]}${RL_STAT[q[0]].p?'%':''}</p>`).join('')}${rlUpBox(p,g)}
+   <p class="rl-main">${RL_STAT[g.m].n} <b>+${rlGearVal(g)}${RL_STAT[g.m].p?'%':''}</b>${v==null?'':` <span class="rl-gain num ${v>0?'good':v<0?'bad':''}">${v>0?'▲ +'+rlNum(v):v<0?'▼ '+rlNum(-v):'Same'} power</span>`}</p>${g.sub.map(q=>`<p class="rl-sub">${RL_STAT[q[0]].n} +${q[1]}${RL_STAT[q[0]].p?'%':''}</p>`).join('')}${rlUpBox(p,g)}
    ${S.find?rlSetBonus(g.set)+``:S.reg?rlSetBonus(g.set)+`<p class="muted rl-for">Good for: ${S.for}</p>`:`<p class="muted"><b style="color:${S.c}">${S.n} set (${S.pcs}):</b> ${S.d}</p>`}
-   <div class="row">${forHero?(own===forHero?`<button class="btn" data-a="rlUnequip" data-v="${g.i}">Unequip</button>`:`<button class="btn pri" data-a="rlEquipG" data-v="${g.i}">Equip${own?` (take from ${esc(RL_H[own].n)})`:''}</button>`):`<button class="btn" data-a="rlWhoOpen" data-v="${g.i}">${own?'Move':'Give'}</button>`}</div>${own&&!forHero?`<p class="muted">Worn by ${esc(RL_H[own].n)}.</p>`:''}</div>`;
+   <div class="row">${forHero?(own===forHero?`<button class="btn" data-a="rlUnequip" data-v="${g.i}">Unequip</button>`:`<button class="btn${v<0?'':' pri'}" data-a="rlEquipG" data-v="${g.i}">Equip${own?` (take from ${esc(RL_H[own].n)})`:''}</button>`):`<button class="btn" data-a="rlWhoOpen" data-v="${g.i}">${own?'Move':'Give'}</button>`}</div>${own&&!forHero?`<p class="muted">Worn by ${esc(RL_H[own].n)}.</p>`:''}</div>`;
 }
 function rlModal(s,p){
   const R=rlUI(),M=R.modal;if(!M)return'';
@@ -515,11 +521,11 @@ const REALM_ACTIONS={
   rlLead(d){const p=P_(),s=rlSlots(p).slice(),i=s.indexOf(d.v);if(i>0){s[i]=s[0];s[0]=d.v;rlSetSlots(p,s)}},
   rlSlotOut(d){const p=P_(),s=rlSlots(p).slice();s[+d.v]=null;rlSetSlots(p,s)},
   rlTome(){const p=P_(),id=rlUI().hero;if(!p.tomes)return;p.tomes--;const{xp,ups}=rlUseTome(p,id);rlSave(ui.sId);const h=p.heroes[id];rlUI().flash=ups?`${crName(id,h.st)} reached level ${h.lv}!`:`${crName(id,h.st)} gained ${rlNum(xp)} XP`;render()},
-  rlGearSlot(d){const R=rlUI();R.modal={t:'gear',slot:+d.v};const p=P_(),h=p.heroes[R.hero];R.gsel=h.g[+d.v]||null;render()},
+  rlGearSlot(d){const R=rlUI();R.modal={t:'gear',slot:+d.v};R.upd=null;const p=P_(),h=p.heroes[R.hero];R.gsel=h.g[+d.v]||null;render()},
   rlModalX(){rlUI().modal=null;render()},
   rlModalClose(d,el,ev){if(ev.target===el){rlUI().modal=null;render()}},
   rlGSel(d){rlUI().gsel=+d.v;rlUI().upd=null;render();const c=document.querySelector('.rl-gcard.sel');if(c&&innerWidth<=820)c.scrollIntoView({block:'nearest'})},
-  rlGShut(){rlUI().gsel=null;render()},
+  rlGShut(){rlUI().gsel=rlUI().upd=null;render()},
   rlEquipG(d){const p=P_(),R=rlUI();rlEquip(p,R.hero,+d.v,R.modal&&R.modal.slot);rlQ(p,'equip',{});rlSave(ui.sId);R.modal=null;render()},
   rlUnequip(d){const p=P_();for(const id in p.heroes){const h=p.heroes[id];h.g=h.g.map(x=>x===+d.v?0:x)}rlSave(ui.sId);render()},
   // saved at once, so closing the page can't undo a failure
@@ -533,11 +539,11 @@ const REALM_ACTIONS={
   rlClaimD(d){const p=P_(),st=p.daily.list.find(x=>x.id===d.v),D=RL_DAILY.find(x=>x.id===d.v);if(!st||st.c||st.p<D.goal.n)return;st.c=1;rlReward(p,D.rw);rlSave(ui.sId);render()},
   rlbSpeed(d){const R=rlUI(),v=+d.v;if(v>rlSpeedMax())return rlSpeedTip();R.b.speed=R.lastSpeed=v;document.querySelectorAll('[data-a="rlbSpeed"]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.v===v))},
   rlbAuto(el){const b=rlUI().b;b.auto=!b.auto;const btn=document.querySelector('[data-a="rlbAuto"]');if(btn){btn.textContent='Auto '+(b.auto?'on':'off');btn.classList.toggle('pri',b.auto)}if(b.auto&&b.phase==='pick'){b.phase='go';rlbPanel();rlbStep()}else rlbPanel()},
-  rlbSkill(d){const b=rlUI().b;if(b.phase!=='pick')return;const u=b.B.find(b.actor),i=+d.v,s=u.sk[i];if(!rlUsable(u,i))return;
+  rlbSkill(d){const b=rlUI().b;if(b.phase!=='pick')return;const u=b.B.find(b.actor),i=+d.v,s=u.sk[i];if(!rlUsable(u,i))return;window.rlPressTap&&rlPressTap('skill');rlSfxOn();   // the battle's recordings are on their way before the first blow
     if(s.tg==='e1'||s.tg==='a1'){b.pick=i;rlbPanel();document.querySelectorAll('[id^="rlu-"]').forEach(x=>x.classList.remove('targetable'));const side=s.tg==='e1'?1-u.side:u.side;b.B.side[side].filter(x=>x.alive||(s.res&&b.B.side[side].some(y=>!y.alive))?(s.res?!x.alive||!b.B.side[side].some(y=>!y.alive):x.alive):false).filter(x=>x.side===u.side||!rlHas(x,'veil')).filter(x=>{const tn=u.fx.find(f=>f.k==='taunt');return x.side===u.side||!tn||!b.B.side[x.side].some(y=>y.uid===tn.src&&y.alive&&!rlHas(y,'veil'))||x.uid===tn.src}).forEach(x=>{const e=document.getElementById('rlu-'+x.uid);if(e)e.classList.add('targetable')});if(s.tg==='a1')rlbAllyTip();return}
     b.phase='busy';rlbUse(i)},
   rlbTarget(d){const b=rlUI().b;if(!b||b.phase!=='pick'||b.pick==null)return;const u=b.B.find(b.actor),s=u.sk[b.pick],t=b.B.find(+d.v);if(!t||(!t.alive&&!s.res))return;if(t.side!==u.side&&rlHas(t,'veil'))return;
-    if((s.tg==='e1'&&t.side===u.side)||(s.tg==='a1'&&t.side!==u.side))return;document.querySelectorAll('[id^="rlu-"]').forEach(x=>x.classList.remove('targetable'));const i=b.pick;b.phase='busy';rlbUse(i,t.uid)},
+    if((s.tg==='e1'&&t.side===u.side)||(s.tg==='a1'&&t.side!==u.side))return;window.rlPressTap&&rlPressTap('target');document.querySelectorAll('[id^="rlu-"]').forEach(x=>x.classList.remove('targetable'));const i=b.pick;b.phase='busy';rlbUse(i,t.uid)},
   rlbAns(d){rlbAnswer(+d.v)},
   rlbQuit(){const R=rlUI(),b=R.b;if(!b)return;if(!b.res&&b.B.status==='win')return;   // the last one is falling: the result comes in a second
     {const o=document.getElementById('rlb-mathov');if(o&&b.res)o.remove()}if(!b.res&&b.ctx.friend)confirmBox('Leave the friendly battle?','Nothing is lost.','Leave',()=>{R.b=null});else if(!b.res&&!b.ctx.arenaVs){confirmBox('Retreat from battle?',b.ctx.camp||b.ctx.maze||b.ctx.tut?'You leave this fight. Everything you already cleared stays cleared.':b.ctx.kind==='tower'?`You keep your key and stay on floor ${b.ctx.floor}.`:'You keep nothing from this battle, and the energy is not refunded.','Retreat',()=>{if(typeof rlStoryEnd==='function')rlStoryEnd(S(ui.sId),P_(),b,false,true);R.b=null})}else if(!b.res&&b.ctx.arenaVs){confirmBox('Forfeit this arena battle?','It counts as a loss.','Forfeit',()=>{b.B.status='lose';rlbEnd();R.b=null})}else{R.b=null;R.v=b.ctx.arenaVs&&!b.ctx.friend?'arena':'world';render()}},
@@ -683,7 +689,7 @@ const REALM_TCHANGE={
 .rl-up{display:grid;gap:6px;padding:12px;border-radius:10px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.1)}.rl-up p{margin:0}.rl-uprow{display:flex;justify-content:space-between;gap:8px}
 .rl-upbar{height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}.rl-upbar i{display:block;height:100%;background:var(--accent)}
 .rl-up .rl-mi{display:inline-block;width:20px;height:20px;vertical-align:-4px;margin-right:3px}.rl-up i{font-style:normal}.rl-uphead{font-size:20px}.rl-uppity{align-items:center;font-size:13px;color:var(--muted)}.rl-uppb{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}.rl-uppb i{display:block;height:100%;background:#7fd4ff}
-.rl-upgos{display:flex;gap:8px;margin-top:4px}.rl-upgo{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px 6px}.rl-upcost{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 8px}.rl-upcost>span{display:inline-flex;align-items:center;gap:3px}.rl-upcost .rl-mi,.rl-upcost svg,.rl-upcost img{margin:0;vertical-align:0;position:static}.rl-upgo{justify-content:flex-start}.rl-upgo small{font-size:12px;font-weight:700;text-transform:none;letter-spacing:0}.rl-upgo.pri small{color:#3a2c00}.rl-upgo .good{color:#5fe3a1}
+.rl-upgos{display:flex;gap:8px;margin-top:4px}.rl-upgo{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px 6px}.rl-upcost{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 8px}.rl-upcost>span{display:inline-flex;align-items:center;gap:3px}.rl-upcost .rl-mi,.rl-upcost svg,.rl-upcost img{margin:0;vertical-align:0;position:static}.rl-upgo{justify-content:flex-start}.rl-upgo small{font-size:12px;font-weight:700;text-transform:none;letter-spacing:0}.rl-upgo.pri small{color:#3a2c00}.rl-upgo.pri .bad{color:#8a0f1c;font-weight:800}.rl-upgo.pri:disabled{opacity:.6}.rl-upfind{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:13px}.rl-gain{float:right;font-size:15px;font-weight:700}.rl-gain.bad{color:#ff8f8f}.rl-upgo .good{color:#5fe3a1}
 .rl-upsay{font-weight:700}.rl-upsay.ok{color:#5fe3a1}.rl-upsay.fail{color:#ffc266}.rl-upsay.down,.rl-up .bad{color:#ff8f8f}
 .rl-up.ok{animation:rlUpOk .6s ease-out}.rl-up.fail,.rl-up.down{animation:rlUpNo .4s}
 @keyframes rlUpOk{0%{box-shadow:0 0 0 3px #5fe3a1,0 0 34px #5fe3a1}100%{box-shadow:0 0 0 0 transparent}}@keyframes rlUpNo{20%{transform:translateX(-6px)}50%{transform:translateX(5px)}80%{transform:translateX(-3px)}}

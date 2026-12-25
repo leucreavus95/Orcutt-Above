@@ -140,6 +140,11 @@ for (const name of ['realm3d.html', 'realm-gather.js', 'realm-forge.js', 'realm-
   const page = fs.readFileSync(world, 'utf8');
   fs.writeFileSync(world, page.replace(/((?:from |import\()'\.\/(?:realm-[a-z0-9]+|island-sim|student3d|student-gait|three-simplify)\.js)(\?v=\d+)?'/g, `$1?v=${stamp}'`));
 }
+// what all the 3D arcade games share
+for (const name of [...fs.readdirSync(__dirname).filter(f => /^[a-z]+3d\.js$/.test(f)), 'arcade-fast.js']) {
+  const file2 = path.join(__dirname, name), was = fs.readFileSync(file2, 'utf8'), now = was.replace(name === 'arcade-fast.js' ? /(from '\.\/(?:student3d)\.js)(\?v=\d+)?/g : /(from '\.\/(?:arcade-fast|student-light)\.js)(\?v=\d+)?/g, `$1?v=${stamp}`);
+  if (now !== was) fs.writeFileSync(file2, now);
+}
 // what the live site's version is: an old page in a browser compares itself with this (verCheck in index.html)
 fs.writeFileSync(path.join(__dirname, 'version.txt'), `?v=${stamp}\n`);
 console.log(`stamped ${count} script tags with ?v=${stamp}`);

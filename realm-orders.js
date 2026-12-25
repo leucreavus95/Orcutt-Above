@@ -54,7 +54,9 @@ Object.assign(REALM_ACTIONS,{
 .rlo .rl-lns{flex:1;align-content:start}
 .rlo-t{text-align:center;font-weight:700;padding:9px 0}.rlo-b{margin:0;text-align:center}.rl-btabs{flex-wrap:wrap}
 @media(max-width:760px){.rlo{grid-template-columns:minmax(0,1fr);gap:9px}.rlo-o{display:grid;grid-template-columns:70px minmax(0,1fr);gap:6px 12px;padding:10px}.rlo-w{grid-row:1/3;height:84px;align-self:center}.rlo-w svg,.rlo-w img{height:82px}.rlo-n{text-align:left}.rlo-o>.btn,.rlo-t{grid-column:1/-1}}
-/* a small phone: the count goes under the name, so that the two never run into each other */
-@media(max-width:400px){.rlo .rl-lns>*{display:grid;grid-template-columns:28px minmax(0,1fr) 20px;gap:0 10px}.rlo .rl-lns>*>:not(span:not(.rl-mi),b,u){grid-row:1/3}.rlo .rl-lns>*>b{grid-area:2/2;text-align:left}.rlo .rl-lns>.ok>b{grid-area:1/3/3/4;text-align:center}}
+/* a small phone, upright or sideways: the count goes under the name, so that the two never run into each other */
+@media(max-width:400px),(max-width:760px) and (max-height:500px){.rlo .rl-lns>*{display:grid;grid-template-columns:28px minmax(0,1fr) 20px;gap:0 10px}.rlo .rl-lns>*>:not(span:not(.rl-mi),b,u){grid-row:1/3}.rlo .rl-lns>*>b{grid-area:2/2;text-align:left}.rlo .rl-lns>.ok>b{grid-area:1/3/3/4;text-align:center}}
+/* sideways the three stand side by side: the goods get the whole width, under the villager */
+@media(max-width:760px) and (max-height:500px){body .rlo .rlo-o{grid-template-columns:44px minmax(0,1fr);gap:6px 8px;align-content:space-between}body .rlo .rlo-w{grid-row:auto;height:46px}body .rlo .rlo-w :is(svg,img){height:44px}.rlo .rlo-n{align-self:center}.rlo .rl-lns{grid-column:1/-1}}
 @media(max-width:340px){.rlo-o{grid-template-columns:52px minmax(0,1fr)}}
 `;document.head.appendChild(st)})();

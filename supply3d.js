@@ -2,9 +2,10 @@
    The game lies in the plane z=0, seen from the front through the clear side of a backpack. The student rides a paper airplane above it and lets things go. */
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
-import {makeStudent} from './student3d.js?v=202612250241';
-import * as K from './rumble-pose.js?v=202612250241';
-import {newGame,ITEMS,WIDE,LINE,DROP,TOP,GUM,GUMR,FULL,HOLD,wait} from './supply-rules.js?v=202612250241';
+import {makeStudent} from './student3d.js?v=202612250430';
+import {early,programs,breath,fetchLooks,lighter,nextStep} from './arcade-fast.js?v=202612250430';
+import * as K from './rumble-pose.js?v=202612250430';
+import {newGame,ITEMS,WIDE,LINE,DROP,TOP,GUM,GUMR,FULL,HOLD,wait} from './supply-rules.js?v=202612250430';
 
 const QS=new URLSearchParams(location.search),HOST=(()=>{try{return parent!==window&&parent.__horde||null}catch(e){return null}})();
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,TAU=Math.PI*2;
@@ -103,7 +104,7 @@ const SIZE=.86,WING=3.72,rider=new THREE.Group(),paper=new THREE.Group();rider.a
  for(const s of[-1,1]){const a=[-.5,0,s*.03],b=[-.56,0,s*.46],k=[-.5,-.2,0];P.push(part(tri(nose,a,b),'#ffffff'),part(tri(nose,k,a),s>0?'#f4f7ff':'#e2e9f8'),part(tri([.5,-.055,s*.012],[-.5,-.06,s*.036],[-.5,-.09,s*.032]),'#7fa4e8'),part(tri([.5,.004,s*.02],[-.52,.004,s*.2],[-.52,.004,s*.23]),'#7fa4e8'),part(tri([.3,.004,s*.1],[-.54,.004,s*.36],[-.54,.004,s*.385]),'#7fa4e8'))}
  mesh(join(P),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.8,side:THREE.DoubleSide,emissive:'#8fa3cc',emissiveIntensity:.35}),paper)}
 const cord=mesh(rod(.012,.012,1,8).translate(0,.5,0),new THREE.MeshStandardMaterial({color:'#1b2242'}),scene,false),held=mesh(LOOKS[0].geo,LOOKS[0].m,scene,true);
-let me=null;async function person(look){const st=await makeStudent();await st.set(look);st.root.scale.setScalar(SIZE);rider.add(st.root);return{st,P:K.newPose(),A:K.newPose()}}
+let me=null;async function person(look){const st=await makeStudent();await st.set(look,breath);st.root.scale.setScalar(SIZE);rider.add(st.root);return{st,P:K.newPose(),A:K.newPose()}}
 const FEET={legL:{at:[.15,.068,.03],knee:[.45,0,1],out:28},legR:{at:[-.15,.068,-.03],knee:[-.45,0,1],out:28}};
 const surf=(P,t,l)=>{const s=Math.sin(t*2.1);return K.build(P,{hip:[l*.02,-.045+s*.006,0],hips:[6,0,l*5],chest:[10+s,0,-l*9],head:[17,l*12,-l*4],armL:{u:[.8,-.42+l*.35,.25],f:[.75,.1+l*.3,.35]},armR:{u:[-.8,-.42-l*.35,.25],f:[-.75,.1-l*.3,.35]},...FEET})};
 const letgo=P=>K.build(P,{hip:[0,-.1,0],hips:[14,0,0],chest:[26,0,0],head:[30,0,0],armL:{u:[.5,-.85,.3],f:[.25,-.75,.6]},armR:{u:[-.5,-.85,.3],f:[-.25,-.75,.6]},...FEET});
@@ -238,11 +239,12 @@ let ticked=9;
 
 /* ---------- keeping up on slow computers: extra sharpness and shadows go first, but the picture never gets coarser than the screen's own size ---------- */
 const DPR=devicePixelRatio||1,TIER=[[Math.min(2,DPR),1024],[Math.min(1.5,DPR),512],[Math.min(1.25,DPR),512],[Math.min(1,DPR),512],[Math.min(1,DPR),0]];let tier=0,times=[],first=0,settled=false;
-function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.castShadow!==s>0;R.setPixelRatio(p);sun.castShadow=s>0;if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize();if(lit&&G)for(let i=0;i<2;i++)R.render(scene,camera)}   // without shadows everything needs other shaders, and the student is missing from the first picture made with them
+function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.castShadow!==s>0;R.setPixelRatio(p);sun.castShadow=s>0;if(lit)noShade.back();if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize();if(lit&&G)for(let i=0;i<2;i++)R.render(scene,camera)}   // without shadows everything needs other shaders, and the student is missing from the first picture made with them
 function resize(){R.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/Math.max(1,innerHeight);if(G)lens()}
 addEventListener('resize',resize);
 // the middle one of 80 frames counts, so a short hitch changes nothing. If less detail does not make it faster (a 30 Hz screen, a battery saver), the sharp picture comes back
-function pace(ms){if(settled||title||paused||ms>200)return;times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];if(mid<=23){first=0;return}first||=mid;if(tier<TIER.length-1)return quality(tier+1);settled=true;if(mid>first*.85)quality(0)}
+const noShade=lighter(R,scene,camera,sun);
+function pace(ms){if(settled||title||paused||ms>200)return;noShade.step();times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];if(mid<=23){first=0;return}first||=mid;if(tier<TIER.length-1){noShade.ask();const to=nextStep(TIER,tier);return to<TIER.length-1||noShade.done?quality(to):0}settled=true;if(mid>first*.85)quality(0)}
 
 /* ---------- running ---------- */
 let was=0,left=0,clock=0,hold=false,auto=null;
@@ -253,12 +255,12 @@ function frame(n){requestAnimationFrame(frame);if(hold||!G||!me)return;const ms=
 function pose(){let s=21;const g=newGame(()=>((s=(s*16807)%2147483647)/2147483647));for(const[t,x]of[[9,-.6],[8,.65],[10,-.1],[5,1],[4,-1],[6,.75],[3,-.9],[2,.2],[1,-.4],[0,0]]){g.hand=t;g.cool=0;g.move(x);g.drop();for(let i=0;i<70&&g.phase==='play';i++){g.fuse=9;g.step()}if(t>8)g.danger=0;for(const b of g.items)b.out=0}g.events=[];g.hand=4;g.x=.35;g.danger=0;return g}
 function begin(){title=false;audio();if(AC&&AC.state==='suspended')AC.resume();$('start').hidden=true;document.body.classList.add('live');for(const v of views.values())scene.remove(v.m);views.clear();bits.length=0;for(const p of pops)p.e.remove();pops=[];G=newGame();burst=null;aimPow=null;glad=dropped=shake=0;seen=0;beat=0;try{best=HOST?HOST.best||0:+localStorage.supplyBest||0}catch(e){best=0}
   for(const k in shown)delete shown[k];paused=false;$('paused').hidden=true;step=0;let known=best>0;try{known=known&&!!localStorage.supplyTaught}catch(e){}teach=known;if(!known)goStep(1);lesson(0);if(ptr.on)aimTo({clientX:ptr.x,clientY:ptr.y});focus();was=performance.now()}
-(async()=>{try{mute(muted);const bar=v=>$('bar').style.width=v*100+'%';await document.fonts.load('40px Anton').catch(()=>{});
+(async()=>{try{mute(muted);fetchLooks([HOST&&HOST.look||LOOK]);const bar=v=>$('bar').style.width=v*100+'%';await document.fonts.load('40px Anton').catch(()=>{});
     // the letters on the eraser and the clock need the font
-    LOOKS.forEach((l,i)=>{if(i===2||i===7){l.m.map=texture(paint(l.px,l.c,l.d));l.m.needsUpdate=true}});photos();quality(0);bar(.3);
+    LOOKS.forEach((l,i)=>{if(i===2||i===7){l.m.map=texture(paint(l.px,l.c,l.d));l.m.needsUpdate=true}});photos();early(R,scene,camera);quality(0);bar(.3);
     me=await person((HOST&&HOST.look)||LOOK);bar(.9);G=pose();resize();rx=G.x;
     // everything is drawn once now, so nothing has to be prepared in the middle of a game
-    const warm=[...LOOKS.map(l=>mesh(l.geo,l.m)),...gumM.map(m=>mesh(gumG,m))];for(const m of warm)m.scale.setScalar(.01);for(const f of flashes)f.s.visible=true;bitM.count=1;halo.visible=ring.visible=ringBack.visible=aimDots.visible=true;R.compile(scene,camera);R.render(scene,camera);for(const m of warm)scene.remove(m);bar(1);draw(.016,0);requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent='Start packing';$('load').hidden=true;$('go').focus()}
+    const warm=[...LOOKS.map(l=>mesh(l.geo,l.m)),...gumM.map(m=>mesh(gumG,m))];for(const m of warm)m.scale.setScalar(.01);for(const f of flashes)f.s.visible=true;bitM.count=1;halo.visible=ring.visible=ringBack.visible=aimDots.visible=true;await programs(R,scene,camera);R.render(scene,camera);for(const m of warm)scene.remove(m);bar(1);draw(.016,0);requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent='Start packing';$('load').hidden=true;$('go').focus()}
   catch(e){console.error(e);$('load').hidden=true;$('go').textContent='Try again';$('go').disabled=false;$('go').onclick=()=>location.reload()}})();
 // for the tests in tools/supply: stop the clock and step it by hand
 if(QS.has('test'))window.SUPPLY={THREE,get G(){return G},begin,advance,quality,R,scene,camera,onScreen,rider,get me(){return me},hold:v=>{hold=v},set auto(f){auto=f},get tier(){return tier},get aim(){return aimPow},get step(){return step},WING,SIZE};

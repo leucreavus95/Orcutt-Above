@@ -12,6 +12,8 @@ const FOE_GOO={g:'',e:'-red',t:'-blue'};
 const FOE_BREATH={e:['#fff0a0','#ff8a1c','#c81e08'],t:['#e4fbff','#38b8e8','#0b5f9a'],l:['#ffffff','#ffe27a','#d99a1e'],s:['#ffffff','#bfe6ff','#6fa9d6']};
 const FOE_GHOST={t:'#6fe6ee',l:'#ffe58a',d:'#b98aff',s:'#cfeeff',a:'#ffc070'},FOE_WISP={t:'#0a8cf0',l:'#ffb414',s:'#6fd4ff',a:'#ff6200'};
 const FOE_WIND={g:'#a8f0b8',l:'#ffe08a',d:'#c99bff',s:'#cfeeff'},FOE_FEATHER={g:['#1f8a4e','#8fd8a8'],l:['#b97a12','#ffdf8f'],d:['#7a2cb4','#d0a4ff'],s:['#2a68b4','#bfe0ff']};
+// each kind's own way home after a blow (renbattle/fx/monsters.js); the inkling never leaves its place
+const MON_HOME={slime:'bounce',wolf:'gallop',treant:'vine',owl:'loop',golem:'stones',imp:'fire',drake:'blast',crab:'scuttle',wisp:'comet',specter:'mist',papergolem:'plane'};
 const foeCol=(map,u,any)=>map[rlFoeReg(u.el)]||map[any];
 // a soft light of any color; pale: how white its heart is. Each one is painted once and kept, so a chance paleness comes from vPale, in steps of a
 // twentieth that nobody can tell apart: every spark used to get a picture of its own, 2000 after an hour
@@ -128,7 +130,7 @@ const FOE_QUILL={};function foeQuill(C){const k=C[0];if(FOE_QUILL[k])return FOE_
 // feathers that drift down
 const foeShed=(p,n,m,C)=>{for(let i=0;i<n;i++)vfxP({x:p.x+vR(-.3,.3)*m,y:p.y+vR(-.3,.3)*m,vx:vR(-1.2,1.2)*m,vy:-vR(0,1.3)*m,ay:1.6*m,drag:.94,life:vR(.9,1.6),s:vR(.05,.09)*m,c:rlRand(C),shape:'leaf',vr:vR(-6,6),glow:false})};
 // Feather Storm: each wing throws a volley of blades, then he comes talons first
-async function owlStorm(u,e){const C=foeCol(FOE_FEATHER,u,'g'),W=foeCol(FOE_WIND,u,'g'),R=await fxRunIn(u,e.t[0],0,{reach:1.75,own:true,lead:.44,early:.02,after:1.7});if(!R)return false;const{q,d}=R,m=q.m,im=foeQuill(C);
+async function owlStorm(u,e){const C=foeCol(FOE_FEATHER,u,'g'),W=foeCol(FOE_WIND,u,'g'),R=await fxRunIn(u,e.t[0],0,{reach:1.34,own:true,lead:.44,early:.02,after:1.7});if(!R)return false;const{q,d}=R,m=q.m,im=foeQuill(C);
   const volley=open=>{const p=fxHand(u.uid,d,open);if(!p)return;for(let i=0;i<8;i++){const a={x:p.x+vR(-.1,.1)*m,y:p.y+vR(-.25,.25)*m},b=fxAt(q,d,vR(-.15,.1),vR(.3,1.1)),an=Math.atan2(b.y-a.y,(b.x-a.x)*d);
     fxShot(im,a,b,.14*m,{time:.17,delay:i*.014,ax:.9,trail:x=>foePuff(x,.1*m,{life:.18,col:W,grow:0,a:.5}),onHit(){vfxPuff(b,1,m);fxAdd(.75,0,(c,k)=>fxPic(c,im,b.x,b.y+Math.max(0,k-.55)**2*2.5*m,.14*m,{ax:.9,d,r:an,a:Math.min(1,(1-k)*4)}))}})}};
   volley(false);fxLater(.26,()=>volley(true));fxLater(.2,()=>rlbShake(false));fxLater(.46,()=>rlbShake(false));
@@ -178,10 +180,10 @@ async function impSnatch(u,e){const R=await fxRunIn(u,e.t[0],1,{reach:1.45,own:t
 /* ---------- the crab ---------- */
 // a white star where two claws meet
 const craSnap=(p,size)=>fx3('hitflash',p,size*.72,{life:.3,r:vR(0,6.283)});
-// Pinch: he scuttles in with his claws wide open, both slam shut on the target, and he wrenches it until its armor cracks
+// Pinch: he rears back with his claws wide open, leaps and slams both shut on the target, and wrenches it to and fro until its armor cracks
 async function craPinch(u,e){const R=await fxRunIn(u,e.t[0],0,{reach:1.12,lead:.56,early:.18,after:1.15});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.12,.55),chips=CRAG_ROCK.map(k=>fxTint(k,'#b4c0d4')||k),
   chip=(n,o)=>fxBits(chips,{x:p.x+vR(-.1,.1)*m,y:p.y},n,m,{out:[.9,2.4],up:[1.2,2.9],size:[.07,.13],life:[.5,.8],floor:q.y,...o});
-  craSnap(p,1.5*m);fxRing(q,1.3,.4,'#fff0cf',m);foeDust(fxAt(q,d,-.4,0),.7*m);chip(9);rlbShake(true);for(const t of[.24,.5])fxLater(t,()=>{chip(4,{out:[.6,1.6]});rlbShake(false)});R.home();await rlbDelay(110);return true}
+  craSnap(p,1.55*m);fxRing(q,1.7,.45,'#fff0cf',m);foeDust(fxAt(q,d,-.4,0),.9*m);foeStones(q,6,m,{size:[.05,.1]});chip(14,{out:[1.2,3],up:[1.6,3.4]});rlbShake(true);for(const t of[.14,.3,.46])fxLater(t,()=>{chip(4,{out:[.6,1.8]});rlbShake(false)});R.home();await rlbDelay(110);return true}
 // Shell Up: he drops shut on the ground, his barnacles spout water, and it closes over him as a shield
 async function craShell(u){const a=fxSpot(u.uid),lead=.62;if(!a)return false;const m=a.m;RlFig3d.move(u.uid,1,lead);await rlbDelay(lead*1000);
   rlbShake(false);fxRing(a,2,.5,'#8fd8f2',m);for(const s of[-1,1])foeDust({x:a.x+s*.6*m,y:a.y},.8*m);fxBits(['bead'],{x:a.x,y:a.y-.05*m},14,m,{out:[1,2.2],up:[1,2.2],size:[.04,.09],spin:0,g:8,floor:a.y+.1*m});
