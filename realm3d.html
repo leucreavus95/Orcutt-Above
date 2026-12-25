@@ -1192,7 +1192,7 @@ function buildTufts(){
 // what grows in one square, or 0
 function tuftCell(i,j){const k=i+','+j;let t=tuftCells.get(k);if(t!==undefined)return t;const r=seed('tf'+k),x=(i+r())*GQ,z=(j+r())*GQ,[mx,my]=M2(x,z),g=regAt(mx,my);t=0;
   const thick=vnoise(x*.13+40,z*.13+7);
-  if(g&&TUFT[g]&&r()<TUFT[g]*(.35+thick*1.1)&&sampleLand(mx,my)>.68&&roadDist(x,z)>1.9&&brookDist(x,z)>1.9&&!PADS.some(P=>Math.hypot(P.x-x,P.z-z)<padR(P,9.4,5,8.6))&&!inVillage(x,z,-1)&&!CAMPS.some(c=>Math.hypot(c.x-x,c.z-z)<c.r+2&&campDepth(c,x,z)>-1.4)){
+  if(g&&TUFT[g]&&r()<TUFT[g]*(.35+thick*1.1)&&sampleLand(mx,my)>.68&&roadDist(x,z)>1.9&&brookDist(x,z)>1.9&&!PADS.some(P=>Math.hypot(P.x-x,P.z-z)<padR(P,9.4,5,8.6))&&!inVillage(x,z,-1)&&!lamps.at(x,z,-1.6)&&!CAMPS.some(c=>Math.hypot(c.x-x,c.z-z)<c.r+2&&campDepth(c,x,z)>-1.4)){
     const c=g==='l'||g==='a'?new THREE.Color(BARE[g]):regionColor(g,x,z,1,false),bl=BLOOM[g]&&r()<.09?new THREE.Color(BLOOM[g][r()*BLOOM[g].length|0]):null;c.multiplyScalar(.95+r()*.4);t={x,z,y:heightAt(x,z)-.04,a:r()*6.28,s:.75+r()*.75,c,bl,g}}
   tuftCells.set(k,t);return t}
 const tuftO=new THREE.Object3D();
@@ -1201,7 +1201,7 @@ const tuftO=new THREE.Object3D();
 const wildflowers=[];
 function buildFlowers(){for(const g of['g','t','l'])for(const m of ROAMERS[g].stops.map(s=>s.at)){const r=seed('flowers'+m),L=[],R=m[2]+3,N=g==='g'?620:300;
     for(let k=0;k<9000&&L.length<N;k++){const a=r()*6.283,d=Math.sqrt(r())*R,x=m[0]+Math.sin(a)*d,z=m[1]+Math.cos(a)*d,drift=vnoise(x*.21+9,z*.21+31),j=r(),c=r();
-      if(drift<.5+j*.12||roadDist(x,z)<2.4||regAt(...M2(x,z))!==g||brookDist(x,z)<2||!standsFree(x,z,.3))continue;const B=BLOOM[g];L.push([x,z,r()*6.283,1.25+r()*.8,B[(vnoise(x*.09+70,z*.09+5)*7+c*1.1|0)%B.length]])}
+      if(drift<.5+j*.12||roadDist(x,z)<2.4||regAt(...M2(x,z))!==g||brookDist(x,z)<2||lamps.at(x,z,-1.6)||!standsFree(x,z,.3))continue;const B=BLOOM[g];L.push([x,z,r()*6.283,1.25+r()*.8,B[(vnoise(x*.09+70,z*.09+5)*7+c*1.1|0)%B.length]])}
     const q=new THREE.InstancedMesh(blooms.geometry,sway(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),75),L.length||1);q.count=L.length;q.receiveShadow=true;
     L.forEach(([x,z,a,s,c],i)=>{tuftO.position.set(x,heightAt(x,z)-.03,z);tuftO.rotation.y=a;tuftO.scale.setScalar(s);tuftO.updateMatrix();q.setMatrixAt(i,tuftO.matrix);q.setColorAt(i,new THREE.Color(c))});
     q.computeBoundingSphere();scene.add(q);wildflowers.push({q,x:m[0],z:m[1],R})}}
@@ -1389,7 +1389,7 @@ if(light)warm.start(12);
 // landmarks with a view, two puzzles, two small scenes and the footsteps to them, in the first two lands: realm-finds.js
 const finds=makeFinds({THREE,scene,camera,me,mat,prop,partOf,propMat,makeFire,heightAt,lean,solidB,solidC,chestModel,ROADS,W2,B,open:(x,z)=>sampleLand(...M2(x,z))>.55&&!inVillage(x,z)&&!camps.clear(x,z),shrine:(x,z)=>PADS.some(P=>P.n.t==='boss'&&Math.hypot(P.x-x,P.z-z)<13),data:()=>D,later:(x,z,go)=>farTowns.push({x,z,go}),room:(x,z,r)=>FOOT.push([x,z,r]),say:(t,ms)=>say(t,ms),hold:v=>{hold=v},hear:(k,n)=>sound.hit(k,true,n)});
 // the camps of the lantern people: realm-campfolk.js
-const lamps=makeCampfolk({THREE,scene,me,prop,propMat,makeFire,heightAt,lean,solidC,dropSolid,figure,enemyModel,modelAnim,modelTurn,seed,hidden,B,data:()=>D,now:()=>allClock(),lv:regionLv,room:(x,z,r)=>FOOT.push([x,z,r]),sit:yaw=>{sitAt=yaw;playEmote('sit')},
+const lamps=makeCampfolk({THREE,scene,me,prop,propMat,seeThrough,makeFire,heightAt,lean,solidC,dropSolid,figure,enemyModel,modelAnim,modelTurn,seed,hidden,B,data:()=>D,now:()=>allClock(),lv:regionLv,room:(x,z,r)=>FOOT.push([x,z,r]),sit:yaw=>{sitAt=yaw;playEmote('sit')},
   toRoad(x,z){let b=0,d=1e9;for(let i=0;i<24;i++){const a=i*Math.PI/12,l=roadDist(x+Math.sin(a)*6,z+Math.cos(a)*6);if(l<d){d=l;b=a}}return b}});
 buildTerrain();buildDecor();for(const c of CAMPS){const n=NODE[c.id];if(n.t==='elite')pieces.banners(c,D.el[D.regs[n.reg].el]||'#c2382e')}syncPlaces();loadTowns();buildLocks();buildHidden();
 // a save from before things were solid (or a new house) can leave the student inside something
@@ -1414,12 +1414,12 @@ const roomFor=(x,z,r)=>{if(x<WORLD.x0+4||x>WORLD.x1-4||z<WORLD.z0+4||z>WORLD.z1-
   return!homes.some(o=>Math.abs(o.q.x-x)<9&&Math.abs(o.q.z-z)<9&&inRoom(o.q,x,z,.2))};API.room=roomFor;
 // the houses and other pieces around a village, and the places where its goods lie, are there before anybody plans a way past them
 const townUp=T=>{for(let i=farTowns.length;i--;){const t=farTowns[i];if(!t.foe&&Math.hypot(t.x-T.x,t.z-T.z)<130){farTowns.splice(i,1);t.go()}}const n=D.nodes.find(n=>n.id===T.id);if(n)gather.settle(n);return gather.benches.concat(gather.stands,gather.fires,gather.ferries).filter(b=>Math.hypot(b.x-T.x,b.z-T.z)<60).length};
-// the villagers' ways are kept in realm-ways.js (written by tools/walk/ways.js), so they are the same whatever a student has chopped, opened or built. waysMark: the houses, roads, camps and
-// bosses' places they were made for. When one of those was changed since, the ways of that village are worked out here instead, until the file is written anew
-const waysMark=T=>{const n=(x,z)=>Math.hypot(x-T.x,z-T.z)<130,s=[VILLAGE.filter(q=>q.n.id===T.id).map(q=>[q.x,q.z,q.dx,q.dz,...q.walk.flat()]),ROADS.filter(r=>n(r.ax,r.az)||n(r.bx,r.bz)).map(r=>[r.ax,r.az,r.bx,r.bz]),CAMPS.filter(c=>n(c.x,c.z)).map(c=>[c.x,c.z,c.r]),MEADOWS.filter(m=>n(...m)),LANES.filter(l=>n(l[0],l[1])||n(l[2],l[3]))].flat(2).map(v=>(+v).toFixed(1)).join();let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h};
+// the villagers' ways are kept in realm-ways.js (written by tools/walk/ways.js), so they are the same whatever a student has chopped, opened or built. waysMark: the houses, roads, camps,
+// bosses' places and places of the lantern people they were made for. When one of those was changed since, the ways of that village are worked out here instead, until the file is written anew
+const waysMark=T=>{const n=(x,z)=>Math.hypot(x-T.x,z-T.z)<130,s=[VILLAGE.filter(q=>q.n.id===T.id).map(q=>[q.x,q.z,q.dx,q.dz,...q.walk.flat()]),ROADS.filter(r=>n(r.ax,r.az)||n(r.bx,r.bz)).map(r=>[r.ax,r.az,r.bx,r.bz]),CAMPS.filter(c=>n(c.x,c.z)).map(c=>[c.x,c.z,c.r]),MEADOWS.filter(m=>n(...m)),Object.values(lamps.PLACES).flat().filter(m=>n(...m)),LANES.filter(l=>n(l[0],l[1])||n(l[2],l[3]))].flat(2).map(v=>(+v).toFixed(1)).join();let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h};
 const waysOk={},waysOf=T=>{const W=WAYS[T.id];if(!W)return null;if(waysOk[T.id]===undefined&&!(waysOk[T.id]=W.mark===waysMark(T)))console.warn('realm-ways.js is out of date for '+T.id+': run tools/walk/ways.js');return waysOk[T.id]?W:null};
 const walkers=makeWalkers({scene,me,folk,looks:D.folk||{},towns:PADS.filter(P=>P.n.t==='town').map(P=>({id:P.n.id,x:P.x,z:P.z})),VILLAGE,ROADS,ground:heightAt,solidC:soft,dropSolid,
-  room:(x,z,r)=>roomFor(x,z,r)&&!bossWay(x,z),now:allClock,students,build:townUp,ways:waysOf,
+  room:(x,z,r)=>roomFor(x,z,r)&&!bossWay(x,z)&&!lamps.at(x,z,.3),now:allClock,students,build:townUp,ways:waysOf,
   away:id=>roam?roam.helping(id[0]):0,
   people:(all,id)=>{const v=new THREE.Vector3();return[...id?workers.posts(id):[],...Object.values(places).filter(g=>g.userData.npc).map(g=>g.userData.npc.getWorldPosition(v).toArray()).map(p=>[p[0],p[2]]),...(all?[...camps.things.values()]:[]).filter(T=>T.s.kind==='npc').map(T=>[T.x,T.z])]}});
 map=makeMap({mates:matesHere,mateC:MATE_C,bossAt:roamWay,covers,THREE,camera,scene,renderer,B,W2,WORLD,heightAt,me,sun,sea,bed:'#1e4252',see:SEE.value,colors:TYPE_C,data:()=>D,
@@ -1435,7 +1435,7 @@ const workers=makeWorkers({scene,me,camera,folk,kit:gather.kit,prop,partOf,looks
   build:townUp,ways:waysOf,
   regAt:(x,z)=>regAt(...M2(x,z)),others:()=>walkers.towns.flatMap(T=>(T.all||[]).filter(w=>w.placed).concat((T.fixed||[]).map(p=>({x:p[0],z:p[1]})))),
   room:roomFor,
-  away:(x,z)=>bossWay(x,z)||CAMPS.some(c=>Math.hypot(c.x-x,c.z-z)<c.r+3)});
+  away:(x,z)=>bossWay(x,z)||lamps.at(x,z,.3)||CAMPS.some(c=>Math.hypot(c.x-x,c.z-z)<c.r+3)});
 // the student's own mount (realm-ride.js). It stays out of houses and labyrinths, and the student gets off to gather and to carry something
 me.up=()=>me.fl+me.jy;
 const ride=makeRide({scene,me,heightAt,air:()=>me.jy,tall:TALL,body:()=>me.g&&me.g.userData.model&&me.g.userData.model.piv,room:(x,z)=>{const q=pushOut(x,z,BODY,me.fl);return walkable(x,z)&&!!q&&Math.hypot(q[0]-x,q[1]-z)<.05},shift(dx,dz){const x=me.x+dx,z=me.z+dz;if(walkable(x,z)&&pushOut(x,z,BODY,me.fl)){me.x=x;me.z=z}},may:()=>!busy&&!(gather&&gather.on)&&!maze.on&&!indoors&&!camps.heavy,never:()=>maze.on||!!indoors,say:t=>say(t),told:k=>B.ride&&B.ride(k)});

@@ -41,7 +41,7 @@ export function makeCampfolk(A){
   // its cloth: the color of the land, woven, with bands across both ends
   const cloth=col=>mats[col]||(mats[col]=(()=>{const c=document.createElement('canvas'),n=c.width=c.height=128,x=c.getContext('2d');x.fillStyle=col;x.fillRect(0,0,n,n);
     for(const[y,h,k]of[[8,5,'#e6d6b0'],[17,9,'#2b2a33'],[20,3,'#e6d6b0'],[30,3,'#e6d6b0'],[93,3,'#e6d6b0'],[102,9,'#2b2a33'],[105,3,'#e6d6b0'],[115,5,'#e6d6b0']]){x.globalAlpha=.85;x.fillStyle=k;x.fillRect(0,y,n,h)}
-    for(let i=0;i<n;i+=2){x.globalAlpha=.1;x.fillStyle='#000';x.fillRect(i,0,1,n);x.fillStyle='#fff';x.fillRect(0,i,n,1)}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return new THREE.MeshLambertMaterial({map:t,side:THREE.DoubleSide})})());
+    for(let i=0;i<n;i+=2){x.globalAlpha=.1;x.fillStyle='#000';x.fillRect(i,0,1,n);x.fillStyle='#fff';x.fillRect(0,i,n,1)}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return A.seeThrough(new THREE.MeshLambertMaterial({map:t,side:THREE.DoubleSide}))})());
   function blanket(g,x,z,rot,r,h,col){const m=new THREE.Mesh(drape(),cloth(col));A.lean(m,x,z,rot);m.position.set(x,heightAt(x,z),z);m.scale.set(r/.45,h/.85,r/.45);m.castShadow=m.receiveShadow=true;g.add(m)}
 
   // puts a camp up. People sit and stand on the far side of the fire, so whoever comes from the road sees them all
