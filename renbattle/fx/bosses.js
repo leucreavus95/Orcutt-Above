@@ -3,6 +3,7 @@
    put() and squash() and ends with home(). When he falls on the way, live-fx.js sets him down at home by itself. */
 import {T,V,rnd,canvasTex,onFloor,EO,clamp,sstep} from '../live-fx.js';
 import captains from './captains.js';
+import {ribbon} from './ribbon.js';
 export const SKILLS=[],GLOW=0xffe0a0;
 const TAU=Math.PI*2,rr=(a,b)=>a+Math.random()*(b-a),flat=q=>q.at(0).setY(0);
 
@@ -76,11 +77,6 @@ export default E=>{const{MATES,add,later,HOME,HOMEZ,put,here,squash,shake,heat,c
     const at=u=>{const e=clamp(u,0,1)*S,i=Math.min(S-1,e|0),k=e-i;P.lerpVectors(C[i],C[i+1],k);nn.lerpVectors(F.normals[i],F.normals[i+1],k);b.lerpVectors(F.binormals[i],F.binormals[i+1],k);return P},thick=(u,a,z)=>R*Math.sqrt(clamp((z-u)*len/.35,0,1)*clamp((u-a)*len/.5,0,1))*(1-tip*u)*(both?.22+.78*Math.sin(Math.PI*clamp(u,.02,.98))**.7:1)*(.92+.1*Math.sin(u*len*7));
     return{m,g,set(a,z){for(let i=0;i<=N;i++){const u=a+(z-a)*i/N,r=thick(u,a,z);at(u);for(let j=0;j<=M;j++){const w=j/M*TAU,x=(i*(M+1)+j),s=Math.sin(w)*r,q=Math.cos(w)*r;pos[x*3]=P.x+nn.x*q+b.x*s;pos[x*3+1]=P.y+nn.y*q+b.y*s;pos[x*3+2]=P.z+nn.z*q+b.z*s;uv[x*2+1]=u*len*1.6}}
       g.attributes.position.needsUpdate=g.attributes.uv.needsUpdate=true;g.computeVertexNormals()}}}
-  // a flat band on the floor along pts, w wide on each side; set(a,b): the part of it that is there, pointed at both ends
-  function ribbon(pts,w,mat){const c=new T.CatmullRomCurve3(pts,false,'centripetal'),N=70,S=200,C=c.getSpacedPoints(S),len=c.getLength(),pos=new Float32Array((N+1)*6),uv=new Float32Array((N+1)*4),ix=[],g=new T.BufferGeometry(),P=V(),D=V();for(let i=0;i<N;i++)ix.push(i*2,i*2+1,i*2+2,i*2+2,i*2+1,i*2+3);
-    g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('uv',new T.BufferAttribute(uv,2));g.setIndex(ix);const m=new T.Mesh(g,mat);m.frustumCulled=false;
-    const at=(u,q=V())=>{const e=clamp(u,0,1)*S,i=Math.min(S-1,e|0);return q.lerpVectors(C[i],C[i+1],e-i)};
-    return{m,g,len,at,set(a,z){for(let i=0;i<=N;i++){const u=a+(z-a)*i/N,r=w*Math.sqrt(clamp((u-a)*len/.3,0,1)*clamp((z-u)*len/.35,0,1));at(u,P);D.subVectors(at(u+.01),at(u-.01)).normalize();for(const k of[0,1]){const j=i*2+k,q=k?r:-r;pos[j*3]=P.x-D.z*q;pos[j*3+1]=.05;pos[j*3+2]=P.z+D.x*q;uv[j*2]=k;uv[j*2+1]=u*len*.9}}g.attributes.position.needsUpdate=g.attributes.uv.needsUpdate=true}}}
   function leaves(p,n,y,geo=GLEAF,mat=MLEAF,big=1){for(let i=0;i<n;i++){const m=new T.Mesh(geo,mat),a=Math.random()*TAU,s=big*rr(.09,.15),v=V(Math.cos(a)*rr(.5,1.3),rr(1.2,2.4),Math.sin(a)*rr(.5,1.3)),w=V(rnd(9),rnd(9),rnd(9)),f0=rnd(6),life=rr(1,1.5);m.castShadow=true;m.position.copy(p).add(V(Math.cos(a)*.25,rr(.2,y),Math.sin(a)*.25));
     add(m,(f,dt)=>{v.multiplyScalar(1-2.2*dt);v.y-=2.2*dt;m.position.addScaledVector(v,dt);m.position.x+=Math.sin(f.t*5+f0)*.35*dt;if(m.position.y<.03){m.position.y=.03;v.set(0,0,0);w.set(0,0,0)}m.rotation.x+=w.x*dt;m.rotation.y+=w.y*dt;m.rotation.z+=w.z*dt;m.scale.setScalar(s*clamp((life-f.t)*4,.001,1));return f.t<life})}}
   /* a ring of roots round p like the fingers of a hand. close: they bend in over him and go down with him (down(t): how far), else they fold open and sink back */

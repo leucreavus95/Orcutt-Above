@@ -31,12 +31,28 @@ for(const[id,n,sk,tall,view,run,beat]of[
   ['bookworm','The Bookworm',['Page Slam','Speed Read'],260,[760,600,380,390],[2.8],.95],
   ['sentinel','The Sentinel',['Turn the Key','Lockdown'],242,[740,560,370,370],[2.4,.92],.84]]){
   const art='cap_'+id;RL_CAP[n]={art,sk,beat};RL_MON3D[art]={tall,view};BH_RUN['m:'+art]=run}
+// His own way in and home, instead of a plain run. run: the clip he comes in with, [metres a second, how fast its steps go over the ground]. go, path, flow: how far his blow carries him on (fxRunIn).
+// home: what brings him back (renbattle/fx/capways.js). Whoever has no line runs both ways, or never leaves his place
+const capPath=(a,b,k=.5)=>t=>{const u=Math.min(1,Math.max(0,(t-a)/(b-a)));return k*u+(1-k)*u*u*(3-2*u)};
+const CAP_WAY={
+  cap_puddle:{run:['hop',[3.1]],go:.9,path:capPath(.24,.8),home:'pond'},
+  cap_mossback:{run:['gallop',[3.3,2.1]],go:.45,path:capPath(0,.62,1),flow:true,home:'bound'},
+  cap_briar:{run:['drag',[3.1,1.99]],go:.4,path:capPath(0,.6,1),flow:true,home:'vines'},
+  cap_cinderpaw:{run:['gallop',[4.6,3.62]],go:1.1,path:capPath(0,.5,1),flow:true,home:'paws'},
+  cap_slagtooth:{run:['steam',[2.7,1.63]],go:.3,path:capPath(.5,.74),home:'slag'},
+  cap_scorchwing:{run:['swoop',[4.2]],go:1.2,path:capPath(0,.8,.8),flow:true,home:'soar'},
+  cap_pinchworth:{run:['sidle',[2.3,1.37]],go:.55,path:capPath(0,.8,.8),flow:true,home:'anchor'},
+  cap_ness:{run:['dash',[3.3,2]],go:.6,path:capPath(.4,.74),home:'surf'},
+  cap_glint:{run:['tote',[2.7,1.65]],go:1,path:capPath(.2,.76),home:'slab'},
+  cap_shrill:{run:['skim',[3.5]],go:.4,path:capPath(0,.4,1),flow:true,home:'notes'},
+  cap_vane:{run:['lance',[4.6]],go:1.3,path:capPath(0,.8,.8),flow:true,home:'drop'}};
+for(const k in CAP_WAY)BH_RUN['m:'+k+':'+CAP_WAY[k].run[0]]=CAP_WAY[k].run[1];
 // which body a fighter has: his own, or that of his kind
 const rlMonArt=u=>u.art||u.id;
 {const _unit=rlMonUnit;rlMonUnit=function(type,el,lv,o){const u=_unit(type,el,lv,o),C=o&&o.elite&&RL_CAP[o.name];if(C){u.art=C.art;u.capBeat=C.beat;u.sk=u.sk.map((s,i)=>C.sk[i]?{...s,n:C.sk[i]}:s)}return u}}
 
 /* ---------- tools ---------- */
-const capRun=(u,e,reach,lead,after,k=0)=>fxRunIn(capU=u,e.t[0],k,{reach,own:true,lead,early:.05,after});
+const capRun=(u,e,reach,lead,after,k=0)=>{const W=CAP_WAY[u.art];return fxRunIn(capU=u,e.t[0],k,{reach,own:true,lead,early:.05,after,...(W?{run:W.run[0],go:W.go,path:W.path,flow:W.flow,sets:time=>RlFig3d.wayIn(u.uid,W.run[0],rlFoeSkin(u),time)}:{})})};
 // a blow that lands on q: the floor breaks, dust and stones fly, he is knocked back
 function capHit(q,p,{crack=1.5,dust=.9,stones=6,ring=null,big=true}={}){const m=q.m;if(crack)capCrack(q,crack);if(dust)for(const s of[-1,1])foeDust({x:p.x+s*.4*m,y:q.y},dust*.7*m,{delay:s>0?.04:0});if(stones)capStones(q,stones);if(ring)fxRing(q,1.5,.45,ring,m);RlFig3d.knock(q.uid);rlbShake(big)}
 // something streams out of him over the whole team for `dur` seconds. from: where it leaves him; each(o, b, q, n): one bit of it, from o to b, on its way to q; n: any number from 0 to 41, to vary them
