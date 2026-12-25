@@ -219,8 +219,8 @@ function rlAskHTML(p){const M=rlUI().modal,b=p.bench,ok=M.pick!=null&&M.q.choice
 // top row: battle gear. Bottom row: necklace, belt, both earrings, both rings
 // where a piece goes on a champion: its own place, or for earrings and rings the empty or weaker one
 function rlPlaceFor(p,id,g){const fit=RL_SLOTS.map((s,i)=>i).filter(i=>RL_SLOTS[i].fit.includes(g.s)),h=p.heroes[id],w=i=>{const o=p.gear.find(x=>x.i===h.g[i]);return o?1+RL_GRAR.indexOf(o.r)*20+o.lv:0};return fit.find(i=>h.g[i]===g.i)??fit.sort((a,b)=>w(a)-w(b))[0]}
-// a champion's power if they wore the piece, against now
-function rlGain(p,id,g){const h=p.heroes[id],keep=h.g,a=rlPower(rlHeroStats(p,id));h.g=[...keep];h.g[rlPlaceFor(p,id,g)]=g.i;const b=rlPower(rlHeroStats(p,id));h.g=keep;return Math.round(b-a)}
+// a champion's power if they wore the piece, against now. at: the place it goes to, if the student chose one
+function rlGain(p,id,g,at){const h=p.heroes[id],keep=h.g,a=rlPower(rlHeroStats(p,id));h.g=[...keep];h.g[at==null?rlPlaceFor(p,id,g):at]=g.i;const b=rlPower(rlHeroStats(p,id));h.g=keep;return Math.round(b-a)}
 // the best spare gear for a champion. Pieces others wear stay with them; finishing a set's 4 or 6 counts as extra power
 function rlBestFor(p,id){const h=p.heroes[id],keep=h.g,G=new Map(p.gear.map(g=>[g.i,g])),pool=p.gear.filter(g=>{const o=rlOwner(p,g.i);return!o||o===id});
   const score=()=>{const n={};for(const i of h.g){const g=G.get(i);if(g&&RL_SETS[g.set].reg)n[g.set]=(n[g.set]||0)+1}let k=1;for(const s in n)k+=n[s]>=6?.12:n[s]>=4?.05:0;return rlPower(rlHeroStats(p,id))*k};
