@@ -91,12 +91,14 @@ export default E=>{const{MATES,add,later,HOME,HOMEZ,put,here,squash,shake,heat,c
       const L=S[60][0],along=w=>{let i=1;while(i<60&&S[i][0]<w)i++;return S[i-1][1].clone().lerp(S[i][1],clamp((w-S[i-1][0])/(S[i][0]-S[i-1][0]),0,1))};
       // the way run by the time: off quickly, an even run, and slower and slower over the last third
       const UP=.1,DN=.38,run=x=>(x<UP?x*x/2/UP:x<1-DN?x-UP/2:1-UP/2-DN/2-(1-x)**2/2/DN)/(1-UP/2-DN/2);
-      const kick=(q,n)=>{dust(q,n,c,.32,.8);bits(q,n-1,GROCK,of(MSOIL,r,'g'),.035,.9,1.5)};let step=.08,face=a,was=a,lean=0,last=0;
+      const kick=(q,n)=>{dust(q,n,c,.32,.8);bits(q,n-1,GROCK,of(MSOIL,r,'g'),.035,.9,1.5)};let step=.08,face=a,was=a,lean=0,last=0,gait=0;
       go(t=>{const x=clamp(t/T1,0,1),w=L*run(x),q=along(w),n=along(Math.min(L,w+.06)).sub(along(Math.max(0,w-.06))),dt=Math.max(.001,t-last);
         // it turns after its nose, never faster than a wolf can
         face+=clamp(wrap((x<1?Math.atan2(-n.z,n.x):0)-face),-9.5*dt,9.5*dt);
         const v=wrap(face-was)/dt;was=face;last=t;lean+=(clamp(v*.025,-.17,.17)*Math.cos(face)*(1-sstep(x,.8,1))-lean)*(1-Math.exp(-13*dt));
-        seek((w*.235+.12*x)%.43);put(q.x,q.z,face);I.lift(0,0,0,lean);if(t>step&&x<.86){step=t+.12;kick(q,x<.6?4:2)}return t<END},.3)},
+        // a gallop, a few steps at a trot, and it stands before the last bit of the way is done: its legs never wait in mid stride
+        if(x>=.86){if(gait<2){gait=2;clip('idle',.26)}}else if(x>=.66){if(!gait){gait=1;clip('trot',.15)}seek((w*.17+t*.35)%.6)}else seek((w*.235+.12*x)%.43);
+        put(q.x,q.z,face);I.lift(0,0,0,lean);if(t>step&&x<.86){step=t+.12;kick(q,x<.6?4:2)}return t<END},.3)},
     /* The treant takes hold of a vine and swings home on it */
     vine(r){const{p,d,s,a,f}=start(),GRAB=.3,OFF=.84,DOWN=1.06,END=1.46,TOP=4.6,UP=6,c=soil(r),A=p.clone().addScaledVector(d,.5).setY(TOP),R=rope(.05),was=V(),over=p.clone().addScaledVector(f,.1).setY(I.h*1.2),hand=t=>over.clone().lerp(E.bone('pR_Hand').lerp(E.bone('pL_Hand'),.35),sstep(t,GRAB-.12,GRAB+.02));clip('timber',.18);seek(.05);
       const swing=t=>{const k=clamp((t-GRAB)/(OFF-GRAB),0,1);return(1-Math.cos(Math.PI*.74*k))/2};
