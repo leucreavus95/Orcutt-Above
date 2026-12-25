@@ -244,7 +244,7 @@ export function makeCamps(A,spots){
     for(const P of c.packs)if(P.lure&&(P.gone||P.lure.t<=0))unlure(P);
     if(!quiet){const hot=nearFire(c,lx,lz);c.warm=Math.max(0,Math.min(1,c.warm+(hot?.4:!inn?.5:-(blow?2.4:1)/COLD)*dt))}
     if(inn&&!c.told){c.told=1;say(D.gust?'The wind howls up here. It will blow out every fire you light, so light one when it has just been.':'It is bitterly cold. Light the fire bowls and warm up between fights.',4600)}
-    if(raid&&c.warm<NUMB&&!c.numb){c.numb=1;say('Your fingers are going stiff. A fight that starts now starts badly.',3000)}else if(c.warm>.6)c.numb=0;
+    if(raid&&c.warm<NUMB&&!c.numb&&c.packs.some(P=>!P.gone)){c.numb=1;say('Your fingers are going stiff. A fight that starts now starts badly.',3000)}else if(c.warm>.6)c.numb=0;
     if(inn&&!quiet&&c.warm<=0){toGate(c.id);say('You freeze up and wake outside the gate. Go from fire to fire.',4200);return}
     const show=raid&&(dp>-5||c.warm<1);if(FROST){if(show&&!quiet){const L=c.heat.filter(h=>h.t>0).map(h=>[...((q)=>[q[0],c.h+.6,q[1]])(at(c,h.x,h.z)),HOT+.8]);L.push((q=>[q[0],c.h+.6,q[1],HOT+.6])(at(c,...c.fireAt)));
         FROST.draw('camp',now,{w:c.warm,see:D.white?8.5:0,wind:blow?1:warn?.45:D.white?.6:.12,lights:L,text:blow?'The wind bites!':warn?'The wind is coming':''});c.frosted=true}else if(c.frosted&&!show){FROST.off('camp');c.frosted=false}}}

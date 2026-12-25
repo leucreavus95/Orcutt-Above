@@ -135,7 +135,7 @@ function rlCampGoal(id,what,i){const p=P_(),G=p&&rlGoal(p,id);if(!G||!rlCampOpen
   if(what==='in'&&rlGoalMany(G)){(g.in||(g.in={}))[i]=1;const n=G.at.length-Object.keys(g.in).length;msg=n?'':'That was the last one. Now they are weaker.'}
   else if(what==='dry'&&(G.k==='sluice'||G.k==='lights')){g.dry=1;msg=G.dry||'The water runs off. They can’t heal any more.'}
   else if(what==='out'&&G.k==='cages'){if((g.out||{})[i])return{ok:false};if(rlGoalKeys(p,id)<1)return{ok:false,msg:'Locked. Beat a pack to get a key.'};
-    (g.out||(g.out={}))[i]=1;(g.help||(g.help=[])).push(i);msg=G.gift[i].t}
+    (g.out||(g.out={}))[i]=1;(g.help||(g.help=[])).push(i);msg=rlPackLeft(p,id).length?G.gift[i].t:RL_CAST[G.who[i]].n+' is free and thanks you.'}
   else if(G.k==='runner'){if(what==='off')g.off=1;else if(what==='rang')g.rang=1;delete g.run}
   else return{ok:false};
   rlSave(ui.sId);

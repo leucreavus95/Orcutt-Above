@@ -202,11 +202,11 @@ function rlCampWon(id,flat){const p=P_(),C=rlCampSt(p,id);if(!p||rlPackLeft(p,id
   // whoever went in before the camp's day came, or after it was over, has taken it back all the same
   const st=rlSt(p),first=!p.clr[id],today=!first&&rlRetaken(p)===id,re=C.re||today,lv=re?rlTeamLv(p):RL_N[id].lv+rlWildUp(p,id,RL_N[id].lv),goal=rlGoalPay(p,id,lv);
   p.clr[id]=(p.clr[id]||0)+1;st.camp[id]={k:{},at:Date.now()};rlQ(p,'win',{node:id});
-  if(first){const elite=RL_N[id].t==='elite',rw={gems:elite?50:20,gold:rlGoldAt(id,500+RL_N[id].lv*150),...rlSktRw(id)};rlCampBox(st,id,rw);rlScene({card:1,t:'Camp cleared',s:RL_N[id].n+' is safe. It is now a rest stop. The camp chest is yours to open.'});
+  if(first){const elite=RL_N[id].t==='elite',rw={gems:elite?50:20,gold:rlGoldAt(id,500+RL_N[id].lv*150),...rlSktRw(id)};rlCampBox(st,id,rw);rlScene({card:1,t:'Camp cleared',s:RL_N[id].n+' is safe',d:'It is now a rest stop. The camp chest is yours to open.'});
     if(id==='g1'&&st.tut===5){rlScene('miller',{ask:'charm',end:()=>{st.tut='done';if(!rlCallGo(p))rlCallOver()}})}}
-  else if(re){if(today)st.raid.c=1;rlScene({card:1,t:'Camp taken back',s:'The people of '+RL_N[id].n+' cheer for you. There is something new in the camp chest.'});rlCampBox(st,id,{gems:15,gold:1200,tomes:1,['sk'+rlSktRoll('g')]:1})}
-  else{rlScene({card:1,t:'Camp cleared again',s:RL_N[id].n+' is quiet for a while. There is something in the camp chest.'});rlCampBox(st,id,{gold:rlGoldAt(id,200+lv*60),...(RL_N[id].t==='elite'?{tomes:1}:{})})}
-  if(goal){rlCampBox(st,id,goal.rw);const q=RLSC.q.concat(RLSC.on||[]).filter(x=>x.card&&/^Camp (cleared|taken)/.test(x.t)).pop();if(q)q.s=goal.s+' '+q.s}
+  else if(re){if(today)st.raid.c=1;rlScene({card:1,t:'Camp taken back',s:RL_N[id].n+' is safe again',d:'The people there cheer for you. There is something new in the camp chest.'});rlCampBox(st,id,{gems:15,gold:1200,tomes:1,['sk'+rlSktRoll('g')]:1})}
+  else{rlScene({card:1,t:'Camp cleared again',s:RL_N[id].n+' is quiet for a while',d:'There is something in the camp chest.'});rlCampBox(st,id,{gold:rlGoldAt(id,200+lv*60),...(RL_N[id].t==='elite'?{tomes:1}:{})})}
+  if(goal){rlCampBox(st,id,goal.rw);const q=RLSC.q.concat(RLSC.on||[]).filter(x=>x.card&&/^Camp (cleared|taken)/.test(x.t)).pop();if(q)q.d=goal.s+' '+(q.d||'')}
   rlStoryTick(p);rlSave(ui.sId);rl3dPush();rlSceneShow();return''}
 function rlMazeDone(p,id,res){const z=rlMazeSt(p,id),st=rlSt(p),tier=z.tier;
   if(tier==null){p.clr[id]=(p.clr[id]||0)+1;const got=rlReward(p,rlSktRw(id));if(res)res.items.push(...got)}
@@ -343,7 +343,7 @@ function rlSceneDraw(){const c=RLSC.on;let el=RLSC.el;if(!c){if(el){el.remove();
   if(c.talk&&c.i<c.talk.length){const[w,t]=c.talk[c.i],W=RL_CAST[w],last=c.i===c.talk.length-1;
     const more=last&&(c.opts||c.ask);
     h=`<div class="rl-say"><div class="rl-face ${w}">${rlCastSVG(w)}</div><div class="rl-words"><p class="rl-kicker">${W.n} · ${W.r}</p><p class="rl-line">${esc(t)}</p>${last&&c.ask==='first'?rlFirstHTML():last&&c.ask==='charm'?rlCharmHTML(p):last&&c.opts?`<div class="row${c.opts.length>3?' rl-many':''}">${c.opts.map((o,i)=>`<button class="btn${i||c.quiz?'':' pri'}" data-a="rlScOpt" data-v="${i}">${esc(o[0])}</button>`).join('')}</div>`:''}${more?'':`<div class="row rl-saynext"><span class="muted">${c.i+1} / ${c.talk.length}</span><button class="btn pri" data-a="rlScNext">${last?'Continue':'Next'}</button></div>`}</div></div>`;cls='low'}
-  else if(c.card)h=`<div class="rl-card"><p class="rl-kicker">${esc(c.t)}</p>${c.s?`<h3>${esc(c.s)}</h3>`:''}${c.heroes?`<div class="rl-trio">${c.heroes.map(x=>rlTrioCard(x)).join('')}</div>`:''}${c.item?`<p class="rl-item">${esc(c.item)}</p>`:''}${c.got&&c.got.length?rlGotHTML(c.got):''}<button class="btn pri" data-a="rlScNext">Continue</button></div>`;
+  else if(c.card)h=`<div class="rl-card"><p class="rl-kicker">${esc(c.t)}</p>${c.s?`<h3>${esc(c.s)}</h3>`:''}${c.d?`<p class="rl-tell">${esc(c.d)}</p>`:''}${c.heroes?`<div class="rl-trio">${c.heroes.map(x=>rlTrioCard(x)).join('')}</div>`:''}${c.item?`<p class="rl-item">${esc(c.item)}</p>`:''}${c.got&&c.got.length?rlGotHTML(c.got):''}<button class="btn pri" data-a="rlScNext">Continue</button></div>`;
   else if(c.pick)h=rlPickHTML(p,c);
   else if(c.q)h=`<div class="rl-card"><p class="rl-kicker">${esc(c.who||'The stone door asks')}</p><div class="q"><small>${esc(c.q.topic)}</small>${mathHTML(c.q.q)}</div><rl-pad fold k="${esc(c.q.q)}"></rl-pad><div class="choices">${c.q.choices.map((x,i)=>`<button class="choice" data-a="rlScAns" data-v="${i}"><span>${mathHTML(esc(x))}</span></button>`).join('')}</div></div>`;
   el.className='rl-scene modal '+cls;el.innerHTML=h;const b=el.querySelector('.btn.pri');if(b)setTimeout(()=>{try{b.focus({preventScroll:true})}catch(e){}},30)}
@@ -468,6 +468,9 @@ rlbPanel=function(){_rlbPanel();const b=rlUI().b;if(!b||b.res||b.math)return;con
 .rl-saynext{justify-content:space-between}
 .rl-card{background:#1b1726;border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:22px;width:min(700px,100%);text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center}
 .rl-card h3{margin:0;font-size:22px}.rl-card .choices{width:100%}
+.rl-tell{margin:0;font-size:16px;line-height:1.45;text-wrap:balance}
+/* on a phone the rewards stand three in a row, so the button below them is always in sight */
+@media(max-width:560px){.rl-card .rl-ritems{align-self:stretch}.rl-card .rl-ritem{box-sizing:border-box;width:calc((100% - 16px)/3);min-width:0;padding:8px 4px;line-height:1.25}.rl-card .rl-ritem .muted{font-size:13px}}
 .rl-item{margin:0;padding:8px 16px;border-radius:10px;background:rgba(255,214,10,.12);border:1px solid rgba(255,214,10,.5);font-weight:700}
 .rl-trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px;width:100%;margin:4px 0}
 .rl-tri{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:10px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);color:inherit;font:inherit;font-size:14px}
