@@ -90,6 +90,13 @@ function rlMenuMount(){document.querySelectorAll('.rl-game :is(.rl-btabs,.rl-bre
   if(b){if(RLU.scr&&RLU.scr.key===key)b.scrollTop=RLU.scr.top;else RLU.scr={key,top:0};b.onscroll=()=>{RLU.scr={key,top:b.scrollTop}}}
   if(key!==RLU.menuKey){RLU.menuKey=key;try{if(b){window.focus();document.getElementById('rlm-win').focus({preventScroll:true})}else if(RL3.f&&!R.b)RL3.f.focus()}catch(e){}}}
 
+// a window over the world and the lists in any window stay there too, so that a pressed button (Upgrade, a champion at the workbench) is still under the finger.
+// Each has a key: what it shows. Another tab, land, filter or piece starts at the top again
+const rlKeepKeys=()=>{const R=typeof rlUI==='function'&&ui.mode==='student'&&ui.sId?rlUI():null;if(!R||R.b)return{};const M=R.modal,w=M?[M.t,M.tab,M.reg,M.set,M.slot].join():[R.v,R.hero].join();
+  return{'.rl-game .modal':M?w:'','.rl-game .rlk-grid':w,'.rl-game .rl-ggrid':w+JSON.stringify(R.gf),'.rl-game .rl-gdet':w+R.gsel}};
+{const draw=render;let was={};render=function(){const at=Object.keys(was).map(q=>[q,document.querySelector(q)]).filter(x=>x[1]&&x[1].scrollTop).map(([q,e])=>[q,e.scrollTop]),r=draw.apply(this,arguments),now=rlKeepKeys();
+  for(const[q,y]of at)if(now[q]&&now[q]===was[q]){const e=document.querySelector(q);if(e)e.scrollTop=y}was=now;return r}}
+
 /* ---------- keys ---------- */
 // true when the key did something. Also called by the world's own page, which has the keyboard while the student walks.
 function rlMenuKey(code){

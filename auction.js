@@ -38,12 +38,12 @@ function aucCard(a,s){
   const n=a.n||0,mine=aucMine(a,s.id),lead=aucLeads(a,s.id),{free,held}=aucHave(s,a),next=aucNext(a);
   const head=`<div class="apic">${aucPic(a)}</div><div class="ainfo"><b class="anm">${esc(a.title)}</b>${a.note?`<span class="muted">${esc(a.note)}</span>`:''}`;
   if(a.end){const me=a.end.sid===s.id;return`<article class="acard done${me?' won':''}">${head}<p class="${me?'good':'muted'}">${me?`You won for ${a.end.amt} points!`:`Won by <b>${esc(a.end.name)}</b> for ${a.end.amt} points`}</p></div></article>`}
-  const v=Math.min(Math.max(ui.bid&&ui.bid[a.id]||next,next),Math.max(free,next)),can=free>=next;
+  const v=Math.max(ui.bid&&ui.bid[a.id]||next,next),can=free>=next;   // a number that is too high stays in the box, and the bid is refused
   return`<article class="acard${lead?' lead':mine?' out':''}">${head}</div>
     <div class="atop"><b class="num">${a.top||a.min}</b><small>${a.top?`top bid · ${n} ${n===1?'bidder':'bidders'}`:'starting bid'}</small></div>
     <div class="abid"><p class="${lead?'good':mine?'bad':'muted'}">${lead?'You have the top bid':mine?`You were outbid. You bid ${mine}`:'Bids are anonymous'}</p>
     ${can?`<div class="arow"><div class="astep"><button data-a="aucStep" data-v="${a.id}:-1" aria-label="Lower"${v<=next?' disabled':''}>−</button><input type="number" id="ab-${a.id}" data-c="aucAmt" data-v="${a.id}" value="${v}" min="${next}" max="${free}" inputmode="numeric" aria-label="Your bid for ${esc(a.title)}"><button data-a="aucStep" data-v="${a.id}:1" aria-label="Higher"${v>=free?' disabled':''}>+</button></div><button class="btn ${lead?'':'pri'}" data-a="aucBid" data-v="${a.id}">${lead?'Raise':'Bid'}</button></div>`
-      :`<p class="muted small">You need ${next} points to bid.${held?` ${held} of yours are in another auction.`:''}</p>`}</div></article>`;
+      :lead?`<p class="muted small">You have no points left to raise it.</p>`:`<p class="muted small">You need ${next} points to bid.${held?` ${held} of yours are in another auction.`:''}</p>`}</div></article>`;
 }
 function aucSetBid(a,s,v){const next=aucNext(a),{free}=aucHave(s,a);(ui.bid=ui.bid||{})[a.id]=Math.max(next,Math.min(free,v||next));return ui.bid[a.id]}
 
@@ -82,7 +82,8 @@ const AUC_ACTIONS={
   async aucBid(d){
     const a=aucGet(d.v),s=S(ui.sId);if(!a||a.end||!s||AUC.busy)return;
     const v=parseInt(val('ab-'+a.id),10)||0,next=aucNext(a),{free}=aucHave(s,a);
-    if(v<next||v>free){aucSetBid(a,s,v);render();toast(v<next?`Bid at least ${next}`:`You can bid up to ${free}`);return}
+    // never turned into another number: a typing mistake must not bid all the points
+    if(v<next||v>free){(ui.bid=ui.bid||{})[a.id]=v;render();toast(v<next?`Bid at least ${next}. Your bid was not placed.`:`You can bid up to ${free}. Your bid was not placed.`);return}
     if(lineCheck()){toast('No internet connection. Your bid was not placed.');return}
     AUC.busy=true;
     try{await aucPlace(a.id,s,v);if(ui.bid)delete ui.bid[a.id];toast(`You bid ${v} points`)}
@@ -109,7 +110,7 @@ const AUC_ACTIONS={
 };
 const AUC_CHANGE={
   aucAmt(el,n){
-    const a=aucGet(el.dataset.v),s=S(ui.sId);if(!a||!s)return;const v=el.value=aucSetBid(a,s,n??parseInt(el.value,10)),b=el.parentElement.querySelectorAll('button');
+    const a=aucGet(el.dataset.v),s=S(ui.sId);if(!a||!s)return;const v=n==null?(ui.bid=ui.bid||{})[a.id]=parseInt(el.value,10)||0:el.value=aucSetBid(a,s,n),b=el.parentElement.querySelectorAll('button');
     b[0].disabled=v<=aucNext(a);b[1].disabled=v>=aucHave(s,a).free;
   },
   aucGiven(el){const a=aucGet(el.dataset.v);if(a)aucDo(()=>aucEdit(a.id,{given:el.checked}))},

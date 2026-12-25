@@ -99,7 +99,7 @@ export default E=>{const{HOME,HOMEZ,ROWX,FOES,MATES,TG,way,add,later,tipAt,tipDi
     // foam tears off the lip, drops fly forward, and the floor stays wet behind him
     if(t>.5&&t<1.7){z.n+=dt;while(z.n>.022){z.n-=.022;const s=rnd(.42);foam(at(.52,z.h*.95,s),1,.17,.3,.6);if(Math.random()<.6)foam(at(.55,.05,rnd(.5)),1,.24,.4,.2);if(Math.random()<.55)drops(at(.5,z.h,s),1,1.5,.9);if(Math.random()<.3)foam(at(-.8,.06,rnd(.35)),1,.22,.25,.2)}
       z.w+=dt;while(z.w>.075){z.w-=.075;wake(at(-.75,0,rnd(.16)))}}
-    if(past(1.66)){sound('surf-end');crown(at(.42,0,0),.50,.55,.75);drops(at(.5,.2,0),24,2.6,1,.4);foam(at(.4,.06,0),14,.40,1.5,.6);shake(.06)}
+    if(past(1.66)){sound('surf-end',.22);crown(at(.42,0,0),.50,.55,.75);drops(at(.5,.2,0),24,2.6,1,.4);foam(at(.4,.06,0),14,.40,1.5,.6);shake(.06)}
     if(past(1.90)){foam(z.to.clone().setY(.05),10,.3,1);wetRing(z.to,1.4,.65);drops(z.to.clone().setY(.08),10,1.6,.9);shake(.05)}
     if(t>=2.36){surf=null;home()}}
   // ---- end of the way home

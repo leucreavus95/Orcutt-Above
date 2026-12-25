@@ -19,7 +19,7 @@ for(const[k,who]of Object.entries({
    by id), 'shot:phx.1' (only that champion's first skill), 'hit:fire' (one kind of magic), 'heal' (everyone). The closest match wins, and 0 keeps
    the made sound. at: the second in the file that meets the blow,
    for swings and for spells as they leave the hand; without it the sound starts at once. g: how loud. again: seconds after the first shot when the next ones leave.
-   of: the blow comes at this part of the wind-up, not at its end. jumps: the skill sounds it itself, once for each jump of a chain (rlSfxShot). Files come from sounds/tools/addsound.py, trimmed and even in loudness */
+   of: the blow comes at this part of the wind-up, not at its end. jumps: the skill sounds it itself, once for each jump of a chain (rlSfxShot). for: whose it is, where the key doesn't say it. fit: it fades out when its time (len) is over, so it also ends in time in a fast battle. Files come from sounds/tools/addsound.py, trimmed and even in loudness */
 const RL_SFX_FILE={
   'swing:crane':{f:'wind-slash',at:.15,g:.8},
   'shot:light':{f:'holy-light',at:.35,g:.6},
@@ -32,6 +32,8 @@ const RL_SFX_FILE={
   'shot:ice':{f:'ice-burst',at:.1,g:.8},'shot:ice.2':{f:'ice-lance',g:.85,again:[.52,1.04]},'hit:ice.2':{f:'ice-hit',g:.8},   // Arlo's lances, a throw and a hit for each
   'shot:bell.1':{f:'bell-pulse',g:1.25},'hit:bell.1':{f:'bell-toll',g:1.1},   // Chime's Soundwave: a low strike for each ring, and a long toll as they hit
   'shot:water':{f:'water-burst',g:.8},
+  'swing:turtle.1':{f:'wave-rush',at:.39,g:.6},'hit:turtle.1':{f:'wave-hit',g:.95},   // Kai's fist: the water rushes in, and breaks over the enemy
+  'way:surf-up':{f:'wave-lift',g:.48,for:'turtle'},'way:surf-ride':{f:'wave-ride',g:.38,for:'turtle',fit:1},'way:surf-end':{f:'wave-land',at:.03,g:.6,for:'turtle'},   // his wave home
   'charge:turtle.2':{f:'whirlpool',at:1.6,g:.8},   // while Kai spins
   'shot:phx.1':{f:'arrow-shot',g:.8},'hit:phx.1':{f:'arrow-hit',g:.9},   // the arrow leaves the bow, and lands
   'shot:glass':0,   // Lysa counts as ice, but throws glass
@@ -189,7 +191,7 @@ function makeBattleSound(ctx,rand=Math.random){
   // evened out by measuring how loud each one is to the ear: blows on top, small signs under them
   const LOUD={big:1.4,buff:1.3,debuff:1.6,dot:1.9,miss:1.8,stun:1.9,warn:2.1,wave:1.3,win:.85,lose:1.9,ready:1.3,shield:1.2,block:1.2};
   const buf={};   // the recordings that have arrived
-  function real(p,t,q,o){const s=ctx.createBufferSource(),v=ctx.createGain();s.buffer=buf[q.f];v.gain.value=(q.g||1)*(o.g||1);s.connect(v);v.connect(p);const late=q.at?t+(o.len||0)*(q.of||1)-q.at:t,skip=Math.max(0,t-late);s.start(Math.max(t,late),skip)}
+  function real(p,t,q,o){const s=ctx.createBufferSource(),v=ctx.createGain();s.buffer=buf[q.f];v.gain.value=(q.g||1)*(o.g||1);s.connect(v);v.connect(p);const late=q.at?t+(o.len||0)*(q.of||1)-q.at:t,skip=Math.max(0,t-late);s.start(Math.max(t,late),skip);if(q.fit&&o.len&&o.len+.1<s.buffer.duration){v.gain.setValueAtTime(v.gain.value,t+o.len*.8);v.gain.linearRampToValueAtTime(0,t+o.len+.1);s.stop(t+o.len+.12)}}
   return{ctx,out,buf,names:Object.keys(S),kinds:Object.keys(LAND),
     volume(v){out.gain.setTargetAtTime(v*v*RL_SFX_GAIN,ctx.currentTime,.02)},
     play(n,o={},t=ctx.currentTime+.005){const p=ctx.createStereoPanner();p.pan.value=o.pan||0;p.connect(mix);const q=rlSfxFile(n,o);if(q&&buf[q.f])return real(p,t,q,o);S[n](p,t,{...o,g:(o.g||1)*(LOUD[n]||1)})}};
@@ -199,7 +201,7 @@ function makeBattleSound(ctx,rand=Math.random){
 const RLBS={S:null,got:{},nap:0,last:{},n:0,since:0,el:null,by:null};
 // fetches the recordings this battle can need: the ones for everybody, and those of the champions and magic on the field
 function rlSfxLoad(){const s=RLBS.S,b=rlUI().b;if(!s||!b||!b.B||RLBS.of===b)return;RLBS.of=b;const all=b.B.all(),has=new Set(all.flatMap(u=>[u.id,rlSfxKind(u)])),ver=((document.querySelector('script[src*="realm-battlesound"]')||{}).src||'').split('?')[1]||'';
-  for(const[k,q]of Object.entries(RL_SFX_FILE)){if(!q)continue;const w=(k.split(':')[1]||'').split('.')[0];if(RLBS.got[q.f]||w&&!has.has(w))continue;RLBS.got[q.f]=1;
+  for(const[k,q]of Object.entries(RL_SFX_FILE)){if(!q)continue;const w=q.for||(k.split(':')[1]||'').split('.')[0];if(RLBS.got[q.f]||w&&!has.has(w))continue;RLBS.got[q.f]=1;
     fetch('audio/sfx/'+q.f+'.mp3?'+ver).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(a=>s.ctx.decodeAudioData(a)).then(d=>{s.buf[q.f]=d}).catch(()=>{RLBS.got[q.f]=0})}}
 // ready to play right now? Browsers only allow sound after the first key or tap, and by a battle there has always been one
 function rlSfxOn(){const v=typeof rlSoundNow==='function'?rlSoundNow():0;if(!v||document.hidden)return null;
