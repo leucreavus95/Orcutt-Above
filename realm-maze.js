@@ -6,14 +6,14 @@
    about each one is in its own file (realm-mazegale.js, realm-mazeforge.js, realm-mazetide.js, realm-mazevault.js, realm-mazenight.js, realm-mazefrost.js, realm-mazewing.js). What is open, beaten or found is
    kept in realm-story.js; this file shows it and reports back.
    ================================================================ */
-import {makeFire,wicks} from './realm-fire.js?v=202612252303';
-import {GALE} from './realm-mazegale.js?v=202612252303';
-import {FORGE} from './realm-mazeforge.js?v=202612252303';
-import {GROTTO} from './realm-mazetide.js?v=202612252303';
-import {VAULT} from './realm-mazevault.js?v=202612252303';
-import {NIGHT} from './realm-mazenight.js?v=202612252303';
-import {GLACIER} from './realm-mazefrost.js?v=202612252303';
-import {WING} from './realm-mazewing.js?v=202612252303';
+import {makeFire,wicks} from './realm-fire.js?v=202612252314';
+import {GALE} from './realm-mazegale.js?v=202612252314';
+import {FORGE} from './realm-mazeforge.js?v=202612252314';
+import {GROTTO} from './realm-mazetide.js?v=202612252314';
+import {VAULT} from './realm-mazevault.js?v=202612252314';
+import {NIGHT} from './realm-mazenight.js?v=202612252314';
+import {GLACIER} from './realm-mazefrost.js?v=202612252314';
+import {WING} from './realm-mazewing.js?v=202612252314';
 const T=2,N=8,WALL=2.75;   // tile size, tiles in a room's plan, wall height
 
 /* One labyrinth. DEF (realm-mazegale.js, realm-mazeforge.js) says where it stands (X0), its rooms, how it looks and what is

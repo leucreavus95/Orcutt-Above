@@ -11,9 +11,9 @@
    Only models of the camps, villages and labyrinths are used. Everything stands in the same place for every student.
    What is found is saved by the page around the world (rl3dFind in realm-ui.js), which also pays for it, once.
    ================================================================ */
-import {MARKS,SIZE} from './realm-pieces.js?v=202612252303';
-import {chimeSign} from './realm-mazegale.js?v=202612252303';
-import {fireBowl} from './realm-cold.js?v=202612252303';
+import {MARKS,SIZE} from './realm-pieces.js?v=202612252314';
+import {chimeSign} from './realm-mazegale.js?v=202612252314';
+import {fireBowl} from './realm-cold.js?v=202612252314';
 
 // where: x and z in metres. room: how far trees and rocks stay away
 export const SPOTS={'pz-g':{x:-91,z:166,room:5.6},'sc-g':{x:-57,z:84,room:2.7},'pz-e':{x:25,z:83,room:7},'sc-e':{x:106,z:170,room:3.6}};
