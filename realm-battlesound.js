@@ -25,9 +25,11 @@ const RL_SFX_FILE={
   'shot:light':{f:'holy-light',at:.35,g:.6},
   'shot:dark':{f:'dark-bolt',g:.8},
   'shot:fire':{f:'fire-burst',at:.2,g:.8},
-  'swing:fox':{f:'flame-slash',at:.08,g:.8},'shot:fox.2':{f:'flame-bolt',g:.8},'hit:fox.2':{f:'flame-hit',g:.9},   // Ren's fireball bursts where it lands
+  'swing:fox':{f:'flame-slash',at:.08,g:.8},
+  'charge:fox.2':{f:'ren-gather',at:.75,g:.45},'shot:fox.2':{f:'ren-throw',g:.6},'hit:fox.2':{f:'ren-burst',g:.95},   // Ren's fireball: the fire gathers, flies, and bursts where it lands
   'shot:bolt':{f:'lightning-bolt',g:.8},
   'charge:lynx.2':{f:'static-wind',at:.55,g:.9},'shot:lynx.2':{f:'chain-zap',g:1.35,jumps:1},   // Voltan: static while the arcs run between his fists, then a zap for each jump
+  'swing:lynx.3':{f:'volt-rush',at:1.39,g:.45},'hit:lynx.3':{f:'volt-strike',g:1.1},   // Stormstep: sparks, the rush, then lightning from above
   'swing:thun.1':{f:'hammer-shock',at:-.03,g:.9},   // the hammer lands, then the lightning
   'shot:ice':{f:'ice-burst',at:.1,g:.8},'shot:ice.2':{f:'ice-lance',g:.85,again:[.52,1.04]},'hit:ice.2':{f:'ice-hit',g:.8},   // Arlo's lances, a throw and a hit for each
   'shot:bell.1':{f:'bell-pulse',g:1.25},'hit:bell.1':{f:'bell-toll',g:1.1},   // Chime's Soundwave: a low strike for each ring, and a long toll as they hit
@@ -35,8 +37,9 @@ const RL_SFX_FILE={
   'swing:turtle.1':{f:'wave-rush',at:.39,g:.6},'hit:turtle.1':{f:'wave-hit',g:.95},   // Kai's fist: the water rushes in, and breaks over the enemy
   'way:surf-up':{f:'wave-lift',g:.48,for:'turtle'},'way:surf-ride':{f:'wave-ride',g:.38,for:'turtle',fit:1},'way:surf-end':{f:'wave-land',at:.03,g:.6,for:'turtle'},   // his wave home
   'charge:moth.1':{f:'nyx-dark',at:.62,g:.27},'shot:moth.1':{f:'nyx-blade',g:.48},'hit:moth.1':{f:'nyx-cut',g:.95},   // Nyx: the dark gathers, her blade swings, the cut lands
+  'charge:moth.2':{f:'nyx-gather',at:.56,g:.48},'shot:moth.2':{f:'nyx-wings',g:.45,again:[.12,.24]},'hit:moth.2':{f:'nyx-shred',g:.9},   // three wing blades, a cut for each
   'swing:golem.1':{f:'golem-arm',at:.38,g:.48},'hit:golem.1':{f:'golem-fist',g:1.1},   // the golem's Slam: a heavy arm, then stone
-  'charge:turtle.2':{f:'whirlpool',at:1.6,g:.8},   // while Kai spins
+  'charge:turtle.2':{f:'kai-spin',at:2.07,g:.55},'shot:turtle.2':{f:'kai-wave',g:.62},'hit:turtle.2':{f:'kai-break',g:.95},   // Kai spins, sends the wave, and it breaks over them
   'shot:phx.1':{f:'arrow-shot',g:.8},'hit:phx.1':{f:'arrow-hit',g:.9},   // the arrow leaves the bow, and lands
   'shot:glass':0,   // Lysa counts as ice, but throws glass
 };
