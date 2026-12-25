@@ -12,7 +12,7 @@ const GCRES=(()=>{const N=26,M=8,p=[],ix=[];for(let i=0;i<=N;i++){const u=i/N*2-
 // the venom that runs through the cracks of the floor
 const MVEIN=onFloor(new T.MeshBasicMaterial({color:0x1c2f08})),MFLOW=onFloor(new T.MeshBasicMaterial({color:0xb4f23a}));
 const jag=(a,b,n,amp)=>{const d=b.clone().sub(a),l=d.length()||1,w=V(-d.z/l,0,d.x/l),q=[];for(let i=0;i<=n;i++)q.push(a.clone().addScaledVector(d,i/n).addScaledVector(w,i&&i<n?rnd(amp):0));return q};
-export default E=>{const{HOME,HOMEZ,FOES,TG,stage,add,later,bone,hitFoe,shake,halo,on,time,here,way,put,show,clip,home}=E;
+export default E=>{const{HOME,HOMEZ,FOES,TG,stage,add,later,bone,hitFoe,shake,halo,on,time,here,way,put,show,clip,home,sound,dives}=E;
   // a drop: long while it flies, flat where it lands
   function drops(p,n,sp=2,size=.05,o={}){for(let i=0;i<n;i++){const m=new T.Mesh(GDROP,i%5===4?MDARK:i%2?MVEN2:MVEN),a=o.dir!==undefined?o.dir+rnd(o.fan||.8):Math.random()*6.283,s=size*(.45+Math.random()*.9),v=V(Math.cos(a)*(o.out??.8),(o.up??.9)*(.6+Math.random()*.8),-Math.sin(a)*(o.out??.8)).multiplyScalar(sp*(.5+Math.random()*.7)),L=.9+Math.random()*.4;let land=0;m.castShadow=true;m.position.copy(at(p)).add(V(rnd(.12),rnd(.12),rnd(.12)));
     add(m,(f,dt)=>{if(!land){v.y-=8.5*dt;m.position.addScaledVector(v,dt);const l=v.length();m.quaternion.setFromUnitVectors(FWD,_v.copy(v).normalize());const k=Math.min(1.55,1+l*.14);m.scale.set(s/Math.sqrt(k),s/Math.sqrt(k),s*k);if(m.position.y<.03&&v.y<0){land=f.t;m.position.y=.012;m.rotation.set(0,rnd(6),0)}return f.t<3}
@@ -66,12 +66,12 @@ export default E=>{const{HOME,HOMEZ,FOES,TG,stage,add,later,bone,hitFoe,shake,ha
   // ---- the way home: head first into his own venom, a serpent of it runs through the floor, and he shoots up out of a second pool
   const DIVE=.72*[1.5,1.53,1.58][stage-1],SWIM=8.6;let sw=null;
   function goHome(){const h=V(HOME,0,HOMEZ),p=here().p.setY(0),d=p.clone().sub(h),s=d.length();d.normalize();const s0=Math.max(.3,s-DIVE),side=V(-d.z,0,d.x),c=h.clone().addScaledVector(d,s0);
-    sw={ph:'dive',t:0,p,c,a:Math.atan2(-d.z,d.x),T:s0/SWIM,splash:0,out:0,way:u=>h.clone().addScaledVector(d,s0*(1-u)).addScaledVector(side,.17*Math.sin(u*9.4)*Math.sin(Math.PI*u))};clip('dive',.10);pool(c,.70,1.9,{grow:.24,boil:12})}
+    sw={ph:'dive',t:0,p,c,a:Math.atan2(-d.z,d.x),T:s0/SWIM,splash:0,out:0,way:u=>h.clone().addScaledVector(d,s0*(1-u)).addScaledVector(side,.17*Math.sin(u*9.4)*Math.sin(Math.PI*u))};dives();clip('dive',.10);pool(c,.70,1.9,{grow:.24,boil:12})}
   function wayHome(dt){const h=V(HOME,0,HOMEZ),b=sw.t,t=sw.t+=dt,past=x=>b<x&&t>=x;
-    if(sw.ph==='dive'){put(sw.p.x,sw.p.z,sw.a);if(past(.42)){crown(sw.c,.42,.80,.60);drops(sw.c.clone().setY(.1),16,2.4,.05,{up:1.4,out:.6});fumes(sw.c,5,.6,.5);shake(.06)}
-      if(t>=.62){sw.ph='swim';sw.t=0;show(false);serpent(sw.way,sw.T);trail(sw.way,sw.T)}return}
+    if(sw.ph==='dive'){put(sw.p.x,sw.p.z,sw.a);if(past(.42)){sound('venom-in');crown(sw.c,.42,.80,.60);drops(sw.c.clone().setY(.1),16,2.4,.05,{up:1.4,out:.6});fumes(sw.c,5,.6,.5);shake(.06)}
+      if(t>=.62){sw.ph='swim';sw.t=0;sound('venom-swim',sw.T);show(false);serpent(sw.way,sw.T);trail(sw.way,sw.T)}return}
     if(sw.ph==='swim'){const u=Math.min(1,t/sw.T),q=sw.way(u);put(q.x,q.z,sw.a*(1-u));if(!sw.out&&u>.55){sw.out=1;pool(h,.72,1.9,{grow:.16,boil:14})}
-      if(u>=1){sw.ph='rise';sw.t=0;put(HOME,HOMEZ,0);clip('rise',0);show(true);crown(h,.46,1.15,.72);drops(h.clone().setY(.15),22,3.0,.055,{up:1.6,out:.7});fumes(h,7,.7,.7);shake(.10)}return}
+      if(u>=1){sw.ph='rise';sw.t=0;sound('venom-out',.58);put(HOME,HOMEZ,0);clip('rise',0);show(true);crown(h,.46,1.15,.72);drops(h.clone().setY(.15),22,3.0,.055,{up:1.6,out:.7});fumes(h,7,.7,.7);shake(.10)}return}
     put(HOME,HOMEZ,0);if(past(.12))wake(tailEnd,tailMid,.40,0xa6ee3a,.18);if(past(.58)){drops(h.clone().setY(.05),12,1.9,.045,{up:.7,out:1});shake(.06)}
     if(past(.82))for(const n of['Head','L_Hand','R_Hand','Tail7'])drops(bone(n),4,1.9,.03,{up:.5,out:1});
     if(t>=1.10){sw=null;home()}}

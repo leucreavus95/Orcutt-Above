@@ -52,5 +52,5 @@ Object.assign(REALM_ACTIONS,{
 .rlo-w{height:132px;display:grid;place-items:end center;overflow:hidden;border-radius:10px;background:radial-gradient(circle at 50% 40%,rgba(255,232,170,.22),rgba(255,255,255,.03) 70%)}.rlo-w svg,.rlo-w img{height:128px;width:auto;max-width:100%}.rlo-n{text-align:center}
 .rlo .rl-lns{flex:1;align-content:start}
 .rlo-t{text-align:center;font-weight:700;padding:9px 0}.rlo-b{margin:0;text-align:center}.rl-btabs{flex-wrap:wrap}
-@media(max-width:760px){.rlo{grid-template-columns:minmax(0,1fr)}.rlo-w{height:104px}.rlo-w svg,.rlo-w img{height:100px}}
+@media(max-width:760px){.rlo{grid-template-columns:minmax(0,1fr);gap:9px}.rlo-o{display:grid;grid-template-columns:70px minmax(0,1fr);gap:6px 12px;padding:10px}.rlo-w{grid-row:1/3;height:84px;align-self:center}.rlo-w svg,.rlo-w img{height:82px}.rlo-n{text-align:left}.rlo-o>.btn,.rlo-t{grid-column:1/-1}}
 `;document.head.appendChild(st)})();

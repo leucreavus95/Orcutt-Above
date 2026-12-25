@@ -297,7 +297,7 @@ async function fngAvalanche(u,e){const T=foeAims(e),a=fxSpot(u.uid);if(!T.length
 
 /* ---------- the Gilded Arbiter ---------- */
 // Sentence: he glides in and brings his open hand down on one champion. The floor breaks under the blow and black smoke rolls away from it
-async function arbSentence(u,e){const R=await fxRunIn(u,e.t[0],0,{reach:1.2,own:true,lead:.62,early:.05,after:.98});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.05,.45);
+async function arbSentence(u,e){const R=await fxRunIn(u,e.t[0],0,{reach:.92,own:true,lead:.62,early:.05,after:.98});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.05,.45);
   foeTrail(u.uid,d,m,.2,FOE_GHOST.d,{w:.24,lines:3,keep:.24});treCrack(q,1.7*m,1.8);fxGlow(fxTone(COLD,.8),p,1.7*m,.26);fxWave('dusk',q,1.5,m,{life:.55});foeStones(fxAt(q,d,.1,0),8,m);RlFig3d.knock(q.uid);rlbShake(true);
   for(let i=0;i<14;i++){const w=i/14*6.283,c=Math.cos(w),s=Math.sin(w)*.45;bossSmoke({x:q.x+c*.3*m,y:q.y+s*.3*m-.08*m},vR(.45,.8)*m,{vx:c*vR(1.2,2.4)*m,vy:s*vR(1,2)*m-vR(.1,.5)*m,life:vR(.5,.85)})}
   R.home();await rlbDelay(110);return true}
@@ -309,7 +309,7 @@ async function arbVerdict(u,e){const T=foeAims(e);if(!T.length)return false;RlFi
 
 /* ---------- the Eraser Wraith ---------- */
 // Cold Quill: he glides in and stabs down with his beak, like a pen into an inkwell. Ink bursts out and runs down the target
-async function wraQuill(u,e){const R=await fxRunIn(u,e.t[0],0,{reach:1.15,own:true,lead:.62,early:.05,after:.86});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.05,.7),C=FOE_INK.d;
+async function wraQuill(u,e){const R=await fxRunIn(u,e.t[0],0,{reach:.88,own:true,lead:.62,early:.05,after:.86});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.05,.7),C=FOE_INK.d;
   foeTrail(u.uid,d,m,.16,FOE_GHOST.d,{w:.16,lines:3,keep:.22});nyxCut(p.x,p.y-.1*m,1.35*m,{tilt:1.15,flip:d<0});fxGlow(fxTone(FOE_GHOST.d,.7),p,1.3*m,.22);gooDrops(p,11,m,.7,C);inkStick(q,C);RlFig3d.knock(q.uid);rlbShake(true);
   for(let i=0;i<6;i++)bossSmoke({x:p.x+vR(-.2,.2)*m,y:p.y+vR(-.1,.3)*m},vR(.4,.65)*m,{vx:vR(-1,1)*m,vy:-vR(.1,.7)*m,life:vR(.45,.75)});fxLater(.14,()=>gooPuddle(q,.5*m,C,1.7));R.home();await rlbDelay(110);return true}
 // Wipe Out: his wing rubs over one champion, to and fro. He fades like pencil under it, and is there again when the wing lets go

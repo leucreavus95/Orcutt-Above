@@ -266,7 +266,7 @@ function rlHeroes(s,p){
   const team=i=>{const id=slots[i];return id?`<div class="rl-slot filled" data-slot="${i}"><button class="rl-sbtn" data-a="rlHero" data-v="${id}" data-drag="slot" data-i="${i}" data-id="${id}" title="Drag to move, tap to open"><div class="rl-pframe r${RL_H[id].r} live">${rlHeroSVG(id)}</div><span>${p.team[0]===id?'Leader':'Slot '+(i+1)}</span></button><button class="rl-sx" data-a="rlSlotOut" data-v="${i}" aria-label="Remove ${esc(RL_H[id].n)} from team" title="Remove">×</button></div>`:`<div class="rl-slot" data-slot="${i}"><span class="rl-plus">+</span><span>${i===0?'Leader slot':'Slot '+(i+1)}</span></div>`};
   const pw=p.team.reduce((a,id)=>a+rlPower(rlHeroStats(p,id)),0);
   const lead=p.team[0]&&RL_H[p.team[0]].ld;
-  return`<div class="rl-heroes"><div class="rl-sec"><div class="spread"><div><h2>Your team</h2><p class="muted">Power ${rlNum(pw)} · Drag to change${lead?' · '+esc(rlLeadText(RL_H[p.team[0]])):''}</p></div></div><div class="rl-team">${[0,1,2,3].map(team).join('')}</div></div>
+  return`<div class="rl-heroes"><div class="rl-sec"><div class="spread"><div><h2>Your team</h2><p class="muted">Power ${rlNum(pw)} · ${rlByHand()?'Hold and drag':'Drag'} to change${lead?' · '+esc(rlLeadText(RL_H[p.team[0]])):''}</p></div></div><div class="rl-team">${[0,1,2,3].map(team).join('')}</div></div>
   <div class="rl-sec"><div class="spread"><div><h2>Collection</h2><p class="muted">${owned.length}/${RL_HEROES.length}</p></div><div class="row">${[].map(e=>`<button class="pill" data-a="rlHf" data-v="${e}" aria-pressed="${R.hf===e}">${e==='all'?'All':rlElChip(e)+RL_EL[e].n}</button>`).join('')}</div></div>
   <div class="rl-grid">${list.map(h=>rlHeroCard(p,h.id)).join('')}</div></div></div>`;
 }
@@ -340,7 +340,7 @@ function rlGearView(s,p){
   const R=rlUI(),f=R.gf;let list=p.gear.filter(g=>(f.s<0||RL_SLOTS[f.s].fit.includes(g.s))&&(!f.set||g.set===f.set)&&(!f.r||g.r===f.r)&&(!f.w||!!rlOwner(p,g.i)===(f.w==='worn')));
   list.sort((a,b)=>RL_GRAR.indexOf(b.r)-RL_GRAR.indexOf(a.r)||b.lv-a.lv||a.s-b.s);
   const g=p.gear.find(x=>x.i===R.gsel)||(innerWidth>820?list[0]:null);   // nothing picked yet: the first piece, so that the right side isn't empty
-  return`<div class="row" style="margin-bottom:10px"><select data-c="rlGf" data-k="s" aria-label="Slot"><option value="-1">All slots</option>${[['Battle gear',RL_BATTLE],['Trinkets',[3,1,0,4]]].map(([t,a])=>`<optgroup label="${t}">${a.map(i=>`<option value="${i}"${f.s===i?' selected':''}>${RL_SLOTS[i].n}</option>`).join('')}</optgroup>`).join('')}</select><select data-c="rlGf" data-k="set" aria-label="Set"><option value="">All sets</option>${[['Crafted sets',RL_BSETS],['Starter sets',RL_FSETS],['Labyrinth trinkets',RL_TSETS]].map(([t,a])=>`<optgroup label="${t}">${a.map(k=>`<option value="${k}"${f.set===k?' selected':''}>${RL_SETS[k].n}: ${RL_SETS[k].d}</option>`).join('')}</optgroup>`).join('')}</select><select data-c="rlGf" data-k="r" aria-label="Rarity"><option value="">All rarities</option>${RL_GRAR.map(r=>`<option value="${r}"${f.r===r?' selected':''}>${r}</option>`).join('')}</select><select data-c="rlGf" data-k="w" aria-label="Worn or spare"><option value="">Worn and spare</option><option value="spare"${f.w==='spare'?' selected':''}>Spare</option><option value="worn"${f.w==='worn'?' selected':''}>Worn</option></select></div>
+  return`<div class="row rl-gf"><select data-c="rlGf" data-k="s" aria-label="Slot"><option value="-1">All slots</option>${[['Battle gear',RL_BATTLE],['Trinkets',[3,1,0,4]]].map(([t,a])=>`<optgroup label="${t}">${a.map(i=>`<option value="${i}"${f.s===i?' selected':''}>${RL_SLOTS[i].n}</option>`).join('')}</optgroup>`).join('')}</select><select data-c="rlGf" data-k="set" aria-label="Set"><option value="">All sets</option>${[['Crafted sets',RL_BSETS],['Starter sets',RL_FSETS],['Labyrinth trinkets',RL_TSETS]].map(([t,a])=>`<optgroup label="${t}">${a.map(k=>`<option value="${k}"${f.set===k?' selected':''}>${RL_SETS[k].n}: ${RL_SETS[k].d}</option>`).join('')}</optgroup>`).join('')}</select><select data-c="rlGf" data-k="r" aria-label="Rarity"><option value="">All rarities</option>${RL_GRAR.map(r=>`<option value="${r}"${f.r===r?' selected':''}>${r}</option>`).join('')}</select><select data-c="rlGf" data-k="w" aria-label="Worn or spare"><option value="">Worn and spare</option><option value="spare"${f.w==='spare'?' selected':''}>Spare</option><option value="worn"${f.w==='worn'?' selected':''}>Worn</option></select></div>
   <div class="rl-gwrap"><div class="rl-ggrid">${list.map(x=>rlGearCard(p,x,x===g)).join('')||'<p class="muted">No gear yet. Craft some at the workbench in a smithy.</p>'}</div>${g?rlGearDetail(p,g):''}</div>`;
 }
 const rlLvTag=g=>`<span class="rl-lv${g.lv>9?' x':g.lv>6?' h':''}">+${g.lv}</span>`;
@@ -356,7 +356,7 @@ function rlUpBox(p,g){const L=rlUI().upd,o=L&&L.i===g.i?L:null,u=RL_STAT[g.m].p?
    <div class="rl-upgos">${pick(0,poor,'Upgrade',gold,ch<100&&(falls?`drops to +${g.lv-1}`:`stays +${g.lv}`),!falls)}${falls?pick(1,poor||has<st,'Protect',`<span class="${has<st?'bad':''}">${rlMatIcon('pstone')}${has}/${st}</span>${gold}`,`stays +${g.lv}`,1):''}</div></div>`}
 function rlGearDetail(p,g,forHero){
   const S=RL_SETS[g.set],own=rlOwner(p,g.i);
-  return`<div class="panel stack rl-gdet ${g.r}"><div class="row" style="justify-content:space-between"><span class="rar ${g.r}">${g.r}</span><span class="muted">${RL_SLOTS[g.s].n}</span></div><h3>${rlGearName(g)} ${rlLvTag(g)}</h3>
+  return`<div class="panel stack rl-gdet ${g.r}"><div class="row" style="justify-content:space-between"><span class="rar ${g.r}">${g.r}</span><span class="muted">${RL_SLOTS[g.s].n}</span><button class="rl-gx" data-a="rlGShut" aria-label="Close">✕</button></div><h3>${rlGearName(g)} ${rlLvTag(g)}</h3>
    <p class="rl-main">${RL_STAT[g.m].n} <b>+${rlGearVal(g)}${RL_STAT[g.m].p?'%':''}</b></p>${g.sub.map(q=>`<p class="rl-sub">${RL_STAT[q[0]].n} +${q[1]}${RL_STAT[q[0]].p?'%':''}</p>`).join('')}${rlUpBox(p,g)}
    ${S.find?rlSetBonus(g.set)+``:S.reg?rlSetBonus(g.set)+`<p class="muted rl-for">Good for: ${S.for}</p>`:`<p class="muted"><b style="color:${S.c}">${S.n} set (${S.pcs}):</b> ${S.d}</p>`}
    <div class="row">${forHero?(own===forHero?`<button class="btn" data-a="rlUnequip" data-v="${g.i}">Unequip</button>`:`<button class="btn pri" data-a="rlEquipG" data-v="${g.i}">Equip${own?` (take from ${esc(RL_H[own].n)})`:''}</button>`):`<button class="btn" data-a="rlWhoOpen" data-v="${g.i}">${own?'Move':'Give'}</button>`}</div>${own&&!forHero?`<p class="muted">Worn by ${esc(RL_H[own].n)}.</p>`:''}</div>`;
@@ -386,16 +386,15 @@ function rlArenaView(s,p){
 /* ---------- quests ---------- */
 function rlRwText(rw,sep){return Object.entries(rw).map(([k,v])=>k==='gems'?`${RL_ICON.gems}${v}`:k==='gold'?`${RL_ICON.gold}${rlNum(v)}`:k==='tomes'?`${RL_ICON.tomes}${v}`:k==='energy'?`${RL_ICON.energy}${v}`:rlSktK(k)?`<span title="${rlGotName(k,v)}">${RL_ICON[k]}${v}</span>`:k==='gear'?`${v} gear`:k==='find'?esc(rlPieceName(rlFindSet(v[0]),v[1])):k==='core'?`${v[1]} ${esc(RL_MAT['core_'+v[0]].n)}`:'').join(sep||' ')}
 // the row of a quest that is claimed by hand, and the day's three
-const rlQuestRow=(Q,st,daily)=>{const n=Q.goal.n,v=Math.min(n,st.p),ready=v>=n&&!st.c;return`<div class="rl-quest${st.c?' done':ready?' ready':''}"><div class="stack" style="gap:4px"><b>${esc(Q.n)}</b>${Q.d?`<span class="muted">${esc(Q.d)}</span>`:''}<div class="bar"><i style="width:${v/n*100}%"></i></div><span class="rl-rws num">${rlRwText(Q.rw)}</span></div>${st.c?'<span class="good">✓</span>':ready?`<button class="btn pri" data-a="${daily?'rlClaimD':'rlClaim'}" data-v="${Q.id}">Claim</button>`:`<b class="num">${v}/${n}</b>`}</div>`};
+// one reward each, so that a line never breaks between a picture and its number
+const rlRwRow=(rw,xp)=>Object.entries(rw).map(([k,v])=>`<span>${rlRwText({[k]:v})}</span>`).join('')+(xp?`<span>${xp} XP</span>`:'');
+const rlQuestRow=(Q,st,daily)=>{const n=Q.goal.n,v=Math.min(n,st.p),ready=v>=n&&!st.c;return`<div class="rl-quest${st.c?' done':ready?' ready':''}"><div class="stack" style="gap:4px"><b>${esc(Q.n)}</b>${Q.d?`<span class="muted">${esc(Q.d)}</span>`:''}<div class="bar"><i style="width:${v/n*100}%"></i></div><span class="rl-rws num">${rlRwRow(Q.rw)}</span></div>${st.c?'<span class="good">✓</span>':ready?`<button class="btn pri" data-a="${daily?'rlClaimD':'rlClaim'}" data-v="${Q.id}">Claim</button>`:`<b class="num">${v}/${n}</b>`}</div>`};
 const rlDailyHTML=p=>`<div class="panel stack"><h3>Daily quests</h3>${rlDailies(p).list.map(st=>rlQuestRow(RL_DAILY.find(x=>x.id===st.id),st,true)).join('')}</div>`;
-// up: the daily quests already stand further up
-function rlQuestView(s,p,up){
-  const act=RL_QUESTS.filter(q=>p.q[q.id]),locked=RL_QUESTS.filter(q=>!p.q[q.id]);
-  const visd=Object.keys(p.vis).length,chests=Object.keys(p.chests).length,shr=Object.keys(p.shr).length;
-  return`<div class="rl-qs"><div class="stack">${up?'':rlDailyHTML(p)}
-   <div class="panel stack"><h3>Your records</h3><div class="rl-stats">${[['Places explored',`${visd}/${RL_NODES.length}`],['Treasure chests',`${chests}/${RL_NODES.filter(n=>n.t==='chest').length}`],['Shrines blessed',`${shr}/${RL_NODES.filter(n=>n.t==='shrine').length}`],['Bosses defeated',`${RL_NODES.filter(n=>n.t==='boss'&&p.clr[n.id]).length}/${RL_NODES.filter(n=>n.t==='boss').length}`],['Champions found',`${Object.keys(p.heroes).length}/${RL_HEROES.length}`],['Tower record',`Floor ${p.tower}`],['Skill questions',`${p.math.ok}/${p.math.tot} correct`],['Monsters defeated',Object.values(p.kills).reduce((a,b)=>a+b,0)]].map(r=>`<div class="rl-srow"><span>${r[0]}</span><b class="num">${r[1]}</b><span></span></div>`).join('')}</div></div></div>
-  <div class="panel stack"><h3>Story quests</h3>${act.map(Q=>rlQuestRow(Q,p.q[Q.id])).join('')}${locked.length?`<p class="muted">${locked.length} more in other villages</p>`:''}</div></div>`;
-}
+const rlRecordsHTML=p=>{const visd=Object.keys(p.vis).length,chests=Object.keys(p.chests).length,shr=Object.keys(p.shr).length;
+  return`<div class="panel stack rl-recs"><h3>Your records</h3><div>${[['Places explored',`${visd}/${RL_NODES.length}`],['Treasure chests',`${chests}/${RL_NODES.filter(n=>n.t==='chest').length}`],['Shrines blessed',`${shr}/${RL_NODES.filter(n=>n.t==='shrine').length}`],['Bosses defeated',`${RL_NODES.filter(n=>n.t==='boss'&&p.clr[n.id]).length}/${RL_NODES.filter(n=>n.t==='boss').length}`],['Champions found',`${Object.keys(p.heroes).length}/${RL_HEROES.length}`],['Tower record',`Floor ${p.tower}`],['Skill questions',`${p.math.ok}/${p.math.tot} correct`],['Monsters defeated',Object.values(p.kills).reduce((a,b)=>a+b,0)]].map(r=>`<p><b class="num">${r[1]}</b><span>${r[0]}</span></p>`).join('')}</div></div>`};
+// the quests of other lands: a box only when there is something in it
+const rlMoreQuests=p=>{const act=RL_QUESTS.filter(q=>p.q[q.id]),n=RL_QUESTS.length-act.length;
+  return act.length?`<div class="panel stack"><h3>Quests in other lands</h3>${act.map(Q=>rlQuestRow(Q,p.q[Q.id])).join('')}</div>`:n?`<p class="muted rl-morq">${rlPlural(n,'more quest')} in other villages</p>`:''};
 
 /* ---------- battle ---------- */
 function rlStartBattle(s,p,ctx,allyDefs,waves,opt){
@@ -518,7 +517,8 @@ const REALM_ACTIONS={
   rlGearSlot(d){const R=rlUI();R.modal={t:'gear',slot:+d.v};const p=P_(),h=p.heroes[R.hero];R.gsel=h.g[+d.v]||null;render()},
   rlModalX(){rlUI().modal=null;render()},
   rlModalClose(d,el,ev){if(ev.target===el){rlUI().modal=null;render()}},
-  rlGSel(d){rlUI().gsel=+d.v;rlUI().upd=null;render()},
+  rlGSel(d){rlUI().gsel=+d.v;rlUI().upd=null;render();const c=document.querySelector('.rl-gcard.sel');if(c&&innerWidth<=820)c.scrollIntoView({block:'nearest'})},
+  rlGShut(){rlUI().gsel=null;render()},
   rlEquipG(d){const p=P_(),R=rlUI();rlEquip(p,R.hero,+d.v,R.modal&&R.modal.slot);rlQ(p,'equip',{});rlSave(ui.sId);R.modal=null;render()},
   rlUnequip(d){const p=P_();for(const id in p.heroes){const h=p.heroes[id];h.g=h.g.map(x=>x===+d.v?0:x)}rlSave(ui.sId);render()},
   // saved at once, so closing the page can't undo a failure
@@ -635,7 +635,7 @@ const REALM_TCHANGE={
 .rl-slot.filled{border-style:solid;border-color:rgba(255,255,255,.1);background:rgba(255,255,255,.03)}.rl-slot.filled .rl-pframe{width:100%}
 .rl-slot{position:relative;transition:border-color .15s,background .15s,transform .15s}.rl-plus{font-size:28px;line-height:1;opacity:.5}
 .rl-sbtn{background:none;border:0;color:inherit;font:inherit;width:100%;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0}
-.rl-sx{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:#1a1721;color:#fff;font-size:16px;line-height:1;display:grid;place-items:center;opacity:.75;z-index:2}.rl-sx:hover{opacity:1;background:#d7263d}
+.rl-sx::before{content:"";position:absolute;inset:-8px}.rl-sx{position:absolute;top:4px;right:4px;width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:#1a1721;color:#fff;font-size:16px;line-height:1;display:grid;place-items:center;z-index:2}.rl-sx:hover{background:#d7263d}
 [data-drag]{cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.rl-heroes img{-webkit-user-drag:none}
 .rl-dragging,.rl-dragging *{cursor:grabbing!important}
 .rl-dragging .rl-slot{border-color:rgba(255,214,10,.5)}.rl-dragging .rl-slot:not(.filled){background:rgba(255,214,10,.04)}
@@ -654,7 +654,8 @@ const REALM_TCHANGE={
 .rl-pframe.big{width:100%}
 .rl-hname{font-size:40px}
 .rl-hd-main{grid-column:2;grid-row:1/3}.rl-hd{grid-template-rows:auto 1fr}
-@media(max-width:900px){.rl-hd{grid-template-columns:minmax(0,1fr)}.rl-hd-art{max-width:300px;margin:0 auto}.rl-hd-main{display:contents}.rl-hd-main>*{order:3}.rl-hd-main>:first-child{order:1}.rl-gpanel{order:2}.rl-gpanel{max-width:420px;width:100%;margin:0 auto}.rl-team{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:900px){.rl-hd{grid-template-columns:minmax(0,1fr)}.rl-hd-art{max-width:300px;margin:0 auto}.rl-hd-main{display:contents}.rl-hd-main>*{order:3}.rl-hd-main>:first-child{order:1}.rl-gpanel{order:2}.rl-gpanel{max-width:420px;width:100%;margin:0 auto}}
+@media(max-width:600px){.rl-team{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.rl-slot{padding:4px;gap:3px;min-height:100px;font-size:13px}.rl-sbtn{gap:3px}.rl-sx{top:-5px;right:-5px;width:26px;height:26px}.rl-heroes .rl-sec h2{font-size:28px}.rl-heroes .rl-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.rl-heroes .rl-hcard{padding:5px}.rl-heroes .rl-hc-sub{flex-wrap:wrap;gap:0 6px;font-size:12.5px}.rl-heroes .rl-tslot{top:7px;left:7px}}
 .rl-stats{display:grid;gap:2px}.rl-srow{display:grid;grid-template-columns:1fr auto 60px;gap:8px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06)}.rl-srow span:last-child{text-align:right;font-size:13px}
 .rl-skill{border-left:3px solid #b970ff;padding:2px 0 2px 10px}.rl-skill.lead{border-color:#ffd60a}
 .rl-mathtag{display:inline-block;background:rgba(255,214,10,.15);color:#ffd60a;border-radius:4px;padding:0 6px;font-size:12px;font-weight:700}
@@ -687,6 +688,13 @@ const REALM_TCHANGE={
 @keyframes rlUpOk{0%{box-shadow:0 0 0 3px #5fe3a1,0 0 34px #5fe3a1}100%{box-shadow:0 0 0 0 transparent}}@keyframes rlUpNo{20%{transform:translateX(-6px)}50%{transform:translateX(5px)}80%{transform:translateX(-3px)}}
 @media(prefers-reduced-motion:reduce){.rl-up{animation:none!important}}
 .rl-gwrap{display:grid;grid-template-columns:1fr 320px;gap:14px;align-items:start}@media(max-width:820px){.rl-gwrap{grid-template-columns:1fr}}
+.rl-gf{margin-bottom:10px}.rl-gx{display:none}
+/* an upright phone or tablet: what was tapped opens at the lower edge, over the list */
+@media(max-width:820px) and (min-height:501px){.rl-gf{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rl-gf select{width:100%;min-width:0}
+.rl-gwrap .rl-ggrid{max-height:none;overflow:visible}.rl-gwrap:has(>.rl-gdet){padding-bottom:62vh}.rl-gcard{scroll-margin:8px 0 62vh}
+.rl-gwrap>.rl-gdet{position:fixed;left:0;right:0;bottom:0;z-index:5;max-height:60vh;overflow:auto;overscroll-behavior:contain;border-radius:18px 18px 0 0;border-top:2px solid rgba(255,255,255,.28);box-shadow:0 -18px 40px rgba(0,0,0,.6);animation:rlGUp .18s ease-out}
+.rl-gx{display:grid;place-items:center;width:40px;height:40px;margin:-6px -6px -6px 0;border:0;border-radius:12px;background:rgba(255,255,255,.1);color:#fff;font-size:16px}.rl-gdet>.row:first-child .muted{margin-left:auto}.rl-gwrap>.rl-gdet{padding-bottom:0;display:grid;grid-template-columns:1fr 1fr;gap:7px 14px;align-content:start}.rl-gwrap>.rl-gdet>*{grid-column:1/-1;margin:0}.rl-gwrap>.rl-gdet>.rl-sub{grid-column:auto}.rl-gdet>.rl-for{display:none}.rl-gdet>.row:not(:first-child){position:sticky;bottom:0;padding:10px 0 14px;background:#1b1822}.rl-gdet>.row:not(:first-child) .btn{flex:1;min-height:44px}}
+@keyframes rlGUp{from{transform:translateY(24px);opacity:.4}}@media(prefers-reduced-motion:reduce){.rl-gwrap>.rl-gdet{animation:none}}
 .rl-ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:8px;max-height:60vh;overflow:auto;padding:2px}
 .rl-main{font-size:20px}.rl-sub{border-bottom:1px solid rgba(255,255,255,.06);padding:3px 0}
 .rl-arena{display:grid;grid-template-columns:minmax(260px,360px) 1fr;gap:16px;align-items:start}@media(max-width:900px){.rl-arena{grid-template-columns:1fr}}
@@ -694,8 +702,15 @@ const REALM_TCHANGE={
 .rl-mini{width:54px;position:relative}.rl-mini span{position:absolute;bottom:2px;right:4px;font-size:11px;font-weight:800;text-shadow:0 1px 2px #000}
 .rl-opp{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;padding:8px;border-radius:10px;background:rgba(255,255,255,.03)}
 @media(max-width:600px){.rl-opp{grid-template-columns:1fr auto}.rl-opp .row{grid-column:1/-1}}
-.rl-qs{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}@media(max-width:900px){.rl-qs{grid-template-columns:1fr}}
+.rl-qs{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:14px;align-items:start}.rl-qs>div{display:grid;gap:14px}.rl-morq{margin:0;padding:0 4px}
+.rl-recs>div{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.rl-recs p{margin:0;padding:9px 12px;border-radius:10px;background:rgba(255,255,255,.04);display:flex;flex-direction:column;line-height:1.25}.rl-recs b{font-size:19px}.rl-recs span{color:var(--muted);font-size:14px}
+@media(max-width:900px){.rl-qs{grid-template-columns:minmax(0,1fr)}.rl-recs>div{grid-template-columns:1fr 1fr}}
 .rl-quest{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:10px;border-radius:10px;background:rgba(255,255,255,.03)}.rl-quest.ready{background:rgba(255,214,10,.08);box-shadow:inset 0 0 0 1px rgba(255,214,10,.4)}.rl-quest.done{opacity:.55}
+.rl-rws>span{display:inline-flex;align-items:center;gap:4px}
+.rl-qpic{flex:none;width:60px;height:66px;border-radius:12px;overflow:hidden;display:grid;place-items:center;background:radial-gradient(circle at 50% 35%,#4b4170,#211c33)}.rl-qpic>svg{width:100%;height:100%;display:block}.rl-qpic>img{width:74%;height:74%;object-fit:contain}
+.rl-quest.qp{grid-template-columns:auto minmax(0,1fr) auto}.rl-now{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}.rl-now .rl-qpic{width:128px;height:141px;border-radius:14px}.rl-now>div:last-child{display:grid;gap:9px}.rl-now p{margin:0}
+.rl-sit{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rl-sit>div{display:flex;align-items:center;gap:9px;padding:6px 10px 6px 6px;border-radius:10px;background:rgba(255,255,255,.04);line-height:1.2;font-weight:600;min-width:0}.rl-sit img{width:42px;height:42px;object-fit:contain;flex:none}.rl-sit .rlm-i{width:28px;height:28px;margin:7px;color:#ffd23f}
+@media(max-width:600px){.rl-now{gap:12px}.rl-now .rl-qpic{width:88px;height:97px;align-self:start}.rl-now h2{font-size:27px}.rl-quest.qp{gap:8px 11px}.rl-quest.qp>.rl-qpic{align-self:start}.rl-quest.qp>:last-child{grid-column:2;justify-self:start}.rl-quest.qp>.btn{min-height:40px}}
 /* battle */
 .rlb-top{position:absolute;top:0;left:0;right:0;z-index:4;padding:12px 18px 26px;background:linear-gradient(180deg,rgba(10,8,16,.78),transparent);color:#fff;pointer-events:none;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.rlb-order .muted{color:#fff;text-shadow:0 1px 4px #000}.rlb-top>*{pointer-events:auto}.rlb-top .muted{color:#d9d3e4}
 .rlb-speed{position:relative}.rlb-speed [aria-disabled="true"]{opacity:.4;filter:grayscale(1);cursor:not-allowed}
