@@ -126,6 +126,20 @@ export default E=>{const{MATES,add,later,HOME,HOMEZ,put,here,squash,shake,heat,c
         heat(G.r,G.g,G.b,.32*(sstep(t,.05,GO+.08)*(1-sstep(t,.4,.8))+sstep(t,LAND-.05,LAND+.05)*(1-sstep(t,LAND+.1,END))));
         if(u>0&&u<.8&&t>ember){ember=t+.07;const y=2.9*u*(1-u);blaze(q.clone().setY(Math.max(.05,y-.05)),rr(.2,.32),M,.34,V(rnd(.3),.15,rnd(.3)))}
         if(z>0){const b=.07*Math.exp(-9*z)*Math.sin(z*24);squash(1+b*.5,1-b,1+b*.5,0)}return t<END},.3)},
+    /* The drake rears up, breathes at the floor before its feet, and the blast throws it home */
+    blast(r){const{p,d,len,f,a}=start(),C=of(BREATH,r,'e'),GO=.3,LAND=.94,END=1.42,soft_=r!=='e',c=soil(r),t1=puffTex(C[0],C[1]),t2=puffTex(C[1],C[2]);clip('breath',.14);seek(.42);
+      const aim=p.clone().addScaledVector(f,-.12),lickOr=(q,size,life,v,turn)=>soft_||Math.random()<.3?puff(q,size*.85,Math.random()<.5?t1:t2,life,v):flame(q,size,C,life,v,turn);
+      later(LAND,()=>{dust(h,8,c,.46,1.2);shake(.05)});
+      // it bursts on the floor under its jaws: a crown of fire (or water, frost, light) that leaps up and out on all sides
+      later(GO,()=>{shake(.1);dust(p,9,c,.55,1.6);bits(p,9,GROCK,of(MSOIL,r,'e'),.05,1.7,2.4);for(let i=0;i<20;i++){const g=(i+rr(-.3,.3))/20*TAU,o=rr(1.3,2.7),v=V(Math.cos(g)*o,rr(.5,1.5),Math.sin(g)*o);lickOr(aim.clone().add(V(Math.cos(g)*.12,.16,Math.sin(g)*.12)),rr(.55,.95),rr(.34,.52),v)}});
+      for(let i=0;i<10;i++)later(GO+.04+i*.018,()=>{const g=rnd(TAU),o=rr(.3,1);lickOr(aim.clone().add(V(rnd(.3),.2,rnd(.3))),rr(.6,.9),rr(.34,.5),V(Math.cos(g)*o,rr(1,2.1),Math.sin(g)*o))});
+      for(let i=0;i<6;i++)later(GO-.07+i*.02,()=>{const o=E.bone('wJaw'),v=aim.clone().setY(.1).sub(o).multiplyScalar(6);lickOr(o,rr(.28,.4),.2,v)});
+      go(t=>{const u=clamp((t-GO)/(LAND-GO),0,1),e=mix(EO(u),u,.45),q=p.clone().addScaledVector(d,e),up=4*u*(1-u)*.78,z=t-LAND;seek(t<GO?.42+t*1.35:t<LAND?1.02+u*.55:Math.min(2.5,1.7+z*1.7));put(q.x,q.z,a*(1-soft(u)));I.lift(0,up,0);
+        if(z>0){const b=.06*Math.exp(-9*z)*Math.sin(z*24);squash(1+b*.5,1-b,1+b*.5,0)}return t<END},.3)},
+    /* The crab scuttles home sideways, both claws up */
+    scuttle(r){const{p,d,len,f,s,a}=start(),c=soil(r),GO=.14,TIME=clamp(.5+len*.12,.75,1.05),STOP=GO+TIME,END=STOP+.34,to=Math.atan2(-f.z,f.x),k0=wrap(to+Math.PI/2-a),k1=wrap(to-Math.PI/2-a),side=a+(Math.abs(k0)<Math.abs(k1)?k0:k1);clip('scuttle',.14);let n=0,step=GO;const way=Math.sin(side)*f.x+Math.cos(side)*f.z>0?-1:1;
+      go(t=>{const k=clamp((t-GO)/TIME,0,1),e=mix(k,soft(k),.7),q=p.clone().addScaledVector(d,e).addScaledVector(s,.12*Math.sin(k*TAU*1.5)*Math.sin(Math.PI*k)),y=sstep(t,.02,GO+.14)*(1-sstep(t,STOP-.12,STOP+.12)),i=mix(a,0,sstep(t,STOP-.12,STOP+.12));seek(((way*t*1.5)%.72+.72)%.72);put(q.x,q.z,mix(i,side,y));I.lift(0,.05*Math.abs(Math.sin(k*len*5))*Math.sin(Math.PI*k),0);
+        if(k>0&&k<.95&&t>step){step=t+.09;dust(q.clone().addScaledVector(s,n++%2?.3:-.3),2,c,.3,.4);if(n%2)bits(q,2,GROCK,of(MSOIL,r,'t'),.03,.7,1.3)}return t<END},.26);later(STOP,()=>dust(h,6,c,.4,.9))},
     /* The wisp flares up, shoots home as a comet with a long tail of fire, and swings in */
     comet(r){const{p,d,len,s,a}=start(),C=of(WISP,r,'a'),GO=.24,HIT=.8,END=1.3,side=s.z*p.z>0?-1:1,mid=I.h*.5,G=new T.Color(C[1]);clip('glow',.14);seek(.3);let lit=GO;
       const pt=u=>p.clone().addScaledVector(d,u).addScaledVector(s,side*.5*Math.sin(Math.PI*u)).setY(1.05*Math.sin(Math.PI*u**.85));
