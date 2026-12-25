@@ -15,8 +15,9 @@ function skin(THREE,g,wolf){const P=g.attributes.position,n=P.count,I=new Uint16
     let near=0,d=9;L.forEach((l,j)=>{const u=Math.hypot(x-l[0],z-l[1]);if(u<d){d=u;near=j}});
     if(wolf)take(3,soft(-.52,-.66,z)*soft(.72,.62,y));if(wolf&&y<.45)take(3,soft(-.53,-.57,z));   // before the legs: its tip hangs beside a hoof
     const leg=soft(.43,.3,y)*(y<.24?1:soft(.15,.085,d));take(6+near*3,leg*soft(.095,.045,y));take(5+near*3,Math.min(1,leg*soft(.255,.155,y)/Math.max(.001,rest)));take(4+near*3,Math.min(1,leg/Math.max(.001,rest)));
-    take(2,soft(.34,.52,z+Math.abs(x)*.35)*soft(.64,.76,y));take(1,soft(.02,.5,z)*soft(.46,.74,y));take(0,1);
-    S.sort((a,b)=>b[1]-a[1]).slice(0,4).forEach(([b,w],c)=>{I[i*4+c]=b;W[i*4+c]=w})}
+    take(2,soft(.34,.52,z+Math.abs(x)*.35)*soft(.64,.76,y));take(1,soft(.02,.5,z)*Math.max(soft(.46,.74,y),.62*soft(.34,.5,y)*soft(.3,.48,z)));take(0,1);
+    // the shares must add up to exactly 1, or the corner is pulled toward the middle of the world
+    const top=S.sort((a,b)=>b[1]-a[1]).slice(0,4),sum=top.reduce((s,q)=>s+q[1],0);top.forEach(([b,w],c)=>{I[i*4+c]=b;W[i*4+c]=w/sum})}
   g.setAttribute('skinIndex',new THREE.BufferAttribute(I,4));g.setAttribute('skinWeight',new THREE.BufferAttribute(W,4))}
 
 // gives a loaded sheep its skeleton. mesh: the plain mesh of the model, which it replaces
