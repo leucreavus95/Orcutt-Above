@@ -1,4 +1,4 @@
-// Kai, Fern, Crag, Nyx, Arlo, Digby, Chime, Origa, Garrow, Tink, Vexis, Pip, Sage, Thorne, Milo, Brenna and Brontos: one player for all seventeen. Same controls as every other fighter (used by realm-fig3d.js).
+// Kai, Fern, Crag, Nyx, Arlo, Digby, Chime, Origa, Garrow, Tink, Vexis, Pip, Sage, Thorne, Milo, Brenna, Brontos and Kestran: one player for all eighteen. Same controls as every other fighter (used by realm-fig3d.js).
 // Their models come from Tripo; their skeletons and every move were made for them in code and saved as clips, as in their approved 3D arena pages.
 // Files: models/<name>-<stage>.glb (model and all moves). What flies when they strike is in renbattle/fx/<name>.js.
 import * as THREE from '../three.module.min.js';
@@ -76,7 +76,9 @@ const HERO={
   brontos:{K:[1.55,1.56,1.7],clips:[['cleave',.82,1.6],['volley',.61,2.6],['tempest',1.16,2.4]],more:{haul:2},down:2.4,grip:[
     {tip:[-.02742,.2756,.2321],butt:[.0713,-.3353,-.378],dir:[-.1136,.703,.702],palm:[.02909,-.02024,.05084]},
     {tip:[-.003172,.2472,.2098],butt:[-.006223,-.3408,-.4342],dir:[.0035,.6743,.7385],palm:[.01779,-.02746,.02769]},
-    {tip:[-.002634,.2736,.2124],butt:[-.004812,-.2683,-.3075],dir:[.0029,.7216,.6923],palm:[.02683,-.04313,.06654]}]}};
+    {tip:[-.002634,.2736,.2124],butt:[-.004812,-.2683,-.3075],dir:[.0029,.7216,.6923],palm:[.02683,-.04313,.06654]}]},
+  // no weapon: his tail strikes, and his right hand stands in for it here. charge (a gait, so not in `more`): his way to an enemy, vault and vault3: thrown home by his tail
+  kestran:{K:[1.5,1.54,1.62],clips:[['smash',.44,.86],['rain',1.02,1.9],['quake',.73,1.06]],more:{vault:1.526,vault3:1.526},down:2.6,grip:[0,0,0].map(()=>({tip:[.05,-.045,0],butt:[-.03,-.045,0],dir:[1,0,0],palm:[.012,-.048,0]}))}};
 const MOVE=['slash','bolt','ward'],files=shelf();
 function load(name,stage){const k=name+'-'+stage;return files[k]||(files[k]=(async()=>{const L=new GLTFLoader();L.setMeshoptDecoder(await decoder());
   const g=await L.loadAsync(BASE+'models/'+k+'.glb'+(OWN[k.split('-')[0]]||VER));g.scene.traverse(m=>{if(m.isMesh)m.material.side=THREE.DoubleSide});return{scene:g.scene,clips:g.animations}})().catch(e=>{delete files[k];throw e}))}
