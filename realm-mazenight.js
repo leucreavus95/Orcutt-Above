@@ -43,7 +43,7 @@ export const NIGHT={X0:5000,real:{door:'maze-d-askdoor',wide:1.1,tablet:'maze-d-
     const along=(w,x,z)=>[(x-w.x)*w.u+(z-w.z)*w.v,-(x-w.x)*w.v+(z-w.z)*w.u];
     const lit=k=>!!BOWL[k]&&(st().open||!!(st().lit&BOWL[k])),safe=w=>st().open||lit(w.a)||lit(w.b);
     // the page
-    const HELP=5,P={on:false,at:null,seen:new Set(),t:0,n:0,next:null},board=()=>K.act&&Z.M.pages[Math.min(1,st().page)];
+    const HELP=Infinity,P={on:false,at:null,seen:new Set(),t:0,n:0,next:null},board=()=>K.act&&Z.M.pages[Math.min(1,st().page)];
     const cellAt=(x,z)=>{const c=Math.round(x/CELL+2),r=Math.round(z/CELL+2.5);if(c<0||r<0||c>4||r>5)return null;const[a,b]=spot([c,r]);return Math.hypot(x-a,z-b)<.68?[c,r]:null};
     function wipe(msg){P.on=false;P.at=null;P.seen.clear();P.t=.6;P.next=null;P.n++;if(P.n===HELP)say('Dot whispers: “I think I see it. Begin at the ring, and follow the golden squares!”',5200);else if(msg)say(msg,3000);paint()}
     // Dot's help after five spoiled pages: the next square of the line is gold
