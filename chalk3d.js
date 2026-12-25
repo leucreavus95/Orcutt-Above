@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Chalk Trails. What happens in the game is decided in chalk-rules.js; this draws it. Shared parts: party-kit.js.
    Metres. The giant blackboard lies around 0,0 on a desk and the camera looks from +z. */
-import {party,THREE,V,K,clamp,mix,ease,PI,TAU,wrap,J,$,SIZE,noise,COLORS,part,rod,bar,ball,cube,paint,canvas,texture,tone,hiss} from './party-kit.js?v=202612252200';
-import {newGame,EW,EH,POWERS,ROUNDS,YARDS} from './chalk-rules.js?v=202612252200';
+import {party,THREE,V,K,clamp,mix,ease,PI,TAU,wrap,J,$,SIZE,noise,COLORS,part,rod,bar,ball,cube,paint,canvas,texture,tone,hiss} from './party-kit.js?v=202612252204';
+import {newGame,EW,EH,POWERS,ROUNDS,YARDS} from './chalk-rules.js?v=202612252204';
 let k;const LINE=['#ffffff','#ff8a5c','#5fe08d','#b79bff','#56dcee','#ff86c0'],MAX=9000;
 
 /* ---------- a blackboard on a teacher's desk, seen by very small skaters ---------- */
