@@ -34,9 +34,9 @@ const rlShowOn=()=>{const b=rlUI().b;return b&&b.ctx.show?b:null};
 function rlShow(id,st,line){const s=S(ui.sId),p=P_(),me=rlSeeUnit(id,st),
     // a champion who helps others gets two friends beside him, from the student's own team
     pals=me.sk.some(k=>k.tg==='aA'||k.tg==='a1')?p.team.filter(q=>q!==id&&p.heroes[q]).slice(0,2).map(q=>rlSeeUnit(q,p.heroes[q].st)):[],
-    // the dummies hold out against the hardest skill, and their bars still show who strikes hard
+    // the dummies ('dummy', built for the combat practice; stone golems until it is in the game) hold out against the hardest skill, and their bars still show who strikes hard
     hit=Math.max(...me.sk.map(k=>(k.m||0)*(k.h||k.bounce||1)*(k.sc==='def'?me.stats.def:k.sc==='hp'?me.stats.hp*2:me.stats.atk))),
-    foe=()=>{const u=rlMonUnit('dummy','wind',me.lv,{name:'Training Dummy'});u.stats={...u.stats,hp:Math.round(Math.max(hit*5,me.stats.atk*18)),res:0};return u};
+    foe=()=>{const u=rlMonUnit(RL_MON.dummy?'dummy':'golem','wind',me.lv,{name:'Training Dummy'});u.stats={...u.stats,hp:Math.round(Math.max(hit*5,me.stats.atk*18)),res:0};return u};
   const foes=[foe(),foe(),foe(),foe()],team=pals.length>1?[pals[0],me,pals[1]]:[me,...pals];
   rlStartBattle(s,p,{show:id,st,stage:'arena',title:me.name},team,[foes]);rlUI().b.speed=1;Object.assign(rlUI().b,{line,see:team.indexOf(me)});rlbPanel()}
 const rlShowMe=b=>b.B.side[0][b.see||0];
