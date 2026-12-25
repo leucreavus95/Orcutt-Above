@@ -190,7 +190,7 @@ function rl3dData(){
     seen:!!p.seen[n.id],vis:!!p.vis[n.id],open:rlNodeOpen(p,n.id),clr:p.clr[n.id]||0,done:!!((n.t==='chest'&&p.chests[n.id])||(n.t==='shrine'&&p.shr[n.id]))}));
   const eq=s.equip,key=JSON.stringify(eq);
   const d={nodes,edges:RL_EDGES,regs,land,mons,el:Object.fromEntries(Object.entries(RL_EL).map(([k,v])=>[k,v.c])),
-    npc:Object.fromEntries(RL_NODES.filter(n=>n.t==='town').map(n=>[n.id,rlFolk('merchant '+n.id)])),folk:Object.fromEntries(RL_NODES.filter(n=>n.t==='town').map(n=>[n.id,rlVillagers(n.id)])),wch:Object.assign({},p.wch||{}),hunt:RL_HUNT,finds:Object.assign({},p.finds||{}),song:rlSong(),clock:rlNow()-Date.now(),seenKey:Object.keys(p.seen).length,
+    npc:Object.fromEntries(RL_NODES.filter(n=>n.t==='town').map(n=>[n.id,rlFolk('merchant '+n.id)])),folk:Object.fromEntries(RL_NODES.filter(n=>n.t==='town').map(n=>[n.id,rlVillagers(n.id)])),wch:Object.assign({},p.wch||{}),hunt:RL_HUNT,finds:Object.assign({},p.finds||{}),lamps:rlLamps(p),song:rlSong(),clock:rlNow()-Date.now(),seenKey:Object.keys(p.seen).length,
     me:{key,look:lookOf(eq),mount:p.mount||null,pos:p.pos,wpos:p.wpos||null},
     lastWild:RL3.lastWild};
   RL3.lastWild=null;return d;
@@ -206,6 +206,7 @@ function rl3dBridge(){
     chest(id,r){return rl3dChest(id,r)},
     find:id=>rl3dFind(id),read(id){rlScene({card:1,t:RL_FINDS[id].t,d:id==='pz-g'?rlSongTold():'All five bowls must burn at the same moment. The wind here blows small fires out first.'});rlSceneShow()},
     tip:id=>rlDotSays(id==='pz-g'?`Listen, Keeper. I think the ${rlSong()[0]} rings first.`:'The big bowls burn the longest. Light the biggest one first and the smallest one last!'),
+    lamps:o=>rlLampCamp(o),
     openHere:rlOpenHere,
     sound:()=>rlSoundNow(),
     savePos(mx,my){const p=P_();if(!p)return;p.wpos=[Math.round(mx),Math.round(my)];rlSave(ui.sId)},
@@ -500,7 +501,7 @@ function rlbEnd(){
   const R=rlUI(),b=R.b,s=S(ui.sId),p=RLS.cache[ui.sId];const won=b.B.status==='win';if(typeof rlSfxEnd==='function')rlSfxEnd(won);
   if(b.ctx.friend)b.res={won,items:[],xp:{},ups:{}};   // a friendly battle (realm-mate.js) changes nothing
   else if(b.ctx.arenaVs){const opp=b.ctx.arenaVs,me=rlArena(s.id);me.used++;const d=rlArenaResult(s.id,opp,won);let items=[];if(won){p.gems+=15;p.gold+=1500;items=[{k:'gems',v:15},{k:'gold',v:1500}];rlQ(p,'arena',{})}else{p.gems+=3;items=[{k:'gems',v:3}]}b.res={won,items,xp:{},ups:{},arenaD:d,rating:me.r};save()}
-  else{const res=rlFinish(p,{...b.ctx,right:rlFought(p,b).ok,kills:b.kills,mons:b.mons,clean:b.B.side[0].every(u=>u.alive)},won,b.team);if(won&&b.ctx.tier!=null)p.clr[b.ctx.node+':'+b.ctx.tier]=1;b.res=res;if(b.ctx.wild){RL3.lastWild={key:b.ctx.wild,won};rlLvMonEnd(won)}}
+  else{const res=rlFinish(p,{...b.ctx,right:rlFought(p,b).ok,kills:b.kills,mons:b.mons,clean:b.B.side[0].every(u=>u.alive)},won,b.team);if(won&&b.ctx.tier!=null)p.clr[b.ctx.node+':'+b.ctx.tier]=1;b.res=res;if(b.ctx.wild){RL3.lastWild={key:b.ctx.wild,won};rlLvMonEnd(won)}if(b.ctx.lamp)rlLampEnd(p,b.ctx,won)}
   if(typeof rlStoryEnd==='function')rlStoryEnd(s,p,b,won);
   try{RL3.f.contentWindow.__rlRest(false)}catch(e){}   // the world makes itself ready while the result is read
   b.actor=null;rlSave(s.id);rlbSync();rlbPanel();const q=document.querySelector('.rlb-top [data-a="rlbQuit"]');if(q)q.textContent='Leave';
