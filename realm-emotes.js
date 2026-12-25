@@ -139,7 +139,10 @@ export function makePicker({at,cls='',may,play,riding=()=>false,say=()=>{}}){
 .emo-b kbd,.emo-w kbd{font:700 11px/1 system-ui,sans-serif;border:1px solid currentColor;border-radius:5px;padding:2px 4px;opacity:.65;background:none}.emo-w kbd{position:absolute;right:4px;top:4px;border:0}
 .touch .emo-b kbd,.touch .emo-w kbd{display:none}@media(max-width:660px){.emo-w{grid-template-columns:repeat(4,1fr);width:min(360px,calc(100vw - 20px));box-sizing:border-box;bottom:auto;top:50%;transform:translate(-50%,-50%)}}
 /* an upright phone: at the lower edge, clear of the page's buttons at the right */
-@media(max-width:660px) and (min-height:481px){.emo-w{top:auto;bottom:12px;transform:translateX(-50%)}}
+@media(max-width:660px) and (min-height:481px){.emo-w{top:auto;bottom:12px;transform:translateX(-50%)}
+/* three low rows, so the student stays in sight above them */
+.touch .emo-w{grid-template-columns:repeat(5,1fr);gap:5px;padding:8px}.touch .emo-w button{min-height:58px;gap:3px;padding:4px 1px;font-size:11.5px}.touch .emo-w button span{font-size:23px}}
+@media(max-width:380px) and (min-height:481px){.touch .emo-w button{font-size:11px}}
 /* a sideways phone: two low rows at the lower edge, so the classmates stay in sight */
 @media(max-height:480px){.touch .emo-w{grid-template-columns:repeat(8,1fr);grid-auto-flow:row;gap:5px;width:min(675px,calc(100vw - 20px));box-sizing:border-box;padding:8px;top:auto;bottom:8px;transform:translateX(-50%)}
 .touch .emo-w button{min-height:46px;gap:2px;padding:3px 1px;font-size:11.5px}.touch .emo-w button span{font-size:20px}.touch .emo-w .x{order:0;grid-area:2/2}}

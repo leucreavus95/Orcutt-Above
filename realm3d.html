@@ -83,13 +83,13 @@
   <div class="reg" id="reg"><b></b><span></span></div>
   <div class="msg" id="msg"></div>
   <div class="stam" id="stam" role="progressbar" aria-label="Stamina" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span>Stamina</span><div><i></i></div></div>
-  <div class="keys" id="keys">WASD walk · Shift run · Space jump<span id="kride" hidden> · R ride</span> · Q E turn · F use · B emotes · Esc menu</div>
+  <div class="keys" id="keys">WASD walk · Shift run · Space jump<span id="kride" hidden> · R <span>ride</span></span> · Q E turn · F use · B emotes · Esc menu</div>
   <div class="mini" id="mini" title="Open the map (M)"><canvas id="minic" width="380" height="338"></canvas><svg id="miniat" viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0-9 6 6-6 6Z" fill="#fff" stroke="#000" stroke-width="2" paint-order="stroke"/></svg><i>MAP</i></div>
 </div>
 <div class="stick" id="stick"><div class="stick-base" id="stickBase"><div class="stick-knob" id="stickKnob"></div></div></div>
 <button class="mzu" id="use"></button>
 <button class="jump" id="jump" aria-label="Jump">Jump</button>
-<button class="jump ride" id="ride" aria-label="Ride or get off">Ride</button>
+<button class="jump ride" id="ride">Ride</button>
 <div class="load" id="load">Building the Realm…</div>
 <script>try{if(parent!==window&&parent.rlLineOn)parent.rlLineOn(window)}catch(e){}</script>   <!-- realm-line.js: files that a lost connection cost are asked for again -->
 <script type="module">
@@ -1590,6 +1590,7 @@ function step(dt,now){
     U.torso.rotation.y=me.yaw||0;U.legs.forEach(l=>{l.rotation.y=0});U.legs[0].parent.rotation.y=0;
     for(const l of U.legs){l.position.x=Math.cos(me.yaw||0)*(l===U.legs[0]?-.13:.13);l.position.z=-Math.sin(me.yaw||0)*(l===U.legs[0]?-.13:.13);l.rotation.order='YXZ';l.rotation.y=me.yaw||0}
     U.head.position.y=.88+(spd>.5?0:Math.sin(now*.003)*.01)}
+  if(me.rideOn!==ride.on){me.rideOn=ride.on;document.getElementById('ride').textContent=ride.on?'Get off':'Ride';document.getElementById('kride').lastChild.textContent=ride.on?'get off':'ride'}
   {const no=maze.on||!!indoors;if(no!==me.noRide){me.noRide=no;document.body.classList.toggle('noride',no)}}
   // region banner
   if(peace&&!still())peace=Math.max(0,peace-Math.max(dt,Math.min(.5,(now-peaceAt)/1000)));peaceAt=now;   // real seconds: dt is cut at .05, which made them longer on a slow computer
