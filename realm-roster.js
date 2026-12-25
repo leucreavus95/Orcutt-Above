@@ -182,16 +182,16 @@ const RL_ROSTER=[
      sk:[rlSk('Kindled Swing',{m:3.0,fx:[['team','heal',4]]}),
          rlSk('Hearthlight Rally',{cd:3,tg:'aA',fx:[['heal',16],['cleanse'],['defUp',2]]}),
          rlSk('Second Dawn',{cd:5,tg:'a1',res:true,fx:[['rez',55],['shield',20,2],['immune',1]]})]}},
-  // Kestran, the pangolin spear knight (chibi art). EPIC. Breaks armor and punishes broken armor:
-  // his thrust pierces and cracks armor, his sweep pushes the line back and raises his scale guard,
-  // and Spearstorm rains jade spears that hit far harder on enemies with broken armor.
+  // Kestran, the jade pangolin. EPIC tank without a weapon: a shield on each arm, and a huge scaled tail that does the hitting. Breaks armor and
+  // punishes broken armor: Jade Tailbreaker pierces and cracks armor, Rain of Scales pushes the line back and closes his scales round him,
+  // and Emerald Quake breaks jade crystals out of the ground that hit far harder on enemies with broken armor.
   // Passive, Scale Plating: takes 20% less damage while above half HP.
   {id:'pan',col:{c:'#2f9a78',l:'#d8fff0',d:'#0e2e24'},vp:['#ffffff','#d8fff0','#5fd9b0','#1e5a46'],
    hero:{n:'Kestran',r:4,role:'def',spd:106,it:'staff',o:'armor',hg:'',lk:[4,9,1,4,1,2,1,1,3,4],ld:{s:'def',v:20},plating:.2,
      ev:['Kestran','Kestran Jadescale','Kestran, the Emerald Bulwark'],
-     sk:[rlSk('Spear Thrust',{m:3.6,sc:'def',ign:.5,fx:[['defBreak',2,55]]}),
-         rlSk('Winding Sweep',{cd:3,tg:'eA',m:1.9,sc:'def',fx:[['atbDown',25,60],['self','shield',18,2]]}),
-         rlSk('Spearstorm',{cd:5,tg:'eA',m:2.4,sc:'def',vsBreak:.7,fx:[['defBreak',1,40]]})]}},
+     sk:[rlSk('Jade Tailbreaker',{m:3.6,sc:'def',ign:.5,fx:[['defBreak',2,55]]}),
+         rlSk('Rain of Scales',{cd:3,tg:'eA',m:1.9,sc:'def',fx:[['atbDown',25,60],['self','shield',18,2]]}),
+         rlSk('Emerald Quake',{cd:5,tg:'eA',m:2.4,sc:'def',vsBreak:.7,fx:[['defBreak',1,40]]})]}},
   // Rowan, the standard-bearer (chibi art). EPIC support. Rally Standard plants his banner and lifts the whole
   // team's ATK, Banner Feint dashes in and snaps the flag in an enemy's face (Blind), and Commanding Sweep
   // swings the banner through every enemy, delaying their turns while pushing his team's turns forward.
@@ -352,7 +352,7 @@ const RL_ROSTER=[
    old paintings are concept art, kept outside the repository. To bring one in,
    add its models (CHAMP in realm-fig3d.js, MODELS in realm3d.html), its card pictures (art/3d) and its id here; students
    who had it get it back by themselves (rlShelve). */
-const RL_CARD3D=new Set(['fox','turtle','ram','moth','tree','ice','mole','bell','thun','wick','beav','crab','lynx','glass','phx','crane','tort','bug','bas','shroom','herb','stag','lance','med']);
+const RL_CARD3D=new Set(['fox','turtle','ram','moth','tree','ice','mole','bell','thun','wick','beav','crab','lynx','glass','phx','crane','tort','bug','bas','shroom','herb','stag','lance','med','pan']);
 RL_EL.any={n:'Star',c:'#ffd96a',d:'#8a6a00',l:'#fff6c9',beats:null};
 (function(){
   for(const R of RL_ROSTER){
