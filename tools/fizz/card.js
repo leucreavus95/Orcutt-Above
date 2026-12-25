@@ -1,0 +1,5 @@
+/* Makes the arcade card picture, art/fizz-card.webp, from the running game: node tools/fizz/card.js <file.png> (site served on 8123), then convert the png */
+const {open,crash}=require('../arcade/kit');(async()=>{const q=await open('fizz','640x280',false,'/tmp');await q.p.addStyleTag({content:'body>:not(#view){visibility:hidden!important}'});
+await q.E(()=>{T.hold(true);T.begin();T.quality(0);T.R.setPixelRatio(2);const G=T.newGame(Math.random);G.start();G.events.length=0;T.G=G;T.auto=()=>({hold:G.me.y+G.me.vy*.15<3.4});G.me.safe=9;skip(1.3);G.zaps=[{s:G.s+4,y:2.3,len:2.7,a:1.35,spin:0,id:.3}];G.stars=[0,1,2,3,4].map(i=>({s:G.s+2+i*.95,y:4.4+Math.sin((i+.6)/5*3.1)*.9}));G.balls=[];G.items=[];T.auto=()=>({hold:true});skip(.1);T.me.at.visible=true;
+  const R=T.R,c=new T.THREE.PerspectiveCamera(26,640/280,.1,190),m=T.me.at.position;c.position.set(m.x+1.4,m.y+.9,8.6);c.lookAt(m.x+1.7,m.y+.6,0);c.updateMatrixWorld();window.draw_=()=>{T.me.at.visible=T.jet.visible=true;R.info.render.frame++;R.render(T.scene,c)}});
+await q.E(()=>draw_());await q.p.screenshot({path:process.argv[2]||'/tmp/fizzcard.png'});await q.b.close()})().catch(crash)

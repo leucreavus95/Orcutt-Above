@@ -4,7 +4,7 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {MeshoptDecoder} from './three-meshopt.js';
-import {makeFace,facePics} from './student-face.js?v=202612251111';
+import {makeFace,facePics} from './student-face.js?v=202612251600';
 const files={},file=u=>files[u]??=fetch(new URL(u,import.meta.url)).then(r=>{if(!r.ok)throw Error(u+' '+r.status);return r.arrayBuffer()}).catch(e=>{delete files[u];throw e});
 // the models are packed (tools/student/pack.mjs), so they need the decoder
 const parse=async u=>{const[b]=await Promise.all([file(u),MeshoptDecoder.ready]);return new Promise((a,n)=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(b.slice(0),'',a,n))};
@@ -28,11 +28,57 @@ function pressed(g,f,h={}){const c=g.clone(),P=c.attributes.position,[cy,a,b,d,k
   c.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(P.count*3),3));c.computeVertexNormals();return c}
 const PADDED=['puffer','vest'];   // thick tops: straps and ribbons lie further out on them
 function over(g){const c=g.clone(),P=c.attributes.position=c.attributes.position.clone();for(let i=0;i<P.count;i++){const y=P.getY(i),z=P.getZ(i);P.setZ(i,z+.0115*Math.max(-1,Math.min(1,(z+.012)/.03))*Math.min(1,Math.max(0,(.748-y)/.02)))}return c}
-// long hair lies against the back, so a board or guitar rides behind it (its strap stays on the shoulder)
 // what is worn on the back. It comes off while they carry something there (bare)
 export const BACKWEAR=['backpack','wings','cape','guitar','skateboard','satchel','jetpack','butterfly','dragonwings','foxtail','bearpack','shellpack'];
-const LONGHAIR={D:.06,F:.03,Q:.06,V:.06,W:.085,Y:.076,S2:.06},RIDES=['skateboard','guitar'];
-function behind(g,far){const c=g.clone(),P=c.attributes.position=c.attributes.position.clone();for(let i=0;i<P.count;i++)P.setZ(i,P.getZ(i)-far);return c}
+// long hair lies against the back, so a board or guitar rides behind it, this far (its strap stays on the shoulder)
+const LONGHAIR={D:.06,F:.03,Q:.06,V:.06,W:.085,Y:.076,S2:.06},RIDES=['skateboard','guitar'],PACKS=['satchel','backpack','jetpack','shellpack','bearpack'];
+// strap 1: only its ends at the pack go along. 2: and where the shoulder straps come down the back they go in under the shirt, or they would show through the hair when the arms swing
+function behind(g,far,strap){const c=g.clone(),P=c.attributes.position=c.attributes.position.clone(),to=(v,w)=>Math.min(1,Math.max(0,v/w));for(let i=0;i<P.count;i++){const y=P.getY(i),z=P.getZ(i);P.setZ(i,!strap?z-far:y<=.58?z-far*to(-z-.07,.015):strap>1?z+.035*to(.76-y,.05)*to(-z-.03,.02):z)}return c}
+/* under a pack, long hair is pressed flat: from the shoulders down all of it lies between BACK and FLAT, so the pack can touch the back as it does over short hair, only CARRY further out: what sticks out of the hair ends inside the pack. The back slopes out below WAIST. more: how much further out all of it lies on a thick top.
+   pack 'satchel': the hair lies over its strap, thicker, and its ends go in under the bag. 'shellpack': its rim is thin, so the hair draws together behind it and ends there. hood: the hair lies over the hood */
+const BACK=.072,FLAT=.096,CARRY=.007,WAIST=.58,OVER=.008,WIDE=.024,HOOD=.026;
+function tucked(g,more,pack,hood){const wide=pack==='satchel',shell=pack==='shellpack',BK=BACK+more+(wide?OVER:0),FL=FLAT+more+(wide?OVER+WIDE:0),out=y=>Math.max(0,WAIST-y)*.12+(hood?HOOD*Math.min(1,Math.max(0,(y-(shell?.67:.62))/.04)):0)-(wide?.024*Math.min(1,Math.max(0,(.6-y)/.05)):0);const c=g.clone(),S=g.attributes.position,P=c.attributes.position=new THREE.BufferAttribute(new Float32Array(S.count*3),3);let far=FL;for(let i=0;i<S.count;i++)if(S.getY(i)<.72)far=Math.max(far,-S.getZ(i));
+  const k=(FL-BK)/(far-BK);for(let i=0;i<S.count;i++){const low=S.getY(i),y=shell&&low<.6?.6-(.6-low)*.2:low,z=S.getZ(i),f=Math.min(1,Math.max(0,(.8-y)/.08));P.setXYZ(i,S.getX(i)*(shell&&-z>BK?1-.42*Math.min(1,Math.max(0,(.7-y)/.1)):1),y,-z>BK?z+(-BK-(-z-BK)*k-out(y)-z)*f:z)}return c}
+/* over a cape, long hair lies on the cloth: from the shoulders down it is laid as far back as the cape hangs there, SINK of it under the cloth, so no gap shows, and it moves with that
+   spot of the cloth. o: the part, g: its geometry, main: the cloth, cg: the cloth's geometry */
+const SINK=.008,CELL=.01;
+function draped(o,g,main,cg){const S=g.attributes.position,Q=cg.attributes.position,H=new Map(),at=(x,y)=>Math.round(x/CELL)+','+Math.round(y/CELL);
+  for(let i=0;i<S.count;i++){const y=S.getY(i),z=S.getZ(i);if(y>.8||z>-.05)continue;const k=at(S.getX(i),y),q=H.get(k);if(!q)H.set(k,{x:S.getX(i),y,z});else if(z<q.z)q.z=z}
+  // the outer side of the cloth, and how it hangs on the bones round each place of the hair
+  const rim=new Map(),out=[],cell=(i,d=.02)=>Math.round(Q.getX(i)/d)+','+Math.round(Q.getY(i)/d);for(let i=0;i<Q.count;i++){const k=cell(i);rim.set(k,Math.min(rim.get(k)??9,Q.getZ(i)))}
+  for(let i=0;i<Q.count;i++)if(Q.getZ(i)<rim.get(cell(i))+.012)out.push(i);
+  const names=o.skeleton.bones.map(b=>b.name),si=cg.attributes.skinIndex,sw=cg.attributes.skinWeight,to=main.skeleton.bones.map(b=>names.indexOf(b.name)),rows=new Map();
+  for(const h of H.values()){const w=new Map();let all=0,z=0;for(const i of out){const d=(Q.getX(i)-h.x)**2+(Q.getY(i)-h.y)**2;if(d>.0016)continue;const f=Math.exp(-d/.0003);all+=f;z+=f*Q.getZ(i);for(let j=0;j<4;j++){const b=to[si.getComponent(i,j)];if(b>=0)w.set(b,(w.get(b)||0)+f*sw.getComponent(i,j))}}
+    if(!all)continue;h.w=w;const y=Math.round(h.y/CELL);(rows.get(y)||rows.set(y,[]).get(y)).push(h.z-z/all+SINK)}
+  if(!rows.size)return g;
+  const top=80,low=Math.min(...rows.keys()),far=[];let was=0;for(let y=top;y>=low;y--){const L=(rows.get(y)||[]).sort((a,b)=>a-b);was=Math.max(was,L.length?L[Math.floor(L.length*.85)]:0);far.push(was)}
+  const even=far.map((v,i)=>{let a=0;for(let j=-3;j<=3;j++)a+=far[Math.min(far.length-1,Math.max(0,i+j))];return a/7});
+  const c=g.clone(),n=S.count,P=c.attributes.position=new THREE.BufferAttribute(new Float32Array(n*3),3),I=new THREE.BufferAttribute(new Uint16Array(n*4),4),W=new THREE.BufferAttribute(new Float32Array(n*4),4),gi=g.attributes.skinIndex,gw=g.attributes.skinWeight;
+  for(let i=0;i<n;i++){const x=S.getX(i),y=S.getY(i),z=S.getZ(i),f=top-y/CELL,a=Math.floor(f),u=f<=0?0:a>=even.length-1?even.at(-1):even[a]+(even[a+1]-even[a])*(f-a),on=Math.min(1,Math.max(0,(-z-.02)/.04));P.setXYZ(i,x,y,z-u*on);
+    const h=H.get(at(x,y)),m=h&&h.w?Math.min(1,Math.max(0,(.79-y)/.07))*on:0,w=new Map();for(let j=0;j<4;j++)w.set(gi.getComponent(i,j),(w.get(gi.getComponent(i,j))||0)+gw.getComponent(i,j)*(1-m));
+    if(m){let all=0;for(const v of h.w.values())all+=v;for(const[b,v]of h.w)w.set(b,(w.get(b)||0)+v/all*m)}
+    const L=[...w].sort((p,q)=>q[1]-p[1]).slice(0,4),all=L.reduce((s,q)=>s+q[1],0);for(let j=0;j<4;j++){I.setComponent(i,j,L[j]?L[j][0]:0);W.setComponent(i,j,L[j]?L[j][1]/all:0)}}
+  c.setAttribute('skinIndex',I);c.setAttribute('skinWeight',W);return c}
+/* A guitar's neck and the tips of wings stay clear of hats, also when the head leans back in a run or in the saddle.
+   The guitar hangs flatter, turned by LEAN round the middle of its body, with its neck a little off the back, so the arms swing past it. Wings under a wide hat sit DROP lower and bend back above FOLD */
+const LEAN=.38,OFF=.14,AWAY=.003,DROP=.05,FOLD=.7,BEND=.55,BRIMS=['wizard','capback','bucket','tophat','santa'],TIPS=['dragonwings','butterfly'];
+function leaned(g){const c=g.clone(),P=c.attributes.position=c.attributes.position.clone(),N=c.attributes.normal=c.attributes.normal.clone(),s=Math.sin(-LEAN),k=Math.cos(LEAN),X=0,Y=.585;
+  for(let i=0;i<P.count;i++){const x=P.getX(i)-X,y=P.getY(i)-Y,a=N.getX(i),b=N.getY(i);P.setXY(i,X+x*k-y*s,Y+x*s+y*k);N.setXY(i,a*k-b*s,a*s+b*k);P.setZ(i,P.getZ(i)-AWAY-Math.max(0,Math.hypot(x,y)-.06)*OFF*(y>0?1:0))}return c}
+function folded(g){const c=g.clone(),P=c.attributes.position=c.attributes.position.clone();for(let i=0;i<P.count;i++){const y=P.getY(i);P.setY(i,y-DROP);P.setZ(i,P.getZ(i)-Math.max(0,y-FOLD)*BEND)}return c}
+/* What is tied round the neck lies flat at the back under long hair: behind NAPE only a SQUASH of its depth is left */
+const NAPE=.066,SQUASH=.2,TIED=['bandana','scarf'];
+function flat(g){const c=g.clone(),P=c.attributes.position=c.attributes.position.clone();for(let i=0;i<P.count;i++){const z=P.getZ(i);if(z<-NAPE)P.setZ(i,-NAPE+(z+NAPE)*SQUASH)}return c}
+/* A ponytail stays clear of what is worn on the back. The high one swings out this far from its band down to where the pack begins (ON), and its end moves with the back */
+const TAIL={backpack:.08,bearpack:.075,jetpack:.05,shellpack:.04,skateboard:.055,guitar:.025,cape:.05,satchel:.01},ON=.72;
+const tailed=(o,g)=>{const c=g.clone(),n=g.attributes.position.count,bone=k=>o.skeleton.bones.findIndex(b=>b.name===k),head=bone('Head'),back=bone('Spine02');c.attributes.position=c.attributes.position.clone();c.attributes.skinIndex=new THREE.BufferAttribute(new Uint16Array(n*4),4);c.attributes.skinWeight=new THREE.BufferAttribute(new Float32Array(n*4),4);
+  return{c,P:c.attributes.position,n,hang(i,e){c.attributes.skinIndex.setXYZW(i,head,back,0,0);c.attributes.skinWeight.setXYZW(i,1-e,e,0,0)}}};
+function swung(o,g,from,far){const{c,P,n,hang}=tailed(o,g);
+  for(let i=0;i<n;i++){const d=Math.min(1,Math.max(0,(.97-P.getY(i))/(.97-ON)))*Math.min(1,Math.max(0,(from-P.getZ(i))/.01)),e=d*d*(3-2*d);P.setZ(i,P.getZ(i)-far*e);hang(i,e)}return c}
+/* The low one, worn under hats, keeps its shape: it is SMALL times as big and lifted by LIFTED round its band (BAND: y, z). Past its first part (.03 to .14 below the band) all of it follows the back equally (HALF), so it never bends into a flag */
+const BAND=[.845,-.135],SMALL=.75,LIFTED=.5,HALF=.7;
+function lifted(o,g,from){const{c,P,n,hang}=tailed(o,g),N=c.attributes.normal=g.attributes.normal.clone(),[Y,Z]=BAND;
+  for(let i=0;i<n;i++){const y=P.getY(i)-Y,z=P.getZ(i)-Z,on=Math.min(1,Math.max(0,(from-P.getZ(i))/.001))*Math.min(1,Math.max(0,(.03-y)/.02)),t=LIFTED*on,q=1-(1-SMALL)*on,s=Math.sin(t),k=Math.cos(t),a=N.getY(i),b=N.getZ(i),d=Math.min(1,Math.max(0,(-.03-y)/.11))*on;
+    P.setXYZ(i,P.getX(i)*q,Y+(y*k-z*s)*q,Z+(y*s+z*k)*q);N.setXYZ(i,N.getX(i),a*k-b*s,a*s+b*k);hang(i,HALF*d*d*(3-2*d))}return c}
 /* A chain or ribbon round the neck, laid on the top that is worn, whatever it is: wherever it would sink into the cloth it comes up to lie on it, and it moves with that spot of the
    cloth. Beads and stones stay whole; a ribbon keeps its thickness. o: the part, g: its geometry, tops: the parts of the top */
 const LAID=['necklace','pearls','medal'],HIGHEST=.035;
@@ -90,8 +136,14 @@ export async function dress(body){
     const off=new Set();for(const k in got){if(on[k]&&on[k]!==got[k])for(const o of on[k].parts)o.visible=false;on[k]=got[k];if(!got[k])continue;
       for(const o of got[k].parts){const n=o.material.name;o.visible=!(k==='shoes'&&/fur$/.test(n)&&l.bottom&&LONG.includes(l.bottom.m));if(k==='hair'||k==='beard'){if(!/band/.test(n))o.material.color.set(l.hairc).multiplyScalar(1.25)}else{const c=(l[k].c||{})[n.split('-').pop()];o.userData.own??=o.material.color.clone();if(c)o.material.color.set(c);else o.material.color.copy(o.userData.own);if(/glass$/.test(n)){o.material.transparent=true;o.material.opacity=.14;o.material.depthWrite=false;o.castShadow=false}else if(/lens$/.test(n))o.material.roughness=.25}}
       for(const t of got[k].hide)off.add(t)}
-    if(got.hair){const fits=['hat','eyewear'].filter(k=>got[k]&&got[k].fit),key='fit '+fits.map(k=>l[k].m).join(' ');for(const o of got.hair.parts){o.userData.full??=o.geometry;o.geometry=fits.length?(o.userData[key]??=fits.reduce((g,k)=>pressed(g,got[k].fit,got.hair.fit||undefined),o.userData.full)):o.userData.full}}
-    if(got.extra){const thick=l.top&&PADDED.includes(l.top.m);for(const o of got.extra.parts){o.userData.full??=o.geometry;const far=RIDES.includes(l.extra.m)&&!/loop$/.test(o.material.name)&&LONGHAIR[l.hair];o.geometry=far?(o.userData['behind'+far]??=behind(o.userData.full,far)):thick?(o.userData.over??=over(o.userData.full)):o.userData.full;
+    if(got.hair){const fits=['hat','eyewear'].filter(k=>got[k]&&got[k].fit),key='fit '+fits.map(k=>l[k].m).join(' ');for(const o of got.hair.parts){o.userData.full??=o.geometry;o.geometry=fits.length?(o.userData[key]??=fits.reduce((g,k)=>pressed(g,got[k].fit,got.hair.fit||undefined),o.userData.full)):o.userData.full;
+      if(got.extra&&LONGHAIR[l.hair]&&PACKS.includes(l.extra.m)){const more=l.top&&PADDED.includes(l.top.m)?.0115:0,hood=!!l.top&&l.top.m==='hoodie';o.geometry=o.userData['tucked '+more+l.extra.m+hood+key]??=tucked(o.geometry,more,l.extra.m,hood)}
+      else if(got.extra&&l.hair==='E'&&TAIL[l.extra.m]&&!/band/.test(o.material.name))o.geometry=o.userData['swung '+l.extra.m+key]??=low?lifted(o,o.geometry,got.hair.fit.tail):swung(o,o.geometry,got.hair.fit.tail,TAIL[l.extra.m]);
+      else if(got.extra&&LONGHAIR[l.hair]&&l.extra.m==='cape'){const thick=!!l.top&&PADDED.includes(l.top.m),q=got.extra.parts.find(q=>/main$/.test(q.material.name));q.userData.full??=q.geometry;o.geometry=o.userData['cape '+thick+key]??=draped(o,o.geometry,q,thick?(q.userData.over??=over(q.userData.full)):q.userData.full)}}}
+    if(got.extra){const thick=l.top&&PADDED.includes(l.top.m);for(const o of got.extra.parts){o.userData.full??=o.geometry;const pack=PACKS.includes(l.extra.m),strap=/trim$/.test(o.material.name),far=(pack||RIDES.includes(l.extra.m)&&!/loop$/.test(o.material.name))&&LONGHAIR[l.hair]&&(pack?CARRY:LONGHAIR[l.hair]);o.geometry=thick&&(pack||!far)?(o.userData.over??=over(o.userData.full)):o.userData.full;
+      if(far)o.geometry=o.userData['behind'+far+(pack&&thick)]??=behind(o.geometry,far,pack&&strap?l.extra.m==='satchel'?1:2:0);
+      const G=o.geometry,m=l.extra.m,turned=m==='guitar'&&!/loop$/.test(o.material.name)?leaned:TIPS.includes(m)&&l.hat&&BRIMS.includes(l.hat.m)?folded:TIED.includes(m)&&LONGHAIR[l.hair]?flat:null;
+      if(turned)o.geometry=o.userData[turned.name+G.uuid]??=turned(G);
       if(got.top&&LAID.includes(l.extra.m))o.geometry=o.userData['on '+l.top.m]??=laid(o,o.geometry,got.top.parts)}}
     back=!!(l.extra&&BACKWEAR.includes(l.extra.m));bare(light);
     const ix=skin.geometry.index;let n=0;for(let t=0;t<full.length/3;t++)if(!off.has(t)){ix.array[n++]=full[t*3];ix.array[n++]=full[t*3+1];ix.array[n++]=full[t*3+2]}ix.needsUpdate=true;skin.geometry.setDrawRange(0,n);return true}

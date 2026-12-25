@@ -370,7 +370,7 @@ function rlGearDetail(p,g,forHero){
 function rlModal(s,p){
   const R=rlUI(),M=R.modal;if(!M)return'';
   if(M.t==='gear'){const h=R.hero,slot=M.slot,fits=g=>RL_SLOTS[slot].fit.includes(g.s),list=p.gear.filter(fits).sort((a,b)=>RL_GRAR.indexOf(b.r)-RL_GRAR.indexOf(a.r)||b.lv-a.lv),g=p.gear.find(x=>x.i===R.gsel&&fits(x));
-    return`<div class="scrim" data-a="rlModalClose"><div class="modal" role="dialog" aria-modal="true" style="width:min(860px,100%)"><div class="row" style="justify-content:space-between"><h3>${esc(RL_H[h].n)} · ${RL_SLOTS[slot].at||RL_SLOTS[slot].n}</h3><button class="btn sm" data-a="rlModalX">Close</button></div><div class="rl-gwrap"><div class="rl-ggrid">${list.map(x=>rlGearCard(p,x,x.i===R.gsel)).join('')||`<p class="muted">No ${RL_SLOTS[slot].n.toLowerCase()} yet.</p>`}</div>${g?rlGearDetail(p,g,h):''}</div></div></div>`}
+    return`<div class="scrim" data-a="rlModalClose"><div class="modal rl-gmodal" role="dialog" aria-modal="true" style="width:min(860px,100%)"><div class="row" style="justify-content:space-between"><h3>${esc(RL_H[h].n)} · ${RL_SLOTS[slot].at||RL_SLOTS[slot].n}</h3><button class="btn sm" data-a="rlModalX">Close</button></div><div class="rl-gwrap"><div class="rl-ggrid">${list.map(x=>rlGearCard(p,x,x.i===R.gsel)).join('')||`<p class="muted">No ${RL_SLOTS[slot].n.toLowerCase()} yet.</p>`}</div>${g?rlGearDetail(p,g,h):''}</div></div></div>`}
   return'';
 }
 

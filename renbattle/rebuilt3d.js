@@ -1,4 +1,4 @@
-// Kai, Fern, Crag, Nyx, Arlo, Digby, Chime, Origa, Garrow, Tink, Vexis, Pip, Sage, Thorne, Milo, Brenna, Brontos, Kestran and Ignis: one player for all nineteen. Same controls as every other fighter (used by realm-fig3d.js).
+// Kai, Fern, Crag, Nyx, Arlo, Digby, Chime, Origa, Garrow, Tink, Vexis, Pip, Sage, Thorne, Milo, Brenna, Brontos, Kestran, Ignis and Corvin: one player for all twenty. Same controls as every other fighter (used by realm-fig3d.js).
 // Their models come from Tripo; their skeletons and every move were made for them in code and saved as clips, as in their approved 3D arena pages.
 // Files: models/<name>-<stage>.glb (model and all moves). What flies when they strike is in renbattle/fx/<name>.js.
 import * as THREE from '../three.module.min.js';
@@ -83,7 +83,12 @@ const HERO={
   ignis:{K:[1.5,1.54,1.62],clips:[['bolt',.59,.74],['arc',1.27,2.06],['burst',.80,.94]],more:{blast:1.46,blast3:1.46},down:2.6,grip:[
     {tip:[.2,.085,.085],butt:[.14,.022,-.305],dir:[.1511,.1574,.9759],palm:[.02,-.03,.03]},
     {tip:[.195,.087,.11],butt:[.141,.015,-.28],dir:[.1349,.1799,.9744],palm:[.02,-.03,.03]},
-    {tip:[.185,.082,.148],butt:[.166,.008,-.244],dir:[.0483,.1866,.9813],palm:[.02,-.03,.03]}]}};
+    {tip:[.185,.082,.148],butt:[.166,.008,-.244],dir:[.0483,.1866,.9813],palm:[.02,-.03,.03]}]},
+  // both hands hold his quill: tip is the point of its nib. charge (a gait, so not in `more`): the nib trails behind him on his way to an enemy, flock: he breaks up into ravens and stands at home again
+  corvin:{K:[1.46,1.5,1.56],clips:[['shot',.385,.64],['script',2.28,2.64],['sigils',1.76,2.94]],more:{flock:1.76},down:2.6,grip:[
+    {tip:[.0613,-.3111,.1632],butt:[-.039,.5082,-.5177],dir:[.0937,-.7657,.6364],palm:[.0157,.0344,.0656]},
+    {tip:[.0651,-.3203,.1521],butt:[-.0449,.5221,-.4984],dir:[.1028,-.7873,.608],palm:[.0171,.0338,.0688]},
+    {tip:[.0476,-.3214,.186],butt:[.0578,.5069,-.4913],dir:[-.0095,-.7741,.633],palm:[.0506,.0077,.0716]}]}};
 const MOVE=['slash','bolt','ward'],files=shelf();
 function load(name,stage){const k=name+'-'+stage;return files[k]||(files[k]=(async()=>{const L=new GLTFLoader();L.setMeshoptDecoder(await decoder());
   const g=await L.loadAsync(BASE+'models/'+k+'.glb'+(OWN[k.split('-')[0]]||VER));g.scene.traverse(m=>{if(m.isMesh)m.material.side=THREE.DoubleSide});return{scene:g.scene,clips:g.animations}})().catch(e=>{delete files[k];throw e}))}
