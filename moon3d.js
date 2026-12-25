@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Moon Plane. How the plane flies and what hangs in the sky is decided in moon-rules.js; this draws it.
    Seen from the side: x goes along the flight, y up, z toward the camera. You throw from the roof of the school. Everything is made in code. */
-import {THREE,K,V,clamp,mix,ease,near,PI,TAU,J,any,seeded,FONT,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,moved,canvas,texture,matte,solid,shiny,wait,wave,myLook,arcade} from './grow-kit.js?v=202612252347';
-import {newGame,SHOP,THINGS,ZONES,MOON,ROOF,NIGHT} from './moon-rules.js?v=202612252347';
+import {THREE,K,V,clamp,mix,ease,near,PI,TAU,J,any,seeded,FONT,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,moved,canvas,texture,matte,solid,shiny,wait,wave,myLook,arcade} from './grow-kit.js?v=202612252348';
+import {newGame,SHOP,THINGS,ZONES,MOON,ROOF,NIGHT} from './moon-rules.js?v=202612252348';
 
 let holding=false,burning=false;
 const A=await arcade({id:'moon3d',test:'MOONP',name:'Moon Plane',intro:'Throw a paper plane from the school roof and make it reach the moon. Every star you catch buys fans, longer wings and rockets. But hurry, the moon is going down.',go:'Climb on the roof',dark:'22,28,74',sky:'#8fd3f5',fog:[60,230],light:['#ffffff','#a9b8c9',1.9,'#fff3da',2.3],shade:11,music:{speed:108,seed:8,calm:.3,chords:[[0,7,12,16],[-3,4,9,16],[5,9,12,17],[2,7,11,14]]},
