@@ -21,9 +21,9 @@ const REACH=4.2,TALLEST=240,ROCK=5,REACHES=3.6;   // how near a ring counts, and
 const tenths=ms=>Math.round(Math.max(0,ms)/100);
 export const raceTime=ms=>{const t=tenths(ms);return`${Math.floor(t/600)}:${(t%600/10).toFixed(1).padStart(4,'0')}`};
 const LANES=[0,1.7,-1.7,3.4,-3.4],JUMP=12;   // where racers stand on the start line, in metres to the side, so several can start at once. JUMP: nobody rides this far in one picture, so they traveled
-/* A: {THREE, scene, me, heightAt, pushOut, works: the trees, rocks and bushes, which use F too [{x, z}], labelTex, shy, ride, person, others(): classmates nearby [{id, x, z, ride}], myId(): this student among them, data(), raced(reg, ms, mount) -> what to say, say, hold(on), camYaw (get and set)} */
+/* A: {THREE, scene, me, heightAt, pushOut, works: the trees, rocks and bushes, which use F too [{x, z}], labelTex, shy, ride, person, others(): classmates nearby [{id, x, z, ride}], myId(): this student among them, racers(): classmates in a race, also far away (racing() in realm-friends.js), clock(): the live server's time in ms, data(), raced(reg, ms, mount) -> what to say, say, hold(on), camYaw (get and set)} */
 export function makeRace(A){
-  const{THREE,scene,me,ride}=A,keepers=new Map();let R=null,near=null,look=0;
+  const{THREE,scene,me,ride}=A,keepers=new Map();let R=null,near=null,look=0,over=null,ask=0;const told=new Map(),news=[];
   const box=document.createElement('div');box.id='race';box.setAttribute('role','status');document.querySelector('.hud').append(box);
   const st=document.createElement('style');st.textContent=`
   #race{display:none;position:absolute;left:50%;top:74px;transform:translateX(-50%);padding:10px 18px;border-radius:14px;background:rgba(18,16,30,.82);text-align:center;font:700 15px system-ui,sans-serif;white-space:nowrap}#race.on{display:block}
@@ -57,24 +57,39 @@ export function makeRace(A){
     return[x,z]}
   function start(k){if(R)return;if(!ride.has)return A.say('You need a mount to race. The merchant in every village sells them.',3600);
     const C=COURSES[k.reg],[x,z]=C[0];[me.x,me.z]=lane(C);me.vx=me.vz=0;me.yaw=Math.atan2(C[1][0]-x,C[1][1]-z);A.camYaw=me.yaw+Math.PI;if(!ride.on&&ride.state!=='come')ride.toggle();
-    R={reg:k.reg,i:1,t:0,wait:0,go:3.2,x:me.x,z:me.z,came:false};A.hold(true);put(next,1);put(after,2)}
+    R={reg:k.reg,i:1,t:0,wait:0,go:3.2,x:me.x,z:me.z,came:false,with:new Map(),place:'',at:null};A.hold(true);put(next,1);put(after,2)}
   function end(why){if(!R)return;next.visible=after.visible=false;if(R.go>0)A.hold(false);R=null;show('');if(why)A.say(why,3600)}
   function ring(){R.i++;const C=COURSES[R.reg];A.ding&&A.ding();if(R.i<C.length){put(next,R.i);put(after,R.i+1);return}
-    const{reg,t}=R,ms=Math.round(t*1000);end('');A.say(A.raced(reg,ms,ride.has)||`You finished in ${raceTime(ms)}.`,6000)}
+    const{reg,t}=R,ms=Math.round(t*1000),b=best(reg).top[0];over={w:`E${reg}-${tenths(ms)}-${!b||tenths(ms)<tenths(b[1])?1:0}`,till:Date.now()+6000};with0={reg,ids:new Set(R.with.keys()),till:Date.now()+3e4};end('');A.say(A.raced(reg,ms,ride.has)||`You finished in ${raceTime(ms)}.`,6000)}
   const best=reg=>{const B=(A.data().race||{}).best||{};return B[reg]||{me:0,top:[]}};
-  function step(dt){if(!R&&(look-=dt)<0){look=.5;around()}
+  /* ---------- classmates in a race ----------
+     Everybody rides against their own clock, so only those who set off within TOGETHER seconds of each other are in one race: the card says who is ahead there, in two words.
+     A finish is one short line at the bottom, for those who race with them or stand near, and only while nothing else is said there. */
+  const TOGETHER=8,NEAR=60;let with0=null;
+  function mates(dt){if((ask-=dt)>0)return;ask=.4;const L=A.racers(),now=Date.now(),seen=new Set();
+    for(const o of L){seen.add(o.id);
+      if(o.i!=null){told.delete(o.id);if(R&&o.reg===R.reg&&o.at!=null&&R.at!=null&&Math.abs((o.at-R.at+150)%100-50)<=TOGETHER)R.with.set(o.id,{i:o.i,x:o.x,z:o.z})}
+      else if(!told.has(o.id)){told.set(o.id,1);const w=R&&R.with.get(o.id),mine=w||with0&&with0.till>now&&with0.reg===o.reg&&with0.ids.has(o.id);if(w)w.end=1;
+        if(mine||Math.hypot(o.x-me.x,o.z-me.z)<NEAR)news.push({t:`${o.name.split(' ')[0]} finished in ${raceTime(o.end)}${o.first?', the fastest in class':''}.`,till:now+9000})}}
+    for(const id of told.keys())if(!seen.has(id))told.delete(id);
+    if(R){for(const[id,w]of R.with)if(!w.end&&!seen.has(id))R.with.delete(id);   // they got off, or left
+      const C=COURSES[R.reg],left=(i,x,z)=>Math.hypot(C[i][0]-x,C[i][1]-z),d=left(R.i,me.x,me.z);let n=1;for(const w of R.with.values())if(w.end||w.i>R.i||w.i===R.i&&left(w.i,w.x,w.z)<d)n++;R.place=R.with.size?` · ${n}${['st','nd','rd'][n-1]||'th'} of ${R.with.size+1}`:''}
+    while(news.length&&news[0].till<now)news.shift();if(news.length&&!A.saying())A.say(news.shift().t,3000)}
+  function step(dt){mates(dt);if(!R&&(look-=dt)<0){look=.5;around()}
     near=null;box.classList.toggle('ask',!R);if(!R){for(const k of keepers.values())if(Math.hypot(k.x-me.x,k.z-me.z)<3.4)near=k;
       if(near){const b=best(near.reg);show(`Race through ${COURSES[near.reg].length-1} rings<ol>${b.top.map(([n,ms])=>`<li><span>${b.top.findIndex(o=>tenths(o[1])===tenths(ms))+1}. ${esc(n)}</span><span>${raceTime(ms)}</span></li>`).join('')}</ol><small>${b.me?`Your best is ${raceTime(b.me)}`:'You have no time here yet'}</small>`)}else show('');return}
     if(Math.hypot(me.x-R.x,me.z-R.z)>JUMP)return end('You left the course, so the race is over.');R.x=me.x;R.z=me.z;
     if(ride.state==='on'||ride.state==='come')R.came=true;else if(R.came)return end('You got off, so the race is over.');
     if(R.go>0){// the mount comes first, then the count
       if(ride.on||R.wait>6)R.go-=dt;else{R.wait+=dt;if(R.wait>5)return end('Your mount can’t come right now. Try again in a moment.')}
-      show(ride.on?`<div class="go">${Math.min(3,Math.max(1,Math.ceil(R.go)))}</div>`:'Get ready…');if(R.go<=0)A.hold(false);return}
+      if(R.go<=0)R.at=Math.floor(A.clock()/1000)%100;show(ride.on?`<div class="go">${Math.min(3,Math.max(1,Math.ceil(R.go)))}</div>`:'Get ready…');if(R.go<=0)A.hold(false);return}
     R.t+=dt;if(R.t>TALLEST)return end('That took too long. Talk to the race keeper to try again.');
     const C=COURSES[R.reg],[x,z]=C[R.i],dx=x-me.x,dz=z-me.z,d=Math.hypot(dx,dz);if(d<REACH)return ring();
     next.children[0].scale.setScalar(1+Math.sin(R.t*6)*.05);const a=Math.atan2(dx,dz)-(A.camYaw+Math.PI);
-    show(`<div class="big"><span class="way" style="transform:rotate(${(-a*180/Math.PI).toFixed(0)}deg)"></span><span>${raceTime(R.t*1000)}</span></div><small>Ring ${R.i} of ${C.length-1} · ${Math.round(d)} m</small>`)}
+    show(`<div class="big"><span class="way" style="transform:rotate(${(-a*180/Math.PI).toFixed(0)}deg)"></span><span>${raceTime(R.t*1000)}</span></div><small>Ring ${R.i} of ${C.length-1} · ${Math.round(d)} m${R.place}</small>`)}
   return{step,end,
+    // for the classmates: the ring this student rides to, and for some seconds the time they finished in
+    get telling(){if(R)return`R${R.reg}-${R.at==null?0:R.i+'-'+R.at}`;if(over&&Date.now()>over.till)over=null;return over?over.w:''},
     // mine: how far off the tree, rock or bush F would work on is (gather.reach, 0 while working). Whichever is nearer gets the F button
     use:(mine=9)=>near&&Math.hypot(near.x-me.x,near.z-me.z)<=mine?[ride.has?'Race':'About the race',()=>start(near)]:null,get on(){return!!R},// wandering monsters keep away from a racer and from the keepers
     get safe(){return!!R||[...keepers.values()].some(k=>Math.hypot(k.x-me.x,k.z-me.z)<12)},get R(){return R},spots,keepers,COURSES}}

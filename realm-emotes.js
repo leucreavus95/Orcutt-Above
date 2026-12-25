@@ -27,7 +27,7 @@ const POSES={
   cheer:t=>{const b=abs(sin(t*7));return{up:b*.05,hip:[0,-.03*(1-b),0],lean:-.08,head:[-.28,0,0],L:[.185,.27+b*.03,.03],R:[-.185,.27+b*.03,.03],Lp:[1,-.1,0],Rp:[-1,-.1,0]}},
   clap:t=>{const c=max(0,sin(t*13));return{lean:.05,head:[-.05,sin(t*2.2)*.12,0],hip:[0,-.008*c,0],L:[.028+c*.085,-.045,.2],R:[-.028-c*.085,-.045,.2],Lp:[.9,-.8,-.2],Rp:[-.9,-.8,-.2]}},
   laugh:t=>{const s=sin(t*15)*.5+.5,b=.16+.12*sin(t*1.9);return{hip:[0,-.02-s*.006,-.03],lean:b-.1+s*.07,head:[-.12-s*.14,sin(t*2.4)*.14,.06],L:[.036,-.115,.155],R:[-.036,-.14,.15],Lp:[1,-.3,-.2],Rp:[-1,-.3,-.2]}},
-  bow:t=>{const k=bump(t,.15,.8,1.6,2.35);return{hip:[0,-.012*k,-.07*k],lean:.85*k,head:[.25*k,0,0],R:[-.13+.115*k,-.27+.13*k,.05+.2*k],Rp:[-1,-.3,-.1],L:[.17+.09*k,-.29+.1*k,.03-.13*k],Lp:[1,.1,-.6]}},
+  bow:(t,deep=1)=>{const k=bump(t,.15,.8,1.6,2.35);return{hip:[0,-.012*k,-.07*k],lean:.85*k*deep,head:[.25*k,0,0],R:[-.13+.115*k,-.27+.13*k,.05+.2*k],Rp:[-1,-.3,-.1],L:[.17+.09*k,-.29+.1*k,.03-.13*k],Lp:[1,.1,-.6]}},
   flex:t=>{const a=ramp(t,1.35,1.75),p=sin(t*9)*.008,q=1-a;   // both arms up, then fists together in front of the belt
     return{hip:[0,-.025,0],lean:-.05+a*.2,twist:.16*sin(t*1.7)*q,head:[a*.05,.22*q*sin(t*1.7),0],L:[.2*q+.036*a,.115*q-.085*a+p,.03*q+.185*a],R:[-.2*q-.036*a,.115*q-.085*a+p,.03*q+.185*a],Lp:[1,-.25+.35*a,-.1],Rp:[-1,-.25+.35*a,-.1],Lf:[.03,0,0],Rf:[-.03,0,0]}},
   dance:t=>{const w=t*PI*2.1,s=sin(w),b=abs(cos(w));   // side to side, two beats each way, arms swinging across
@@ -49,7 +49,7 @@ const POSES={
   facepalm:t=>{const k=ramp(t,.1,.55),n=sin(max(0,t-.8)*5)*.12*bump(t,.8,1,2.1,2.4);return{lean:.12*k,hip:[0,-.008*k,0],head:[.5*k,n,0],R:[-.17+.145*k,-.29+.425*k,.03+.125*k],Rp:[-1,-.55,.25],L:[.12,-.19,.09],Lp:[1,-.4,-.35]}}};
 
 export function makeEmoter(group){
-  const B={};group.traverse(o=>{if(o.isBone)B[o.name]=o});const all=Object.values(B),kept=all.map(b=>[b,b.quaternion.clone(),b.position.clone()]);let used=false,gone=false,e=null,t=0,w=0,next=null;
+  const B={};group.traverse(o=>{if(o.isBone)B[o.name]=o});const all=Object.values(B),kept=all.map(b=>[b,b.quaternion.clone(),b.position.clone()]);let front=1/0,deep=1,used=false,gone=false,e=null,t=0,w=0,next=null;
   const p=b=>b.getWorldPosition(V()),wq=b=>b.getWorldQuaternion(Q());
   const setW=(b,q)=>{b.quaternion.copy(wq(b.parent).invert().multiply(q));b.updateWorldMatrix(false,true)};
   const turnTo=(b,child,want)=>{const o=p(b);setW(b,wq(b).premultiply(Q().setFromUnitVectors(p(child).sub(o).normalize(),want.clone().sub(o).normalize())))};
@@ -76,7 +76,9 @@ export function makeEmoter(group){
       // halfway into a pose the feet go straight from where they stood to where the pose has them, and never into the ground
       if(!arms){B.Hips.updateWorldMatrix(false,true);feet.forEach(([s,,,f0,q0,t0],i)=>{const[f1,q1,t1]=to[i],hipAt=p(B[s+'UpLeg']),f=f0.clone().lerp(f1,k),knee=p(B[s+'Leg']).sub(hipAt).addScaledVector(Z,.03*tall),L=[B[s+'UpLeg'],B[s+'Leg'],B[s+'Foot']],q=q0.clone().slerp(q1,k);
         limb(...L,f,knee);setW(L[2],q);const sunk=min(t0.y,t1.y)-p(B[s+'ToeBase']).y;if(sunk>0){f.y+=sunk;limb(...L,f,knee);setW(L[2],q)}})}}}
-  return{bones:B,get on(){return e},// how much they sit: whoever walks off gets up first
+  return{bones:B,
+    // how far away somebody stands in front of them, in metres: the nearer, the smaller the bow, or two who bow to each other would knock heads
+    set front(d){front=d},get on(){return e},// how much they sit: whoever walks off gets up first
     // they walk out of a dance or off the ground: the others hear it now, not when it is over
     get gone(){return gone},get sunk(){return e==='sit'?w:0},get held(){return!!e&&!!EMOTES[e].hold},get t(){return t},get up(){return w},
     // moving: they walk or ride, so only the arms can. True when it is made, now or after the one that is still going: then the others have to hear of it
@@ -84,9 +86,9 @@ export function makeEmoter(group){
     // undoes the pose, so the body's own animation starts from its own. Call before it
     before(){if(!used)return;for(const[b,q,o]of kept){b.quaternion.copy(q);b.position.copy(o)}used=false},
     // after the body's own animation. moving: they walk, so it ends
-    step(dt,moving){if(!e)return;const E=EMOTES[e];if(E.arms)moving=false;t+=dt;if(moving&&E.hold)gone=true;const end=moving||gone||next||t>=1e6||!E.hold&&t>E.T-.25;w=min(1,max(0,w+(end?-dt/(e==='sit'?.4:moving?.15:.25):dt/(E.hold?.4:.22))));
+    step(dt,moving){if(!e)return;const E=EMOTES[e];if(E.arms)moving=false;{const to=min(1,max(.15,.15+(front-.7)*.95));deep=t?deep+(to-deep)*min(1,dt*6):to}t+=dt;if(moving&&E.hold)gone=true;const end=moving||gone||next||t>=1e6||!E.hold&&t>E.T-.25;w=min(1,max(0,w+(end?-dt/(e==='sit'?.4:moving?.15:.25):dt/(E.hold?.4:.22))));
       if(end&&!w){e=null;if(moving)next=null;if(next){e=next;next=null;t=0;gone=false}return}
-      pose(POSES[e](min(t,t>=1e6?E.T:t)),ease(w),E.arms)}}}
+      pose(POSES[e](min(t,t>=1e6?E.T:t),deep),ease(w),E.arms)}}}
 
 /* The picker: a button, and a window with every emote. key(code): the pages hand their keys to it: B opens it, 1 to 0 make the first ten.
    A: {at: where the button goes, cls: its class, may(): can they now, play(e), riding(): are they on a mount, say(text)}
@@ -128,18 +130,22 @@ export function makeKnees(){let c=0,l=0;return{down(){c=CROUCH+.02},land(){l=.11
 const KEYS=[...'1234567890'];
 export function makePicker({at,cls='',may,play,riding=()=>false,say=()=>{}}){
   const names=Object.keys(EMOTES),b=document.createElement('button'),w=document.createElement('div');b.className='emo-b '+cls;b.type='button';b.innerHTML='<span aria-hidden="true">👋</span><b>Emotes</b><kbd>B</kbd>';b.setAttribute('aria-expanded','false');b.setAttribute('aria-label','Emotes');
-  w.className='emo-w';w.setAttribute('role','group');w.setAttribute('aria-label','Pick an emote');w.innerHTML=names.map((n,i)=>`<button type="button" data-e="${n}"><span aria-hidden="true">${EMOTES[n].i}</span><b>${EMOTES[n].n}</b>${KEYS[i]?`<kbd>${KEYS[i]}</kbd>`:''}</button>`).join('');
+  w.className='emo-w';w.setAttribute('role','group');w.setAttribute('aria-label','Pick an emote');w.innerHTML=names.map((n,i)=>`<button type="button" data-e="${n}"><span aria-hidden="true">${EMOTES[n].i}</span><b>${EMOTES[n].n}</b>${KEYS[i]?`<kbd>${KEYS[i]}</kbd>`:''}</button>`).join('')+'<button type="button" class="x"><span aria-hidden="true">✕</span><b>Close</b></button>';   // by touch the window covers its own button, so Close lies in the same place
   const st=document.createElement('style');st.textContent=`.emo-b,.emo-w button{font:700 14px/1.1 system-ui,sans-serif;color:#fff;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .emo-b{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 12px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:rgba(18,16,30,.82);pointer-events:auto}.emo-b span{font-size:19px}.emo-b[aria-expanded=true]{background:#ffd23f;color:#1c1604}
 .emo-w{display:none;position:fixed;z-index:4;left:50%;bottom:76px;transform:translateX(-50%);grid-template-columns:repeat(7,84px);gap:6px;padding:10px;border-radius:16px;background:#15121f;border:1px solid rgba(255,255,255,.18);box-shadow:0 16px 40px rgba(0,0,0,.5);pointer-events:auto}.emo-w.on{display:grid}
 .emo-w button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:70px;padding:6px 2px;border:0;border-radius:11px;background:rgba(255,255,255,.08);font-size:12.5px}.emo-w button span{font-size:26px;line-height:1}.emo-w button:hover,.emo-w button:focus-visible{background:rgba(255,210,63,.28)}
-.emo-w button[aria-disabled=true]{opacity:.4}
+.emo-w button[aria-disabled=true]{opacity:.4}.emo-w .x{display:none;order:-1}.touch .emo-w .x{display:flex}
 .emo-b kbd,.emo-w kbd{font:700 11px/1 system-ui,sans-serif;border:1px solid currentColor;border-radius:5px;padding:2px 4px;opacity:.65;background:none}.emo-w kbd{position:absolute;right:4px;top:4px;border:0}
 .touch .emo-b kbd,.touch .emo-w kbd{display:none}@media(max-width:660px){.emo-w{grid-template-columns:repeat(4,1fr);width:min(360px,calc(100vw - 20px));box-sizing:border-box;bottom:auto;top:50%;transform:translate(-50%,-50%)}}
 /* an upright phone: at the lower edge, clear of the page's buttons at the right */
-@media(max-width:660px) and (min-height:481px){.emo-w{top:auto;bottom:12px;transform:translateX(-50%)}}`;document.head.append(st);
+@media(max-width:660px) and (min-height:481px){.emo-w{top:auto;bottom:12px;transform:translateX(-50%)}}
+/* a sideways phone: two low rows at the lower edge, so the classmates stay in sight */
+@media(max-height:480px){.touch .emo-w{grid-template-columns:repeat(8,1fr);grid-auto-flow:row;gap:5px;width:min(675px,calc(100vw - 20px));box-sizing:border-box;padding:8px;top:auto;bottom:8px;transform:translateX(-50%)}
+.touch .emo-w button{min-height:46px;gap:2px;padding:3px 1px;font-size:11.5px}.touch .emo-w button span{font-size:20px}.touch .emo-w .x{order:0;grid-area:2/2}}
+@media(max-height:480px) and (max-width:760px){.touch .emo-w .x{grid-area:2/3}}`;document.head.append(st);
   const can=n=>EMOTES[n].arms||!riding();
-  const open=on=>{on=on&&may();if(on)for(const k of w.children)k.setAttribute('aria-disabled',!can(k.dataset.e));w.classList.toggle('on',on);b.setAttribute('aria-expanded',on)},isOn=()=>w.classList.contains('on'),go=n=>{open(false);if(!may())return;if(can(n))play(n);else say('Get off your mount for that one. While riding you can wave and salute.')};
-  b.addEventListener('pointerdown',e=>e.stopPropagation());b.onclick=()=>{open(!isOn());b.blur()};w.addEventListener('pointerdown',e=>e.stopPropagation());w.onclick=e=>{const k=e.target.closest('button');if(k){k.blur();go(k.dataset.e)}};
+  const open=on=>{on=on&&may();if(on)for(const k of w.children)if(k.dataset.e)k.setAttribute('aria-disabled',!can(k.dataset.e));w.classList.toggle('on',on);b.setAttribute('aria-expanded',on)},isOn=()=>w.classList.contains('on'),go=n=>{open(false);if(!may())return;if(can(n))play(n);else say('Get off your mount for that one. While riding you can wave and salute.')};
+  b.addEventListener('pointerdown',e=>e.stopPropagation());b.onclick=()=>{open(!isOn());b.blur()};w.addEventListener('pointerdown',e=>e.stopPropagation());w.onclick=e=>{const k=e.target.closest('button');if(k){k.blur();if(k.dataset.e)go(k.dataset.e);else open(false)}};
   addEventListener('pointerdown',()=>open(false));at.append(b);document.body.append(w);
   return{button:b,open,get on(){return isOn()},key(code){if(code==='KeyB'){open(!isOn());return true}if(code==='Escape'&&isOn()){open(false);return true}const i=/^Digit\d$/.test(code)?KEYS.indexOf(code[5]):-1;if(i<0||!names[i])return false;go(names[i]);return true}}}
