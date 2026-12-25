@@ -13,10 +13,10 @@
    Nothing here decides anything, except whether this student stood in the way.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {redCircles} from './realm-danger.js?v=202612250552';
-import {makeZones} from './realm-roamzones.js?v=202612250552';
-import {makeHelpers} from './realm-helpers.js?v=202612250552';
-import {RB,ROAMERS,roamAt,LANE,lanes} from './realm-roamrules.js?v=202612250552';
+import {redCircles} from './realm-danger.js?v=202612250603';
+import {makeZones} from './realm-roamzones.js?v=202612250603';
+import {makeHelpers} from './realm-helpers.js?v=202612250603';
+import {RB,ROAMERS,roamAt,LANE,lanes} from './realm-roamrules.js?v=202612250603';
 const {min,max,hypot,atan2,sin,cos,abs,PI,round,ceil,random}=Math,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),ease=x=>{x=min(1,max(0,x));return x*x*(3-2*x)};
 const GLOW=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,1,32,32,31);g.addColorStop(0,'#fff');g.addColorStop(.25,'rgba(255,255,255,.85)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})();
 const DUST=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');for(let i=0;i<14;i++){const a=i*2.4,r=i*1.1,g=x.createRadialGradient(32+cos(a)*r,32+sin(a)*r,1,32+cos(a)*r,32+sin(a)*r,15);g.addColorStop(0,'rgba(255,255,255,.3)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64)}return new THREE.CanvasTexture(c)})();
@@ -80,7 +80,7 @@ const mark=v=>{document.body.classList.toggle('bossnear',v);try{parent.document.
 export function makeRoams(A){const made=new Map();let cur=null;const near=b=>{const p=roamAt(b,Date.now());return hypot(A.me.x-p.x,A.me.z-p.z)},to=r=>r.at?hypot(A.me.x-r.at.x,A.me.z-r.at.z):1e9;
   return{all:made,get on(){return!!cur&&cur.on},get down(){return!!cur&&cur.down},get safe(){return!!cur&&cur.safe},get at(){return cur&&cur.at},get state(){return cur&&cur.state},helping:r=>{const m=made.get(r);return m&&m.help?m.help.all.length:0},get helpers(){return[...made.values()].flatMap(r=>r.help?r.help.all:[])},red:(x,z)=>!!cur&&cur.red(x,z),beside:(x,z,more)=>[...made.values()].some(r=>r.beside(x,z,more)),get places(){return[...made.values()].map(r=>r.at).filter(Boolean)},
     pick:i=>!!cur&&cur.pick(i),key:c=>!!cur&&cur.key(c),use:mine=>cur&&cur.use(mine),shake:dt=>{for(const r of made.values())r.shake(dt)},stop(){for(const r of made.values())r.stop();mark(false)},
-    // card: the student stands at a land's boss and reads its card, so this one doesn't put its name and health over it
+    // card: the student stands at a land's boss and reads its card, or is in a camp, so this one doesn't put its name and health over it
     step(dt,now,hide,card){for(const[k,b]of Object.entries(ROAMERS))if(!made.has(k)&&near(b)<SEEN)made.set(k,makeRoam({...A,boss:b,door:A.door(k)}));
       const all=[...made.values()];cur=all.find(r=>r.on)||all.reduce((a,r)=>!a||to(r)<to(a)?r:a,null);for(const r of all)r.step(dt,now,hide,r!==cur||!!card&&!r.on);mark(all.some(r=>r.close))}}}
 let styled=false;
