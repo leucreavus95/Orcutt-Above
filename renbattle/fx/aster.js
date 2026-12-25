@@ -5,7 +5,7 @@ export const GLOW=0xa98cf0;
 // run: he goes there (reach: how close, go: the last bit during the blow, along path; loop: the ring rolls beside him,
 // fly: its line of light begins with the run, own: from `out` on he makes his own way home, through his ring)
 export const SKILLS=[{clip:'lance',beats:[.02,.19,.425],at:1,out:.69,run:{loop:'charge',fly:1,own:1,reach:1.62,go:1.0,path:t=>sstep(t,.06,.42)}},{clip:'volley',beats:[.30,.645,.925,1.325],at:1},{clip:'sweep',beats:[.40,.785],at:1},{clip:'down',beats:[.60,1.02]}];
-const T_DUST=dot([[0,'rgba(196,190,170,.5)'],[.55,'rgba(172,166,146,.2)'],[1,'rgba(150,146,130,0)']]);
+const T_DUST=Object.assign(dot([[0,'rgba(196,190,170,.5)'],[.55,'rgba(172,166,146,.2)'],[1,'rgba(150,146,130,0)']]),{dust:1});
 const XX=V(1,0,0),QT=new T.Quaternion(),QS=new T.Quaternion(),M4=new T.Matrix4();
 const curve=(...q)=>{const c=new T.CatmullRomCurve3(q,false,'centripetal');return u=>c.getPoint(Math.min(1,Math.max(0,u)))};
 // faces of one color each, as on the crystal of his ring
@@ -32,7 +32,7 @@ const T_NIGHT=(()=>{const n=512,c=document.createElement('canvas');c.width=c.hei
   for(let i=1;i<84;i++){const a=h(i)*6.283,r=Math.sqrt(h(i+99))*226,s=i%9?1.2+h(i+7)*2:9+h(i+3)*7;x.save();x.translate(256+Math.cos(a)*r,256+Math.sin(a)*r);x.fillStyle=i%3?'#efe8ff':'#c3b0ff';x.beginPath();if(i%9)x.arc(0,0,s,0,6.3);else for(let j=0;j<8;j++){const b=j*Math.PI/4,q=j%2?s*.2:s;x[j?'lineTo':'moveTo'](Math.sin(b)*q,-Math.cos(b)*q)}x.fill();x.restore()}
   const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t})();
 const sigilMat=()=>onFloor(new T.MeshBasicMaterial({map:T_SIGIL,toneMapped:false}));
-const GDISC=new T.CircleGeometry(1,64).rotateY(Math.PI/2),nightMat=()=>new T.MeshBasicMaterial({map:T_NIGHT,side:T.DoubleSide,transparent:true,toneMapped:false});
+const GDISC=new T.RingGeometry(.0001,1,64,24).rotateY(Math.PI/2),nightMat=()=>{const m=new T.MeshBasicMaterial({map:T_NIGHT,side:T.DoubleSide,transparent:true,toneMapped:false}),u=m.userData.near={value:0};m.onBeforeCompile=s=>{s.uniforms.near=u;s.vertexShader='uniform float near;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvec4 q9=projectionMatrix*(mvPosition+vec4(0.,0.,near*(1.-smoothstep(.84,.92,length(position))),0.));gl_Position.z=q9.z/q9.w*gl_Position.w;')};m.customProgramCacheKey=()=>'aster-night';return m};
 // his ring as a thing of its own, cut once from the model, for the throw
 const CUT=new WeakMap();
 function ringOf(sk){const g=sk.geometry;if(CUT.has(g))return CUT.get(g);const P=g.attributes.position,N_=g.attributes.normal,U=g.attributes.uv,I_=g.attributes.skinIndex,W=g.attributes.skinWeight,B=sk.skeleton.bones,ri=B.findIndex(b=>b.name==='Ring'),si=B.findIndex(b=>b.name==='Star'),X=g.index,on=i=>{let b=0,w=-1;for(let k=0;k<4;k++){const q=W.getComponent(i,k);if(q>w){w=q;b=I_.getComponent(i,k)}}return b===ri||b===si};
@@ -92,6 +92,6 @@ export default E=>{const{FOES,TG,add,later,bone,grip,skin,size,hitFoe,shake,halo
   function goHome(){const o=here();sound('rift-open',.83);spring={t:0,p:o.p.setY(0),h:V(HOME,0,HOMEZ),a:o.a};put(o.p.x,o.p.z,o.a);clip('step',.04);night()}
   function wayHome(dt){const z=spring,b=z.t,t=z.t=b+dt,past=x=>b<x&&t>=x;if(past(.26))dust(mid().setY(0),6,.28,.7);if(past(.38))dust(ME(),6,.32,.8);if(past(.62)){stars(mid(),6,{speed:1.3,up:1.2,size:.11})}if(past(.835)){put(z.h.x,z.h.z,0)}if(past(.90)){sound('rift-shut',.45)}if(past(.92))stars(mid(),4,{speed:1.0,up:1.0,size:.10});if(past(1.35)){dust(ME(),9,.36,.9);shake(.05)}if(past(1.80))stars(gem(),3,{speed:.8,up:1.0,size:.09});if(t>=2.09){spring=null;home()}}
   // the night that fills the ring while he goes through it
-  function night(){const m=new T.Mesh(GDISC,nightMat());m.renderOrder=1;add(m,f=>{const t=spring?spring.t:9,o=t<.835?sstep(t,.20,.34):sstep(t,.87,.92)*(1-sstep(t,1.22,1.38));m.visible=o>.01;if(m.visible){const l=ringAt(m.quaternion);m.position.copy(mid());m.quaternion.multiply(QS.setFromAxisAngle(XX,-t*3));m.scale.setScalar(l*RAD()*.985*(.35+.65*o)+.0001);m.material.opacity=o}if(t<1.40)return true;m.material.dispose();return false})}
+  function night(){const m=new T.Mesh(GDISC,nightMat()),e9=m.matrixWorld.elements;m.renderOrder=1;m.onBeforeRender=(r,s,c)=>{const w=c.matrixWorld.elements,x=(w[12]-e9[12])*e9[0]+(w[13]-e9[13])*e9[1]+(w[14]-e9[14])*e9[2];m.material.userData.near.value=late&&x>0?.55*Math.hypot(e9[0],e9[1],e9[2]):0};let late=false;add(m,f=>{const t=spring?spring.t:9,o=t<.835?sstep(t,.20,.34):sstep(t,.87,.92)*(1-sstep(t,1.22,1.38));m.visible=o>.01;late=t>.85;if(m.visible){const l=ringAt(m.quaternion);m.position.copy(mid());m.quaternion.multiply(QS.setFromAxisAngle(XX,-t*3));m.scale.setScalar(l*RAD()*.985*(.35+.65*o)+.0001);m.material.opacity=o}if(t<1.40)return true;m.material.dispose();return false})}
   function tick(dt){const W=leg();if(W&&W.n==='in')charge(W);if(spring)wayHome(dt)}
   return{beat,tick,goHome}};
