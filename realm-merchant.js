@@ -57,5 +57,8 @@ Object.assign(REALM_ACTIONS,{
 });
 (function(){const st=document.createElement('style');st.textContent=`
 .rlk h4{margin:0}.rl-shoph{display:flex;justify-content:space-between;align-items:baseline}.rlk-big{display:grid;place-items:center}.rlk-big>*{transform:scale(2)}.rlk-p .rl-gi{width:56px;height:56px}
-@media(max-width:600px){.rlk .rl-bhead h3{width:auto;flex:1}.rlk .rl-bhead>.rl-pill{margin-right:74px;padding:4px 10px}.rlk .rl-btabs{order:3}}
+.rlk .rl-bhead>.btn{min-height:40px}
+/* an upright phone: the head with Close, the gold and the four tabs stays while the goods scroll by */
+@media(max-width:600px) and (min-height:501px){.modal.rlk{padding-top:0}.rlk .rl-bhead{position:sticky;top:0;z-index:4;margin:0 -20px;padding:14px 20px 10px;gap:10px;background:#14111f;border-bottom:1px solid rgba(255,255,255,.12)}.rlk .rl-bhead h3{width:auto;flex:1;margin:0}.rlk .rl-bhead>.rl-pill{padding:4px 10px}.rlk .rl-bhead>.btn{position:static}
+.rlk .rl-btabs{order:3;display:grid;grid-template-columns:.8fr .8fr 1.15fr 1.1fr;gap:6px}.rlk .rl-btabs .pill{min-width:0;min-height:44px;padding:4px;font-size:14px;line-height:1.1;white-space:normal}}
 `;document.head.appendChild(st)})();
