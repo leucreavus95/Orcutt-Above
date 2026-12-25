@@ -68,7 +68,9 @@ Object.assign(REALM_ACTIONS,{
 });
 /* ---------- the 3D world, the inventory and the corner of the screen ---------- */
 const _rlDataF=rl3dData;rl3dData=function(){const d=_rlDataF();for(const r in RL_MEAL)d.gather.reg[r].food=RL_MEAL[r].need[0].k;return d};
-const _rlBridgeF=rl3dBridge;rl3dBridge=function(){_rlBridgeF();Object.assign(window.__rlWorld,{
+const _rlBridgeF=rl3dBridge;rl3dBridge=function(){_rlBridgeF();const make=window.__rlWorld.mateWork;Object.assign(window.__rlWorld,{
+  // a classmate's meal, by its dish (the other pieces: realm-craft.js)
+  mateWork(key){const m=/^m_/.test(key)&&Object.keys(RL_MEAL).find(m=>RL_MEAL[m].dish===key.slice(2));return m?rlCookOpt(m):make(key)},
   cook(){rlCamp()},cooked(hits){const p=P_();if(!p||!p.pot)return;if(hits!=null)p.pot.hits=hits;rlSave(ui.sId);rlCookAsk()},served(){const R=rlUI();if(!R.served)return;R.modal={t:'served'};render()}})};
 function rlMealsView(p){return`<div class="rl-mlist">${rlMealsSeen(p).map(m=>rlEatRow(p,m)).join('')}</div><div class="rlb-g parts rl-foodg"><div class="rlb-r" style="--sc:#d8405e"><b>Food</b><span class="muted">From bushes</span></div>${rlMealsSeen(p).map(m=>RL_MEAL[m].need[0].k).map(k=>`<div class="rlb-cell"><div class="rlb-c" style="--sc:${RL_MAT[k].c};cursor:default">${rlMatIcon(k)}<span><b class="num">${rlMatHave(p,k)}</b>${esc(RL_MAT[k].n)}</span></div></div>`).join('')}</div><p class="muted">Cook in a village’s bakery. Meals don’t work in the arena.</p>`}
 const _rlTrackF=rlTrackHTML;rlTrackHTML=p=>_rlTrackF(p)+(p.food&&RL_MEAL[p.food.m]?`<div class="rlt rlt-food">${rlMealIcon(p.food.m)}<span><b>${RL_MEAL[p.food.m].d}</b>${RL_MEAL[p.food.m].n}, ${rlFights(p.food.n)} left</span></div>`:'');

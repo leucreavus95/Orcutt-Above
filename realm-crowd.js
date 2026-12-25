@@ -7,11 +7,11 @@
    same skeleton: `near` and `far`.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {makeStudent} from './student3d.js?v=202612250818';
-import {MeshoptSimplifier as Simplify} from './three-simplify.js?v=202612250818';
-import {EMOTES,makeEmoter,makeAir,makeSteps,makeKnees,CROUCH,LEAP,GRAV} from './realm-emotes.js?v=202612250818';
-import {gaitOf,gaitRate,gaitTo,gaitClip,turnTo,leanTo,TURN,RIDE} from './student-gait.js?v=202612250818';
-import {MOUNTS,makeRide} from './realm-ride.js?v=202612250818';
+import {makeStudent} from './student3d.js?v=202612250821';
+import {MeshoptSimplifier as Simplify} from './three-simplify.js?v=202612250821';
+import {EMOTES,makeEmoter,makeAir,makeSteps,makeKnees,CROUCH,LEAP,GRAV} from './realm-emotes.js?v=202612250821';
+import {gaitOf,gaitRate,gaitTo,gaitClip,turnTo,leanTo,TURN,RIDE} from './student-gait.js?v=202612250821';
+import {MOUNTS,makeRide} from './realm-ride.js?v=202612250821';
 const SKYWARD=new THREE.Vector3(0,1,0),NEAR=14,FAR=75,TALL=1.65,TAGFAR=5.5;   // TAGFAR: closer than this to the camera, a name keeps its size on the screen
 const v=new THREE.Vector3(),q=new THREE.Quaternion(),qw=new THREE.Quaternion(),col=new THREE.Color();
 
@@ -81,7 +81,7 @@ const LONGEST=2.6,SPARE=.15,TELE=16;   // never further in the past than this; w
 export function makeCrowd({scene,heightAt,camera,late=.33,step:usual=.2,close=99}){
   const all=new Map(),frustum=new THREE.Frustum(),M=new THREE.Matrix4(),ball=new THREE.Sphere();let queue=Promise.resolve();
   // someone comes ashore: {id, name, look}. They appear once their body is made
-  function join(p){const o={...p,buf:[],x:0,z:0,y:0,yaw:0,spd:0,gait:'idle',em:null,emo:null,due:[],g:null,jy:0,jv:0,skip:0,play:null,rate:1,need:0,vx:0,vz:0};all.set(p.id,o);
+  function join(p){const o={...p,buf:[],x:0,z:0,y:0,yaw:0,spd:0,gait:'idle',em:null,emo:null,due:[],words:[],g:null,jy:0,jv:0,skip:0,play:null,rate:1,need:0,vx:0,vz:0};all.set(p.id,o);
     const g=new THREE.Group();g.visible=false;scene.add(g);o.g=g;
     queue=queue.then(async()=>{if(all.get(p.id)!==o)return;const b=await lightBody(p.look),st=b.st;o.own=b.own;if(all.get(p.id)!==o)return;
       // a skeleton of their own, copied from the tailor's figure
@@ -102,15 +102,17 @@ export function makeCrowd({scene,heightAt,camera,late=.33,step:usual=.2,close=99
     me.x=o.g.position.x;me.z=o.g.position.z;me.yaw=o.yaw;me.vx=o.spd;me.bank=o.bank;if(k&&s.has!==k)s.own(k);
     if(!k){if(here)s.off(true);else s.off()}else if((!s.state||s.state==='off'||s.state==='away')&&!((o.again=(o.again||0)-dt)>0))s.call(here||o.late);   // a file that didn't come is asked for again after 5 seconds
     o.late=!!k&&!s.state&&(here||o.late);s.step(dt);o.mount=s.on?s.mount:null;if(s.mount)s.mount.g.visible=true;o.tag.position.y=1.98+s.up*.77}
-  function leave(id){const o=all.get(id);if(!o)return;all.delete(id);scene.remove(o.g);if(o.saddle)o.saddle.off(true);if(o.ready){if(o.own){o.near.geometry.dispose();o.far.geometry.dispose();o.face.material.map.dispose()}o.face.material.dispose();o.tag.material.map.dispose();o.tag.material.dispose();o.near.skeleton.dispose()}}
+  function leave(id){const o=all.get(id);if(!o)return;all.delete(id);scene.remove(o.g);if(o.work)o.work.drop();if(o.saddle)o.saddle.off(true);if(o.ready){if(o.own){o.near.geometry.dispose();o.far.geometry.dispose();o.face.material.map.dispose()}o.face.material.dispose();o.tag.material.map.dispose();o.tag.material.dispose();o.near.skeleton.dispose()}}
   /* news of someone: where they were at time t (seconds, on the clock of this page), u, how high above the ground, and w, which way they face.
      Everyone is shown a little in the past, so there is nearly always a next message to walk toward. How little depends on their connection and ours:
      need is the longest wait for a message lately. When the next one is late all the same, they slow down and wait, and never jump. */
   function news(id,m){const o=all.get(id);if(!o)return;const last=o.due[o.due.length-1],held=last?!!last.e&&EMOTES[last.e]?.hold:o.emo?.held;
     if(m.e||held&&m.e===0){o.due.push({e:m.e,t:m.t});if(o.due.length>3)o.due.shift()}   // 0: the dance they were in is over (their page says so)
+    if((m.k||'')!==(o.heard||'')){o.heard=m.k||'';o.words.push({t:m.t,k:o.heard})}   // what they work on now
     const b=o.buf,l=b[b.length-1];if(l&&m.t<=l.t)return;
     if(l){const gap=m.t-l.t,far=Math.hypot(m.x-l.x,m.z-l.z);
-      if(gap>usual*2+.05){const from=Math.max(l.t,m.t-Math.max(usual,far/8));if(from>l.t+.05)b.push({t:from,x:l.x,z:l.z,u:l.u,w:l.w});if(o.play!==null)o.play=Math.min(o.play,from)}   // they stood still in between, and only now set off
+      if(gap>usual*2+.05){const p=b[b.length-2],stood=p?Math.hypot(l.x-p.x,l.z-p.z)<.05:o.spd<.3,from=Math.max(l.t,m.t-(stood&&far>12?usual:Math.max(usual,far/8)));   // whoever stood and is suddenly far off has traveled there: nothing to walk after
+        if(from>l.t+.05)b.push({t:from,x:l.x,z:l.z,u:l.u,w:l.w});if(o.play!==null)o.play=Math.min(o.play,from)}   // they stood still in between, and only now set off
       else{const wait=performance.now()/1000-l.t;if(wait<9)o.need=Math.max(o.need,Math.min(LONGEST,wait));if(o.play!==null&&o.play>l.t){o.play=l.t;o.rate=0}}}   // the walk goes on where it had to stop
     b.push(m);if(b.length>24)b.shift()}
   // each one's own clock: it runs evenly, a little faster or slower to get back to where it should be, and slows down before it runs out of messages
@@ -126,7 +128,7 @@ export function makeCrowd({scene,heightAt,camera,late=.33,step:usual=.2,close=99
     return[bend(p.x,q.x,most(o.vx,sx),sx,k,h),bend(p.z,q.z,most(o.vz,sz),sz,k,h),(p.u||0)+((q.u||0)-(p.u||0))*k]}
   // the round shadow lies on the ground, also on a slope. On a floor it is flat
   const lay=o=>{if(o.up)v.set(0,1,0);else {const x=o.x+(o.ax||0),z=o.z+(o.az||0);v.set(heightAt(x-.4,z)-heightAt(x+.4,z),.8,heightAt(x,z-.4)-heightAt(x,z+.4)).normalize()};o.blob.position.y+=(1-v.y)*.5;o.blob.quaternion.setFromUnitVectors(SKYWARD,v)};
-  const hide=o=>{o.g.visible=false;if(o.saddle?.mount)o.saddle.mount.g.visible=false};
+  const hide=(o,dt)=>{o.g.visible=false;if(o.work)o.work.hide(dt);if(o.saddle?.mount)o.saddle.mount.g.visible=false};
   // Names of classmates who stand close together would lie on each other: the nearest keeps its place, the others go up above it. Where they are is measured on the screen, in
   // half screens; at: the lower edge, high: how high the drawn plate is
   const taken=[],rows=[];
@@ -146,20 +148,23 @@ export function makeCrowd({scene,heightAt,camera,late=.33,step:usual=.2,close=99
       const dx=x-o.x,dz=z-o.z,d=Math.hypot(dx,dz),sp=d>5?0:d/Math.max(dt,.001);o.x=x;o.z=z;if(dt)o.spd+=(sp-o.spd)*Math.min(1,dt*12);
       const way=face!=null?face:o.spd>.5&&d>.001?Math.atan2(dx,dz):null,was=o.pace||0;turnTo(o,way,dt,(o.saddle?.up>.3?RIDE:TURN)*1.15);leanTo(o,o.spd,dt);
       if(dt){o.mx0=dx/dt;o.mz0=dz/dt;o.pace=was+(o.spd-was)*Math.min(1,dt*6)}const brakes=o.spd<o.pace-.5&&o.spd<4||o.spd<.45;   // pace: how fast they were a moment ago
-      const A=o.aside,sl=Math.min(1,dt*(A?9:5));o.ax=(o.ax||0)+((A?A[0]:0)-(o.ax||0))*sl;o.az=(o.az||0)+((A?A[1]:0)-(o.az||0))*sl;const gx=o.x+o.ax,gz=o.z+o.az;   // aside: how far beside their real place they are drawn (realm-friends.js), on the ground that is there
-      if(o.jy>0){o.jv-=GRAV*dt;o.jy=Math.max(0,o.jy+o.jv*dt);if(!o.jy)o.knees.land()}else if(o.dip>0&&(o.dip-=dt)<=0){o.jv=LEAP;o.jy=.001}if(!o.ready)continue;if(o.off){hide(o);stats.hidden++;continue}const dm=Math.hypot(o.x-camera.position.x,o.z-camera.position.z),y=heightAt(gx,gz)+(o.up||0)+o.jy;
+      const A=o.aside,sl=Math.min(1,dt*(A?9:5));const ux=((A?A[0]:0)-(o.ax||0))*sl,uz=((A?A[1]:0)-(o.az||0))*sl,cut=Math.min(1,dt*3.5/(Math.hypot(ux,uz)||1));o.ax=(o.ax||0)+ux*cut;o.az=(o.az||0)+uz*cut;const gx=o.x+o.ax,gz=o.z+o.az;   // aside: how far beside their real place they are drawn (realm-friends.js), on the ground that is there
+      if(o.jy>0){o.jv-=GRAV*dt;o.jy=Math.max(0,o.jy+o.jv*dt);if(!o.jy)o.knees.land()}else if(o.dip>0&&(o.dip-=dt)<=0){o.jv=LEAP;o.jy=.001}if(!o.ready)continue;
+      while(o.words.length&&t>=o.words[0].t-.001){const{k}=o.words.shift();if(k&&!o.work&&api.work)o.work=api.work(o);if(o.work)o.work.told(k)}
+      if(o.off){hide(o,dt);stats.hidden++;continue}const dm=Math.hypot(o.x-camera.position.x,o.z-camera.position.z),y=heightAt(gx,gz)+(o.up||0)+o.jy;
       const due=o.due[0];if(due&&(t>=due.t+.6||t>=due.t&&(o.spd<.8||o.mount||due.e==='jump'||EMOTES[due.e]?.arms))){if(due.e==='jump'){(o.knees??=makeKnees()).down();o.dip=CROUCH;if(o.emo?.held)o.emo.stop()}else if(due.e)(o.emo??=makeEmoter(o.turn)).play(due.e,o.spd>.8||!!o.mount);else if(o.emo?.held)o.emo.stop();o.due.shift()}   // when they are seen to be where they made it. Two quickly after each other come one after the other
       ball.center.set(o.x,y+.9,o.z);ball.radius=1.5;const seen=dm<FAR+30&&frustum.intersectsSphere(ball);
-      o.skip+=dt;if(!seen){hide(o);stats.hidden++;if(o.emo&&o.emo.on&&!EMOTES[o.emo.on].hold)o.emo.drop();continue}
+      o.skip+=dt;if(!seen){hide(o,dt);stats.hidden++;if(o.emo&&o.emo.on&&!EMOTES[o.emo.on].hold)o.emo.drop();continue}
       o.g.visible=true;o.g.position.set(gx,y,gz);const near=dm<edge+(o.near.visible&&edge===NEAR?1.5:0);o.blob.position.y=.04-o.jy;o.near.visible=near;o.face.visible=dm<42;o.far.visible=!near;o.blob.visible=!near||api.round;if(o.blob.visible)lay(o);near?stats.near++:stats.far++;
-      o.turn.rotation.set(o.jy>0||o.saddle?.up>.05?0:o.tip,o.yaw,o.bank);o.tag.visible=dm<32&&api.names;if(o.tag.visible){o.tag.material.opacity=Math.min(1,(32-dm)/6);const k=Math.min(1,Math.max(.25,camera.position.distanceTo(o.g.position)/TAGFAR));o.tag.scale.set(1.7*k,.425*k,1)}   // the camera comes close at a workbench: the name doesn't grow with it
+      o.turn.rotation.set(o.jy>0||o.saddle?.up>.05?0:o.tip,o.yaw,o.bank);if(o.work)o.work.place(dt);o.tag.visible=dm<32&&api.names;if(o.tag.visible){o.tag.material.opacity=Math.min(1,(32-dm)/6);const k=Math.min(1,Math.max(.06,camera.position.distanceTo(v.copy(o.g.position).setY(y+o.tag.position.y))/TAGFAR));o.tag.scale.set(1.7*k,.425*k,1)}   // the camera comes close at a workbench: the name doesn't grow with it
       // far away, the body moves in fewer steps
-      const every=dm<20?0:dm<40?.032:.065;if(o.skip<every)continue;const run=o.skip;o.skip=0;if(o.emo)o.emo.before();if(o.saddle)o.saddle.before();if(o.feet)o.feet.off();if(o.air)o.air.off();
+      const every=dm<20?0:dm<40?.032:.065;if(o.skip<every)continue;const run=o.skip;o.skip=0;if(o.work)o.work.before();if(o.emo)o.emo.before();if(o.saddle)o.saddle.before();if(o.feet)o.feet.off();if(o.air)o.air.off();
       const g=o.saddle?.up>.3?'idle':gaitOf(o.gait,o.spd,o.clips);if(g!==o.gait&&!(o.gaitT>now)){o.gaitT=now+.25;o.gait=g;o.cur=gaitTo(o.cur,o.clips[g],.22)}
-      o.cur.timeScale=gaitRate(o.gait,o.spd);o.mx.update(Math.min(run,.2)*(o.jy?.25:1));if(o.jy>0)o.air??=makeAir(o.turn);if(o.air&&!(o.saddle?.up>.05))o.air.pose(Math.min(run,.2),o.jy,o.jv,o.yaw);(o.feet??=makeSteps(o.turn)).pose(Math.min(run,.2),{stop:brakes&&(o.spd>.05||Math.abs(o.tr)>.5||o.gait!=='idle'),rest:o.gait==='idle'&&o.spd<.05&&Math.abs(o.tr)<.1,vx:o.mx0,vz:o.mz0,ground:(x,z)=>heightAt(x,z)+(o.up||0),dip:o.knees?o.knees.dip(run):0,skip:!near||o.jy>0||o.saddle?.up>.05||!!(o.emo&&o.emo.on),tall:TALL});mounted(o,Math.min(run,.2),run>1||!o.met);o.met=true;
-      if(o.emo)o.emo.step(run,o.spd>.8||!!o.mount);o.em=o.emo&&o.emo.on}
+      o.cur.timeScale=gaitRate(o.gait,o.spd);o.mx.update(Math.min(run,.2)*(o.jy?.25:1));if(o.jy>0)o.air??=makeAir(o.turn);if(o.air&&!(o.saddle?.up>.05))o.air.pose(Math.min(run,.2),o.jy,o.jv,o.yaw);(o.feet??=makeSteps(o.turn)).pose(Math.min(run,.2),{stop:brakes&&(o.spd>.05||Math.abs(o.tr)>.5||o.gait!=='idle'),rest:o.gait==='idle'&&o.spd<.05&&Math.abs(o.tr)<.1,vx:o.mx0,vz:o.mz0,ground:(x,z)=>heightAt(x,z)+(o.up||0),dip:o.knees?o.knees.dip(run):0,skip:!near||!!(o.work&&o.work.on)||o.jy>0||o.saddle?.up>.05||!!(o.emo&&o.emo.on),tall:TALL});mounted(o,Math.min(run,.2),run>1||!o.met);o.met=true;
+      if(o.emo)o.emo.step(run,o.spd>.8||!!o.mount);if(o.work)o.work.step(Math.min(run,.25));o.em=o.emo&&o.emo.on}
     if(api.names)names(dt,me&&me.tag)}
+  // work(o): what plays the work of classmate o (realm-matework.js), or null
   // names: they are left out while the student is at work, where the camera is close
   // free(x, z): nothing stands there, so a mount that leaves can run that way
   // round: a circle lies under those close by, too, where nothing throws a detailed shadow
-  const api={all,join,leave,news,step,stats,ready:()=>queue,round:false,names:true,free:null};return api}
+  const api={all,join,leave,news,step,stats,ready:()=>queue,round:false,names:true,free:null,work:null};return api}

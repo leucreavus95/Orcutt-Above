@@ -9,13 +9,14 @@
    a workbench here, which opens the crafting screen; the scene
    that plays there is in realm-forge.js.
    ============================================================ */
-import {inTurn} from './realm-light.js?v=202612250818';
+import {inTurn} from './realm-light.js?v=202612250821';
 import * as THREE from './three.module.min.js';
-import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612250818';
-import {makeForge} from './realm-forge.js?v=202612250818';
-import {signPost} from './realm-village.js?v=202612250818';
-import {readRooms} from './realm-rooms.js?v=202612250818';
-import {makeCook} from './realm-cook.js?v=202612250818';
+import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612250821';
+import {makeForge} from './realm-forge.js?v=202612250821';
+import {signPost} from './realm-village.js?v=202612250821';
+import {readRooms} from './realm-rooms.js?v=202612250821';
+import {makeCook} from './realm-cook.js?v=202612250821';
+import {makeMateWork} from './realm-matework.js?v=202612250821';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),UP=V(0,1,0);
 export const TALL=1.65;            // how tall the student stands
 const BACK=30*60*1000;             // how long things stay cut down
@@ -202,6 +203,7 @@ export function makeGather(A){
     A.solidB(s.x,s.z,.5,.4,yaw);ferries.push({id:'ferry-'+n.id,node:n.id,job:'sail',x:s.x,z:s.z,fx:s.x+Math.sin(yaw)*1.1,fz:s.z+Math.cos(yaw)*1.1,yaw,g,r:.3})}
 
   /* ---------- working ---------- */
+  const TELL=4000;let ended=null;   // how long the others are told that something is cut down
   let R=null,M0=null,work=null,linger=null,near=null,w=0,lastJob=null,lastPose=null,tail=0,camK=0,slow=0,pk={berry:[-.06,.33,.27],left:false};
   const TOP={chop:1.22,mine:1.12},WIND=.8,LOOP=1.5,DROP=.32;   // a swing: wind up, drop, stick, pull free into a shorter wind-up
   const pose=(t,p)=>{const s=sample(t.job,p);if(t.job==='chop')s.hand.y+=t.lift*Math.min(1,Math.max(0,(p-1)*1.6));return s};
@@ -259,7 +261,7 @@ export function makeGather(A){
     if(got.n)float(at.clone().add(V(0,t.job==='pick'?.75:.35,0)),`${good?(t.job==='pick'?'Good pick! ':'Clean hit! '):''}+${got.n} ${mats().names[k]}`);
     const free=k==='shard',full=!free&&(got.n<want||got.used>=G.bag),eat=b&&G.reg[t.reg].food;   // a bush also gives food. Food and shards take no room in the bag
     if(done&&eat){const f=B.gather(eat,2);if(f.n)float(at.clone().add(V(0,1.05,0)),`+${f.n} ${G.names[eat]}`)}
-    if(done){down.set(t.id,Date.now());B.gathered(t.id);if(wood||t.job==='mine'){finish();if(wood)fell(t,work.W);else shatter(t,work.W)}t.hp=0;tail=wood?.8:t.job==='mine'?.8:1;stop(true)}
+    if(done){down.set(t.id,Date.now());ended={id:t.id,till:Date.now()+TELL};B.gathered(t.id);if(wood||t.job==='mine'){finish();if(wood)fell(t,work.W);else shatter(t,work.W)}t.hp=0;tail=wood?.8:t.job==='mine'?.8:1;stop(true)}
     else if(full&&!eat){tail=.6;stop()}
     if(full)A.say(`Your bag is full (${got.used} of ${G.bag}). Store it at a workbench in town.`,3800);
     else if(done)A.say(`${mats().names[k]}: ${got.have}.${free?'':` Bag ${got.used} of ${G.bag}.`}`,2600)}
@@ -317,7 +319,14 @@ export function makeGather(A){
     again(t){const at=down.get(t.id);if(at&&Date.now()-at>BACK&&Math.hypot(t.x-me.x,t.z-me.z)>3)regrow(t)},
     // it is done: the tree falls, the rock breaks, the bush is bare. seen: somebody is near enough to watch; left: for how long (ms), when it was done a while ago
     take(t,W,by,seen,left=THEIRS){down.set(t.id,Date.now()-BACK+left);t.hp=0;if(t.job==='pick'){const b=plants.get(t.id);if(b)for(let i=0;i<13;i++)fruitSet(b,i,false);return}setProp(t.id,false);if(seen&&W&&W.pieces){if(t.job==='chop')fell(t,W,by);else shatter(t,W)}}};
-  const api={kit,settle,guide,forge,fires:cook.fires,dishes:cook.DISH,get on(){return!!work||forge.on},get camK(){return camK},get work(){return work},get near(){return near},things,down,stumps,plants,benches,stands,goods,ferries,falling,press,start,byId,BACK,get rig(){return R&&R.r},tryAt,findSpot,
+  // the same for a classmate (realm-matework.js), and what they are told of this student's work
+  const mates=makeMateWork(A,{kit,benches,fires:cook.fires,busy:b=>[smith,cook].some(f=>f.on&&f.state.b===b)});
+  function telling(){const L=[];if(ended&&Date.now()<ended.till)L.push('D'+ended.id);if(work&&work.st==='work')L.push('W'+work.t.id+'-'+Math.max(0,work.t.hp));
+    const F=forge.on&&forge.state;if(F){const o=F.o,st=F.st==='go'?F.next||(o.resume?'ask':'lay'):F.st,n=st==='lift'||st==='show'?F.dish?F.dish.length:F.r||0:'';
+      L.push('F'+(o.kind==='cook'?'m_'+o.meal:o.tome?'t_'+o.tome:o.stone?'s':o.kind==='raise'?`r_${o.reg}_${o.s}_${o.to}`:`c_${o.reg}_${o.s}_${o.set||''}`)+'-'+st+n)}return L.join(',')}
+  // a classmate who isn't drawn here is done with this one
+  function took(id){const t=byId.get(id);if(t&&!down.has(id)&&kit.theirs!==t)kit.take(t,null,me,false)}
+  const api={kit,mates,took,get telling(){return telling()},settle,guide,forge,fires:cook.fires,dishes:cook.DISH,get on(){return!!work||forge.on},get camK(){return camK},get work(){return work},get near(){return near},things,down,stumps,plants,benches,stands,goods,ferries,falling,press,start,byId,BACK,get rig(){return R&&R.r},tryAt,findSpot,
     // before the student moves: where gathering wants to take them. il: how hard they are pushing to walk themselves
     drive(dt,il){
       if(forge.on)return forge.drive(dt,il);
