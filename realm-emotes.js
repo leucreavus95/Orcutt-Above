@@ -13,7 +13,7 @@ import * as THREE from './three.module.min.js';
 export const EMOTES={wave:{n:'Wave',i:'👋',T:2.4,arms:true},cheer:{n:'Cheer',i:'🎉',T:2.6},clap:{n:'Clap',i:'👏',T:2.8},laugh:{n:'Laugh',i:'😂',T:3},bow:{n:'Bow',i:'🎩',T:2.6},flex:{n:'Flex',i:'💪',T:3},dance:{n:'Dance',i:'💃',T:4,hold:true},disco:{n:'Disco',i:'🕺',T:4,hold:true},sit:{n:'Sit',i:'🪑',T:4,hold:true},leap:{n:'Victory leap',i:'🏆',T:2.2},
   spin:{n:'Spin',i:'🌀',T:1.9},salute:{n:'Salute',i:'🫡',T:2.4,arms:true},shrug:{n:'Shrug',i:'🤷',T:2.2},facepalm:{n:'Facepalm',i:'🤦',T:2.8}};
 // moves of the roaming boss fight (realm-roam.js). They are found by name but not listed, so the picker and the class's emotes leave them out
-Object.defineProperties(EMOTES,{cast:{value:{n:'Cast',T:1.15,arms:true}},floor:{value:{n:'Knocked down',T:3.4}}});
+Object.defineProperties(EMOTES,{cast:{value:{n:'Cast',T:1.15,arms:true}},floor:{value:{n:'Knocked down',T:3.4}},out:{value:{n:'Knocked out',T:4,hold:true}}});
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),Q=()=>new THREE.Quaternion(),{sin,cos,PI,min,max,abs}=Math;
 const ease=x=>{x=min(1,max(0,x));return x*x*(3-2*x)},ramp=(t,a,b)=>ease((t-a)/(b-a)),bump=(t,a,b,c,d)=>ramp(t,a,b)*(1-ramp(t,c,d));
 
@@ -44,8 +44,10 @@ const POSES={
   shrug:t=>{const k=bump(t,.1,.45,1.5,1.95);return{lean:-.03*k,side:.05*k,head:[.02,0,.2*k],lift:.3*k,L:[.17+.05*k,-.29+.23*k,.03+.09*k],R:[-.17-.05*k,-.29+.23*k,.03+.09*k],Lp:[.2,-1,-.45],Rp:[-.2,-1,-.45]}},
   cast:t=>{const b=bump(t,0,.2,.26,.38),f=bump(t,.26,.4,.8,1.12);   // the hand goes back, then points the bolt on its way
     return{head:[-.06*f,0,0],R:[-.17-.05*b+.1*f,-.29+.36*b+.4*f,.03-.12*b+.3*f],Rp:[-1,-.4,-.2],L:[.17-.03*f,-.29+.1*f,.03+.05*f],Lp:[1,-.5,-.3]}},
-  floor:t=>{const k=ramp(t,0,.32)*(1-ramp(t,2.6,3.2)),d=k*sin(t*5)*.09;   // thrown onto their seat, dizzy, and up again
-    return{hip:[0,-.338*k,-.12*k],lean:-.22*k*(1-ramp(t,.5,1.1)*.7),side:d*.6,head:[.12*k,d*2,d],L:[.17-.03*k,-.29+.07*k,.03-.16*k],R:[-.17+.03*k,-.29+.07*k,.03-.16*k],Lp:[1,-.1,-.7],Rp:[-1,-.1,-.7],Lf:[.02*k,.012*k,.2*k],Rf:[-.03*k,.05*k,.17*k],toe:[-.9*k,-.7*k]}},
+  // the same, but they stay down, dizzy, until somebody calls stop()
+  out:t=>POSES.floor(min(t,1.2),0,t),
+  floor:(t,deep,at=t)=>{const k=ramp(t,0,.32)*(1-ramp(t,2.6,3.2)),d=k*sin(at*5)*.09;   // thrown onto their seat, dizzy, and up again
+    return{hip:[0,-.372*k,-.12*k],lean:-.22*k*(1-ramp(t,.5,1.1)*.7),side:d*.6,head:[.12*k,d*2,d],L:[.17-.03*k,-.29+.07*k,.03-.16*k],R:[-.17+.03*k,-.29+.07*k,.03-.16*k],Lp:[1,-.1,-.7],Rp:[-1,-.1,-.7],Lf:[.02*k,.012*k,.2*k],Rf:[-.03*k,.05*k,.17*k],toe:[-.9*k,-.7*k]}},
   facepalm:t=>{const k=ramp(t,.1,.55),n=sin(max(0,t-.8)*5)*.12*bump(t,.8,1,2.1,2.4);return{lean:.12*k,hip:[0,-.008*k,0],head:[.5*k,n,0],R:[-.17+.145*k,-.29+.425*k,.03+.125*k],Rp:[-1,-.55,.25],L:[.12,-.19,.09],Lp:[1,-.4,-.35]}}};
 
 export function makeEmoter(group){
@@ -86,7 +88,7 @@ export function makeEmoter(group){
     // undoes the pose, so the body's own animation starts from its own. Call before it
     before(){if(!used)return;for(const[b,q,o]of kept){b.quaternion.copy(q);b.position.copy(o)}used=false},
     // after the body's own animation. moving: they walk, so it ends
-    step(dt,moving){if(!e)return;const E=EMOTES[e];if(E.arms)moving=false;{const to=min(1,max(.15,.15+(front-.7)*.95));deep=t?deep+(to-deep)*min(1,dt*6):to}t+=dt;if(moving&&E.hold)gone=true;const end=moving||gone||next||t>=1e6||!E.hold&&t>E.T-.25;w=min(1,max(0,w+(end?-dt/(e==='sit'?.4:moving?.15:.25):dt/(E.hold?.4:.22))));
+    step(dt,moving){if(!e)return;const E=EMOTES[e];if(E.arms)moving=false;{const to=min(1,max(.15,.15+(front-.7)*.95));deep=t?deep+(to-deep)*min(1,dt*6):to}t+=dt;if(moving&&E.hold)gone=true;const end=moving||gone||next||t>=1e6||!E.hold&&t>E.T-.25;w=min(1,max(0,w+(end?-dt/(e==='sit'?.4:e==='out'?.6:moving?.15:.25):dt/(E.hold?.4:.22))));
       if(end&&!w){e=null;if(moving)next=null;if(next){e=next;next=null;t=0;gone=false}return}
       pose(POSES[e](min(t,t>=1e6?E.T:t),deep),ease(w),E.arms)}}}
 

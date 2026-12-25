@@ -22,6 +22,7 @@ const RL_DRESS={
   basil:'tee-forest jeans-light sandals-brown bucket-khaki round-black satchel-green A 10',
   flora:'polo-white denimskirt-dark rainboots-lilac flowers-white - scarf-green K 13',
   otto:'hoodie-cream cargos-olive loafers-brown - - bandana-blue P 9',
+  boone:'jersey-red cargos-storm kneeboots-brown - - medal-gold G 10',
   marta:'tank-black cargos-khaki kneeboots-black - goggles-orange bandana-red',
   tobi:'tee-red cargos-black hightops-black capback-black - bandana-sun',
   driver:'denimjacket-blue jeans-black kneeboots-brown cap-red - scarf-red',
@@ -102,7 +103,7 @@ const RL_DRESS={
   'race keeper s':'jersey-navy joggers-blue furboots-grey beanie-red goggles-ice - L 0',
   'race keeper a':'jersey-gold academy-brown runners-pink cap-green shades-white -'};
 // where they live, so that no villager of that land wears the same top. Jory turns up in every land; merchants and race keepers carry their place in their name
-const RL_HOME={g:'odette miller farmer rose basil flora otto',e:'marta tobi driver smith edda hale',t:'nerys pip oona cook ivo silas tilly rolf mara finn odil',
+const RL_HOME={g:'odette miller farmer rose basil flora otto boone',e:'marta tobi driver smith edda hale',t:'nerys pip oona cook ivo silas tilly rolf mara finn odil',
   l:'remy ilse wren corin maud fenn lioba anton jonna aldo brice',d:'tam nessa orrin pell vesper guest1 guest2 guest3 marlo greta ode silvan petra',
   s:'halla sanna kaspar bruni ylva oda tove emil rasmus sven runa eskil liv torv',a:'ansel thea beatrix lorenz philippa nils cleo hugo selma abel'};
 const rlLivesIn=(who,land)=>who==='jory'||RL_HOME[land].split(' ').includes(who)||/^(merchant|race keeper) /.test(who)&&who.split(' ').pop()[0]===land;

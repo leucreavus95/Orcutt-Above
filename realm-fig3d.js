@@ -7,10 +7,10 @@
    All figures share one hidden WebGL canvas (a sheet with one cell per figure).
    In a land with a 3D arena (realm-arena3d.js) they stand in the place itself instead: one picture of everything, drawn by fig.draw. */
 import * as THREE from './three.module.min.js';
-import * as A3 from './realm-arena3d.js?v=202612252137';
+import * as A3 from './realm-arena3d.js?v=202612252225';
 import * as LFX from './renbattle/live-fx.js';
 import {clear} from './renbattle/shelf.js';
-import {thinShadows,letGo} from './realm-light.js?v=202612252137';
+import {thinShadows,letGo} from './realm-light.js?v=202612252225';
 
 const CHAMP={fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick',beav:'burl',crab:'brakk',lynx:'voltan',glass:'lysa',phx:'solenne',crane:'origa',tort:'garrow',bug:'tink',bas:'vexis',shroom:'pip',herb:'sage',stag:'thorne',lance:'milo',med:'brenna',pan:'kestran',sal:'ignis',raven:'corvin',star:'aster'};
 // champions made in Tripo have their own file: it faces them the right way, turns their heads and knows their moves
@@ -86,11 +86,11 @@ async function learnRun(F,rest){let hip=F.hip;if(!hip)F.api.root.traverse(o=>{if
    skin: a few hundred points of a figure's surface. body: what others must not enter (a champion's hands and weapon don't count).
    trunk: what he must not push into others himself: everything but his arms, wings and tail */
 const TRUNK=/hips?$|pelvis|waist|spine|trunk|chest|neck|head|jaw|clavicle|shoulder|thigh|calf|leg|foot|toe|body|core|top$|pT\d|knee|paw|fup|flow|hlow|hcan|shell/i,LOOSE=/hand|pinky|thumb|fing|index|middle|ring|tass|pin$|arrow|nock|tip|_w\d|wing/i;
-async function skin(F,rest){const seen=new Set(),q=F.h*.045;F.body=[];F.trunk=[];F.lunge={};F.wide=0;F.api.root.updateMatrixWorld(true);
+async function skin(F,rest){const seen=new Set(),q=F.h*.045;F.body=[];F.trunk=[];F.lunge={};F.wide=F.across=0;F.api.root.updateMatrixWorld(true);
   for(const o of skins(F.api.root)){const g=o.geometry.attributes,B=o.skeleton.bones.map(b=>b.name);
     for(let i=0;i<g.position.count;i++){if(!(i&511))await rest();let w=0,j=0;for(let k=0;k<4;k++){const v=g.skinWeight.getComponent(i,k);if(v>w){w=v;j=g.skinIndex.getComponent(i,k)}}
       o.getVertexPosition(i,_p);_p.applyMatrix4(o.matrixWorld);const t=TRUNK.test(B[j]),c=[_p.x,_p.y,_p.z].map(v=>Math.round(v/q)).join()+t;if(seen.has(c))continue;seen.add(c);
-      if(t)F.trunk.push([o,i]);if(t||F.foe||!LOOSE.test(B[j])){F.body.push([o,i]);if(_p.y<F.h*.5&&!/tail|t\d$/i.test(B[j]))F.wide=Math.max(F.wide,Math.hypot(_p.x-F.mid.x,_p.z-F.mid.z))}}}}
+      if(t)F.trunk.push([o,i]);if(t||F.foe||!LOOSE.test(B[j])){F.body.push([o,i]);F.across=Math.max(F.across,Math.abs(_p.z-F.mid.z));if(_p.y<F.h*.5&&!/tail|t\d$/i.test(B[j]))F.wide=Math.max(F.wide,Math.hypot(_p.x-F.mid.x,_p.z-F.mid.z))}}}}
 const skins=root=>{const L=[];root.traverse(o=>{if(o.isSkinnedMesh)L.push(o)});return L};
 const CELL=.3,cellOf=(l,y)=>Math.round(l/CELL)*1000+Math.round(y/CELL);
 // how far forward he comes during his skill k, for each patch of his front: [sideways, up] -> units of the place. Tried out once, in the moment before he sets out
@@ -135,6 +135,9 @@ function pose(F,dt){const o=F.api.root;
   if(F.was){F.was.forEach(([p,q,s],i)=>{F.nodes[i].position.copy(p);F.nodes[i].quaternion.copy(q);F.nodes[i].scale.copy(s)});F.was=null;o.updateMatrixWorld(true)}
   live(F,dt);
   if(F.runOff){F.runW+=((F.api.name==='run'?1:0)-F.runW)*Math.min(1,dt*9);if(F.runW>.01)o.position.add(F.moved=F.runOff.clone().multiplyScalar(F.runW))}
+  // a move that swings his whole body around his feet (round: from when to when): on an upright phone he turns around his own middle instead, or he leaves the picture
+  const M=F.tripo&&F.tripo[F.api.name],round=M&&M.round&&F.hip&&!F.show&&bhTall()?M.round:null;
+  if(round){const t=F.api.time(),w=ease(round[0],round[0]+.25,t)*(1-ease(round[1]-.25,round[1],t));if(w>0){o.updateMatrixWorld(true);const p=F.hip.getWorldPosition(V()),v=V(F.mid.x-p.x,0,F.mid.z-p.z).multiplyScalar(1.4*w);o.position.add(v);F.moved=F.moved?F.moved.add(v):v}}
   // held in the air, falling and lying: his hips stay above his spot, wherever the move would take them
   if(F.pin){F.pin=Math.min(1,F.pin+dt*5);o.updateMatrixWorld(true);const p=F.hip.getWorldPosition(V());const v=V(F.mid.x-p.x,0,F.mid.z-p.z).multiplyScalar(F.pin);o.position.add(v);F.moved=F.moved?F.moved.add(v):v}
   if(!F.over)return;
@@ -352,6 +355,8 @@ export const fig={
   // how far from a spot of the floor he has to stop, so that his body doesn't enter anybody's while he strikes along dir; to: the one he strikes (of the others only what is right beside that spot counts), thing: a bell or a fire he strikes (0: nobody can tell, or nobody is there)
   room(uid,k,at,dir,to,thing){const F=full&&byUid(uid);return F&&!F.dead&&F.see?roomFor(F,k,at,dir,thing,to==null?null:byUid(to)):0},
   // how wide he is near the floor, from his middle
+  // how far he reaches to either side while he stands, in units of the place (0: not known yet)
+  across(uid){const F=byUid(uid);return F&&F.unitH&&F.across?F.across*F.unitH/F.h:0},
   girth(uid){const F=byUid(uid);return F&&F.unitH?F.wide*F.unitH/F.h:1},
   // how he waits from now on: under water ('under'), or as always ('pose'). Gives how he waits now
   stance(uid,name,later){const F=byUid(uid);return F&&F.api.rest&&!F.dead?F.api.rest(name,later):'pose'},

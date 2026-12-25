@@ -84,16 +84,19 @@ const _rlBenchL=rlBench;rlBench=function(){const p=P_(),q=rlCraftQ(p),R=rlUI();
 for(const k of['rlWho','rlBest','rlEquipG','rlOldGo','rlEat','rlModalX','rlModalClose','rlMenuClose']){const f=REALM_ACTIONS[k];if(f)REALM_ACTIONS[k]=function(...a){const r=f.apply(this,a),p=P_();if(p&&rlCraftQ(p)){rlTeach(p);rlTeachShow()}return r}}
 
 /* ---------- calling a champion ----------
-   Right after Bram is safe Odette has the student call one more champion, put the new one in the fourth place and use an Experience Tome.
+   Right after Bram is safe the student calls one more champion, puts the new one in the fourth place if it is free, and uses an Experience Tome.
    The one who comes is always new (Albert, Dec 24, 2026), because a copy fills no place and the lesson would end there. All other summons keep their chances.
    Saved in p.st.side.call: s 1, id who came, nu 1 when that one is new, tome 1 once a tome is used, done. */
+RL_TALK.callmore=[['dot','You have gems, too! Gems call even more champions out of the lost pages.'],['odette','Nobody knows who will answer. Try it.']];   // the team is full since the first ten
 RL_TALK.call=[['odette','Your team has room for one more, and you have gems. Gems call champions out of the lost pages.'],['odette','Nobody knows who will answer. Try it.']];
 const rlCallQ=p=>{const q=rlSt(p).side.call;return q&&!q.done?q:null};
-// false: there is nothing to teach, because the team is full or the gems are gone
-function rlCallGo(p){if(p.team.length>=4||p.gems<rlCfg().summonCost)return false;rlSt(p).side.call={s:1};rlScene('call');return true}
+// false: there is nothing to teach, because the gems are gone
+function rlCallGo(p){if(p.gems<rlCfg().summonCost)return false;rlSt(p).side.call={s:1};rlScene(p.team.length<4?'call':'callmore');return true}
 function rlCallOver(){rlScene('open',{end:()=>{rlUI().v='quests';render()}})}
 // what is left: call, team, tome, or nothing
-const rlCallStep=(p,q)=>!q.id?'call':!q.nu?'':!p.team.includes(q.id)&&p.team.length<4?'team':!q.tome&&p.tomes>0&&p.heroes[q.id].lv<rlMaxLv(q.id)?'tome':'';
+// who gets the tome: the new one, or the best of a full team that has no place for him
+const rlCallWho=(p,q)=>p.team.includes(q.id)||p.team.length<4?q.id:p.team.slice().sort((a,b)=>RL_H[b].r-RL_H[a].r)[0];
+const rlCallStep=(p,q)=>!q.id?'call':!q.nu?'':!p.team.includes(q.id)&&p.team.length<4?'team':!q.tome&&p.tomes>0&&p.heroes[rlCallWho(p,q)].lv<rlMaxLv(rlCallWho(p,q))?'tome':'';
 const _rlSummonL=rlSummon;rlSummon=function(p,n,rates){const q=rlCallQ(p),first=!!q&&!q.id,out=_rlSummonL(p,n,rates,first);if(first){q.id=out[0].id;q.nu=out[0].note==='new'?1:0}return out};
 const _rlUseTomeL=rlUseTome;rlUseTome=function(p,id){const r=_rlUseTomeL(p,id),q=rlCallQ(p);if(q&&q.id)q.tome=1;return r};
 function rlCallCheck(p){const q=p&&rlCallQ(p);if(!q||rlCallStep(p,q))return;q.done=1;rlCallOver();rlSave(ui.sId);rlTeachShow()}
