@@ -9,7 +9,7 @@ const MROOT=mat(0xffffff,{map:BARK}),MSTEM=mat(0x5f8a2c),MLEAF=mat(0x7fae34,{sid
 // one leaf: a pointed blade with a fold along its middle, lying along +Y from its stalk
 const GLEAF=(()=>{const g=new T.BufferGeometry(),p=[],ix=[],N=8;for(let i=0;i<=N;i++){const v=i/N,w=.30*Math.sin(Math.PI*v**.8)*(1-v*.25),z=.12*Math.sin(v*2.4);p.push(-w,v,z+w*.35,0,v,z,w,v,z+w*.35);if(i<N){const a=i*3;ix.push(a,a+1,a+3,a+1,a+4,a+3,a+1,a+2,a+4,a+2,a+5,a+4)}}g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();return g})();
 const leafMesh=(i=0)=>{const m=new T.Mesh(GLEAF,i%2?MLEAF:MLEAF2);m.castShadow=true;return m};
-const GCLOD=new T.DodecahedronGeometry(1,0),MCLOD=mat(0x5a4028,{flatShading:true}),T_DUST=dot([[0,'rgba(170,150,110,.55)'],[.6,'rgba(150,130,95,.2)'],[1,'rgba(130,110,80,0)']]);
+const GCLOD=new T.DodecahedronGeometry(1,0),MCLOD=mat(0x5a4028,{flatShading:true}),T_DUST=Object.assign(dot([[0,'rgba(170,150,110,.55)'],[.6,'rgba(150,130,95,.2)'],[1,'rgba(130,110,80,0)']]),{dust:1});
 const T_SPARK=dot([[0,'rgba(255,255,230,1)'],[.3,'rgba(214,246,110,.8)'],[1,'rgba(120,190,40,0)']]),T_GOLD=dot([[0,'rgba(255,255,235,1)'],[.3,'rgba(255,220,110,.85)'],[1,'rgba(230,150,30,0)']]);
 // a flower that opens: a stalk, a ring of petals and a glowing heart
 const GPET=(()=>{const g=GLEAF.clone();g.scale(1.15,1,1);return g})(),GCORE=new T.SphereGeometry(1,14,10),GSTEM=new T.CylinderGeometry(.5,1,1,7).translate(0,.5,0);

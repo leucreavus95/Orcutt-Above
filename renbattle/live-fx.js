@@ -9,7 +9,9 @@ export const T=THREE,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),rnd=(a=1)=>(Math.
 export const canvasTex=(n,fn)=>{const c=document.createElement('canvas');c.width=c.height=n;fn(c.getContext('2d'),n);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t};
 // a soft round light
 export const dot=st=>canvasTex(64,x=>{const g=x.createRadialGradient(32,32,0,32,32,32);st.forEach(([o,c])=>g.addColorStop(o,c));x.fillStyle=g;x.fillRect(0,0,64,64)});
-export const sprite=(map,addv=true)=>new THREE.Sprite(new THREE.SpriteMaterial({map,transparent:true,depthWrite:false,blending:addv?THREE.AdditiveBlending:THREE.NormalBlending}));
+// dust off the ground (a picture marked dust) is bog in Hollowmere, not sand (FX3_LAND in realm-fx3.js says the same for the flat pictures)
+const BOG=new THREE.Color(.47,.44,1.5),bog=map=>map&&map.dust&&window.rlFoeReg&&rlFoeReg('water')==='d';
+export const sprite=(map,addv=true)=>{const m=new THREE.SpriteMaterial({map,transparent:true,depthWrite:false,blending:addv?THREE.AdditiveBlending:THREE.NormalBlending});if(bog(map))m.color.copy(BOG);return new THREE.Sprite(m)};
 export const PLANE=new THREE.PlaneGeometry(1,1),FLOOR=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2);
 // a material for something that lies flat on the floor. The floors of the lands are a little uneven, so it is painted onto them, under the fighters
 export const onFloor=m=>{m.transparent=false;m.depthTest=m.depthWrite=false;m.userData.floor=true;if(m.blending===THREE.NormalBlending){m.blending=THREE.CustomBlending;m.blendSrc=THREE.SrcAlphaFactor;m.blendDst=THREE.OneMinusSrcAlphaFactor}return m};
