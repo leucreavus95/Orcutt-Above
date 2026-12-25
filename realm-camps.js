@@ -398,10 +398,10 @@ export function makeCamps(A,spots){
 
   /* ---------- the marker for the next step ---------- */
   const beam=new THREE.Mesh(new THREE.CylinderGeometry(.7,.7,40,12,1,true),new THREE.MeshBasicMaterial({color:'#ffd96a',transparent:true,opacity:.22,depthWrite:false,side:THREE.DoubleSide}));scene.add(beam);
-  const box=document.createElement('div');box.className='next';box.innerHTML='<i>➤</i><div><b></b><span></span></div>';document.querySelector('.hud').appendChild(box);
-  const css=document.createElement('style');css.textContent='.next{position:absolute;left:12px;top:12px;max-width:min(300px,46vw);display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:12px;background:rgba(12,16,28,.72);border:1px solid rgba(255,217,106,.55);font:600 13px system-ui,sans-serif;text-shadow:0 1px 3px #000}.next b{display:block;color:#ffd96a}.next span{opacity:.92}.next i{font-style:normal;font-size:20px;color:#ffd96a;display:inline-block;flex:none}.next.new{animation:nextNew 1.1s ease-out}@keyframes nextNew{0%,55%{background:rgba(150,112,10,.92);border-color:#ffd96a}}@media(prefers-reduced-motion:reduce){.next.new{animation:none}}@media(max-width:600px){.next{font-size:12px;padding:6px 9px}}@media(max-height:460px){.next{max-width:36vw}.next:not(.do){pointer-events:auto;cursor:pointer}.next:not(.do):not(.open) span{display:none}.next:not(.do):not(.open) b::after{content:" ▾"}.next.open:not(.do){max-width:46vw}}';document.head.appendChild(css);
+  const box=document.createElement('div');box.className='next';box.innerHTML='<i>➤</i><div><b></b><em></em><span></span></div>';document.querySelector('.hud').appendChild(box);
+  const css=document.createElement('style');css.textContent='.next{position:absolute;left:12px;top:12px;max-width:min(300px,46vw);display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:12px;background:rgba(12,16,28,.72);border:1px solid rgba(255,217,106,.55);font:600 13px system-ui,sans-serif;text-shadow:0 1px 3px #000}.next b{display:block;color:#ffd96a}.next span{opacity:.92}.next em{display:none;font-style:normal}.next i{font-style:normal;font-size:20px;color:#ffd96a;display:inline-block;flex:none}.next.new{animation:nextNew 1.1s ease-out}@keyframes nextNew{0%,55%{background:rgba(150,112,10,.92);border-color:#ffd96a}}@media(prefers-reduced-motion:reduce){.next.new{animation:none}}@media(max-width:600px){.next{font-size:12px;padding:6px 9px}}@media(max-height:460px){.next{max-width:36vw}.next:not(.do){pointer-events:auto;cursor:pointer}.next:not(.do):not(.open) span{display:none}.next:not(.do):not(.open) em:not(:empty){display:block}.next:not(.do):not(.open) b::after{content:" ▾"}.next.open:not(.do){max-width:46vw}}';document.head.appendChild(css);
   const place=()=>{let full=false;try{full=innerHeight>=parent.innerHeight-2}catch(e){}box.style.top=full?'56px':''};place();addEventListener('resize',place);   // full screen has its own button in that corner
-  // a sideways phone has room for the title only: a tap on the box opens the clue, another one closes it
+  // a sideways phone has room for the title only, and in a camp for the count (em): a tap on the box opens the clue, another one closes it
   const clue=v=>{box.classList.toggle('open',v);try{parent.document.body.classList.toggle('rl-clue',v)}catch(e){}};clue(false);box.addEventListener('click',()=>clue(!box.classList.contains('open')));
   let next=null;
   // n.go: a kind of thing instead of a place (chop, mine, pick, bench, fire); the marker stands on the nearest one
@@ -412,7 +412,7 @@ export function makeCamps(A,spots){
   function setNext(n){const fresh=next&&(next.n.n!==n.n||next.n.d!==n.d);next={n,t:0};aimNext();if(shown)return;box.classList.toggle('do',!!n.go);box.querySelector('b').textContent=n.n;if(fresh){box.classList.remove('new');void box.offsetWidth;box.classList.add('new')}}
 
   // inside a camp the same corner shows the camp's own goal
-  let shown='';const tell=t=>{const k=t?t.n+'|'+t.d:'';if(k===shown||!next)return;const fresh=!!t!==!!shown;shown=k;const n=t||next.n;box.classList.toggle('do',!t&&!!n.go);box.querySelector('b').textContent=n.n;box.querySelector('span').textContent=t?t.d:line();if(fresh){box.classList.remove('new');void box.offsetWidth;box.classList.add('new')}};
+  let shown='';const tell=t=>{const k=t?t.n+'|'+t.d+'|'+t.s:'';if(k===shown||!next)return;const fresh=!!t!==!!shown;shown=k;const n=t||next.n;box.classList.toggle('do',!t&&!!n.go);box.querySelector('b').textContent=n.n;box.querySelector('em').textContent=t&&t.s||'';box.querySelector('span').textContent=t?t.d:line();if(fresh){box.classList.remove('new');void box.offsetWidth;box.classList.add('new')}};
   function update(){const S=A.data().story;setNext(S.next);camps.forEach(sync);syncThings()}
   // back to the gate after a lost fight
   // far enough back that no gate guard can see the student there (VIEW), so a lost fight isn't followed by the same one at once
@@ -424,8 +424,9 @@ export function makeCamps(A,spots){
     for(const c of camps)if(c.built&&c.D.done&&c.D.chest){const[x,z]=at(c,c.chest.position.x,c.chest.position.z);if(Math.hypot(x-me.x,z-me.z)<2.4)return['Open the chest',()=>B.campChest(c.id)]}
     // the cage opens by hand; while a pack is left, it says who has the key
     for(const c of camps)if(c.built&&c.open&&!c.wait&&!c.D.done){const[x,z]=at(c,...c.cage);if(Math.hypot(x-me.x,z-me.z)<2.6)return['Open the cage',()=>{const m=B.campWon(c.id);return m?{msg:m}:null}]}
-    for(const c of camps)if(c.built&&c.open&&!c.D.done&&inside(me.x,me.z,.5)===c)for(const P of c.packs)if(!P.gone&&P.waits)return['Start the fight',P.start];
+    // what belongs to the goal comes before a pack that waits for the student: beside it nobody could open a cage
     const go=GO.here(camps);if(go)return go;
+    for(const c of camps)if(c.built&&c.open&&!c.D.done&&inside(me.x,me.z,.5)===c)for(const P of c.packs)if(!P.gone&&P.waits)return['Start the fight',P.start];
     const q=kickable();if(q)return['Kick the barrel',()=>kick(q)];
     const b=bowlHere();if(b)return['Light the fire bowl',()=>kindle(b)];
     const p=postHere();if(p)return['Light the lamp',()=>light(p)];

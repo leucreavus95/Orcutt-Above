@@ -24,6 +24,9 @@
   @media(max-height:480px){.msg{width:max-content;box-sizing:border-box;max-width:min(500px,60vw)}body.card .msg{left:calc((100vw - 364px)/2);max-width:calc(100vw - 388px)}
     body.card :is(.tide,.cold,.flm){left:calc(100vw - 469px)}}
   @media(max-width:600px) and (min-height:481px){:is(.tide,.cold,.flm).hudbar{top:var(--rbtop,150px)}body.card :is(.tide,.cold,.flm).hudbar{top:482px}}   /* upright: below the quest box, or below the card */
+  /* without a card they stand at the lower edge, under the button and between the wave button and the map: in the middle they lay over the student */
+  @media(max-height:480px) and (max-width:900px){body.touch:not(.card):not(.roam) .msg{bottom:8px;left:calc(50vw + 14px);max-width:calc(100vw - 446px);max-height:72px;padding:6px 12px;font-size:14px;line-height:1.2}}
+  @media(max-height:480px) and (max-width:760px){body.touch:not(.card):not(.roam) .msg{font-size:12.5px;line-height:1.15;padding:4px 8px}}
   @media(max-height:480px) and (max-width:760px){body.card :is(.tide,.cold,.flm){top:104px}body.card .msg{bottom:120px}}
   .mini{position:absolute;right:12px;bottom:12px;width:190px;height:169px;border-radius:12px;overflow:hidden;border:2px solid rgba(255,255,255,.35);
     box-shadow:0 6px 20px rgba(0,0,0,.45);pointer-events:auto;cursor:pointer;background:#16324a}
@@ -252,10 +255,11 @@ const MAT={};const mat=(c,o)=>MAT[c+(o?JSON.stringify(o):'')]||(MAT[c+(o?JSON.st
    Pixels near the line from the camera to the student are thinned out in a dot pattern,
    so a tree, a roof or a rock never hides them. Shadows stay whole.
    near: what comes closer to the camera than this clears away too, from the second number to the first (metres).
-   Camp gates and walls stay whole until they almost touch the camera, because dots on a door look like a fault.
+   Camp doors and walls stay whole until they almost touch the camera, because dots on a door look like a fault. The arch over a gate goes earlier:
+   just inside, it hangs between the camera and the camp and would fill the picture.
    see: a quest's own thing hands over AHEAD instead of the student, and then stays whole between the two as well. */
 const SEE={value:new THREE.Vector3(0,0,-1)},AHEAD={value:new THREE.Vector3(0,0,-1)};   // the student, in camera space; a fixed spot just in front of the camera
-const NEAR_ALL=[3,6.5],NEAR_CAMP=[1.2,2.4],NEAR_HOUSE=[.4,1.2];   // a house's walls stay whole next to the camera, or its hollow inside shows
+const NEAR_ALL=[3,6.5],NEAR_CAMP=[1.2,2.4],NEAR_GATE=[4.2,6],NEAR_HOUSE=[.4,1.2];   // a house's walls stay whole next to the camera, or its hollow inside shows
 function seeThrough(m,near=NEAR_ALL,see=SEE){if(m.userData.see)return m;m.userData.see=1;const was=m.onBeforeCompile,key=m.userData.key||'';m.onBeforeCompile=sh=>{was(sh);sh.uniforms.uSee=see;sh.uniforms.uNear={value:new THREE.Vector2(...near)};
     sh.fragmentShader='uniform vec3 uSee;uniform vec2 uNear;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
     {vec3 sp=-vViewPosition;float st=dot(sp,uSee)/dot(uSee,uSee);
@@ -644,7 +648,7 @@ function prop(name,cb){let c=PROPS[name];
       c.parts=parts;c.done=true;const L=c.cbs;c.cbs=[];L.forEach(f=>inTurn(()=>f(parts)));propGot++;ok()}),undefined,()=>{c.done=true;c.cbs.forEach(f=>f(null));c.cbs=[];propGot++;ok()})))}
   if(c.done){if(c.parts)want(c.parts.map);cb(c.parts)}else c.cbs.push(cb)}
 const propMats={},SOLID=new Set(['bench','camp-kettle']),asIs=m=>m;   // what the student works at stays whole: in those scenes the camera stands right next to it
-function propMat(name,parts,tint,glow){const k=name+(tint||'');return propMats[k]||(propMats[k]=(SOLID.has(name)?asIs:seeThrough)(new THREE.MeshLambertMaterial({map:parts.map,vertexColors:!parts.map,color:tint||'#fff',...glow&&parts.map&&{emissive:'#fff',emissiveMap:parts.map,emissiveIntensity:glow}}),/^camp-|^pc-(rowboat|cart)$/.test(name)?NEAR_CAMP:NEAR_ALL))}
+function propMat(name,parts,tint,glow){const k=name+(tint||'');return propMats[k]||(propMats[k]=(SOLID.has(name)?asIs:seeThrough)(new THREE.MeshLambertMaterial({map:parts.map,vertexColors:!parts.map,color:tint||'#fff',...glow&&parts.map&&{emissive:'#fff',emissiveMap:parts.map,emissiveIntensity:glow}}),/^camp-\w+gate$/.test(name)?NEAR_GATE:/^camp-|^pc-(rowboat|cart)$/.test(name)?NEAR_CAMP:NEAR_ALL))}
 // a model that is already in metres, front to +z: a group that fills as soon as the file is there
 function piece(name,tint){const g=new THREE.Group();prop(name,m=>{if(!m)return;const q=new THREE.Mesh(partOf(m),propMat(name,m,tint));q.castShadow=q.receiveShadow=true;g.add(q)});return g}
 /* Files that will be needed some day, such as the camps of the other lands: 9 MB. They are only fetched into the browser's cache, one after another, while the student
@@ -1289,7 +1293,7 @@ let hold=false,gather=null,arriving=null;const faceTurn=makeFaceTurn();const rig
 const PEACE=6;let peace=0,peaceAt=0;const toward=(x,z)=>{const dx=x-me.x,dz=z-me.z;return me.vx*dx+me.vz*dz>1.5*Math.hypot(dx,dz)};
 function moveTo(x,z,yaw){faceTurn.stop();me.x=x;me.z=z;me.tr=me.dip=0;me.vx=me.vz=0;me.jy=me.jv=me.fl=0;me.yaw=yaw;camYaw=yaw+Math.PI;
   const y=heightAt(x,z);camera.position.set(x+Math.sin(camYaw)*11,y+6.2,z+Math.cos(camYaw)*11);loadTowns();stepHomes();camera.position.x=x+Math.sin(camYaw)*camNow[0]+camNow[1];camera.position.z=z+Math.cos(camYaw)*camNow[0]+camNow[2]}   // an arrival, too, never starts inside a house
-const API={want:{x:0,z:0},shy,covers,THREE,scene,camera,mat,me,say:(t,ms)=>say(t,ms),B,data:()=>D,W2,M2,spotAt,stallOf,NODE,PACE,BODY,seed,heightAt,doorAt,seeThrough,NEAR_CAMP,AHEAD,solidB,solidC,dropSolid,pushOut,figure,person,enemyModel,captain,modelAnim,modelTurn,modelRest,stands:(x,z,r)=>x>FAR?maze.walk(x,z)&&!(solidGrid.get(Math.floor(x/SG)+','+Math.floor(z/SG))||[]).some(o=>inSolid(o,x,z,r-.001)):walkable(x,z)&&roomFor(x,z,r),sight:(x,z)=>x<=FAR||maze.clear(x,z),chestModel,dropChest,chestGlow,tiled,prop,soon,reach,piece,partOf,propMat,offer,labelTex,right,moveTo,
+const API={want:{x:0,z:0},shy,covers,THREE,scene,camera,mat,me,say:(t,ms)=>say(t,ms),B,data:()=>D,W2,M2,spotAt,stallOf,NODE,PACE,BODY,seed,heightAt,doorAt,seeThrough,NEAR_CAMP,NEAR_GATE,AHEAD,solidB,solidC,dropSolid,pushOut,figure,person,enemyModel,captain,modelAnim,modelTurn,modelRest,stands:(x,z,r)=>x>FAR?maze.walk(x,z)&&!(solidGrid.get(Math.floor(x/SG)+','+Math.floor(z/SG))||[]).some(o=>inSolid(o,x,z,r-.001)):walkable(x,z)&&roomFor(x,z,r),sight:(x,z)=>x<=FAR||maze.clear(x,z),chestModel,dropChest,chestGlow,tiled,prop,soon,reach,piece,partOf,propMat,offer,labelTex,right,moveTo,
   busy:still,held:k=>!!friends&&friends.held.has(k),peace:()=>peace>0,toward,hold:v=>{hold=v},hear:(k,n)=>sound.hit(k,true,n),others:()=>friends&&!maze.on?friends.crowd.all.values():[],camYaw:()=>camYaw,freeze(){busy=true;me.vx=me.vz=0;setTimeout(()=>{busy=false},800)},
   outside(v){room.at=1;hop(!v&&maze&&maze.Z&&NODE[maze.Z.on]?NODE[maze.Z.on].n:'');decor.visible=v;homes.forEach(o=>o.h.visible=v);if(terrain)terrain.visible=v;sea.visible=v;locks.visible=v;for(const id in places)places[id].userData.off=!v;camps.hide(!v)}};
 camps=makeCamps(API,CAMPS);maze=makeMaze(API,camps.makePack);CAMPS.forEach((c,i)=>{shapeAt(c.x,c.z);camps.camps[i].h=c.h});
@@ -1552,7 +1556,7 @@ function step(dt,now){
   stepTufts(now);
   let hc=null;for(const h of hidden)if(h.out&&h.g.visible&&Math.hypot(h.x-me.x,h.z-me.z)<2.1)hc=h;
   // a roaming boss offers its fight from far away, so a chest, a quest thing or a land's boss right in front of the student goes first
-  if(!maze.on){const u=(still()?null:roam&&roam.on?null:hc?['Open the chest',()=>openHidden(hc)]:shutGate()?null:doorUse(true)||!race.on&&camps.use(busy||hold?9:gather.mine)||!(near&&near.t==='boss')&&roam&&roam.use(busy||hold?9:gather.reach)||fightUse()||(race.on?null:race.use(busy||hold?9:gather.reach))||doorUse())||(busy||hold||race.on||roam&&roam.on||shutGate()?null:gather.use());if(u)offer(...u);else offer('',null)}
+  if(!maze.on){const u=(still()?null:roam&&roam.on?null:hc?['Open the chest',()=>openHidden(hc)]:shutGate()?null:doorUse(true)||!race.on&&camps.use(busy||hold?9:gather.mine)||!(near&&near.t==='boss')&&roam&&!camps.inside(me.x,me.z,1.5)&&roam.use(busy||hold?9:gather.reach)||fightUse()||(race.on?null:race.use(busy||hold?9:gather.reach))||doorUse())||(busy||hold||race.on||roam&&roam.on||shutGate()?null:gather.use());if(u)offer(...u);else offer('',null)}
   for(const c of chests)stepChest(c,dt);
   // wandering monsters
   let ending=false;for(const T of camps.things.values())if(T.s.kind==='lastline'&&Math.hypot(T.x-me.x,T.z-me.z)<6)ending=true;   // at the last line of the story
@@ -1634,7 +1638,7 @@ function frame(now){const began=performance.now(),mark=window.__mark;   // mark:
   const dt=Math.max(0,Math.min(.075,(now-last)/1000));last=now;if(arriving){if(__rlSettled())arriving.there=true;else if(!arriving.there)arriving.gaps.length=0;hopStep(now)}   // there: once all was there, one late picture doesn't start the count over. If it takes long, the count sees that by itself
   takeTurns();if(mark)mark('put up');
   if(map.on){if(!mapped){mapped=true;for(const id in places)places[id].userData.ring.visible=!!NODE[id].seen;for(const c of chests)c.children.forEach(q=>{q.visible=!c.userData.gone&&!c.userData.secret})}mood.plain();if(fitting())fitPictures(scene,camera,renderer,now);map.frame(dt,now,down);pace.rest(now);return}mapped=false;
-  stepRoom();fires(now);step(dt,now);if(mark)mark('world');stepStart();if(friends)friends.step(dt,now/1000,me,me.fl,maze.on?'':heldOpen(),!!indoors,gather.forge.on);if(roam){roam.step(dt,now,maze.on||!!(D.story&&D.story.calm),!!near&&near.t==='boss');roam.shake(dt)}camps.shake(dt);if(maze.on){mood.plain();life.off();animals.off()}else{mood.step(dt,{indoors:!!indoors,weak:light});life.step(dt,{house:indoors,weak:light});animals.step(dt,{house:indoors,weak:light});pieces.step(now)}sound.frame(dt,Math.hypot(me.vx,me.vz),me.gait==='run'||me.gait==='sprint');
+  stepRoom();fires(now);step(dt,now);if(mark)mark('world');stepStart();if(friends)friends.step(dt,now/1000,me,me.fl,maze.on?'':heldOpen(),!!indoors,gather.forge.on);if(roam){roam.step(dt,now,maze.on||!!(D.story&&D.story.calm),!!near&&near.t==='boss'||!!camps.inside(me.x,me.z,1.5));roam.shake(dt)}camps.shake(dt);if(maze.on){mood.plain();life.off();animals.off()}else{mood.step(dt,{indoors:!!indoors,weak:light});life.step(dt,{house:indoors,weak:light});animals.step(dt,{house:indoors,weak:light});pieces.step(now)}sound.frame(dt,Math.hypot(me.vx,me.vz),me.gait==='run'||me.gait==='sprint');
   if(mark)mark('life');
   if(Math.abs(camera.far-scene.fog.far-4)>.5){camera.far=scene.fog.far+4;camera.updateProjectionMatrix()}   // past the haze everything has the color of the sky, so nothing there is drawn
   if(fitting())fitPictures(scene,camera,renderer,now);

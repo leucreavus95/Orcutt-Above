@@ -51,7 +51,7 @@ export const ROAMERS={
   {at:[56,-232,14],stay:300e3,way:[[48,-244],[44.7,-248.6],[40.3,-252.7],[30,-250],[26,-246]]},{at:[18,-236,12],stay:300e3,way:[[26,-246],[32,-252.4],[42.7,-250.7],[46.6,-246.5],[50,-242]]}]},
  a:{n:'The Overdue Dragon',id:'overdue',size:1,el:'light',reg:'a',tall:6,clips:{books:['books',.8],dive:['dive',1.3]},fly:9,moves:['books','dive','ring'],calm:['books','ring'],
   rb:{gold:{base:2000,share:3000,top:1000,lost:.5},hp:2300,time:340e3},test:{on:'Overdue books! {n} more right answers to return them',off:'All returned! Double damage for {s} s',hit:'Returned!',skin:['#ffe2a0',.35],each:2},stops:[
-  {at:[3,41,9,15],stay:240e3,way:[]},{at:[-33,-39,9,15],stay:240e3,way:[]},{at:[-23,-83,9,15],stay:240e3,way:[]}]}};
+  {at:[39,-57,9,15],stay:240e3,way:[]},{at:[-31,-15,9,15],stay:240e3,way:[]},{at:[-35,-73,9,15],stay:240e3,way:[]}]}};
 export const tagOf=b=>b.reg==='g'?'rb':'rb:'+b.reg,ofTag=k=>k==='rb'?'g':typeof k==='string'&&k.startsWith('rb:')&&Object.hasOwn(ROAMERS,k.slice(3))?k.slice(3):'';
 // the lane it walks, as pieces [x, z, x, z]: nothing grows within LANE of it (realm3d.html), so its arms never go through a tree
 export const LANE=5.5,lanes=b=>b.fly?[]:b.stops.flatMap((s,i)=>{const P=[s.at,...s.way,b.stops[(i+1)%b.stops.length].at];return P.slice(1).map((q,k)=>[P[k][0],P[k][1],q[0],q[1]])});
