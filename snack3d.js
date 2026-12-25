@@ -2,9 +2,10 @@
    You stand inside the snack bar and look out through its window: x goes right, y up, and z out of the picture, so the dark schoolyard lies at negative z. Everything is made in code. */
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
-import {makeStudent} from './student3d.js?v=202612250321';
-import * as K from './rumble-pose.js?v=202612250321';
-import {newGame,player,SKILL,SIGNS,ITEMS,POWERS,HEARTS,WALK,LINE,DARK,SHIFT} from './snack-rules.js?v=202612250321';
+import {makeStudent} from './student3d.js?v=202612250322';
+import {early,programs,breath,also,made,fetchLooks,lighter,nextStep} from './arcade-fast.js?v=202612250322';
+import * as K from './rumble-pose.js?v=202612250322';
+import {newGame,player,SKILL,SIGNS,ITEMS,POWERS,HEARTS,WALK,LINE,DARK,SHIFT} from './snack-rules.js?v=202612250322';
 
 const QS=new URLSearchParams(location.search),HOST=(()=>{try{return parent!==window&&parent.__horde||null}catch(e){return null}})();
 try{HOST&&HOST.look}catch(e){}   // the site closes a game that has not asked for the student 1.5 seconds after its page loaded
@@ -149,7 +150,7 @@ function bits(dt){let q=0;for(let i=puffs.length;i--;){const p=puffs[i];p.l-=dt;
 
 /* ---------- people ---------- */
 const blobT=texture(canvas(64,64,x=>{const g=x.createRadialGradient(32,32,3,32,32,31);g.addColorStop(0,'rgba(12,10,34,.62)');g.addColorStop(1,'rgba(12,10,34,0)');x.fillStyle=g;x.fillRect(0,0,64,64)}));
-async function person(look){const st=await makeStudent();if(look)await st.set(look);st.root.scale.setScalar(SIZE);st.root.visible=false;scene.add(st.root);
+async function person(look){const st=await makeStudent();if(look)await st.set(look,breath);st.root.scale.setScalar(SIZE);st.root.visible=false;scene.add(st.root);
   const hold=new THREE.Group();mesh(trayG,shiny,hold);const on=[0,1,2,3].map(()=>{const m=mesh(popG,solid,hold);m.visible=false;return m});hold.visible=false;hold.scale.setScalar(1/SIZE);hold.position.set(0,.49,.29);st.root.add(hold);
   const dark=new THREE.Mesh(new THREE.PlaneGeometry(1,1).rotateX(-PI/2),new THREE.MeshBasicMaterial({map:blobT,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));dark.visible=false;scene.add(dark);
   return{st,hold,on,dark,P:K.newPose(),A:K.newPose(),L:K.newPose(),F:K.newPose(),ph:0,s:Math.random()*9,id:0,ready:false}}
@@ -191,12 +192,13 @@ function photo(p,c){const cv=canvas(172,208),o=p.st.root,was=o.visible;booth.add
 function faceSign(p,s){const cv=p.st.face.sheet.material.map.image,x=cv.getContext('2d');if(s==='nomouth')x.clearRect(270,636,420,200);
   if(s==='buttons'){x.clearRect(30,302,892,300);for(const X of[250,702]){const Y=412,r=116;x.fillStyle='#1a1430';x.beginPath();x.arc(X,Y+7,r+5,0,TAU);x.fill();x.fillStyle='#c93a44';x.beginPath();x.arc(X,Y,r,0,TAU);x.fill();x.strokeStyle='#8f2330';x.lineWidth=13;x.beginPath();x.arc(X,Y,r-23,0,TAU);x.stroke();x.strokeStyle='#ea6d72';x.lineWidth=7;x.beginPath();x.arc(X,Y,r-7,PI*1.05,PI*1.6);x.stroke();x.fillStyle='#3a0f1a';for(const[a,b]of[[-25,-25],[25,-25],[-25,25],[25,25]]){x.beginPath();x.arc(X+a,Y+b,12,0,TAU);x.fill()}x.strokeStyle='#fff3d0';x.lineWidth=10;x.lineCap='round';x.beginPath();x.moveTo(X-25,Y-25);x.lineTo(X+25,Y+25);x.moveTo(X+25,Y-25);x.lineTo(X-25,Y+25);x.stroke()}}
   p.st.face.sheet.material.map.needsUpdate=true}
-const rest=()=>new Promise(r=>setTimeout(r,0)),mineLook=()=>HOST&&HOST.look||LOOK;
+const mineLook=()=>HOST&&HOST.look||LOOK;
+let glass=false;
 async function prepare(p,c){p.id=c.id;p.ready=false;p.sign=c.sign;p.st.root.visible=p.dark.visible=false;const my=c.sign==='you'?mineLook():c.look;
-  try{await p.st.set(c.sign==='you'?my:c.pass.look,rest);if(p.id!==c.id)return;photo(p,c);const real=c.sign==='grey'?greyed(my):my;await p.st.set(real,rest);if(p.id!==c.id)return;if(c.sign==='nomouth'||c.sign==='buttons')faceSign(p,c.sign);if(c.sign==='zipper')zipper(p);else if(p.zip){p.zip.removeFromParent();p.zip.geometry.dispose();p.zip=null}}
+  try{await p.st.set(c.sign==='you'?my:c.pass.look,breath);if(p.id!==c.id)return;also(R,p.st.root,boothC,booth);await made(R);if(p.id!==c.id)return;photo(p,c);const real=c.sign==='grey'?greyed(my):my;await p.st.set(real,breath);if(p.id!==c.id)return;if(c.sign==='nomouth'||c.sign==='buttons')faceSign(p,c.sign);if(c.sign==='zipper')zipper(p);else if(p.zip){p.zip.removeFromParent();p.zip.geometry.dispose();p.zip=null}}
   catch(e){console.warn(e);if(p.id!==c.id)return;if(!photos.has(c.id))photos.set(c.id,canvas(172,208))}
   p.st.root.traverse(o=>{if(o.isMesh){o.castShadow=c.sign!=='noshadow'&&o.material!==apronM&&!o.material.transparent;if(c.sign==='nomirror')o.layers.disable(1);else o.layers.enable(1)}});if(c.sign==='nomirror')p.dark.layers.disable(1);else p.dark.layers.enable(1);
-  p.ph=0;p.ready=true}
+  also(R,p.st.root,mirrorC,scene,mirrorT);await programs(R,scene,camera,p.st.root);if(p.id!==c.id)return;p.ph=0;p.ready=true}
 const bodyOf=c=>c&&cust.find(p=>p.id===c.id);
 function keepReady(){for(const p of cust)if(p.id&&!(G.now&&G.now.id===p.id)&&!G.line.some(c=>c.id===p.id)){photos.delete(p.id);p.id=0;p.ready=false;p.st.root.visible=p.dark.visible=false}
   for(const c of G.line.slice(0,cust.length-1))if(!bodyOf(c)){const p=cust.find(p=>!p.id);if(!p)break;prepare(p,c);break}
@@ -349,18 +351,21 @@ function things(dt,t){// the shutter
   const D=G.dark&&!title;dim=near(dim,D?.1:1,D?9:7,dt);const fl=D?0:Math.sin(t*3.1)*.02+Math.sin(t*7.7)*.012;lamp.intensity=9*(dim+fl);front.intensity=.75*dim;hemi.intensity=mix(.55,1.25,dim)+up*1.3;hemi.color.set('#a9b8ee').lerp(DAWN,up*.6);sun.intensity=mix(.7,2.3,dim);for(const m of glows)m.opacity=m.userData.o*clamp((dim-.1)/.9);bulbs[0].color.setScalar(mix(.18,1,dim));glowM.color.setScalar(mix(.16,1,dim));ringM.emissiveIntensity=.12*dim;
   for(const e of eyes){const u=e.userData,k=D?clamp((G.dark.t-u.i*.5)/(DARK-1.2)):0;e.visible=k>0;if(k>0){const z=mix(-9,-1.5,k);e.position.set(u.x*mix(1.4,.75,k),u.h+Math.abs(Math.sin(t*3+u.i))*.07,z);e.scale.setScalar(1.5);e.scale.y=(t*.8+u.i*.37)%1>.94?.12:1.5;u.m.opacity=clamp(k*8)}}
   const z=G.now&&!title&&bodyOf(G.now)?clamp(cust.length&&bodyOf(G.now).st.root.position.z,-8.5,.2):title?-.6:HERE;sun.target.position.set(0,.6,z);sun.position.set(-5.4,4.4,z-2.3)}
+// what the mirror shows.    white light in the mirror, so a pink shirt stays pink
+function reflect(){const s=R.shadowMap.autoUpdate;R.shadowMap.autoUpdate=false;fresh();const h=hemi.color.getHex(),d=sun.color.getHex();hemi.color.set('#f4efe6');sun.color.set('#fff6ea');const c=G.now&&bodyOf(G.now);sun.shadow.intensity=c&&c.sign==='nomirror'?0:1;R.setRenderTarget(mirrorT);R.render(scene,mirrorC);R.setRenderTarget(null);R.shadowMap.autoUpdate=s;sun.shadow.intensity=1;hemi.color.setHex(h);sun.color.setHex(d)}
 function draw(dt,t){shake=Math.max(0,shake-dt);cam(t);people(dt,t);things(dt,t);bits(dt);
   // The mirror is drawn every second picture, and only with a customer in the yard. It uses the shadows of the picture before
-  if(!title&&G.now&&++mirN%2===0){const s=R.shadowMap.autoUpdate;R.shadowMap.autoUpdate=false;fresh();const h=hemi.color.getHex(),d=sun.color.getHex();hemi.color.set('#f4efe6');sun.color.set('#fff6ea');const c=bodyOf(G.now);sun.shadow.intensity=c&&c.sign==='nomirror'?0:1;R.setRenderTarget(mirrorT);R.render(scene,mirrorC);R.setRenderTarget(null);R.shadowMap.autoUpdate=s;sun.shadow.intensity=1;hemi.color.setHex(h);sun.color.setHex(d)}   // white light in the mirror, so a pink shirt stays pink
+  if(glass&&!title&&G.now&&++mirN%2===0)reflect();
   R.render(scene,camera)}
 
 /* ---------- keeping up on slow computers: extra sharpness and shadows go first, but the picture never gets coarser than the screen's own size ---------- */
 const DPR=devicePixelRatio||1,TIER=[[Math.min(2,DPR),1024],[Math.min(1.5,DPR),1024],[Math.min(1.25,DPR),512],[Math.min(1,DPR),512],[Math.min(1,DPR),0]];let tier=0,times=[],first=0,settled=false;
-function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.castShadow!==s>0;R.setPixelRatio(p);sun.castShadow=s>0;if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize();if(lit&&G)for(let i=0;i<2;i++)R.render(scene,camera)}   // without shadows everything needs other shaders, and the student is missing from the first picture made with them
+function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.castShadow!==s>0;R.setPixelRatio(p);sun.castShadow=s>0;if(lit)noShade.back();if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize();if(lit&&G)for(let i=0;i<2;i++)R.render(scene,camera)}   // without shadows everything needs other shaders, and the student is missing from the first picture made with them
 function resize(){R.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/Math.max(1,innerHeight);wide=camera.aspect>.95;cam(0);puffM.uniforms.h.value=innerHeight*R.getPixelRatio()/2/Math.tan(camera.fov*PI/360);place()}
 addEventListener('resize',resize);
 // the middle one of 80 frames counts, so a short hitch changes nothing. If less detail does not make it faster (a 30 Hz screen, a battery saver), the sharp picture comes back
-function pace(ms){if(settled||title||paused||ms>200)return;times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];first||=mid;if(mid<=23){settled=tier>0;return}if(tier<TIER.length-1)return quality(tier+1);settled=true;if(mid>first*.85)quality(0)}
+const noShade=lighter(R,scene,camera,sun,[[mirrorC,mirrorT]]);
+function pace(ms){if(settled||title||paused||ms>200)return;noShade.step();times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];first||=mid;if(mid<=23){settled=tier>0;return}if(tier<TIER.length-1){noShade.ask();const to=nextStep(TIER,tier);return to<TIER.length-1||noShade.done?quality(to):0}settled=true;if(mid>first*.85)quality(0)}
 
 /* ---------- running ---------- */
 let was=0,left=0,clock=0,hold=false,auto=null;
@@ -370,12 +375,12 @@ function frame(n){requestAnimationFrame(frame);if(hold||!G||!me)return;const ms=
 function wipe(){puffs.length=crumbs.length=flying.length=0;for(const q of pops.splice(0))q.e.remove();left=shake=banner=scared=shutK=shutTo=shutFor=0;dim=1;act={k:'',t:9};$('banner').classList.remove('on');$('ink').classList.remove('on');$('talk').dataset.id='';for(const k in shown)delete shown[k];for(const p of cust){p.id=0;p.ready=false}photos.clear()}
 function load(g){wipe();$('pick').hidden=$('end').hidden=true;title=false;document.body.classList.add('live');G=g;resize()}
 function begin(){audio();if(AC&&AC.state==='suspended')AC.resume();try{best=HOST?HOST.best||0:+localStorage.snackBest||0;taught=best>0}catch(e){best=0}$('start').hidden=true;load(newGame());beat=0;G.start();place();paused=false;$('paused').hidden=true;focus();was=performance.now()}
-(async()=>{try{mute(muted);if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');const bar_=v=>$('bar').style.width=v*100+'%';pics();snackBar();bar_(.2);
+(async()=>{try{mute(muted);fetchLooks([HOST&&HOST.look||LOOK]);if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');const bar_=v=>$('bar').style.width=v*100+'%';pics();early(R,scene,camera);snackBar();bar_(.2);
     me=await person(mineLook());apron(me);me.st.root.traverse(o=>{if(o.isMesh)o.castShadow=false});bar_(.45);const g=newGame();for(let i=0;i<3;i++){cust.push(await person(g.customer(null).look));bar_(.5+i*.12)}
     G=newGame();quality(0);
     // everything is drawn once now, in both views, so nothing has to be prepared in the middle of a night
-    title=false;place();shutter.visible=inkCat.visible=true;for(const p of cust)p.st.root.visible=p.dark.visible=p.hold.visible=true;for(const e of eyes)e.visible=true;await prepare(cust[0],{id:-1,sign:'zipper',look:cust[0]&&g.customer(null).look,pass:{look:g.customer(null).look}});cust[0].st.root.visible=true;puff(0,1,-3,'#fff',.01,.1);crumb(0,1,-3,'#fff');bits(.001);R.compile(scene,camera);R.setRenderTarget(mirrorT);R.render(scene,mirrorC);R.setRenderTarget(null);R.render(scene,camera);bar_(.95);
-    cust[0].id=0;photos.clear();puffs.length=crumbs.length=0;for(const p of cust){p.ready=false;p.hold.visible=false}title=true;place();bar_(1);resize();draw(.016,0);requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent='Open the snack bar';$('load').hidden=true;$('start').classList.add('ready');$('go').focus()}
+    title=false;place();shutter.visible=inkCat.visible=true;for(const p of cust)p.st.root.visible=p.dark.visible=p.hold.visible=true;for(const e of eyes)e.visible=true;zipper(cust[0]);puff(0,1,-3,'#fff',.01,.1);crumb(0,1,-3,'#fff');bits(.001);await programs(R,scene,camera);R.render(scene,camera);bar_(.95);also(R,scene,mirrorC,scene,mirrorT);R.setRenderTarget(mirrorT);R.setClearColor(scene.fog.color);R.clear();R.setRenderTarget(null);also(R,cust[0].st.root,boothC,booth);
+    puffs.length=crumbs.length=0;for(const p of cust){p.ready=false;p.hold.visible=false}title=true;place();bar_(1);resize();draw(.016,0);requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent='Open the snack bar';$('load').hidden=true;$('start').classList.add('ready');$('go').focus();await breath();await made(R);glass=true;reflect()}   // the mirror has nobody to show until the first customer stands there
   catch(e){console.error(e);$('load').hidden=true;$('go').textContent='Try again';$('go').disabled=false;$('go').onclick=()=>location.reload()}})();
 // for the tests in tools/snack: stop the clock and step it by hand
 if(QS.has('test'))window.SNACK={get G(){return G},set G(g){load(g)},THREE,begin,advance,quality:l=>{settled=true;quality(l)},R,scene,camera,newGame,player,SKILL,SIGNS,ITEMS,onScreen,spots,me:()=>me,cust,bodyOf,keepReady,place,resize,person,zipper,inkCat,choose,SIZE,HERE,TOP,get lay(){return lay},get title(){return title},set title(v){title=v;place()},hold:v=>{hold=v},set auto(f){auto=f},get tier(){return tier},pace,get clock(){return clock},set clock(v){clock=v}};

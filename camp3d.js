@@ -3,10 +3,11 @@
    Everything except the students is made in code. */
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
-import {makeStudent} from './student3d.js?v=202612250321';
-import * as K from './rumble-pose.js?v=202612250321';
-import {rig,sample,gather,place as putTool} from './realm-moves.js?v=202612250321';
-import {newGame,ME,POWERS,KINDS,FRIENDS,FOES,CAMP,FORT,FIRE_R,DUSK,OUT,RINGS,WALLS} from './camp-rules.js?v=202612250321';
+import {makeStudent} from './student3d.js?v=202612250322';
+import {early,programs,breath,fetchLooks,lighter,nextStep} from './arcade-fast.js?v=202612250322';
+import * as K from './rumble-pose.js?v=202612250322';
+import {rig,sample,gather,place as putTool} from './realm-moves.js?v=202612250322';
+import {newGame,ME,POWERS,KINDS,FRIENDS,FOES,CAMP,FORT,FIRE_R,DUSK,OUT,RINGS,WALLS} from './camp-rules.js?v=202612250322';
 
 const QS=new URLSearchParams(location.search),HOST=(()=>{try{return parent!==window&&parent.__horde||null}catch(e){return null}})();
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*(3-2*t)},PI=Math.PI,TAU=PI*2,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),hyp=Math.hypot;
@@ -184,7 +185,7 @@ function bits(dt){for(const[l,q]of[[scraps,scrapM],[stars,starM]]){for(let i=l.l
 /* ---------- the students ---------- */
 const men=[];
 const tag=(n,c)=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:texture(canvas(256,80,(x,w,h)=>{x.fillStyle=c;x.beginPath();x.roundRect(28,6,200,66,33);x.fill();x.fillStyle='#fff';x.font='46px '+FONT;x.textAlign='center';x.textBaseline='middle';x.fillText(n,128,42)})),transparent:true,depthWrite:false,depthTest:false,toneMapped:false}));s.scale.set(1.05,.33,1);s.renderOrder=9;return s};
-async function man(l,i){const st=await makeStudent();await st.set(l);const at=new THREE.Group();st.root.scale.setScalar(SIZE);at.add(st.root);scene.add(at);
+async function man(l,i){const st=await makeStudent();await st.set(l,breath);const at=new THREE.Group();st.root.scale.setScalar(SIZE);at.add(st.root);scene.add(at);
   const q={i,st,at,rg:rig(at,SIZE),P:K.newPose(),A:K.newPose(),yaw:0,ph:i*.23,v:0,back:false,sf:0,sl:0,feet:null,fw:0,throwT:9,aimW:0,w:0,s:null,job:'',sad:0,glad:0,idle:0,hold:0,stepD:0,side:1,fresh:true,name:null,yell:null};
   if(i){q.name=tag(FRIENDS[i-1].n,TINT[i]);at.add(q.name);q.name.position.y=SIZE+.5;q.yell=tag('Help!','#e2402e');at.add(q.yell);q.yell.position.y=SIZE+.55}else wearBelt(q);men[i]=q;return q}
 /* Standing still, a foot stays exactly where it is while the body settles or turns above it. On the move, a foot that is down keeps its place too. Both are the same as in volley3d.js */
@@ -443,11 +444,12 @@ function draw(G,dt,t){sight(G,dt,t);for(const o of axes)o.visible=false;drawFire
 
 /* ---------- keeping up on slow computers: extra sharpness and shadows go first, but the picture never gets coarser than the screen's own size ---------- */
 const DPR=devicePixelRatio||1,TIER=[[Math.min(2,DPR),2048],[Math.min(1.5,DPR),1024],[Math.min(1.25,DPR),1024],[Math.min(1,DPR),1024],[Math.min(1,DPR),0]];let tier=0,times=[],first=0,settled=false;
-function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.castShadow!==s>0;R.setPixelRatio(p);sun.castShadow=s>0;if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize();if(lit&&G)for(let i=0;i<2;i++)R.render(scene,camera)}   // without shadows everything needs other shaders, and the students are missing from the first picture made with them
+function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.castShadow!==s>0;R.setPixelRatio(p);sun.castShadow=s>0;if(lit)noShade.back();if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize();if(lit&&G)for(let i=0;i<2;i++)R.render(scene,camera)}   // without shadows everything needs other shaders, and the students are missing from the first picture made with them
 function resize(){R.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/Math.max(1,innerHeight);camera.updateProjectionMatrix();puffM.uniforms.h.value=flakeM.uniforms.h.value=innerHeight*R.getPixelRatio()/2/Math.tan(camera.fov*PI/360)}
 addEventListener('resize',resize);
 // the middle one of 80 frames counts, so a short hitch changes nothing. If less detail does not make it faster (a 30 Hz screen, a battery saver), the sharp picture comes back
-function pace(ms){if(settled||title||paused||ms>200)return;times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];first||=mid;if(mid<=23){settled=tier>0;return}if(tier<TIER.length-1)return quality(tier+1);settled=true;if(mid>first*.85)quality(0)}
+const noShade=lighter(R,scene,camera,sun);
+function pace(ms){if(settled||title||paused||ms>200)return;noShade.step();times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];first||=mid;if(mid<=23){settled=tier>0;return}if(tier<TIER.length-1){noShade.ask();const to=nextStep(TIER,tier);return to<TIER.length-1||noShade.done?quality(to):0}settled=true;if(mid>first*.85)quality(0)}
 
 /* ---------- playing ---------- */
 let was=0,left=0,clock=0,hold=false;
@@ -462,9 +464,9 @@ function begin(){try{best=HOST?HOST.best||0:+localStorage.campBest||0;known=best
 // the picture behind the title: three of them warm their hands, and the snow behind them is not empty
 function pose(){let s=9;const g=newGame(()=>((s=(s*16807)%2147483647)/2147483647));g.trees=g.trees.filter(T=>T.z<4);g.fuel=88;g.storm=17;g.foes=[];const f=(k,x,z,m)=>g.foes.push({id:-g.foes.length-1,k,F:FOES[k],x,z,vx:0,vz:0,r:FOES[k].r,face:Math.atan2(4-z,-x),age:9,ph:x*3,hurt:0,...m});f('snowling',-4.6,-3.6);f('snowling',4.9,-2.6);f('tosser',5.6,-4.8);f('snowling',-5.7,-1.9);
   Object.assign(g.me,{x:-.95,z:1.75,vx:0,vz:0,look:.5});g.friends.forEach(o=>{o.state='camp';o.look=undefined});Object.assign(g.friends[0],{x:-2.05,z:.35,look:1.25});Object.assign(g.friends[1],{x:1.8,z:.35,look:-1.05});g.moose=null;return g}
-(async()=>{try{mute(muted);if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');quality(0);const bar=v=>$('bar').style.width=v*100+'%';bar(.12);let n=0;await Promise.all([HOST&&HOST.look||LOOK,...PALS].map((l,i)=>man(l,i).then(()=>bar(.15+.15*++n))));
+(async()=>{try{mute(muted);fetchLooks([HOST&&HOST.look||LOOK,...PALS]);early(R,scene,camera);if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');quality(0);const bar=v=>$('bar').style.width=v*100+'%';bar(.12);let n=0;await Promise.all([HOST&&HOST.look||LOOK,...PALS].map((l,i)=>man(l,i).then(()=>bar(.15+.15*++n))));
     // everything is drawn once now, so nothing has to be prepared in the middle of a night
-    G=pose();G.up.lantern=1;for(const q of [...TREES,stumps,logs,gifts,shots,prints,under,...Object.values(SHAPES),lamps,walls,machines,barrels,ropes,mound,scrapM,starM]){q.put(0,-9,0,0,0,0,1);q.done()}const cull=[],hid=[];scene.traverse(o=>{if(o.isMesh&&o.frustumCulled){o.frustumCulled=false;cull.push(o)}if(!o.visible){o.visible=true;hid.push(o)}});R.compile(scene,camera);R.render(scene,camera);cull.forEach(o=>o.frustumCulled=true);hid.forEach(o=>o.visible=false);
+    G=pose();G.up.lantern=1;for(const q of [...TREES,stumps,logs,gifts,shots,prints,under,...Object.values(SHAPES),lamps,walls,machines,barrels,ropes,mound,scrapM,starM]){q.put(0,-9,0,0,0,0,1);q.done()}const cull=[],hid=[];scene.traverse(o=>{if(o.isMesh&&o.frustumCulled){o.frustumCulled=false;cull.push(o)}if(!o.visible){o.visible=true;hid.push(o)}});await programs(R,scene,camera);R.render(scene,camera);cull.forEach(o=>o.frustumCulled=true);hid.forEach(o=>o.visible=false);
     G=pose();bar(1);draw(G,.016,0);draw(G,.5,0);requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent='Start';$('load').hidden=true;$('go').focus()}
   catch(e){console.error(e);$('load').hidden=true;$('go').textContent='Try again';$('go').disabled=false;$('go').onclick=()=>location.reload()}})();
 // for the tests in tools/camp: stop the clock and step it by hand

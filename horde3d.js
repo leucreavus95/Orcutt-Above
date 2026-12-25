@@ -5,10 +5,11 @@ import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {mergeGeometries} from './three-bgu.js';
 import {clone} from './three-skel.js';
-import {makeStudent} from './student3d.js?v=202612250321';
-import * as K from './rumble-pose.js?v=202612250321';
-import {foeSkin} from './realm-foeskin.js?v=202612250321';
-import {newGame,MAT,ME,STORM,FOES,UPGRADES,CROWD} from './horde-rules.js?v=202612250321';
+import {makeStudent} from './student3d.js?v=202612250322';
+import {early,programs,breath,fetchLooks,lighter,nextStep} from './arcade-fast.js?v=202612250322';
+import * as K from './rumble-pose.js?v=202612250322';
+import {foeSkin} from './realm-foeskin.js?v=202612250322';
+import {newGame,MAT,ME,STORM,FOES,UPGRADES,CROWD} from './horde-rules.js?v=202612250322';
 
 const QS=new URLSearchParams(location.search),HOST=(()=>{try{return parent!==window&&parent.__horde||null}catch(e){return null}})();
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*(3-2*t)},wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),TAU=Math.PI*2;
@@ -151,7 +152,7 @@ function away(id,a){a.root.visible=false;actors.delete(id);a.mx&&a.mx.stopAllAct
 
 /* ---------- the student ---------- */
 let me=null;
-async function student(l){const st=await makeStudent();await st.set(l||LOOK);const at=new THREE.Group(),flip=new THREE.Group();at.add(flip);flip.position.y=.43*SIZE;st.root.scale.setScalar(SIZE);st.root.position.y=-.43*SIZE;flip.add(st.root);scene.add(at);me={st,at,flip,P:K.newPose(),A:K.newPose(),yaw:0,back:false,ph:0,v:0,throwT:9,aimW:0,roll:0,sad:0,glad:0}}
+async function student(l){const st=await makeStudent();await st.set(l||LOOK,breath);const at=new THREE.Group(),flip=new THREE.Group();at.add(flip);flip.position.y=.43*SIZE;st.root.scale.setScalar(SIZE);st.root.position.y=-.43*SIZE;flip.add(st.root);scene.add(at);me={st,at,flip,P:K.newPose(),A:K.newPose(),yaw:0,back:false,ph:0,v:0,throwT:9,aimW:0,roll:0,sad:0,glad:0}}
 const TWIST={Spine:.35,Spine01:.7},LOW=/Hips|Leg|Foot|Toe/,UP=V(0,1,0);
 function drawStudent(G,dt,t){const m=G.me,p=me;p.at.position.set(m.x,0,m.z);const speed=Math.hypot(m.vx,m.vz)/SIZE,aim=Math.PI/2-m.aim,go=Math.PI/2-Math.atan2(m.vz,m.vx),rolling=m.roll>0;
   p.v+=(speed-p.v)*(1-Math.exp(-dt*16));
@@ -299,11 +300,12 @@ let zoom=1.15,title=true;
 
 /* ---------- keeping up on slow computers: extra sharpness and shadows go first, but the picture never gets coarser than the screen's own size ---------- */
 const DPR=devicePixelRatio||1,TIER=[[Math.min(2,DPR),2048],[Math.min(1.5,DPR),1024],[Math.min(1.25,DPR),1024],[Math.min(1,DPR),1024],[Math.min(1,DPR),0]];let tier=0,times=[],first=0,settled=false;
-function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.castShadow!==s>0;R.setPixelRatio(p);sun.castShadow=s>0;if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize();if(lit&&G)for(let i=0;i<2;i++)R.render(scene,camera)}   // without shadows everything needs other shaders, and the student is missing from the first picture made with them
+function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.castShadow!==s>0;R.setPixelRatio(p);sun.castShadow=s>0;if(lit)noShade.back();if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize();if(lit&&G)for(let i=0;i<2;i++)R.render(scene,camera)}   // without shadows everything needs other shaders, and the student is missing from the first picture made with them
 function resize(){R.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/Math.max(1,innerHeight);camera.updateProjectionMatrix();puffM.uniforms.h.value=innerHeight*R.getPixelRatio()/2/Math.tan(camera.fov*Math.PI/360)}
 addEventListener('resize',resize);
 // the middle one of 80 frames counts, so a short hitch changes nothing. If less detail does not make it faster (a 30 Hz screen, a battery saver), the sharp picture comes back
-function pace(ms){if(settled||title||paused||ms>200)return;times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];if(mid<=23){first=0;return}first||=mid;if(tier<TIER.length-1)return quality(tier+1);settled=true;if(mid>first*.85)quality(0)}
+const noShade=lighter(R,scene,camera,sun);
+function pace(ms){if(settled||title||paused||ms>200)return;noShade.step();times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];if(mid<=23){first=0;return}first||=mid;if(tier<TIER.length-1){noShade.ask();const to=nextStep(TIER,tier);return to<TIER.length-1||noShade.done?quality(to):0}settled=true;if(mid>first*.85)quality(0)}
 
 /* ---------- running ---------- */
 let was=0,left=0,clock=0,hold=false;
@@ -313,8 +315,8 @@ function reset(){for(const[id,a]of actors)away(id,a);ink.length=0;G=newGame();lo
 // the start screen: the student in front, the horde behind
 function pose(){const G=newGame();for(const[k,x,z,a]of[['crumple',-1.75,-.7,1.4],['book',2.35,-2.1,1.75],['quiz',1.45,-.5,1.8],['sticky',-2.75,-2.1,1.3],['pencil',3.5,-.6,2.1],['crumple',.6,-2.6,1.6],['note',-.95,.35,1.3],['inkling',-1,-3.1,1.4],['crumple',-4,-.4,1.1]])G.foes.push({id:-G.foes.length-1,k,F:FOES[k],x,z,r:FOES[k].r,face:a,age:9,ph:x*3,hurt:0,vx:0,vz:0});return G}
 function begin(){title=false;audio();if(AC&&AC.state==='suspended')AC.resume();$('start').hidden=true;document.body.classList.add('live');reset();G.start();paused=false;$('paused').hidden=true;focus();was=performance.now()}
-(async()=>{try{mute(muted);if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');quality(0);const bar=v=>$('bar').style.width=v*100+'%';await document.fonts.load('40px Anton').catch(()=>{});bar(.15);desk();await Promise.all([student(HOST&&HOST.look),figure('inkling').catch(()=>{})]);bar(.8);G=newGame();for(const k in swarm)swarm[k].put(0,-9,0,0,0,0,1);
-    for(const k in swarm){swarm[k].m.count=1;swarm[k].m.visible=true}R.compile(scene,camera);bar(1);G=pose();draw(G,.016,0);requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent='Start';$('load').hidden=true;$('go').focus()}
+(async()=>{try{mute(muted);fetchLooks([HOST&&HOST.look||LOOK]);early(R,scene,camera);if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');quality(0);const bar=v=>$('bar').style.width=v*100+'%';await document.fonts.load('40px Anton').catch(()=>{});bar(.15);desk();await Promise.all([student(HOST&&HOST.look),figure('inkling').catch(()=>{})]);bar(.8);G=newGame();for(const k in swarm)swarm[k].put(0,-9,0,0,0,0,1);
+    for(const k in swarm){swarm[k].m.count=1;swarm[k].m.visible=true}await programs(R,scene,camera);bar(1);G=pose();draw(G,.016,0);requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent='Start';$('load').hidden=true;$('go').focus()}
   catch(e){console.error(e);$('load').hidden=true;$('go').textContent='Try again';$('go').disabled=false;$('go').onclick=()=>location.reload()}})();
 // for the tests in tools/horde: stop the clock and step it by hand
 if(QS.has('test'))window.HORDE={get G(){return G},begin,pick,advance,INPUT,keys,quality,R,scene,camera,me:()=>me,actors,hold:v=>{hold=v},set auto(f){input=f}};

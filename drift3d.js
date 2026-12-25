@@ -3,9 +3,10 @@
    Everything that is there more than once is drawn as copies of one shape. */
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
-import {makeStudent} from './student3d.js?v=202612250321';
-import * as K from './rumble-pose.js?v=202612250321';
-import {newGame,heightAt,speed,CART,POWERS,ZONES,ZONE,S} from './drift-rules.js?v=202612250321';
+import {makeStudent} from './student3d.js?v=202612250322';
+import {early,programs,breath,fetchLooks,lighter,nextStep} from './arcade-fast.js?v=202612250322';
+import * as K from './rumble-pose.js?v=202612250322';
+import {newGame,heightAt,speed,CART,POWERS,ZONES,ZONE,S} from './drift-rules.js?v=202612250322';
 
 const QS=new URLSearchParams(location.search),HOST=(()=>{try{return parent!==window&&parent.__horde||null}catch(e){return null}})();
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*(3-2*t)},PI=Math.PI,TAU=PI*2;
@@ -163,7 +164,7 @@ const plane=(()=>{const tri=(...p)=>{const g=new THREE.BufferGeometry();g.setAtt
 
 /* ---------- the student, on the step at the back ---------- */
 const SIZE=1.5,LU=.1125,LF=.0999,HEEL=.068,sh=V(),to=V(),el=V(),pole=V();let me=null;const flung=new THREE.Group();scene.add(flung);
-async function student(l){const st=await makeStudent();await st.set(l||LOOK);st.root.scale.setScalar(SIZE);st.root.rotation.y=PI;tilt.add(st.root);me={st,P:K.newPose(),A:K.newPose(),lean:0,cheer:0,wave:0,air:0,out:0,kick:0,panic:0}}
+async function student(l){const st=await makeStudent();await st.set(l||LOOK,breath);st.root.scale.setScalar(SIZE);st.root.rotation.y=PI;tilt.add(st.root);me={st,P:K.newPose(),A:K.newPose(),lean:0,cheer:0,wave:0,air:0,out:0,kick:0,panic:0}}
 function reach(name,at){me.st.bones[name].getWorldPosition(sh);me.st.root.worldToLocal(sh);to.fromArray(at).sub(sh);const want=to.length(),n=Math.min(want,(LU+LF)*.985);to.normalize();const x=(LU*LU-LF*LF+n*n)/(2*n),h=Math.sqrt(Math.max(0,LU*LU-x*x));pole.set(name[0]==='L'?1:-1,-.55,-.5);pole.addScaledVector(to,-pole.dot(to)).normalize();el.copy(to).multiplyScalar(x).addScaledVector(pole,h);return{u:el.toArray(),f:to.clone().multiplyScalar(n).sub(el).toArray(),far:Math.max(0,want-n),d:to.clone()}}
 const toFig=(x,y,z,o)=>[-(x-o.x)/SIZE,(y-o.y)/SIZE,-(z-o.z)/SIZE];
 const loose=t=>({hip:[0,0,0],hips:[-6,0,Math.sin(t*7)*6],chest:[-12,Math.sin(t*8)*10,0],head:[8,0,0],armL:{u:[.8,.5+Math.sin(t*13)*.3,Math.cos(t*13)*.4],f:[.5,.8,Math.cos(t*13)*.4]},armR:{u:[-.8,.5-Math.sin(t*13)*.3,-Math.cos(t*13)*.4],f:[-.5,.8,-Math.cos(t*13)*.4]},legL:{at:[.12,.13+Math.sin(t*11)*.05,.12*Math.sin(t*11)],pitch:30},legR:{at:[-.12,.13-Math.sin(t*11)*.05,-.12*Math.sin(t*11)],pitch:30}});
@@ -287,11 +288,12 @@ function draw(G,dt,t){const c=G.c;drawCart(G,dt,t);drawRoad(G,t,dt);
 
 /* ---------- keeping up on slow computers: extra sharpness and shadows go first, but the picture never gets coarser than the screen's own size ---------- */
 const DPR=devicePixelRatio||1,TIER=[[Math.min(2,DPR),2048],[Math.min(1.5,DPR),1024],[Math.min(1.25,DPR),1024],[Math.min(1,DPR),1024],[Math.min(1,DPR),0]];let tier=0,times=[],first=0,settled=false;
-function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.castShadow!==s>0;R.setPixelRatio(p);sun.castShadow=s>0;if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize();if(lit&&G)for(let i=0;i<2;i++)R.render(scene,camera)}   // without shadows everything needs other shaders, and the student is missing from the first picture made with them
+function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.castShadow!==s>0;R.setPixelRatio(p);sun.castShadow=s>0;if(lit)noShade.back();if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize();if(lit&&G)for(let i=0;i<2;i++)R.render(scene,camera)}   // without shadows everything needs other shaders, and the student is missing from the first picture made with them
 function resize(){R.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/Math.max(1,innerHeight);puffM.uniforms.h.value=innerHeight*R.getPixelRatio()/2/Math.tan(20*PI/180)}
 addEventListener('resize',resize);
 // the middle one of 80 frames counts, so a short hitch changes nothing. If less detail does not make it faster (a 30 Hz screen, a battery saver), the sharp picture comes back
-function pace(ms){if(settled||title||paused||ms>200)return;times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];first||=mid;if(mid<=23){settled=tier>0;return}if(tier<TIER.length-1)return quality(tier+1);settled=true;if(mid>first*.85)quality(0)}
+const noShade=lighter(R,scene,camera,sun);
+function pace(ms){if(settled||title||paused||ms>200)return;noShade.step();times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];first||=mid;if(mid<=23){settled=tier>0;return}if(tier<TIER.length-1){noShade.ask();const to=nextStep(TIER,tier);return to<TIER.length-1||noShade.done?quality(to):0}settled=true;if(mid>first*.85)quality(0)}
 
 /* ---------- playing ---------- */
 let was=0,left=0,clock=0,hold=false;
@@ -305,9 +307,9 @@ function frame(n){requestAnimationFrame(frame);if(hold||!G||!me)return;const ms=
 function wipe(){for(const v of[...views.values()])dropPiece(v);scraps.length=puffs.length=marks.length=0;fallAt=null;saver=0;railT=0;sway=swayV=0;for(const l of load)l.fly=l.pop=0;camSnap=true;camGlide=0;left=0;for(const q of Q)delete from[q];if(me)Object.assign(me,{lean:0,cheer:0,wave:0,air:0,kick:0,pitch:0})}
 function begin(){let known=false;try{best=HOST?HOST.best||0:+localStorage.driftBest||0;known=best>0||localStorage.driftTaught==='1'}catch(e){best=0}title=false;audio();if(AC&&AC.state==='suspended')AC.resume();$('start').hidden=true;document.body.classList.add('live');wipe();G=newGame(Math.random,{teach:!known});beaten=false;beat=0;night=0;$('banner').classList.remove('on');banner=0;
   for(const k in shown)delete shown[k];G.start();letGo();paused=false;$('paused').hidden=true;focus();was=performance.now()}
-(async()=>{try{mute(muted);$('card').innerHTML=CARD;if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');quality(0);const bar=v=>$('bar').style.width=v*100+'%';bar(.25);await student(HOST&&HOST.look);bar(.8);G=newGame(Math.random,{teach:true});G.start();G.c.v=6;G.books=9;G.events.length=0;
+(async()=>{try{mute(muted);fetchLooks([HOST&&HOST.look||LOOK]);early(R,scene,camera);$('card').innerHTML=CARD;if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');quality(0);const bar=v=>$('bar').style.width=v*100+'%';bar(.25);await student(HOST&&HOST.look);bar(.8);G=newGame(Math.random,{teach:true});G.start();G.c.v=6;G.books=9;G.events.length=0;
     // everything is drawn once now, so nothing has to be prepared in the middle of a ride
-    for(const a of all){a.put(0,-300,0,0,0,0,.01);a.done()}plane.visible=mag.visible=goldStar.visible=true;const warm=[];for(const m of[...Object.values(topM),...Object.values(lineM),...wetM,...gateM,rulerM,pageM,plainM]){const q=new THREE.Mesh(m.vertexColors?bookG:cube,m);q.receiveShadow=q.castShadow=true;q.position.y=-300;scene.add(q);warm.push(q)}R.compile(scene,camera);R.render(scene,camera);warm.forEach(q=>scene.remove(q));bar(1);draw(G,.016,0);requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent='Start';$('load').hidden=true;$('go').focus()}
+    for(const a of all){a.put(0,-300,0,0,0,0,.01);a.done()}plane.visible=mag.visible=goldStar.visible=true;const warm=[];for(const m of[...Object.values(topM),...Object.values(lineM),...wetM,...gateM,rulerM,pageM,plainM]){const q=new THREE.Mesh(m.vertexColors?bookG:cube,m);q.receiveShadow=q.castShadow=true;q.position.y=-300;scene.add(q);warm.push(q)}await programs(R,scene,camera);R.render(scene,camera);warm.forEach(q=>scene.remove(q));bar(1);draw(G,.016,0);requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent='Start';$('load').hidden=true;$('go').focus()}
   catch(e){console.error(e);$('load').hidden=true;$('go').textContent='Try again';$('go').disabled=false;$('go').onclick=()=>location.reload()}})();
 // for the tests in tools/drift: stop the clock and step it by hand
 if(QS.has('test'))window.DRIFT={get G(){return G},set G(g){wipe();G=g},THREE,begin,advance,INPUT,quality:l=>{settled=true;quality(l)},R,scene,camera,cart,tilt,load,views,SIZE,HANDLE,STEP,newGame,me:()=>me,hold:v=>{hold=v},set auto(f){input=f},get tier(){return tier},pace};
