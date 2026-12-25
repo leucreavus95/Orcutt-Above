@@ -53,7 +53,7 @@ const LIFE={
 };
 const FLOCKS=3,EACH=6,PUFFS=10,BF=16;
 
-export function makeLife({THREE,scene,camera,me,homes,heightAt,free,regionAt,roadDist,village}){
+export function makeLife({THREE,scene,camera,me,homes,trees,heightAt,free,regionAt,roadDist,village}){
   const C=c=>new THREE.Color(c),calm=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
   const rnd=(a,b)=>a+Math.random()*(b-a);let T=0,reg=null;
 
@@ -82,46 +82,63 @@ export function makeLife({THREE,scene,camera,me,homes,heightAt,free,regionAt,roa
       }`}),o=new THREE.Mesh(stackGeo(),m);o.frustumCulled=false;o.renderOrder=3;scene.add(o);return o})();
 
   /* ---------- birds ---------- */
-  // one bird, 1 long, beak at +z, feet at 0. The wings lie folded; aW is where each wing point goes when it opens
-  function birdGeo(){const P=[],W=[],K=[],I=[],ring=9;
-    const body=[[-.5,.3,.012,.008],[-.42,.29,.05,.014],[-.25,.265,.062,.03],[-.12,.245,.105,.085],[.03,.235,.135,.125],[.16,.27,.115,.115],[.25,.335,.088,.088],[.33,.365,.086,.084],[.395,.36,.058,.056],[.42,.352,.026,.022],[.5,.342,.003,.003]];
-    const add=(x,y,z,w,k)=>{P.push(x,y,z);W.push(...w||[x,y,z,0]);K.push(k);return P.length/3-1};
-    // k: 0 back, 1 belly, 2 beak, 3 dark
-    body.forEach(([z,y,rx,ry],i)=>{for(let j=0;j<ring;j++){const a=j/ring*Math.PI*2,sy=Math.sin(a);add(Math.cos(a)*rx,y+sy*ry,z,null,i>8?2:i<3?0:sy<-.2?1:i>4&&i<8&&sy<.35&&Math.abs(Math.cos(a))<.9?1:0)}
+  // one bird, 1 long, beak at +z, feet at 0. The wings lie folded; aW is where each wing point goes when it opens (w: how far out along the wing)
+  function birdGeo(){const P=[],W=[],K=[],I=[],ring=10,LEGS=[];
+    // z, y, half width, half height: tail feathers, body, neck, head, beak
+    const body=[[-.52,.3,.062,.004],[-.5,.3,.074,.007],[-.36,.29,.052,.012],[-.27,.275,.05,.028],[-.17,.255,.086,.066],[-.05,.24,.122,.106],[.07,.243,.128,.122],[.16,.272,.108,.11],[.225,.318,.086,.09],[.29,.348,.086,.086],[.35,.35,.07,.069],[.385,.344,.042,.042],[.392,.342,.03,.028],[.44,.336,.017,.016],[.485,.328,.002,.002]];
+    // k: how much belly, beak, dark and light paint a point has; none of it is the color of the back
+    const add=(x,y,z,w,k)=>{P.push(x,y,z);W.push(...w||[x,y,z,0]);K.push(...k);return P.length/3-1},BEAK=[0,1,0,0];
+    body.forEach(([z,y,rx,ry],i)=>{for(let j=0;j<ring;j++){const a=j/ring*Math.PI*2,sy=Math.sin(a);add(Math.cos(a)*rx,y+sy*ry,z,null,i>11?BEAK:i<2?[0,0,.55,0]:i<4?[sy<-.2?.8:0,0,.15,0]:[sy<-.15?1:sy<.35&&i>6&&i<9?.75:0,0,0,0])}
       if(i)for(let j=0;j<ring;j++){const a=(i-1)*ring+j,b=(i-1)*ring+(j+1)%ring,c=a+ring,d=b+ring;I.push(a,c,b,b,c,d)}});
+    for(let j=1;j<ring-1;j++)I.push(0,j,j+1);   // the end of the tail
     for(const s of[-1,1]){
-      const e=add(s*.09,.385,.345,null,3);add(s*.074,.41,.345,null,3);add(s*.074,.375,.375,null,3);add(s*.074,.375,.315,null,3);   // eye
-      I.push(...s>0?[e,e+1,e+2,e,e+3,e+1,e,e+2,e+3]:[e,e+2,e+1,e,e+1,e+3,e,e+3,e+2]);
-      for(const z of[.02]){const l=add(s*.045,.13,z-.012,null,2);add(s*.045,.13,z+.012,null,2);add(s*.05,0,z+.05,null,2);add(s*.05,0,z,null,2);I.push(l,l+1,l+2,l,l+2,l+3)}   // leg
+      // eye: a small round dome with a glint
+      const dome=(x,y,z,r,out,k)=>{const c=add(s*(x+out),y,z,null,k),n=7;for(let j=0;j<n;j++){const a=j/n*Math.PI*2;add(s*x,y+Math.sin(a)*r,z+Math.cos(a)*r,null,k)}for(let j=0;j<n;j++){const a=c+1+j,b=c+1+(j+1)%n;I.push(...s>0?[c,b,a]:[c,a,b])}};
+      dome(.074,.366,.318,.0225,.014,[0,0,1,0]);dome(.0855,.375,.325,.0065,.004,[0,0,0,1]);
+      // leg: a thin shank and four toes
+      const l0=P.length/3,x=s*.045,q=[[-1,-1],[1,-1],[1,1],[-1,1]];for(const[y,r]of[[.15,.013],[.012,.008]])for(const[a,b]of q)add(x+a*r,y,-.005+b*r,null,BEAK);
+      for(let j=0;j<4;j++){const a=l0+j,b=l0+(j+1)%4;I.push(a,a+4,b,b,a+4,b+4)}
+      for(const a of[-.5,0,.5,Math.PI]){const L=a>3?.04:.062,c=Math.sin(a),d=Math.cos(a),t=add(x+d*.008,.014,-.005-c*.008,null,BEAK);add(x-d*.008,.014,-.005+c*.008,null,BEAK);add(x+c*L,.003,-.005+d*L,null,BEAK);I.push(t,t+2,t+1)}
+      for(let j=l0;j<P.length/3;j++)LEGS[j]=1;
       // wing: from the shoulder to the tip, front and back edge
-      const w0=P.length/3,span=[[0,.13,-.13],[.2,.15,-.14],[.4,.12,-.16],[.58,.03,-.16],[.7,-.12,-.17]];
-      span.forEach(([x,f,b],i)=>{const u=i/4;
-        add(s*(.112+.034*Math.sin(u*2.6)),.315-.02*u,.13-.36*u,[s*(.05+x),.3,f+.03,x],0);
-        add(s*(.135-.03*u),.2+.075*u,.1-.42*u,[s*(.05+x),.29,b+.03,x],i>2?3:0)});
-      for(let i=0;i<4;i++){const a=w0+i*2;I.push(...s>0?[a,a+2,a+1,a+1,a+2,a+3]:[a,a+1,a+2,a+1,a+3,a+2])}}
-    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('aW',new THREE.Float32BufferAttribute(W,4));g.setAttribute('aK',new THREE.Float32BufferAttribute(K,1));g.setIndex(I);g.computeVertexNormals();return g}
-  const paint={uBack:{value:C('#888')},uBelly:{value:C('#fff')},uBeak:{value:C('#fa0')}},N=FLOCKS*EACH,wing=new THREE.InstancedBufferAttribute(new Float32Array(N*2),2);
+      const w0=P.length/3,span=[[0,.13,-.13],[.17,.155,-.145],[.34,.135,-.165],[.5,.06,-.175],[.62,-.05,-.18],[.69,-.15,-.185]],n=span.length-1;
+      span.forEach(([x,f,b],i)=>{const u=i/n,k=[0,0,u>.75?.8:u>.5?.3:0,0];
+        add(s*(.108+.034*Math.sin(u*2.6)),.312-.02*u,.13-.36*u,[s*(.05+x),.3,f+.03,x],k);
+        add(s*(.13-.03*u),.215+.065*u,.095-.4*u,[s*(.05+x),.29,b+.03,x],[0,0,Math.max(k[2],.42),0])});
+      for(let i=0;i<n;i++){const a=w0+i*2;I.push(...s>0?[a,a+2,a+1,a+1,a+2,a+3]:[a,a+1,a+2,a+1,a+3,a+2])}}
+    const g=new THREE.BufferGeometry(),n=P.length/3;g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('aW',new THREE.Float32BufferAttribute(W,4));g.setAttribute('aK',new THREE.Float32BufferAttribute(K,4));
+    g.setAttribute('aLeg',new THREE.Float32BufferAttribute(Array.from({length:n},(_,i)=>LEGS[i]||0),1));g.setIndex(I);g.computeVertexNormals();return g}
+  const paint={uBack:{value:C('#888')},uBelly:{value:C('#fff')},uBeak:{value:C('#fa0')}},N=FLOCKS*EACH,wing=new THREE.InstancedBufferAttribute(new Float32Array(N*4),4);   // wing: how far open the wings are, the beat, how deep it pecks, how far the legs are tucked in
   const flockMesh=(()=>{const g=birdGeo();g.setAttribute('aFly',wing);const m=new THREE.MeshLambertMaterial({side:THREE.DoubleSide});
     m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,paint);
-      sh.vertexShader='attribute vec4 aW;attribute float aK;attribute vec2 aFly;varying float vK;\n'+sh.vertexShader.replace('#include <begin_vertex>',`vec3 transformed=position;vK=aK;
-        if(aW.w>0.||distance(aW.xyz,position)>.001){float f=sin(aFly.y)*.95+.15,x=aW.w;vec3 o=vec3(sign(aW.x)*(.05+x*cos(f*.9)),aW.y+x*sin(f)*.9,aW.z);transformed=mix(position,o,aFly.x);}
-        if(aK>1.5&&position.y<.14)transformed=mix(position,vec3(position.x,.16,position.z-.12),aFly.x);`);
-      sh.fragmentShader='uniform vec3 uBack,uBelly,uBeak;varying float vK;\n'+sh.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb=vK<1.?mix(uBack,uBelly,smoothstep(.35,.65,vK)):vK<2.?mix(uBelly,uBeak,smoothstep(1.35,1.65,vK)):mix(uBeak,vec3(.02,.02,.03),smoothstep(2.35,2.65,vK));')};
+      sh.vertexShader='attribute vec4 aW,aK,aFly;attribute float aLeg;varying vec4 vK;\nvec2 tip(vec2 p,vec2 c,float a){p-=c;return c+vec2(p.x*cos(a)+p.y*sin(a),p.y*cos(a)-p.x*sin(a));}\n'+sh.vertexShader.replace('#include <begin_vertex>',`vec3 transformed=position;vK=aK;
+        if(aW.w>0.||distance(aW.xyz,position)>.001){float x=aW.w,f=sin(aFly.y-x*.9)*.9+.15;vec3 o=vec3(sign(aW.x)*(.05+x*cos(f*.9)),aW.y+x*sin(f)*.9,aW.z);transformed=mix(position,o,aFly.x);}
+        else transformed.zy=tip(transformed.zy,vec2(.12,.28),.6*aFly.z*smoothstep(.1,.24,position.z));   // the neck bends down to the grass, then the body follows over the standing legs
+        if(aLeg<.5)transformed.zy=tip(transformed.zy,vec2(0.,.16),.23*aFly.z);
+        else transformed.zy=tip(transformed.zy,vec2(0.,.16),1.35*aFly.w);`);
+      sh.fragmentShader='uniform vec3 uBack,uBelly,uBeak;varying vec4 vK;\n'+sh.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb=mix(mix(mix(uBack,uBelly,smoothstep(.3,.7,vK.x)),uBeak,smoothstep(.4,.6,vK.y)),vec3(.02,.02,.03),vK.z*.92);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.),vK.w);')};
     const o=new THREE.InstancedMesh(g,m,N);o.frustumCulled=false;o.castShadow=true;scene.add(o);return o})();
-  const birds=[],flocks=[];for(let f=0;f<FLOCKS;f++){const F={on:false,x:0,z:0,wait:rnd(0,1.5),air:0,birds:[]};flocks.push(F);for(let i=0;i<EACH;i++){const b={x:0,y:-50,z:0,rot:rnd(0,6),pitch:0,fly:0,flap:rnd(0,6),next:rnd(0,2),hop:null,go:null,size:rnd(.88,1.12)};F.birds.push(b);birds.push(b)}}
+  const birds=[],flocks=[];for(let f=0;f<FLOCKS;f++){const F={on:false,x:0,z:0,wait:rnd(0,1.5),air:0,birds:[]};flocks.push(F);for(let i=0;i<EACH;i++){const b={x:0,y:-50,z:0,rot:rnd(0,6),pitch:0,bank:0,peck:0,tuck:0,fly:0,flap:rnd(0,6),next:rnd(0,2),hop:null,go:null,size:rnd(.88,1.12)};F.birds.push(b);birds.push(b)}}
   // a free piece of ground for a flock, a to b metres from the student: near houses if there are any
   function spot(a,b,dir){let best=null,s0=-1e9;for(let i=0;i<26;i++){const u=dir==null?rnd(0,6.283):dir+rnd(-1,1),d=rnd(a,b),x=me.x+Math.sin(u)*d,z=me.z+Math.cos(u)*d;
-      if(!free(x,z,1.3)||flocks.some(F=>F.on&&Math.hypot(F.x-x,F.z-z)<11))continue;const s=village(x,z)*2-d*.02+Math.random();if(s>s0){s0=s;best=[x,z]}}
+      if(!free(x,z,1.3)||shade(x,z,.6)||flocks.some(F=>F.on&&Math.hypot(F.x-x,F.z-z)<11))continue;const s=village(x,z)*2-d*.02+Math.random();if(s>s0){s0=s;best=[x,z]}}
     return best}
-  const roofs=(x,z)=>{let h=0;for(const{q,h:g}of homes)if(Math.abs(q.x-x)<16&&Math.abs(q.z-z)<16&&Math.hypot(q.x-x,q.z-z)<7)h=Math.max(h,g.position.y+(CHIMNEY[q.k]?CHIMNEY[q.k][1]*q.s:8)+1.5);return h};
+  const roofs=(x,z,r=7)=>{let h=0;for(const{q,h:g}of homes)if(Math.abs(q.x-x)<16&&Math.abs(q.z-z)<16&&Math.hypot(q.x-x,q.z-z)<r)h=Math.max(h,g.position.y+(CHIMNEY[q.k]?CHIMNEY[q.k][1]*q.s:8)+1.5);return h};
+  // trees near a stretch of ground: [x, z, half as wide as the crown, where it begins, its top]. shade: is there one over this spot?
+  const shade=(x,z,r=.25)=>trees(x,z,x,z,3).some(t=>Math.hypot(t[0]-x,t[1]-z)<t[2]+r);
   // sends a bird on its way: up, over in a curve, and down on (x, z)
-  function send(b,x,z,wait,from){const p=from||[b.x,b.y,b.z],q=[x,heightAt(x,z),z],d=Math.hypot(q[0]-p[0],q[2]-p[2]),dx=(q[0]-p[0])/(d||1),dz=(q[2]-p[2])/(d||1),side=rnd(-.35,.35)*d;
-    const lift=(k)=>Math.max(p[1],q[1])+rnd(5,8),A=[p[0]+dx*d*.22-dz*side,from?p[1]:lift(),p[2]+dz*d*.22+dx*side],B=[p[0]+dx*d*.72-dz*side,lift(),p[2]+dz*d*.72+dx*side];
-    for(let i=1;i<8;i++){const t=i/8,m=t<.5?A:B,w=mix(p,A,B,q,t),h=roofs(w[0],w[2]);if(w[1]<h)m[1]+=(h-w[1])*1.9}
-    b.go={p,A,B,q,t:0,wait,long:Math.max(1.6,d/7.5+1)};b.hop=null}
+  function send(b,x,z,wait,from){const p=from||[b.x,b.y,b.z],q=[x,heightAt(x,z),z],d=Math.hypot(q[0]-p[0],q[2]-p[2]),dx=(q[0]-p[0])/(d||1),dz=(q[2]-p[2])/(d||1),near=trees(p[0],p[2],q[0],q[2],d*.4+3);
+    // a few ways there: the one that meets the fewest houses and tree tops, and of those the lowest
+    let best=null,least=1e9;for(let n=0;n<10&&least>=1;n++){const side=rnd(-.35,.35)*d,lift=()=>Math.max(p[1],q[1])+rnd(5,8)+n*.6,A=[p[0]+dx*d*.22-dz*side,from?p[1]:lift(),p[2]+dz*d*.22+dx*side],B=[p[0]+dx*d*.72-dz*side,lift(),p[2]+dz*d*.72+dx*side];
+      for(let i=1;i<8;i++){const t=i/8,m=t<.5?A:B,w=mix(p,A,B,q,t),h=roofs(w[0],w[2]);if(w[1]<h)m[1]+=(h-w[1])*1.9}
+      let hit=0,long=0,o=p;for(let i=1;i<=24;i++){const w=mix(p,A,B,q,i/24);long+=Math.hypot(w[0]-o[0],w[1]-o[1],w[2]-o[2]);o=w;if(w[1]<roofs(w[0],w[2],5)-1.5)hit++;else for(const t of near)if(w[1]>t[3]-.3&&w[1]<t[4]+.3&&Math.hypot(t[0]-w[0],t[1]-w[2])<t[2]+.25){hit++;break}}
+      if(hit+long*.001<least){least=hit+long*.001;best=[A,B,long]}}
+    b.go={p,A:best[0],B:best[1],q,t:0,wait,long:Math.max(1.5,best[2]/8+.7)};b.hop=null}
   function mix(a,b,c,d,t){const u=1-t,i=u*u*u,j=3*u*u*t,k=3*u*t*t,l=t*t*t;return[0,1,2].map(n=>a[n]*i+b[n]*j+c[n]*k+d[n]*l)}
-  function land1(F,at,from){F.x=at[0];F.z=at[1];F.on=true;F.air=1;F.birds.forEach((b,i)=>{let x=at[0],z=at[1];for(let n=0;n<8;n++){const u=rnd(0,6.283),r=rnd(.5,2.6),a=at[0]+Math.sin(u)*r,c=at[1]+Math.cos(u)*r;if(free(a,c,.25)&&!F.birds.some((o,j)=>j<i&&o.go&&Math.hypot(o.go.q[0]-a,o.go.q[2]-c)<.55)){x=a;z=c;break}}
+  function land1(F,at,from){F.x=at[0];F.z=at[1];F.on=true;F.air=1;F.birds.forEach((b,i)=>{let x=at[0],z=at[1];for(let n=0;n<8;n++){const u=rnd(0,6.283),r=rnd(.5,2.6),a=at[0]+Math.sin(u)*r,c=at[1]+Math.cos(u)*r;if(free(a,c,.25)&&!shade(a,c)&&!F.birds.some((o,j)=>j<i&&o.go&&Math.hypot(o.go.q[0]-a,o.go.q[2]-c)<.55)){x=a;z=c;break}}
       send(b,x,z,rnd(0,from?.8:.35),from&&[from[0]+rnd(-3,3),from[1]+rnd(-1.5,1.5),from[2]+rnd(-3,3)])})}
+  // how far along its way a bird is: it gets going, and slows down before it lands
+  const way=t=>t<1?(3-2*t)*t*t+.55*(t-2*t*t+t*t*t)+.3*(t*t*t-t*t):1;
   const M=new THREE.Matrix4(),E=new THREE.Euler(0,0,0,'YXZ'),Q=new THREE.Quaternion(),V=new THREE.Vector3(),S=new THREE.Vector3();
   function stepBirds(dt,n){const L=LIFE[reg].birds,run=Math.hypot(me.vx||0,me.vz||0);
     flocks.forEach((F,f)=>{
@@ -137,25 +154,30 @@ export function makeLife({THREE,scene,camera,me,homes,heightAt,free,regionAt,roa
       if(scare){const at=spot(16,36,Math.atan2(F.x-me.x,F.z-me.z))||spot(16,40);if(at)land1(F,at)}
       for(const b of F.birds){
         if(b.go){const g=b.go;if(g.wait>0){g.wait-=dt;continue}
-          g.t=Math.min(1,g.t+dt/g.long);const t=g.t<1?g.t*(1.25-.25*g.t):1,a=mix(g.p,g.A,g.B,g.q,t),c=mix(g.p,g.A,g.B,g.q,Math.min(1,t+.03));
-          if(Math.hypot(c[0]-a[0],c[2]-a[2])>.02){const w=Math.atan2(c[0]-a[0],c[2]-a[2]);b.rot+=Math.atan2(Math.sin(w-b.rot),Math.cos(w-b.rot))*Math.min(1,dt*9)}
+          g.t=Math.min(1,g.t+dt/g.long);const t=way(g.t),a=mix(g.p,g.A,g.B,g.q,t),c=mix(g.p,g.A,g.B,g.q,Math.min(1,t+.03)),was=b.rot;
+          if(Math.hypot(c[0]-a[0],c[2]-a[2])>.02){const w=Math.atan2(c[0]-a[0],c[2]-a[2])-b.rot;b.rot+=Math.max(-9*dt,Math.min(9*dt,Math.atan2(Math.sin(w),Math.cos(w))*Math.min(1,dt*9)))}
+          const down=Math.hypot(a[0]-g.q[0],a[1]-g.q[1],a[2]-g.q[2])<1.5&&g.t>.6,up=(a[1]-b.y)/Math.max(dt,.001);
           [b.x,b.y,b.z]=a;b.y=Math.max(b.y,heightAt(b.x,b.z));   // never through a bump in the ground
-          const up=c[1]-a[1];b.pitch=t>.93?.35:Math.max(-.6,Math.min(.6,-up*.5));   // leans back to land
-          b.fly=t>.96?Math.max(0,(1-t)/.04):Math.min(1,b.fly+dt*7);b.flap+=dt*(up<-.05&&t<.8?5:t>.85?26:21);if(up<-.05&&t<.8)b.flap=Math.abs(Math.sin(b.flap))<.25?b.flap-dt*3:b.flap;
-          if(g.t>=1){b.go=null;b.fly=0;b.pitch=0;b.y=heightAt(b.x,b.z);b.next=rnd(.3,2)}continue}
+          // it leans into its turns, looks where it climbs or sinks to, and leans back with its feet out to land
+          const soft=Math.min(1,dt*8);b.pitch+=((down?-.6:Math.max(-.5,Math.min(.35,-up*.09)))-b.pitch)*soft;b.bank+=(Math.max(-.6,Math.min(.6,-(b.rot-was)/Math.max(dt,.001)*.16))-b.bank)*soft;
+          b.tuck+=((down?0:1)-b.tuck)*soft;b.peck=Math.max(0,b.peck-dt*6);b.fly=Math.min(1,b.fly+dt*7);
+          const glide=!down&&up<-1&&g.t>.3;b.flap+=dt*(glide?5:down?25:21);if(glide)b.flap=Math.abs(Math.sin(b.flap))<.25?b.flap-dt*3:b.flap;
+          if(g.t>=1){b.go=null;b.y=heightAt(b.x,b.z);b.next=rnd(.5,2)}continue}
+        // on the ground: the wings fold and the body comes level again
+        const rest=Math.min(1,dt*9);b.pitch-=b.pitch*rest;b.bank-=b.bank*rest;b.tuck-=b.tuck*rest;
         b.fly=Math.max(0,b.fly-dt*6);
         if(b.hop){const h=b.hop;h.t+=dt;const t=h.t/h.d;
-          if(h.k==='hop'){const s=Math.min(1,t);b.x=h.x+h.dx*s;b.z=h.z+h.dz*s;b.y=heightAt(b.x,b.z)+Math.sin(s*Math.PI)*.09}
-          else if(h.k==='peck')b.pitch=t<1?Math.pow(Math.abs(Math.sin(t*Math.PI*2)),.7)*.95:0;
-          else b.rot=h.r+(h.w)*Math.min(1,t*3);
-          if(t>=1){b.hop=null;b.pitch=0;b.next=h.again?.05:rnd(.3,2.4)}}
+          if(h.k==='hop'){const s=Math.min(1,t);b.rot=h.r+h.w*s;b.x=h.x+h.dx*s;b.z=h.z+h.dz*s;b.y=heightAt(b.x,b.z)+Math.sin(s*Math.PI)*.09}
+          else if(h.k==='peck')b.peck=t<1?.5-.5*Math.cos(t*h.n*Math.PI*2):0;   // down and up again, once or twice
+          else{const u=Math.min(1,t);b.rot=h.r+h.w*u*u*(3-2*u)}
+          if(t>=1){b.hop=null;b.peck=0;b.next=h.again?.05:rnd(.3,2.4)}}
         else if((b.next-=dt)<0){const r=Math.random();
-          if(r<.42)b.hop={k:'peck',t:0,d:rnd(.45,.7)};
+          if(r<.42){const n=Math.random()<.5?1:2;b.hop={k:'peck',t:0,n,d:n*rnd(.42,.6)}}
           else if(r<.62)b.hop={k:'turn',t:0,d:.4,r:b.rot,w:rnd(-1.2,1.2)};
           else{const home=Math.hypot(b.x-F.x,b.z-F.z)>2.4?Math.atan2(F.x-b.x,F.z-b.z):b.rot+rnd(-.5,.5),dx=Math.sin(home)*.24,dz=Math.cos(home)*.24;
-            if(free(b.x+dx,b.z+dz,.2)&&!F.birds.some(o=>o!==b&&Math.hypot(o.x-b.x-dx,o.z-b.z-dz)<.4)){b.rot=home;b.hop={k:'hop',t:0,d:.2,x:b.x,z:b.z,dx,dz,again:Math.random()<.6}}else b.hop={k:'turn',t:0,d:.4,r:b.rot,w:rnd(1,2)}}}}});
+            if(free(b.x+dx,b.z+dz,.2)&&!F.birds.some(o=>o!==b&&Math.hypot(o.x-b.x-dx,o.z-b.z-dz)<.4))b.hop={k:'hop',t:0,d:.2,x:b.x,z:b.z,dx,dz,r:b.rot,w:Math.atan2(Math.sin(home-b.rot),Math.cos(home-b.rot)),again:Math.random()<.6};else b.hop={k:'turn',t:0,d:.4,r:b.rot,w:rnd(1,2)}}}}});
     paint.uBack.value.set(L[0]);paint.uBelly.value.set(L[1]);paint.uBeak.value.set(L[2]);
-    birds.forEach((b,i)=>{E.set(b.pitch,b.rot,0);Q.setFromEuler(E);S.setScalar(b.y<-40?0:L[3]*b.size);M.compose(V.set(b.x,b.y,b.z),Q,S);flockMesh.setMatrixAt(i,M);wing.setXY(i,b.fly,b.flap)});
+    birds.forEach((b,i)=>{E.set(b.pitch,b.rot,b.bank);Q.setFromEuler(E);S.setScalar(b.y<-40?0:L[3]*b.size);M.compose(V.set(b.x,b.y,b.z),Q,S);flockMesh.setMatrixAt(i,M);wing.setXYZW(i,b.fly,b.flap,b.peck,b.tuck)});
     flockMesh.instanceMatrix.needsUpdate=true;wing.needsUpdate=true}
 
   /* ---------- butterflies ---------- */
@@ -166,18 +188,28 @@ export function makeLife({THREE,scene,camera,me,homes,heightAt,free,regionAt,roa
       vertexShader:`attribute vec4 aAt;uniform float uT,uK;uniform vec3 uMe;varying vec2 vP;varying float vS;
       vec3 way(float t){float s=aAt.w*50.;return vec3(sin(t*.55+s)*1.6+sin(t*1.7+s*2.)*.45,sin(t*1.3+s*3.)*.3+sin(t*3.9+s)*.1,cos(t*.47+s*1.3)*1.6+cos(t*1.9+s)*.45);}
       void main(){vS=aAt.w;vec3 p=aAt.xyz+way(uT),d=way(uT+.12)-way(uT);float r=atan(d.x,d.z),f=sin(uT*(15.+5.*vS)+vS*90.)*.95+.3;
-        float k=uK*(1.-smoothstep(13.,17.,distance(aAt.xz,uMe.xz)))*(.17+.07*fract(vS*17.));
+        float k=uK*(1.-smoothstep(13.,17.,distance(aAt.xz,uMe.xz)))*(.125+.05*fract(vS*17.));
         vec3 q=vec3(position.x*cos(f),abs(position.x)*sin(f),position.z*1.25)*k;q=vec3(q.x*cos(r)+q.z*sin(r),q.y,q.z*cos(r)-q.x*sin(r));
         vP=vec2(abs(position.x),position.z*2.);gl_Position=k<.004?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*vec4(p+q,1.);}`,
       fragmentShader:`uniform vec3 uA,uB;uniform float uGlow;varying vec2 vP;varying float vS;
-      void main(){float a=length((vP-vec2(.52,.36))/vec2(.5,.56)),b=length((vP-vec2(.4,-.5))/vec2(.4,.44)),e=min(a,b),w=1.-smoothstep(.93,1.,e),body=1.-smoothstep(.05,.09,vP.x);body*=1.-smoothstep(.6,.7,abs(vP.y));
-        float o=max(w,body);if(o<.02)discard;vec3 c=mix(uA,uB,step(.5,vS));c=mix(c,c*.35+uGlow*c*.5,smoothstep(.66,.8,e));c=mix(c,vec3(1.),.6*(1.-smoothstep(.12,.2,length(vP-vec2(.62,.45)))));
-        gl_FragColor=vec4(mix(c,vec3(.08,.06,.05),body*(1.-uGlow)),o);
+      // one wing seen from its root: 0 at the root, 1 at the edge. a, b: between which angles it lies, r: how long it is
+      float lobe(vec2 p,float a,float b,float r,out float t){t=(atan(p.y,p.x)-a)/(b-a);return t<=0.||t>=1.?9.:length(p)/(r*pow(sin(t*3.1416),.42));}
+      void main(){float t,q,a=lobe(vP-vec2(0.,.05),-.02,1.22,1.,t),b=lobe(vP-vec2(0.,.04),-1.45,.12,.8,q),e=min(a,b),px=fwidth(vP.x)+fwidth(vP.y),w=1.-smoothstep(1.-px*1.6,1.,e);if(a>b)t=q;
+        // body with a head, and two feelers
+        float body=1.-smoothstep(.75,1.1,length(vec2(vP.x/.05,(vP.y+.02)/.42)));body=max(body,1.-smoothstep(.8,1.2,length(vec2(vP.x,vP.y-.42)/.06)));
+        float s=(vP.y-.45)/.5,feel=s>0.&&s<1.?1.-smoothstep(.012,.012+px,abs(vP.x-.03-.2*s*s)):0.;feel=max(feel,1.-smoothstep(.022,.022+px,length(vP-vec2(.23,.95))));
+        float o=max(w,max(body,feel));if(o<.02)discard;vec3 c=mix(uA,uB,step(.5,vS)),rim=mix(vec3(.1,.06,.06),c*.3,uGlow);
+        c=mix(c*.62,mix(c,vec3(1.),.22),smoothstep(.05,.7,e));                                                       // deeper near the body
+        c=mix(c,rim,.45*smoothstep(.1,.02,abs(fract(t*4.)-.5))*smoothstep(.25,.6,e));                                 // veins
+        c=mix(c,rim,smoothstep(.77,.84,e+.04*cos(t*25.)));                                                           // the edge, with small pale spots
+        c=mix(c,vec3(1.,.97,.9),.9*(1.-smoothstep(.022,.04,abs(e-.91)))*smoothstep(.2,.1,abs(fract(t*5.)-.5))*step(.12,t)*step(t,.88));
+        body=max(body,feel);
+        gl_FragColor=vec4(mix(c,vec3(.08,.06,.05),body),o);
         #include <colorspace_fragment>
       }`}),o=new THREE.Mesh(g,m);o.frustumCulled=false;o.renderOrder=3;scene.add(o);return o})();
   let bfReg=null,bfK=0;const far=[];for(let i=0;i<BF;i++){bfAt.setW(i,Math.random());bfAt.setXYZ(i,1e5,0,0)}
   function stepFlies(dt,weak){const u=bf.material.uniforms,want=LIFE[reg].fly;
-    if(bfReg!==reg){bfK-=dt*1.5;if(bfK<=0||!bfReg){bfReg=reg;bfK=0;if(want){u.uA.value.set(want[0]);u.uB.value.set(want[1]);u.uGlow.value=want[3];bf.material.blending=want[3]?THREE.AdditiveBlending:THREE.NormalBlending}}}
+    if(bfReg!==reg){bfK-=dt*1.5;if(bfK<=0||!bfReg){bfReg=reg;bfK=0;if(want){u.uA.value.set(want[0]);u.uB.value.set(want[1]);u.uGlow.value=want[3]}}}
     else bfK=want?Math.min(1,bfK+dt):0;
     const D=LIFE[bfReg].fly;bf.visible=!!D&&bfK>.01;if(!bf.visible)return;const n=weak?D[2]>>2:D[2];bf.geometry.instanceCount=n;
     // one that is left behind comes back over grass somewhere else, too far to see it arrive

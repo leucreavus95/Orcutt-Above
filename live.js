@@ -25,6 +25,20 @@ const LIVE={taken:new Set(),
 })();
 const L_COLL=['classes','students','pins','bosses','arena','log','codes','logins'];
 const L_INC={students:['coins','points','xp','gemBank'],arena:['r','w','l']};
+// Table points are a list, and a list is written whole. So two windows giving points at the same moment don't undo each other,
+// this window's change is added to what the database has then. add: [field, before, after]. Like any other write, it waits for the connection.
+async function lAddList(p,ref,args,add,base){
+  const FP=firebase.firestore.FieldPath,db=LIVE.db;let had;
+  for(;;){
+    try{
+      await db.runTransaction(async tx=>{
+        const d=await tx.get(ref),[f,a,b]=add,now=d.get(new FP(...f)),same=Array.isArray(now)&&now.length===b.length;
+        tx.update(ref,...args,new FP(...f),b.map((v,i)=>same?now[i]+v-a[i]:v));had=LIVE.remote[p]});
+      break;
+    }catch(e){if(!e||e.code!=='unavailable'||base!==LIVE.base)throw e;await wait(2000)}
+  }
+  for(let i=0;i<40&&LIVE.remote[p]===had;i++)await wait(50);   // the listener brings the sum a moment later
+}
 
 /* ---------- encoding: Firestore can't hold arrays inside arrays or undefined ---------- */
 function lEnc(v){
@@ -152,16 +166,24 @@ async function lFlush(st){
     const ref=LIVE.db.doc(p),coll=p.split('/')[0];
     if(n&&!o){jobs.push([p,n,()=>ref.set(n)]);continue}
     if(!n){if(LIVE.role==='teacher')jobs.push([p,undefined,()=>ref.delete()]);continue}
-    const args=[],inc=L_INC[coll]||[];
+    const args=[],inc=L_INC[coll]||[],from0=(a,b)=>Array.isArray(a)&&a.length===b.length?a:b.map(()=>0);let add=null;   // table points nobody gave yet count from 0
     for(const k of new Set([...Object.keys(o),...Object.keys(n)])){
       const a=o[k],b=n[k];if(lSame(a,b))continue;
       if(!(k in n)){args.push(new FP(k),FV.delete());continue}
       if(inc.includes(k)&&typeof a==='number'&&typeof b==='number'){args.push(new FP(k),FV.increment(b-a));continue}
+      if(coll==='classes'&&k==='tpts'&&Array.isArray(b)){add=[[k],from0(a,b),b];continue}
+      // things bought on two devices at the same moment: each adds its own to the list
+      if(coll==='students'&&k==='owned'&&Array.isArray(a)&&Array.isArray(b)&&a.every(x=>b.includes(x))){args.push(new FP(k),FV.arrayUnion(...b.filter(x=>!a.includes(x))));continue}
       const isMap=x=>x&&typeof x==='object'&&!Array.isArray(x)&&!('__j' in x);
-      if(isMap(a)&&isMap(b)){for(const sk of new Set([...Object.keys(a),...Object.keys(b)])){if(lSame(a[sk],b[sk]))continue;args.push(new FP(k,sk),sk in b?b[sk]:FV.delete())}continue}
+      if(isMap(a)&&isMap(b)){for(const sk of new Set([...Object.keys(a),...Object.keys(b)])){if(lSame(a[sk],b[sk]))continue;
+        // homeroom keeps its table points in the settings
+        if(coll==='configs'&&sk==='homeroom'&&isMap(b[sk])&&Array.isArray(b[sk].tpts)){const h=a[sk]||{},m=b[sk];
+          for(const x of new Set([...Object.keys(h),...Object.keys(m)])){if(lSame(h[x],m[x]))continue;if(x==='tpts')add=[[k,sk,x],from0(h[x],m[x]),m[x]];else args.push(new FP(k,sk,x),x in m?m[x]:FV.delete())}continue}
+        args.push(new FP(k,sk),sk in b?b[sk]:FV.delete())}continue}
       args.push(new FP(k),b);
     }
-    if(args.length)jobs.push([p,n,()=>ref.update(...args)]);
+    if(add)jobs.push([p,n,()=>lAddList(p,ref,args,add,base)]);
+    else if(args.length)jobs.push([p,n,()=>ref.update(...args)]);
   }
   if(!jobs.length)return;
   // New class codes go first and alone. One that belongs to another teacher is refused, and a refusal makes Firestore send again whatever
