@@ -11,8 +11,8 @@
    held    names of the doors and gates classmates here keep open
    step(dt,now,me,up,mine) mine: those this student keeps open. Once per frame, after the student has moved. now in seconds.
    ================================================================ */
-import {makeEmoter} from './realm-emotes.js?v=202612250008';
-import {makeCrowd,nameTag} from './realm-crowd.js?v=202612250008';
+import {makeEmoter} from './realm-emotes.js?v=202612250022';
+import {makeCrowd,nameTag} from './realm-crowd.js?v=202612250022';
 const COME=75,GO=100,MOST=24,GAP=.4;
 export function makeFriends({scene,camera,heightAt,live,place,look,room}){
   const crowd=makeCrowd({scene,camera,heightAt,late:.65,step:GAP,close:5}),off=new Map(),held=new Set();let slow=0,here='',mine='';
@@ -32,7 +32,9 @@ export function makeFriends({scene,camera,heightAt,live,place,look,room}){
   const SIDE=[[.85,0],[-.85,0],[.8,-.6],[-.8,-.6],[0,-.95],[1.25,-.3],[-1.25,-.3]];
   function part(me,work,APART){const L=work||Math.hypot(me.vx||0,me.vz||0)<.3?[[me.x,me.z]]:[],free=(x,z)=>L.every(p=>Math.hypot(p[0]-x,p[1]-z)>APART),open=(x,z)=>free(x,z)&&Math.hypot(me.x-x,me.z-z)>APART;
     for(const o of[...crowd.all.values()].sort((a,b)=>a.id<b.id?-1:1)){if(!o.placed||o.off||o.mount||o.spd>.8){o.aside=null;continue}
-      if(free(o.x,o.z))o.aside=null;else if(!o.aside||!open(o.x+o.aside[0],o.z+o.aside[1])){const s=Math.sin(o.yaw),c=Math.cos(o.yaw),at=SIDE.map(([a,b])=>[c*a+s*b,-s*a+c*b]);o.aside=at.find(([x,z])=>open(o.x+x,o.z+z)&&room(o.x+x,o.z+z)&&room(o.x+x/2,o.z+z/2))||null}   // halfway too: not on the other side of a wall
+      if(o.aside&&Math.hypot(o.x-o.aside.x,o.z-o.aside.z)>.5)o.aside=null;   // they have been to another place
+      if(o.aside&&free(o.x+o.aside[0],o.z+o.aside[1])){}   // whoever stands beside their place stays there until they walk on themselves, also when the place is free again
+      else if(free(o.x,o.z))o.aside=null;else{const s=Math.sin(o.yaw),c=Math.cos(o.yaw),at=SIDE.map(([a,b])=>[c*a+s*b,-s*a+c*b]);o.aside=at.find(([x,z])=>open(o.x+x,o.z+z)&&room(o.x+x,o.z+z)&&room(o.x+x/2,o.z+z/2))||null;if(o.aside){o.aside.x=o.x;o.aside.z=o.z}}   // halfway too: not on the other side of a wall
       L.push(o.aside?[o.x+o.aside[0],o.z+o.aside[1]]:[o.x,o.z])}}
   // the classmate the student stands next to, and their card (realm-mate.js), which closes when the student walks away
   const REACH=2.6;let shown=null,high=0;
