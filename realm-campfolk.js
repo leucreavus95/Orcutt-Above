@@ -19,8 +19,8 @@ export const PLACES={g:[[-127,133],[-185,124]],e:[[52,144],[110,79],[11,108],[10
 export const ROOM=4.8,STAY=1500;
 // how often each kind comes. New students meet the storytellers first
 const KINDS={g:[['story',1]],e:[['story',.6],['duel',.4]],any:[['story',.5],['duel',.25],['thief',.25]]},NEAR=80,GONE=95;
-// what the thieves took, and what honest people have under their blanket: [model, its size, how wide and how high the blanket lies over it]
-const TAKEN=[['maze-t-bell',1.05,.48,.93],['camp-globe',.44,.37,1.04]],OWN=[['camp-pumpkin',1.25,.49,.84],['camp-barrel',.74,.48,.86]];
+// what the thieves took, and what honest people have under their blanket: [model, its size, how wide and how high the blanket lies over it, its color]
+const TAKEN=[['maze-t-bell',1.05,.48,.93,'#ffb63c'],['camp-globe',.44,.37,1.04]],OWN=[['camp-pumpkin',1.25,.49,.84],['camp-barrel',.74,.48,.86]];
 
 // who camps at place i of land r in stay T: always the same answer for everybody
 export function campOf(r,i,T,seed){const L=PLACES[r].filter((_,k)=>PLACES[r].length<4||k%2===i),rnd=seed('lamps'+r+i+'/'+T),[x,z]=L[((T%L.length)+L.length)%L.length];let k=rnd(),kind='story';for(const[n,s]of KINDS[r]||KINDS.any){if(k<s){kind=n;break}k-=s}
@@ -32,7 +32,7 @@ export function makeCampfolk(A){
   for(const r in PLACES)for(let i=0;i<(PLACES[r].length>3?2:1);i++)all.push({r,i,C:null,g:null});
   const stay=S=>Math.floor((A.now()+S.i*STAY/2)/STAY),mine=()=>A.data().lamps||{},beaten=C=>(mine().b||{})[C.key]===C.T,told=C=>(mine().s||{})[C.key]===C.T;
   const CLOTH={g:'#7d4a86',e:'#3f6f8c',t:'#a8503c',l:'#4a5f9e',d:'#8a6a3a',s:'#a04848',a:'#4d7a5a'},mats={};
-  function stand(g,name,x,z,rot,o={}){const q=new THREE.Group();A.lean(q,x,z,rot);q.position.set(x,heightAt(x,z)+(o.y||0),z);q.scale.setScalar(o.s||1);g.add(q);prop(name,m=>{if(m)for(const k in m)if(k!=='map'){const b=new THREE.Mesh(m[k],propMat(name,m,k==='cloth'?o.cloth:0));b.castShadow=b.receiveShadow=true;q.add(b)}});return q}
+  function stand(g,name,x,z,rot,o={}){const q=new THREE.Group();A.lean(q,x,z,rot);q.position.set(x,heightAt(x,z)+(o.y||0),z);q.scale.setScalar(o.s||1);g.add(q);prop(name,m=>{if(m)for(const k in m)if(k!=='map'){const b=new THREE.Mesh(m[k],propMat(name,m,k==='cloth'?o.cloth:o.tint));b.castShadow=b.receiveShadow=true;q.add(b)}});return q}
   /* a woven blanket thrown over something. Its shape (DRAPE) fell once over a round post .45 m wide and .85 m high in a cloth test, pushed to one side, so
      whoever walks round it sees what is under it. 23 x 23 points, x y z as 16 bits from -1.4 to 1.4 m */
   let gDrape=null;const drape=()=>{if(gDrape)return gDrape;const N=22,u=new Uint16Array(Uint8Array.from(atob(DRAPE),c=>c.charCodeAt(0)).buffer),P=new Float32Array(u.length),X=[],U=[];for(let i=0;i<u.length;i++)P[i]=u[i]/65535*2.8-1.4;
@@ -52,7 +52,7 @@ export function makeCampfolk(A){
     let p=at(back+(n%2?.5:0),4.1);stand(g,'tent',...p,Math.atan2(x-p[0],z-p[1]),{s:.92});solid(p,1.15);
     p=at(back-1.02,3.5);stand(g,'camp-sack',...p,C.turn*5,{s:.95});solid(p,.4);
     if(C.kind==='duel'){p=at(back+1.35,3.4);stand(g,'camp-target',...p,Math.atan2(x-p[0],z-p[1]));solid(p,.45);p=at(back+.98,3.9);stand(g,'pc-banner',...p,Math.atan2(x-p[0],z-p[1]),{s:.54,cloth:CLOTH[C.r]});solid(p,.3)}
-    else{const[name,s,wide,high]=(C.kind==='thief'?TAKEN:OWN)[C.item];p=at(back+1.4,3.1);const turn=road+back+1.4+(C.turn<.5?1:-1)*1.2;stand(g,name,...p,turn,{s});solid(p,.5);blanket(g,...p,turn,wide,high,CLOTH[C.r]);S.thing=p}
+    else{const[name,s,wide,high,tint]=(C.kind==='thief'?TAKEN:OWN)[C.item];p=at(back+1.4,3.1);const turn=road+back+1.4+(C.turn<.5?1:-1)*1.2;stand(g,name,...p,turn,{s,tint});solid(p,.5);blanket(g,...p,turn,wide,high,CLOTH[C.r]);S.thing=p}
     // the people. do: what each does while nothing happens
     C.who.forEach((id,j)=>{const a=back+L[j],up=C.kind==='duel'?j%2===0:n>1&&j===n-1,q=at(a,up?1.95:1.72),h=A.figure(1.6);h.position.set(q[0],heightAt(...q),q[1]);g.add(h);solid(q,.36);
       const F={id,g:h,x:q[0],z:q[1],face:Math.atan2(x-q[0],z-q[1]),rest:up?j%3===0&&C.kind==='duel'?'pose':'warm':'sit',late:(j*1.7+C.turn*3)%5};F.near=F.rest==='pose';S.folk.push(F);A.enemyModel(h,{id},1.6,C.r)})}
