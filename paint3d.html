@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Paint Takeover</title>
+<style>
+@font-face{font-family:Anton;src:url(art/rumble/anton.woff2) format('woff2');font-display:swap}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#efe0c6;color:#fff;font:600 16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#view{position:fixed;inset:0;touch-action:none}#view canvas{display:block;width:100%;height:100%}
+.hud{position:fixed;pointer-events:none;opacity:0;transition:opacity .3s;z-index:1}.live .hud{opacity:1}
+.big{font:400 34px/1 Anton,Impact,sans-serif;letter-spacing:.02em;text-shadow:0 2px 0 rgba(16,24,52,.6),0 0 12px rgba(16,24,52,.5);font-variant-numeric:tabular-nums}
+.sub{font:400 16px/1.2 Anton,Impact,sans-serif;text-shadow:0 1px 0 rgba(16,24,52,.7),0 0 8px rgba(16,24,52,.6)}
+#left{left:14px;top:14px}#hearts{display:flex;gap:4px;margin-top:6px}#hearts svg{width:22px;height:22px;fill:#ff5d5d;filter:drop-shadow(0 1px 1px rgba(16,24,52,.6))}#hearts .gone{fill:rgba(16,24,52,.5)}
+#tools{position:fixed;right:12px;top:12px;display:flex;gap:6px;opacity:0;z-index:1}.live #tools{opacity:1}
+#tools button{width:38px;height:38px;border:0;border-radius:10px;background:rgba(16,24,52,.5);color:#fff;padding:9px;cursor:pointer}#tools svg{width:20px;height:20px;display:block;fill:currentColor}#mute[aria-pressed=true]{color:#ff8b98}#mute[aria-pressed=true] .w{display:none}#mute:not([aria-pressed=true]) .x{display:none}
+#banner{position:fixed;left:0;right:0;top:19%;text-align:center;pointer-events:none;opacity:0;transform:translateY(10px);transition:opacity .2s,transform .2s;padding:0 16px;z-index:1}#banner.on{opacity:1;transform:none}#banner b{display:block;font:400 clamp(30px,5.8vw,56px)/1.1 Anton,Impact,sans-serif;text-shadow:0 3px 0 rgba(16,24,52,.65),0 0 22px rgba(16,24,52,.55)}#banner span{font-size:clamp(15px,2.2vw,20px);text-shadow:0 1px 4px rgba(16,24,52,.95),0 0 10px rgba(16,24,52,.7)}
+#hint{position:fixed;left:50%;top:74px;transform:translateX(-50%);width:max-content;max-width:min(92vw,34em);background:#fff;color:#1b2440;border-radius:12px;padding:10px 18px;text-align:center;font-size:clamp(15px,2vw,18px);text-wrap:balance;pointer-events:none;z-index:2}
+.pop{position:fixed;left:0;top:0;z-index:1;pointer-events:none;font:400 26px/1 Anton,Impact,sans-serif;white-space:nowrap;text-shadow:0 2px 0 rgba(16,24,52,.7),0 0 10px rgba(16,24,52,.5);opacity:0;will-change:transform}
+.over{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;background:rgba(16,24,52,.72);text-align:center;overflow:auto;z-index:3}
+.over h1,.over h2{margin:0;font:400 clamp(34px,7.4vw,66px)/1.05 Anton,Impact,sans-serif}.over h2{font-size:clamp(24px,4.6vw,38px)}.over p{margin:0;max-width:38em;text-wrap:balance}
+.how{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 22px;font-size:15px}.how kbd{background:#fff;color:#1b2440;border-radius:6px;padding:1px 8px;font:700 13px/1.6 system-ui,sans-serif;margin-right:4px}.how.t{display:none}.touch .how.k{display:none}.touch .how.t{display:flex}
+.btn{border:0;border-radius:12px;background:#ffc400;color:#1b2440;font:400 22px/1 Anton,Impact,sans-serif;padding:14px 34px;cursor:pointer}.btn:disabled{opacity:.6;cursor:default}.btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#load{width:200px;height:6px;border-radius:3px;background:rgba(255,255,255,.25);overflow:hidden}#bar{height:100%;width:4%;background:#ffc400;transition:width .3s}
+#start{justify-content:space-between;background:linear-gradient(rgba(16,24,52,.72),rgba(16,24,52,0) 30%,rgba(16,24,52,0) 48%,rgba(16,24,52,.9) 76%);padding:18px 16px 16px}#start .foot{display:flex;flex-direction:column;align-items:center;gap:12px}
+#cards{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}.card{width:210px;border:0;border-radius:16px;background:#fff;color:#1b2440;padding:16px 14px;font:600 15px/1.35 system-ui,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}.card svg{width:78px;height:78px}.card b{font:400 22px/1.1 Anton,Impact,sans-serif}.card:hover,.card:focus-visible{background:#fff3c9;outline:4px solid #ffc400}
+#stick{position:fixed;left:0;top:0;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;background:rgba(16,24,52,.28);border:3px solid rgba(255,255,255,.55);pointer-events:none;z-index:1}#stick i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:#fff}
+#bact{position:fixed;z-index:2;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));width:74px;height:74px;border:4px solid #fff;border-radius:50%;color:#fff;font:400 19px/1 Anton,Impact,sans-serif;touch-action:none;box-shadow:0 3px 10px rgba(16,24,52,.4);opacity:0;padding:0;background:linear-gradient(to top,#2f8be8 var(--k,100%),rgba(16,24,52,.75) var(--k,100%))}.live #bact{opacity:1}#bact.ready{background:#ffc400;color:#1b2440}.touch #bact{width:104px;height:104px;font-size:24px;bottom:calc(40px + env(safe-area-inset-bottom))}#bact.on{transform:scale(.92)}
+@media (max-width:640px){.big{font-size:26px}#board{top:104px}#hint{top:166px}#banner{top:25%}.card{width:min(92vw,340px);display:grid;grid-template-columns:56px 1fr;text-align:left;padding:10px 14px;gap:2px 12px;justify-items:start}.card svg{width:54px;height:54px;grid-row:1/3}}
+@media (max-height:430px){#banner{top:26%}#start p{display:none}#start h1{font-size:34px}.over{gap:9px}#hint{top:76px;font-size:14px;padding:7px 14px;max-width:58vw}.card{width:180px;padding:8px}.card svg{width:48px;height:48px}.card b{font-size:18px}.card span{font-size:13px}.touch #bact{width:88px;height:88px;bottom:22px}}
+.big,.sub,#banner b,.pop{-webkit-text-stroke:5px #16203f;paint-order:stroke fill;text-shadow:0 2px 5px rgba(16,24,52,.35)}#banner b{-webkit-text-stroke-width:8px}#banner span{display:inline-block;margin-top:6px;padding:5px 14px;border-radius:10px;background:rgba(16,24,52,.82);text-shadow:none;text-wrap:balance}#banner span:empty{display:none}
+#board{left:50%;top:10px;transform:translateX(-50%);width:min(380px,46vw);border-radius:12px;overflow:hidden;background:#16203f;box-shadow:0 3px 12px rgba(16,24,52,.35)}
+#top{display:flex;align-items:baseline;justify-content:space-between;padding:7px 14px 5px;font:400 20px/1 Anton,Impact,sans-serif}#clock{font-weight:400;font-size:28px;font-variant-numeric:tabular-nums;order:1}#clock.hot{color:#ff8a7a}#rank.good{color:#7dffae}#rank.low{color:#ff9a8c}#rank{min-width:3.2em}#mine{order:2;min-width:3.2em;text-align:right}
+#share{display:flex;height:16px;background:#ece7da}#share i{display:block;height:100%;font:400 12px/16px Anton,Impact,sans-serif;color:#1b2440;text-align:center;transition:width .3s;overflow:hidden}#share .me{box-shadow:inset 0 0 0 2px #fff}
+@media (max-width:640px){#board{top:104px;width:calc(100vw - 28px)}}
+@media (min-width:1200px) and (min-height:600px){.big{font-size:44px}#round{font-size:19px}#hearts svg{width:30px;height:30px}}
+</style></head>
+<body>
+<div id="view"></div>
+<div class="hud" id="left"><div class="big" id="points">0</div><div class="sub" id="round"></div><div id="hearts" role="img"></div></div>
+<div class="hud" id="board"><div id="top"><b id="clock">1:05</b><span id="rank">1st</span><span id="mine">0%</span></div><div id="share"></div></div>
+<div id="tools"><button id="mute" aria-label="Turn sound off"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9z"/><path class="w" d="M15 8a5 5 0 0 1 0 8M17.5 5a9 9 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="2"/><path class="x" d="m15 9 6 6m0-6-6 6" stroke="currentColor" stroke-width="2.4"/></svg></button><button id="pausebtn" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button></div>
+<div id="stick" hidden><i></i></div><button id="bact" tabindex="-1" hidden></button>
+<div id="banner" aria-live="polite"></div><div id="hint" hidden></div>
+<div class="over" id="pick" hidden><h2>Pick a power</h2><div id="cards"></div></div>
+<div class="over" id="paused" hidden><h2>Paused</h2><button class="btn" id="resume">Keep playing</button></div>
+<div class="over" id="end" hidden><h2 id="endwhy">Good game!</h2><h1 id="endscore"></h1><p id="endinfo"></p><button class="btn" id="again" hidden>Play again</button></div>
+<div class="over" id="start"><h1>Paint Takeover</h1><div class="foot"><p>Run out of your own paint, draw a loop and come back: everything inside turns your color. But while your line is wet, anybody can cut it.</p>
+<div class="how k"><span><kbd>WASD</kbd>or arrows to run</span><span><kbd>Space</kbd>or click to sprint</span></div>
+<div class="how t"><span>Left thumb runs</span><span>Sprint on the right</span></div>
+<button class="btn" id="go" disabled>Loading</button><div id="load"><div id="bar"></div></div></div></div>
+<script type="module" src="./paint3d.js?v=202612251047"></script>
+</body></html>

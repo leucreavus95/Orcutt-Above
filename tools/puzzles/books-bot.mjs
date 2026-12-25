@@ -1,0 +1,6 @@
+/* Three kinds of players play Book Blocks without a screen: node tools/puzzles/books-bot.mjs [games] */
+import {newGame,S,turn} from '../../books-rules.js';
+const N=+process.argv[2]||24;
+function best(G,care){let b=null;G.tray.forEach((p,i)=>{if(!p)return;for(const[x,y]of G.room(p.s)){const{R,C}=G.full(p,x,y);let v=(R.length+C.length)*9*care+Math.random()*(3-2.4*care);// tidy: touches what is there, leaves no holes
+      const on=(a,q)=>G.get(a,q)!==null||p.s.some(([c,d])=>c+x===a&&d+y===q);for(const[a,q]of p.s)for(const[c,d]of[[1,0],[-1,0],[0,1],[0,-1]])if(G.get(x+a+c,y+q+d)!==null)v+=.35*care;for(let a=0;a<S;a++)for(let q=0;q<S;q++)if(!on(a,q)&&[[1,0],[-1,0],[0,1],[0,-1]].every(([c,d])=>on(a+c,q+d)))v-=3*care;if(!b||v>b.v)b={v,i,x,y}}});return b}
+for(const[name,care,think]of[['first-timer',.25,4.2],['middle',.6,3],['good',1,2.2]]){const M=[];const why={time:0,full:0};for(let g=0;g<N;g++){const G=newGame();let w=3;while(G.phase!=='over'){if(G.phase==='pick')G.choose(G.offer[0]);G.step();if((w-=1/60)<=0){const b=best(G,care);if(b)G.place(b.i,b.x,b.y);w=think*(.6+Math.random()*.8)}G.events.length=0}why[G.why]++;M.push([G.score,G.lines,G.t/60,G.placed])}const mid=i=>M.map(s=>s[i]).sort((a,b)=>a-b)[N>>1];console.log(name,'points',mid(0),'lines',mid(1),'minutes',mid(2).toFixed(1),'pieces',mid(3),JSON.stringify(why))}
