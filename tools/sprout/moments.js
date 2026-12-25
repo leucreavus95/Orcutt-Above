@@ -1,0 +1,14 @@
+// What only Sprout Day can do, for tools/kit/play.js, site.js and card.js
+const kit='const R=await import("/grow-kit.js"),H=await import("/sprout-rules.js");const still=()=>{T.A.bot=()=>[0,0]},go=(up={},n=3)=>{const g=fresh(R.seeded(n));Object.assign(g.up,up);still();return g},at=(g,x,z)=>{g.me.x=x;g.me.z=z;g.me.vx=g.me.vz=0},fill=(g,k,n=1)=>{while(g.beds.length<16)g.beds.push({...H.BEDS[g.beds.length],i:g.beds.length,k:null});g.beds.forEach((b,i)=>{g.plant(b,k||H.KINDS[i%5]);b.g=n;b.wet=1})};';
+module.exports={page:'sprout3d.html',test:'SPROUT',name:'Sprout Day',apart:'#seeds',fits:'#seeds',steer:{at:()=>[T.G.me.x,T.G.me.z],wait:1},
+ list:[['standing on a bed plants and waters',kit+'const g=go();const b=g.beds[1];at(g,b.x,b.z);run(.7);return[b.k,b.wet,g.money,g.water]','T.G.beds[1].k==="radish"&&T.G.beds[1].wet>0&&T.G.money===10&&T.G.water===5','plant'],
+ ['a seed is chosen with its button or number','T.G.me.x=9;T.G.me.z=5;','T.G.seed==="carrot"','','',async({p,T,press})=>{await(T?press('#seed-carrot'):p.keyboard.press('Digit2'));await p.waitForTimeout(60)}],
+ ['it grows, gets thirsty half way, and ripens',kit+'const g=go();const b=g.beds[0];g.plant(b,"radish");b.wet=1;run(4);window.w=b.wet;b.wet=1;run(4);return[w,b.g]','w===0&&T.G.beds[0].g===1'],
+ ['ripe plants go into the basket and are sold',kit+'const g=go();fill(g,"corn");g.seed=null;at(g,-3.45,1.1);run(.5);at(g,-1.15,1.1);run(.4);window.n=g.basket.length;at(g,6.6,.6);run(.6);return[n,g.money]','n===2&&T.G.money===12+144&&T.G.phase==="shop"&&document.querySelectorAll(".card").length===5','market'],
+ ['more beds are bought','T.A.chosen("beds");T.A.closeCards();T.G.next();run(.3)','T.G.up.beds===1&&T.G.beds.length>=8'],
+ ['a rabbit eats, and runs when you come',kit+'const g=go();fill(g,"flower",.6);const b=g.beds[2];g.rabbits.push({id:0,b,x:b.x+1,z:b.z+1,from:{x:5,z:7},mode:"in",t:0,yaw:0});run(1.6);window.m=g.rabbits[0].mode;at(g,b.x+1.2,b.z+1.6);run(.12);return[m,g.rabbits[0]?.mode]','m==="eat"&&T.G.rabbits[0].mode==="out"','rabbit'],
+ ['everything grows in the rain, with all powers',kit+'const g=go({beds:3,can:2,cart:1,crow:1},5);fill(g,null,.95);g.sky="rain";g.skyIn=9;for(let i=0;i<14;i++)g.basket.push({k:H.KINDS[i%5],gold:i%4===0});at(g,0,4.9);T.A.bot=()=>[-.6,.1];run(1.3)','T.G.beds.every(b=>!b.k||b.g>=.95)','rain'],
+ ['golden light makes gold',kit+'const g=go({beds:3});fill(g,"berry",.97);g.sky="gold";g.skyIn=9;at(g,0,5.6);run(1.5)','T.G.beds.filter(b=>b.gold).length>10','gold'],
+ ['the giant pumpkin wins the fair',kit+'const g=go({giant:1});g.big={x:0,z:-6,k:null,giant:true};at(g,0,-4.2);run(.8);g.big.g=.98;g.big.wet=1;run(1,()=>g.phase==="win");run(2.4);return[g.phase,g.score]','T.G.won&&T.G.score>3000','won'],
+ ['the fair opens and it ends',kit+'const g=go();g.left=.3;run(1)','T.G.phase==="over"&&!T.G.won']],
+ card:`T.title=true;T.clock=2.1;T.advance(1/60);view([.1,2.0,8.9],[.1,1.25,2],27)`};

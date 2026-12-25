@@ -3,9 +3,10 @@
    Every stretch of ground is one mesh, made when it comes near. Everything that is there more than once is drawn as copies of one shape. */
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
-import {makeStudent} from './student3d.js?v=202612241022';
-import * as K from './rumble-pose.js?v=202612241022';
-import {newGame,ballAt,BIKE,ZONES} from './rider-rules.js?v=202612241022';
+import {makeStudent} from './student3d.js?v=202612252332';
+import {early,programs,breath,fetchLooks,lighter,nextStep} from './arcade-fast.js?v=202612252332';
+import * as K from './rumble-pose.js?v=202612252332';
+import {newGame,ballAt,BIKE,ZONES} from './rider-rules.js?v=202612252332';
 
 const QS=new URLSearchParams(location.search),HOST=(()=>{try{return parent!==window&&parent.__horde||null}catch(e){return null}})();
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*(3-2*t)},TAU=Math.PI*2,PI=Math.PI;
@@ -234,7 +235,7 @@ function helmet(){const g=new THREE.SphereGeometry(1,40,28),P=g.attributes.posit
   const chin=[];for(let i=0;i<=20;i++){const a=mix(-1.45,1.45,i/20);chin.push(V(Math.sin(a)*.139,0,Math.cos(a)*.15-.012))}for(const[y,h,c]of[[.8,2,SHELL],[.8,.7,'#ffffff']])o.push(part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(chin),32,c===SHELL?.0145:.016,8),c,[0,y,0],[0,0,0],[1,h,1]));
   return join(o)}
 let me=null;const seat=new THREE.Group();bike.add(seat);
-async function student(l){const st=await makeStudent();l={...(l||LOOK)};await st.set({...l,hat:{m:'beanie',c:{main:DARK,trim:DARK}},extra:null});st.root.scale.setScalar(SIZE);st.root.rotation.y=PI/2;seat.add(st.root);st.root.traverse(o=>{if(o.isSkinnedMesh&&o.visible&&/beanie|^hat/.test(o.material.name+o.name))o.visible=false});
+async function student(l){const st=await makeStudent();l={...(l||LOOK)};await st.set({...l,hat:{m:'beanie',c:{main:DARK,trim:DARK}},extra:null},breath);st.root.scale.setScalar(SIZE);st.root.rotation.y=PI/2;seat.add(st.root);st.root.traverse(o=>{if(o.isSkinnedMesh&&o.visible&&/beanie|^hat/.test(o.material.name+o.name))o.visible=false});
   const h=new THREE.Mesh(helmet(),paint({roughness:.28}));h.castShadow=true;h.position.set(-HEAD0[0],-HEAD0[1],-HEAD0[2]);st.bones.Head.add(h);me={st,P:K.newPose(),A:K.newPose(),helmet:h,lean:0,crouch:0,stand:0,out:null,wave:0,bz:0}}
 /* Riding. The body is posed first, then the arms and legs are bent so that hands and shoes stay on the grips and pegs.
    All places are in the bike's own space: x forward, y up, z toward the camera */
@@ -387,11 +388,12 @@ function draw(G,dt,t){const b=G.b;drawBike(G,dt,t);for(const m of startSign)m.vi
 
 /* ---------- keeping up on slow computers: extra sharpness and shadows go first, but the picture never gets coarser than the screen's own size ---------- */
 const DPR=devicePixelRatio||1,TIER=[[Math.min(2,DPR),2048],[Math.min(1.5,DPR),1024],[Math.min(1.25,DPR),1024],[Math.min(1,DPR),1024],[Math.min(1,DPR),0]];let tier=0,times=[],first=0,settled=false;
-function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.castShadow!==s>0;R.setPixelRatio(p);sun.castShadow=s>0;if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize();if(lit&&G)for(let i=0;i<2;i++)R.render(scene,camera)}   // without shadows everything needs other shaders, and the student is missing from the first picture made with them
+function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.castShadow!==s>0;R.setPixelRatio(p);sun.castShadow=s>0;if(lit)noShade.back();if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize();if(lit&&G)for(let i=0;i<2;i++)R.render(scene,camera)}   // without shadows everything needs other shaders, and the student is missing from the first picture made with them
 function resize(){R.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/Math.max(1,innerHeight);puffM.uniforms.h.value=innerHeight*R.getPixelRatio()/2/Math.tan(20*PI/180)}
 addEventListener('resize',resize);
 // the middle one of 80 frames counts, so a short hitch changes nothing. If less detail does not make it faster (a 30 Hz screen, a battery saver), the sharp picture comes back
-function pace(ms){if(settled||title||paused||ms>200)return;times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];first||=mid;if(mid<=23){settled=tier>0;return}if(tier<TIER.length-1)return quality(tier+1);settled=true;if(mid>first*.85)quality(0)}
+const noShade=lighter(R,scene,camera,sun);
+function pace(ms){if(settled||title||paused||ms>200)return;noShade.step();times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];first||=mid;if(mid<=23){settled=tier>0;return}if(tier<TIER.length-1){noShade.ask();const to=nextStep(TIER,tier);return to<TIER.length-1||noShade.done?quality(to):0}settled=true;if(mid>first*.85)quality(0)}
 
 /* ---------- riding ---------- */
 let was=0,left=0,clock=0,hold=false;
@@ -405,9 +407,9 @@ function frame(n){requestAnimationFrame(frame);if(hold||!G||!me)return;const ms=
 function clear(){for(const v of[...views.values()])dropPiece(v);scraps.length=puffs.length=0;comeBack();camSnap=true}
 function begin(){let taught=false;try{best=HOST?HOST.best||0:+localStorage.riderBest||0;taught=best>0||localStorage.riderTaught==='1'}catch(e){best=0}title=false;audio();if(AC&&AC.state==='suspended')AC.resume();$('start').hidden=true;document.body.classList.add('live');clear();G=newGame(Math.random,{teach:!taught});beaten=false;beat=0;step=0;Object.assign(me,{lean:0,crouch:0,stand:0,bz:0});night=0;
   for(const k in shown)delete shown[k];G.start();letGo();paused=false;$('paused').hidden=true;focus();was=performance.now()}
-(async()=>{try{mute(muted);if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');quality(0);const bar=v=>$('bar').style.width=v*100+'%';bar(.15);grounds();bar(.3);await student(HOST&&HOST.look);bar(.8);G=newGame(Math.random,{teach:true});G.start();for(let i=0;i<30;i++)G.step(1/60,{lean:0});G.events.length=0;
+(async()=>{try{mute(muted);fetchLooks([HOST&&HOST.look||LOOK]);early(R,scene,camera);if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');quality(0);const bar=v=>$('bar').style.width=v*100+'%';bar(.15);grounds();bar(.3);await student(HOST&&HOST.look);bar(.8);G=newGame(Math.random,{teach:true});G.start();for(let i=0;i<30;i++)G.step(1/60,{lean:0});G.events.length=0;
     // everything is drawn once now, so nothing has to be prepared in the middle of a ride
-    for(const a of all){a.put(0,-300,0,0,0,0,.01);a.done()}flame.visible=true;R.compile(scene,camera);bar(1);flame.visible=false;draw(G,.016,0);requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent='Start';$('load').hidden=true;$('go').focus()}
+    for(const a of all){a.put(0,-300,0,0,0,0,.01);a.done()}flame.visible=true;await programs(R,scene,camera);bar(1);flame.visible=false;draw(G,.016,0);requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent='Start';$('load').hidden=true;$('go').focus()}
   catch(e){console.error(e);$('load').hidden=true;$('go').textContent='Try again';$('go').disabled=false;$('go').onclick=()=>location.reload()}})();
 // for the tests in tools/rider: stop the clock and step it by hand
 if(QS.has('test'))window.RIDER={get G(){return G},set G(g){clear();G=g},THREE,begin,advance,INPUT,keys,quality:l=>{settled=true;quality(l)},R,scene,camera,bike,seat,views,SIZE,GRIP,PEG,newGame,me:()=>me,hold:v=>{hold=v},set auto(f){input=f},get step(){return step},get tier(){return tier},pace};

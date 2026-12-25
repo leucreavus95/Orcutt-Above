@@ -22,6 +22,7 @@ const RL_DRESS={
   basil:'tee-forest jeans-light sandals-brown bucket-khaki round-black satchel-green A 10',
   flora:'polo-white denimskirt-dark rainboots-lilac flowers-white - scarf-green K 13',
   otto:'hoodie-cream cargos-olive loafers-brown - - bandana-blue P 9',
+  boone:'jersey-red cargos-storm kneeboots-brown - - medal-gold G 10',
   marta:'tank-black cargos-khaki kneeboots-black - goggles-orange bandana-red',
   tobi:'tee-red cargos-black hightops-black capback-black - bandana-sun',
   driver:'denimjacket-blue jeans-black kneeboots-brown cap-red - scarf-red',
@@ -102,10 +103,13 @@ const RL_DRESS={
   'race keeper s':'jersey-navy joggers-blue furboots-grey beanie-red goggles-ice - L 0',
   'race keeper a':'jersey-gold academy-brown runners-pink cap-green shades-white -'};
 // where they live, so that no villager of that land wears the same top. Jory turns up in every land; merchants and race keepers carry their place in their name
-const RL_HOME={g:'odette miller farmer rose basil flora otto',e:'marta tobi driver smith edda hale',t:'nerys pip oona cook ivo silas tilly rolf mara finn odil',
+const RL_HOME={g:'odette miller farmer rose basil flora otto boone',e:'marta tobi driver smith edda hale',t:'nerys pip oona cook ivo silas tilly rolf mara finn odil',
   l:'remy ilse wren corin maud fenn lioba anton jonna aldo brice',d:'tam nessa orrin pell vesper guest1 guest2 guest3 marlo greta ode silvan petra',
   s:'halla sanna kaspar bruni ylva oda tove emil rasmus sven runa eskil liv torv',a:'ansel thea beatrix lorenz philippa nils cleo hugo selma abel'};
 const rlLivesIn=(who,land)=>who==='jory'||RL_HOME[land].split(' ').includes(who)||/^(merchant|race keeper) /.test(who)&&who.split(' ').pop()[0]===land;
+// villagers by lot who came out too much like somebody else in the Realm wear this instead (top, and a hat if that was the same as well)
+const RL_CHANGED={'villager s2 28':'flannel-red pom-red','villager s2 67':'hoodie-ember','villager g0 3':'academy-burgundy','villager d1 3':'hoodie-black beanie-blue',
+  'villager t1 23':'tee-mint','villager a2 3':'denimjacket-blue bucket-khaki','villager l2 13':'tee-sky','villager a2 21':'flannel-candy'};
 const RL_FOLK={};
 function rlFolkEq(who){
   if(RL_FOLK[who])return RL_FOLK[who];
@@ -116,6 +120,7 @@ function rlFolkEq(who){
   if(r()<.4)eq.hat=wear('hat');if(r()<.25)eq.eyewear=wear('eyewear');if(r()<.4)eq.extra=wear('extra');
   const D=(RL_DRESS[who]||'').split(' ');
   if(D.length>5){['top','bottom','shoes','hat','eyewear','extra'].forEach((slot,i)=>{if(D[i]==='-')delete eq[slot];else eq[slot]=slot+'-'+D[i]});if(D[6]){eq.a.hair=D[6];eq.a.hairc=+D[7]}}
+  const N=(RL_CHANGED[who]||'').split(' ');if(N[0])eq.top='top-'+N[0];if(N[1])eq.hat='hat-'+N[1];
   return RL_FOLK[who]=eq}
 // what the 3D world needs to put someone there: their look, or for Dot her own model (models/dot.glb)
 function rlFolk(who){return who==='dot'?{mon:{id:'dot',el:rlDotEl()}}:{look:lookOf(rlFolkEq(who))}}

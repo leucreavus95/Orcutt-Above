@@ -11,7 +11,7 @@ const LIVE_CFG={
   // Google accounts allowed into the teacher panel (must match the list in firestore.rules)
   teachers:['aarguijo2@orcutt-schools.net'],
 };
-const LIVE={taken:new Set(),
+const LIVE={taken:new Set(),rr:{},
   on:false,role:null,uid:null,email:'',name:'',sess:null,owner:null,err:'',
   base:{},remote:{},hashes:{},unsub:[],ready:false,onChange:null,
 };
@@ -25,6 +25,20 @@ const LIVE={taken:new Set(),
 })();
 const L_COLL=['classes','students','pins','bosses','arena','log','codes','logins'];
 const L_INC={students:['coins','points','xp','gemBank'],arena:['r','w','l']};
+// Table points are a list, and a list is written whole. So two windows giving points at the same moment don't undo each other,
+// this window's change is added to what the database has then. add: [field, before, after]. Like any other write, it waits for the connection.
+async function lAddList(p,ref,args,add,base){
+  const FP=firebase.firestore.FieldPath,db=LIVE.db;let had;
+  for(;;){
+    try{
+      await db.runTransaction(async tx=>{
+        const d=await tx.get(ref),[f,a,b]=add,now=d.get(new FP(...f)),same=Array.isArray(now)&&now.length===b.length;
+        tx.update(ref,...args,new FP(...f),b.map((v,i)=>same?now[i]+v-a[i]:v));had=LIVE.remote[p]});
+      break;
+    }catch(e){if(!e||e.code!=='unavailable'||base!==LIVE.base)throw e;await wait(2000)}
+  }
+  for(let i=0;i<40&&LIVE.remote[p]===had;i++)await wait(50);   // the listener brings the sum a moment later
+}
 
 /* ---------- encoding: Firestore can't hold arrays inside arrays or undefined ---------- */
 function lEnc(v){
@@ -152,16 +166,24 @@ async function lFlush(st){
     const ref=LIVE.db.doc(p),coll=p.split('/')[0];
     if(n&&!o){jobs.push([p,n,()=>ref.set(n)]);continue}
     if(!n){if(LIVE.role==='teacher')jobs.push([p,undefined,()=>ref.delete()]);continue}
-    const args=[],inc=L_INC[coll]||[];
+    const args=[],inc=L_INC[coll]||[],from0=(a,b)=>Array.isArray(a)&&a.length===b.length?a:b.map(()=>0);let add=null;   // table points nobody gave yet count from 0
     for(const k of new Set([...Object.keys(o),...Object.keys(n)])){
       const a=o[k],b=n[k];if(lSame(a,b))continue;
       if(!(k in n)){args.push(new FP(k),FV.delete());continue}
       if(inc.includes(k)&&typeof a==='number'&&typeof b==='number'){args.push(new FP(k),FV.increment(b-a));continue}
+      if(coll==='classes'&&k==='tpts'&&Array.isArray(b)){add=[[k],from0(a,b),b];continue}
+      // things bought on two devices at the same moment: each adds its own to the list
+      if(coll==='students'&&k==='owned'&&Array.isArray(a)&&Array.isArray(b)&&a.every(x=>b.includes(x))){args.push(new FP(k),FV.arrayUnion(...b.filter(x=>!a.includes(x))));continue}
       const isMap=x=>x&&typeof x==='object'&&!Array.isArray(x)&&!('__j' in x);
-      if(isMap(a)&&isMap(b)){for(const sk of new Set([...Object.keys(a),...Object.keys(b)])){if(lSame(a[sk],b[sk]))continue;args.push(new FP(k,sk),sk in b?b[sk]:FV.delete())}continue}
+      if(isMap(a)&&isMap(b)){for(const sk of new Set([...Object.keys(a),...Object.keys(b)])){if(lSame(a[sk],b[sk]))continue;
+        // homeroom keeps its table points in the settings
+        if(coll==='configs'&&sk==='homeroom'&&isMap(b[sk])&&Array.isArray(b[sk].tpts)){const h=a[sk]||{},m=b[sk];
+          for(const x of new Set([...Object.keys(h),...Object.keys(m)])){if(lSame(h[x],m[x]))continue;if(x==='tpts')add=[[k,sk,x],from0(h[x],m[x]),m[x]];else args.push(new FP(k,sk,x),x in m?m[x]:FV.delete())}continue}
+        args.push(new FP(k,sk),sk in b?b[sk]:FV.delete())}continue}
       args.push(new FP(k),b);
     }
-    if(args.length)jobs.push([p,n,()=>ref.update(...args)]);
+    if(add)jobs.push([p,n,()=>lAddList(p,ref,args,add,base)]);
+    else if(args.length)jobs.push([p,n,()=>ref.update(...args)]);
   }
   if(!jobs.length)return;
   // New class codes go first and alone. One that belongs to another teacher is refused, and a refusal makes Firestore send again whatever
@@ -316,14 +338,20 @@ async function lWipeRealm(ids){
 }
 /* ---------- Realm saves: same API the Realm code already uses ---------- */
 // tn counts the student's trades; the rules refuse a save with a lower count. tk names the last trade (see realm-market.js)
-function lRealmDoc(sid,body){const s=state.students.find(x=>x.id===sid);return{json:JSON.stringify(body),sid,classId:s?s.classId:(LIVE.sess&&LIVE.sess.cid)||'',owner:LIVE.owner,t:Date.now(),tn:body.tn||0,tk:body.tk||''}}
+// rr is the student's last Realm reset (rlReset on their record, realmReset in index.html). A save from before it no longer counts, also
+// when a page that had it open sends it in late. LIVE.rr: the reset this page knew when it read the save
+const lReset=sid=>((state.students.find(x=>x.id===sid)||{}).rlReset)||'',lRealmOld=(sid,d)=>(d.rr||'')!==lReset(sid);
+function lRealmDoc(sid,body){const s=state.students.find(x=>x.id===sid);return{rr:LIVE.rr[sid]??lReset(sid),json:JSON.stringify(body),sid,classId:s?s.classId:(LIVE.sess&&LIVE.sess.cid)||'',owner:LIVE.owner,t:Date.now(),tn:body.tn||0,tk:body.tk||''}}
 const L_REALM_DB={doc(path){
   const sid=String(path).replace(/^realm\//,''),ref=LIVE.db.doc('realm/'+sid);
   return{
-    async get(){const d=await ref.get({source:'server'});if(!d.exists)return{exists:false,data:()=>undefined};const body=JSON.parse(d.data().json||'{}');return{exists:true,data:()=>body}},
+    async get(){const d=await ref.get({source:'server'});LIVE.rr[sid]=lReset(sid);if(!d.exists)return{exists:false,data:()=>undefined};
+      if(lRealmOld(sid,d.data())){const{tn,tk}=d.data();return{exists:true,data:()=>({tn,tk})}}   // only the trade count goes on: the rules refuse a lower one
+      const body=JSON.parse(d.data().json||'{}');return{exists:true,data:()=>body}},
     async set(body){
       // a page opened before a fresh start must not save its old Realm progress back
       if(LIVE.role==='student'&&((state.settings||{}).resetId||'')!==(LIVE.bootReset||''))return;
+      if(sid in LIVE.rr&&LIVE.rr[sid]!==lReset(sid))return;   // the same after a reset of this one student
       await ref.set(lRealmDoc(sid,body))}
   };
 }};
@@ -683,20 +711,23 @@ function rumbleLane(ch,m,mid,slot){
    TEACHER: who is online right now, read from presence/{classId}
    (students write their own presence when they sign in).
    ============================================================ */
-const TP={subs:{},online:{},onChange:null,toff:0,tick:0};
+const TP={subs:{},online:{},onChange:null,toff:0,tick:0,down:0};   // down: since when the teacher's live connection is gone (lineCheck in index.html)
 function tpSync(cids){
   if(!LIVE.rt||LIVE.role!=='teacher')return;
   const want=new Set(cids);
   // server clock, so "last checked in" is judged the same way the students' lists judge it
   if(!TP.subs['.toff']){const r=LIVE.rt.ref('.info/serverTimeOffset'),f=s=>{TP.toff=s.val()||0};r.on('value',f);TP.subs['.toff']=()=>r.off('value',f);want.add('.toff')}
   else want.add('.toff');
+  // the first answer is always "not connected", so only a connection that was there can be lost
+  if(!TP.subs['.con']){let up=false;const r=LIVE.rt.ref('.info/connected'),f=s=>{const was=up;up=s.val()===true;if(up)TP.down=0;else if(was)TP.down=Date.now()};r.on('value',f);TP.subs['.con']=()=>r.off('value',f)}
+  want.add('.con');
   // re-check every 20 s: a student whose device stopped checking in drops off even if nothing else changes
   if(!TP.tick)TP.tick=setInterval(()=>{if(TP.onChange)try{TP.onChange()}catch(e){}},20000);
   for(const cid in TP.subs)if(!want.has(cid)){TP.subs[cid]();delete TP.subs[cid];delete TP.online[cid]}
-  want.forEach(cid=>{if(TP.subs[cid]||cid==='.toff')return;const ref=LIVE.rt.ref('presence/'+cid),fn=snap=>{TP.online[cid]=duelSeats(snap.val());if(TP.onChange)try{TP.onChange()}catch(e){console.warn(e)}};
+  want.forEach(cid=>{if(TP.subs[cid]||cid[0]==='.')return;const ref=LIVE.rt.ref('presence/'+cid),fn=snap=>{TP.online[cid]=duelSeats(snap.val());if(TP.onChange)try{TP.onChange()}catch(e){console.warn(e)}};
     ref.on('value',fn,err=>console.warn('Presence listen failed',err&&err.message));TP.subs[cid]=()=>ref.off('value',fn)});
 }
-function tpStop(){for(const cid in TP.subs)try{TP.subs[cid]()}catch(e){};TP.subs={};TP.online={};clearInterval(TP.tick);TP.tick=0}
+function tpStop(){for(const cid in TP.subs)try{TP.subs[cid]()}catch(e){};TP.subs={};TP.online={};TP.down=0;clearInterval(TP.tick);TP.tick=0}
 // One entry per student (a student may have two tabs open); busy = in a live match.
 // Every open copy of the site checks in every 25 seconds. An entry that hasn't
 // checked in for 75 seconds is a device that went to sleep or lost its

@@ -13,19 +13,19 @@ const BH={wide:{pos:[0,16.5,34],at:[0,2.3,-4],fov:33,asp:16/9},tall:{pos:[0,25.5
   floor:.5,        // height of the arena floor in the picture's world
   man:4.15,        // height of a fighter's square there
   // places on the floor: how far across, for a team of 1, 2, 3 or 4. Each team stands in one straight row, so far away from the middle
-  row:{a:6.2,e:-9.5,pa:8,pe:-8.5,pn:5.6},   // pn: the champions on an upright but nearly square screen (an open folding phone), clear of the skill buttons
+  row:{a:6.2,e:-9.5,pa:8,pe:-8.5,pn:5.6,ps:6.6},   // pn: the champions on an upright but nearly square screen (an open folding phone), clear of the skill buttons; ps: on a short upright phone, for the same reason
   a:[[0],[-4.6,4.6],[-7.6,0,7.6],[-9.6,-3.2,3.2,9.6]],e:[[0],[-4.6,4.6],[-7.8,0,7.8],[-9.6,-3.2,3.2,9.6]],
   // on an upright phone the rows are shorter
-  pa:[[0],[-2.6,2.6],[-4.4,0,4.4],[-5.4,-1.8,1.8,5.4]],pe:[[0],[-3,3],[-4.8,0,4.8],[-6,-2,2,6]]};
-const BH_UPRIGHT=matchMedia('(max-aspect-ratio:1/1)'),bhTall=()=>BH_UPRIGHT.matches;
+  pa:[[0],[-2.6,2.6],[-4.4,0,4.4],[-5,-1.7,1.7,5]],pe:[[0],[-3,3],[-4.8,0,4.8],[-6,-2,2,6]]};
+const BH_UPRIGHT=matchMedia('(max-aspect-ratio:1/1)'),bhTall=()=>BH_UPRIGHT.matches,bhShort=()=>bhTall()&&bhStage().height<=700;
 // Asked right after something on the page was moved, the browser has to lay out the page again. So while one picture is made (bhOnce), it is measured only once
 let bhSize=null;
 const bhStage=()=>{const s=document.getElementById('rlb-stage');if(!s)return{left:0,top:0,width:innerWidth,height:innerHeight};if(!bhSize)return s.getBoundingClientRect();
   if(bhSize.of!==s){bhSize.of=s;bhSize.box=s.getBoundingClientRect()}return bhSize.box};
 function bhOnce(f){if(bhSize)return f();bhSize={};try{return f()}finally{bhSize=null}}
 // a place on the floor -> the spot on the stage, how many pixels one unit of height is there, and how steeply the camera looks down on it
-// Moves are always worked out with the camera in its resting place; live: where the place is seen right now (the camera, below)
-function bhSee(x,z,live){const C=bhTall()?BH.tall:BH.wide,S=bhStage(),E=live?BH_EYE:BH_REST;x-=E.x;const cy=C.pos[1]+E.y,cz=C.pos[2]+E.z,p=Math.atan2(cy-C.at[1],cz-C.at[2]-E.a),dy=BH.floor-cy,dz=cz-z,
+// Moves are always worked out with the camera in its resting place; live: 1 for where the place is seen right now (the camera, below), or a camera of its own
+function bhSee(x,z,live){const C=bhTall()?BH.tall:BH.wide,S=bhStage(),E=live===1?BH_EYE:live||BH_REST;x-=E.x;const cy=C.pos[1]+E.y,cz=C.pos[2]+E.z,p=Math.atan2(cy-C.at[1],cz-C.at[2]-E.a),dy=BH.floor-cy,dz=cz-z,
   depth=dz*Math.cos(p)-dy*Math.sin(p),up=dy*Math.cos(p)+dz*Math.sin(p),t=Math.tan(C.fov*Math.PI/360),H=Math.max(S.height*1.04,S.width*1.04/C.asp),k=H/2/t/depth;
   return{x:S.width/2+x*k,y:S.height/2-up*k,k,el:Math.atan2(-dy,Math.hypot(x,dz)),az:Math.atan2(-x,dz)}}
 // a boss stands in the middle of his row
@@ -33,7 +33,7 @@ function bhSpots(B,u){const side=B.side[u.side],n=Math.min(4,side.length),k=(bhT
   if(boss&&n===3){const o=side.filter(q=>q!==boss);list=[o[0],boss,o[1]]}
   // on a nearly square screen the rows move together, so that nobody stands past its edge
   const S=bhStage(),r=S.width/S.height,near=Math.min(1,r/(bhTall()?.5625:1.3));
-  return[X[Math.max(0,Math.min(n-1,list.indexOf(u)))]*near,k==='pa'&&r>.7?BH.row.pn:BH.row[k]]}
+  return[X[Math.max(0,Math.min(n-1,list.indexOf(u)))]*near,k!=='pa'?BH.row[k]:r>.7?BH.row.pn:bhShort()?BH.row.ps:BH.row.pa]}
 /* ---------- which way everybody faces ----------
    An angle on the floor: 0 is straight away from the viewer (how the champions stand), PI straight at him (the monsters).
    Whoever has nothing to do turns back to face the other team. */
@@ -73,8 +73,8 @@ function bhMiddle(T){const Q=[...new Set(T)].map(fxSpot).filter(Boolean);if(!Q.l
 const fxDepth=(unit,tgt,s)=>{const t=document.getElementById('rlu-'+tgt);unit.style.transition=`z-index ${s/vSp()}s linear`;unit.style.zIndex=(t?+getComputedStyle(t).zIndex||60:60)+(unit.classList.contains('e')?-1:2)};
 /* ---------- running ----------
    run: metres a second. gait: how fast his own run moves over the ground when it plays at normal speed; it plays faster or slower so that the
-   feet match (nothing for those who float or hop). 'm:' in front of a name means only the monster, when a champion has the same name; ':rush' behind it, that gait of his (Thorne's charge). */
-const BH_RUN={golem:[2.8,1.93],treant:[2.5,1.6],drake:[3.1,2.3],wolf:[4.2,3.68],slime:[3],specter:[3.3],wisp:[3.3],owl:[3.5],imp:[3.3],thun:[2.9,2.6],beav:[2.55,1.75],crab:[2.5,1.67],lynx:[2.9,2],glass:[2.4,1.79],phx:[2.5,1.73],turtle:[3.4,2.89],tree:[3,2.51],ram:[3.3,3],moth:[3.1,3.09],ice:[3.9,3.75],mole:[3.3,2.5],bell:[3.2,3.04],crane:[4.6],tort:[3,2.39],bug:[3.1,2.59],bas:[3.1,2.65],shroom:[2.9,2.18],herb:[3,2.65],stag:[3.3,3.31],lance:[3,2.97],med:[2.7,2.65],'stag:rush':[4.6,4.46],leviathan:[3,1.56],frostfang:[2.6,1.78],arbiter:[3],wraith:[3.1],'m:crab':[2.4,1.48],inkling:[2.8,1.35],papergolem:[2.6,1.42],any:[3.4,2.9]};
+   feet match (nothing for those who float or hop). 'm:' in front of a name means only the monster, when a champion has the same name; ':rush' behind it, that gait of his (Thorne's and Brontos's charge). */
+const BH_RUN={golem:[2.8,1.93],treant:[2.5,1.6],drake:[3.1,2.3],wolf:[4.2,3.68],slime:[3],specter:[3.3],wisp:[3.3],owl:[3.5],imp:[3.3],thun:[2.75,2.38],beav:[2.55,1.75],crab:[2.5,1.67],lynx:[2.9,2],glass:[2.4,1.79],phx:[2.5,1.73],turtle:[3.4,2.89],tree:[3,2.51],ram:[3.3,3],moth:[3.1,3.09],ice:[3.9,3.75],mole:[3.3,2.5],bell:[3.2,3.04],crane:[4.6],tort:[3,2.39],bug:[3.1,2.59],bas:[3.1,2.65],shroom:[2.9,2.18],herb:[3,2.65],stag:[3.3,3.31],lance:[3,2.97],med:[2.7,2.65],pan:[3,2.43],sal:[3,2.24],raven:[3,2.6],star:[3,2.6],'stag:rush':[4.6,4.46],'thun:charge':[5,4.81],'pan:charge':[5,3.04],'sal:charge':[5.2,4.16],'raven:charge':[5,4.03],'star:charge':[5,4.22],leviathan:[3,1.56],frostfang:[2.6,1.78],arbiter:[3],wraith:[3.1],'m:crab':[2.4,1.48],inkling:[2.8,1.35],papergolem:[2.6,1.42],any:[3.4,2.9]};
 // he gathers speed and slows down; the way he has gone after a part k of the time
 const bhPace=k=>{const a=.14;k=Math.min(1,Math.max(0,k));return k<a?k*k/(2*a*(1-a)):k>1-a?1-(1-k)*(1-k)/(2*a*(1-a)):(k-a/2)/(1-a)};
 // c: his way bends a little, towards this point first (bhBend). e: a second such point, for a way around something (bhRound). bhOn: the place after a part k of the way; bhAlong: which way he goes there
@@ -103,8 +103,8 @@ function bhRound(W,T,face){const deep=w=>{let s=0;for(let i=1;i<24;i++){const p=
 // run from floor place p to q, looking where he goes; face: which way he looks when he arrives (without it, a straight line). Gives the time in seconds, and a promise for the arrival
 const bhLong=W=>{let s=0,a=W.p;for(let i=1;i<=16;i++){const b=bhOn(W,i/16);s+=Math.hypot(b[0]-a[0],b[1]-a[1]);a=b}return s};
 function bhRun(u,p,q,loop='run',face=null,flow=0,to=null){const uid=u.uid,A=BH_AZ[uid],F=RlFig3d,unit=document.getElementById('rlu-'+uid),spr=unit.querySelector('.rlb-spr'),shadow=unit.querySelector('.rlb-shadow'),home=bhSee(A.x,A.z),big=u.boss?1.5:u.elite?1.12:1,
-  [v,gait]=u.kind!=='hero'&&BH_RUN['m:'+rlMonArt(u)]||BH_RUN[u.id+':'+loop]||BH_RUN[u.id]||BH_RUN.any,W=bhRound({p,q,c:face==null?null:bhBend(p,q,face)},bhThings(u,to),face),dist=bhLong(W)/M_/big,s=Math.max(.45,Math.min(2.1,dist/v)),sp=vSp(),a=bhAlong(W,0),turn=Math.abs(bhWrap(a-A.turn))>1.2?.2:0;
-  A.want=a;F.loop(uid,loop,gait?Math.max(.8,Math.min(1.6,dist/s/gait)):1);
+  [v,gait]=u.kind!=='hero'&&(BH_RUN['m:'+rlMonArt(u)+':'+loop]||BH_RUN['m:'+rlMonArt(u)])||BH_RUN[u.id+':'+loop]||BH_RUN[u.id]||BH_RUN.any,W=bhRound({p,q,c:face==null?null:bhBend(p,q,face)},bhThings(u,to),face),dist=bhLong(W)/M_/big,s=Math.max(.45,Math.min(2.1,dist/v)),sp=vSp(),a=bhAlong(W,0),turn=Math.abs(bhWrap(a-A.turn))>1.2?.2:0;
+  A.want=a;const rate=gait?Math.max(.8,Math.min(1.6,dist/s/gait)):1;F.loop(uid,loop,rate);if(typeof rlSfxFeet==='function')rlSfxFeet(u,rate,s+turn);
   const N=20,K=Array.from({length:N+1},(_,i)=>{const e=flow?bhFlow(i/N):bhPace(i/N),o=bhSee(...bhOn(W,e));return{transform:`translate(${(o.x-home.x).toFixed(1)}px,${(o.y-home.y).toFixed(1)}px) scale(${(o.k/home.k).toFixed(3)})`}});
   A.way={...W,t0:performance.now()+turn*1000/sp,ms:s*1000/sp,pace:1,flow};if(A.x!==q[0]||A.z!==q[1])bhWatch(q,u.side,s*1000+3500,1,uid);else bhWatch(null);const old=A.runs||[];
   A.runs=[spr,shadow].map(x=>{x.style.transformOrigin=x===spr?'50% 100%':'50% 50%';return x.animate(K,{duration:s*1000/sp,delay:turn*1000/sp,fill:'both'})});old.forEach(r=>r.cancel());
@@ -135,10 +135,13 @@ function bhAtOnce(ev,B){const out=[];for(let i=0;i<ev.length;){const e=ev[i];out
 const BH_REST={x:0,y:0,z:0,a:0},BH_EYE={x:0,y:0,z:0,a:0,gx:0,gz:-2,v:{x:0,y:0,z:0,a:0,gx:0,gz:0},t:0};
 let bhShot=null;   // what it looks at: floor place, how near it goes (0 to 1), until when
 function bhWatch(q,side,ms=0,k=1,uid=null){bhShot=q&&{q,side,k,uid,end:performance.now()+ms/vSp()}}
+// on an upright phone the picture is narrow: when a champion sets out for home, the camera goes back at once, so that he lands inside it
+function bhBack(uid){if(bhShot&&bhTall()&&(bhShot.uid==null||bhShot.uid==uid))bhShot={...bhShot,k:0}}
 const bhStill=()=>typeof STILL!=='undefined'&&STILL;
 function bhCamera(){const E=BH_EYE,now=performance.now(),dt=Math.min(.05,(now-E.t)/1000);if(dt<=0)return;E.t=now;const box=document.getElementById('rlb-units');if(!box)return;
   const S=bhShot&&now<bhShot.end?bhShot:null,t=now/1000,to={x:.3*Math.sin(t*.42),y:.18*Math.sin(t*.31+1),z:0,a:0,gx:0,gz:-2};
   if(S){const k=S.k,far=!S.side||S.k<1;to.x+=S.q[0]*(far?.38:.28)*k;to.y-=(far?3:1.8)*k;to.z-=(far?5.4:2)*k;to.a-=(far?2:0)*k;const A=BH_AZ[S.uid];[to.gx,to.gz]=A&&A.way?bhWay(A.way,now):S.q}
+  if(rlUI().b)bhKeep(to,rlUI().b.B);
   // a spring without a bounce: it starts and stops softly
   const w=(S?3.4:2.8)*vSp();for(const c in to){if(bhStill()){E[c]=BH_REST[c]||0;continue}const n=Math.max(1,Math.ceil(dt*60)),h=dt/n,f=c[0]==='g'?w*3:w;for(let i=0;i<n;i++){E.v[c]+=(f*f*(to[c]-E[c])-2*f*E.v[c])*h;E[c]+=E.v[c]*h}}
   if(bhStill())return;
@@ -148,5 +151,11 @@ function bhCamera(){const E=BH_EYE,now=performance.now(),dt=Math.min(.05,(now-E.
   // the effects are flat pictures at the place of whoever runs, or else where the camera looks (E.gx, E.gz)
   const g=bhSee(E.gx,E.gz),l=bhSee(E.gx,E.gz,1),s=l.k/g.k,m=(E.m=[s,l.x-s*g.x,l.y-s*g.y])&&`matrix(${s.toFixed(4)},0,0,${s.toFixed(4)},${(l.x-s*g.x).toFixed(2)},${(l.y-s*g.y).toFixed(2)})`;
   for(const c of[document.getElementById('rlb-vfx'),typeof fxFloorCv!=='undefined'&&fxFloorCv,typeof fxHitCv!=='undefined'&&fxHitCv])if(c){c.style.transformOrigin='0 0';c.style.transform=m}}
+// the camera goes only so near and so far to the side that all the champions stay in the picture, each as broad as he is. On a wide screen there is room for his weapon and his health bar too.
+// Where even its resting place is too near for them it steps back a little. On a short phone it also stays far enough away to keep them above the skill buttons
+function bhKeep(to,B){const L=B.side[0].filter(u=>u.hp>0&&BH_AZ[u.uid]).map(u=>[BH_AZ[u.uid],(window.RlFig3d&&RlFig3d.across&&RlFig3d.across(u.uid)||1.1)+(bhTall()?.15:.6)]);if(!L.length)return;
+  const l=Math.min(...L.map(([A,w])=>A.x-w)),r=Math.max(...L.map(([A,w])=>A.x+w)),z=L[0][0].z,S=bhStage(),half=()=>S.width/2/bhSee(0,z,to).k,low=bhShort()?bhSee(0,z).y+S.height*.03:1e9,near=()=>half()*2<r-l||bhSee(0,z,to).y>low;
+  for(let i=0;i<8&&near();i++)for(const c of'yza')to[c]*=.8;for(let i=0;i<10&&half()*2<r-l;i++)to.z+=.4;
+  const h=half(),a=r-h,b=l+h;to.x=a>b?(a+b)/2:Math.max(a,Math.min(b,to.x))}
 // a box on the screen (from the stage's corner) that belongs to a fighter -> the same box for the resting camera
 function bhHere(uid,r){const A=BH_AZ[uid],C=A&&A.cam;if(!C||bhStill())return r;const[s,tx,ty,hx,hy]=C;return{x:hx+(r.x-hx-tx)/s,y:hy+(r.y-hy-ty)/s,w:r.w/s,h:r.h/s}}

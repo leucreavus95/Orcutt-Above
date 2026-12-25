@@ -23,10 +23,11 @@ const rlOrdMealVal=m=>RL_MEAL[m].need.reduce((a,x)=>a+rlMkMatVal(x.k)*x.n,0);
 const rlOrdVal=([k,n])=>(Object.hasOwn(RL_MEAL,k)?rlOrdMealVal(k):rlMkMatVal(k))*n;
 // a need is [a material or a meal's land, how many]. Lands have one letter, materials more, so they can't be mixed up
 function rlOrdMake(p,cls,w){
-  const R=rlSeed('orders'+w+cls),pick=a=>a[Math.floor(R()*a.length)],regs=Object.keys(RL_REG).filter(r=>rlRegOpen(p,r)),top=regs.slice(-2),names=[],who=()=>{let n;do n=pick(RL_ORDWHO);while(names.includes(n));names.push(n);return n};
+  const R=rlSeed('orders'+w+cls),pick=a=>a[Math.floor(R()*a.length)],regs=Object.keys(RL_REG).filter(r=>r==='g'||RL_NODES.some(n=>n.reg===r&&p.vis[n.id])),top=regs.slice(-2),names=[],who=()=>{let n;do n=pick(RL_ORDWHO);while(names.includes(n));names.push(n);return n};
   const pay=need=>Math.round(need.reduce((a,x)=>a+rlOrdVal(x),0)*RL_ORDPAY/10)*10,one=need=>({who:who(),need,c:pay(need)});
-  const k1=pick(['wood','ore','plant']),m1=rlRegMat(pick(top),k1),r2=pick(regs),k2=pick(['wood','ore','plant'].filter(k=>k!==k1));
-  return{w,l:[one([[m1,10+Math.floor(R()*6)]]),one([[pick(top),1]]),one([[rlRegMat(r2,k2),7],[pick(RL_REGPART[r2]),2]])]}}
+  // the meal burns wood of its own land, so nobody else asks for that: cooking must not take from another order what was gathered for it
+  const m=pick(top),r1=pick(top),r2=pick(regs),kinds=(r,not)=>['wood','ore','plant'].filter(k=>k!==not&&!(k==='wood'&&r===m)),k1=pick(kinds(r1)),m1=rlRegMat(r1,k1),k2=pick(kinds(r2,k1));
+  return{w,l:[one([[m1,10+Math.floor(R()*6)]]),one([[m,1]]),one([[rlRegMat(r2,k2),7],[pick(RL_REGPART[r2]),2]])]}}
 function rlOrders(p,cls){const w=rlOrdSlot();return p.ord&&p.ord.w===w?p.ord:p.ord=rlOrdMake(p,cls,w)}
 const rlOrdHave=(p,k)=>Object.hasOwn(RL_MEAL,k)?rlMeals(p)[k]||0:rlMatHave(p,k);
 const rlOrdCan=(p,o)=>!o.d&&o.need.every(([k,n])=>rlOrdHave(p,k)>=n);
@@ -42,15 +43,23 @@ function rlOrdersHTML(s,p){const had=p.ord&&p.ord.w,O=rlOrders(p,s.classId);if(h
       ${o.d?'<span class="good rlo-t">Thank you!</span>':`<button class="btn${can?' pri':''}" data-a="rlOrdGive" data-v="${i}" data-w="${esc(O.w)}" ${can?'':'disabled'} aria-label="Sell for ${rlNum(o.c)} gold">Sell for ${RL_ICON.gold} ${rlNum(o.c)}</button>`}</div>`}).join('')}</div>
   <p class="rlo-b${O.b?' good':''}">${O.b?'✓ ':''}Bonus for all three: <b>${RL_ICON.gold} ${rlNum(rlOrdBonus(O))}</b></p>`}
 // the time left, while the page is open; new orders show by themselves
+// a student still on the way with an order that is gone now is told so, once back in the world, and the marker lets go of it
+setInterval(()=>{const p=ui.mode==='student'&&ui.sTab==='realm'&&P_(),w=p&&p.st&&p.st.want;if(!w||!w.o||w.o===rlOrdSlot()||rlUI().v!=='world'||rlUI().b||rlUI().modal||rlMenuOn())return;
+  delete p.st.want;rlSave(ui.sId);rl3dPush();rl3dSay('The village orders have changed. New ones wait at the trading stand.')},5e3);
 setInterval(()=>{const e=document.getElementById('rlo-left');if(!e)return;const p=P_();if(p.ord&&p.ord.w!==rlOrdSlot())render();else e.textContent='New in '+rlOrdLeft()},5e3);
 Object.assign(REALM_ACTIONS,{
   rlOrdGive(d){const p=P_(),M=rlUI().modal,s=S(ui.sId),i=+d.v,O=rlOrders(p,s.classId),o=O.l[i];if(!o||!rlOrdCan(p,o))return render();
-    const c=rlOrdFill(p,s.classId,i,d.w);if(M)Object.assign(M,c?{note:`${o.who} thanks you and pays ${rlNum(c)} gold!${O.b&&c>o.c?' That includes the bonus for all three.':''}`,bad:false}:{note:'The orders have just changed. Take another look.',bad:true});rlSave(ui.sId);if(typeof rl3dPush==='function')rl3dPush();render()}
+    const from=p.gold,c=rlOrdFill(p,s.classId,i,d.w);if(M)Object.assign(M,c?{note:`${o.who} thanks you and pays ${rlNum(c)} gold!${O.b&&c>o.c?' That includes the bonus for all three.':''}`,bad:false}:{note:'The orders have just changed. Take another look.',bad:true});rlSave(ui.sId);if(typeof rl3dPush==='function')rl3dPush();render();if(M)rlReceipt(c?{word:'Sold!',icon:rlMkIcon({k:'gold'}),name:`${o.who} thanks you!`,gold:c,from}:{word:'Not this time',name:M.note,bad:true})}
 });
 (function(){const st=document.createElement('style');st.textContent=`
 .rlo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.rlo-o{display:flex;flex-direction:column;gap:9px;padding:14px;border-radius:14px;background:rgba(255,255,255,.05);border:1.5px solid rgba(255,210,63,.35)}.rlo-o.done{border-color:#5fe0b0}
 .rlo-w{height:132px;display:grid;place-items:end center;overflow:hidden;border-radius:10px;background:radial-gradient(circle at 50% 40%,rgba(255,232,170,.22),rgba(255,255,255,.03) 70%)}.rlo-w svg,.rlo-w img{height:128px;width:auto;max-width:100%}.rlo-n{text-align:center}
 .rlo .rl-lns{flex:1;align-content:start}
 .rlo-t{text-align:center;font-weight:700;padding:9px 0}.rlo-b{margin:0;text-align:center}.rl-btabs{flex-wrap:wrap}
-@media(max-width:760px){.rlo{grid-template-columns:minmax(0,1fr)}.rlo-w{height:104px}.rlo-w svg,.rlo-w img{height:100px}}
+@media(max-width:760px){.rlo{grid-template-columns:minmax(0,1fr);gap:9px}.rlo-o{display:grid;grid-template-columns:70px minmax(0,1fr);gap:6px 12px;padding:10px}.rlo-w{grid-row:1/3;height:84px;align-self:center}.rlo-w svg,.rlo-w img{height:82px}.rlo-n{text-align:left}.rlo-o>.btn,.rlo-t{grid-column:1/-1}}
+/* a small phone, upright or sideways: the count goes under the name, so that the two never run into each other */
+@media(max-width:400px),(max-width:760px) and (max-height:500px){.rlo .rl-lns>*{display:grid;grid-template-columns:28px minmax(0,1fr) 20px;gap:0 10px}.rlo .rl-lns>*>:not(span:not(.rl-mi),b,u){grid-row:1/3}.rlo .rl-lns>*>b{grid-area:2/2;text-align:left}.rlo .rl-lns>.ok>b{grid-area:1/3/3/4;text-align:center}}
+/* sideways the three stand side by side: the goods get the whole width, under the villager */
+@media(max-width:760px) and (max-height:500px){body .rlo .rlo-o{grid-template-columns:44px minmax(0,1fr);gap:6px 8px;align-content:space-between}body .rlo .rlo-w{grid-row:auto;height:46px}body .rlo .rlo-w :is(svg,img){height:44px}.rlo .rlo-n{align-self:center}.rlo .rl-lns{grid-column:1/-1}}
+@media(max-width:340px){.rlo-o{grid-template-columns:52px minmax(0,1fr)}}
 `;document.head.appendChild(st)})();

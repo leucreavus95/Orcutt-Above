@@ -5,10 +5,11 @@ import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {mergeGeometries} from './three-bgu.js';
 import {clone} from './three-skel.js';
-import {makeStudent} from './student3d.js?v=202612241022';
-import * as K from './rumble-pose.js?v=202612241022';
-import {foeSkin} from './realm-foeskin.js?v=202612241022';
-import {newGame,TOOLS,KEYS,FOES,GW,GH,FAN,HEARTS,PER,DESKS,BOSS} from './desk-rules.js?v=202612241022';
+import {makeStudent} from './student3d.js?v=202612252332';
+import {early,programs,breath,fetchLooks,lighter,nextStep} from './arcade-fast.js?v=202612252332';
+import * as K from './rumble-pose.js?v=202612252332';
+import {foeSkin} from './realm-foeskin.js?v=202612252332';
+import {newGame,TOOLS,KEYS,FOES,GW,GH,FAN,HEARTS,PER,DESKS,BOSS} from './desk-rules.js?v=202612252332';
 
 const QS=new URLSearchParams(location.search),HOST=(()=>{try{return parent!==window&&parent.__horde||null}catch(e){return null}})();
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*(3-2*t)},wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),TAU=Math.PI*2;
@@ -226,7 +227,7 @@ function away(id,a){a.root.visible=false;actors.delete(id);a.mx&&a.mx.stopAllAct
 
 /* ---------- the student ---------- */
 let me=null;const SIZE=1.4;
-async function student(l){const st=await makeStudent();await st.set(l||LOOK);st.root.scale.setScalar(SIZE);scene.add(st.root);me={st,hand:V(),P:K.newPose(),A:K.newPose(),yaw:-Math.PI/2+.5,want:-Math.PI/2+.5,turn:0,toss:9,glad:0,gladT:0,sad:0,sadT:0}}
+async function student(l){const st=await makeStudent();await st.set(l||LOOK,breath);st.root.scale.setScalar(SIZE);scene.add(st.root);me={st,hand:V(),P:K.newPose(),A:K.newPose(),yaw:-Math.PI/2+.5,want:-Math.PI/2+.5,turn:0,toss:9,glad:0,gladT:0,sad:0,sadT:0}}
 function drawStudent(G,dt,t){const p=me,rest=tall()?Math.PI/2-.4:-.75;p.toss+=dt*speed;p.gladT-=dt;p.sadT-=dt;p.st.root.position.set(...stand);const want=p.toss<.95?p.want:rest,go=wrap(want-p.yaw)*(p.toss<.95?13*speed:5);p.turn+=(go-p.turn)*(1-Math.exp(-dt*22*speed));p.yaw+=p.turn*dt;p.st.root.rotation.y=p.yaw;
   const P=K.run(p.P,{v:0,ph:0,t,turn:0,push:0});
   // the arm goes back, swings, and the airplane leaves the hand when the rules say so (WIND); then it comes down slowly
@@ -421,11 +422,12 @@ function draw(dt,t){shake=Math.max(0,shake-dt);wind=Math.max(0,wind-dt);drawStud
 
 /* ---------- keeping up on slow computers: extra sharpness and shadows go first, but the picture never gets coarser than the screen's own size ---------- */
 const DPR=devicePixelRatio||1,TIER=[[Math.min(2,DPR),2048],[Math.min(1.5,DPR),1024],[Math.min(1.25,DPR),1024],[Math.min(1,DPR),1024],[Math.min(1,DPR),0]];let tier=0,times=[],first=0,settled=false;
-function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.castShadow!==s>0;R.setPixelRatio(p);sun.castShadow=s>0;if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize();if(lit&&G)for(let i=0;i<2;i++)R.render(scene,camera)}   // without shadows everything needs other shaders, and the student is missing from the first picture made with them
+function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.castShadow!==s>0;R.setPixelRatio(p);sun.castShadow=s>0;if(lit)noShade.back();if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize();if(lit&&G)for(let i=0;i<2;i++)R.render(scene,camera)}   // without shadows everything needs other shaders, and the student is missing from the first picture made with them
 function resize(){R.setSize(innerWidth,innerHeight,false);lens();puffM.uniforms.h.value=innerHeight*R.getPixelRatio()/2/Math.tan(camera.fov*Math.PI/360)}
 addEventListener('resize',resize);
 // the middle one of 80 frames counts, so a short hitch changes nothing. If less detail does not make it faster (a 30 Hz screen, a battery saver), the sharp picture comes back
-function pace(ms){if(settled||title||paused||ms>200)return;times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];if(mid<=23){first=0;return}first||=mid;if(tier<TIER.length-1)return quality(tier+1);settled=true;if(mid>first*.85)quality(0)}
+const noShade=lighter(R,scene,camera,sun);
+function pace(ms){if(settled||title||paused||ms>200)return;noShade.step();times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];if(mid<=23){first=0;return}first||=mid;if(tier<TIER.length-1){noShade.ask();const to=nextStep(TIER,tier);return to<TIER.length-1||noShade.done?quality(to):0}settled=true;if(mid>first*.85)quality(0)}
 
 /* ---------- running ---------- */
 let was=0,left=0,clock=0,hold=false;
@@ -437,10 +439,10 @@ function clean(){for(const[id,a]of actors)away(id,a);scraps.length=puffs.length=
 function pose(){let s=5;const g=newGame(()=>((s=(s*16807)%2147483647)/2147483647));g.coins=9999;for(const[k,x,y,l,sp]of[['pencil',4,3,2],['eraser',2,3,1],['marker',8,5,2,'a'],['stapler',5,5,1],['bell',10,3,1],['jar',12,3,1],['chalk',6,4,1],['glue',9,3,1],['pencil',12,5,2,'a']]){const t=g.build(k,x,y);if(l>1)g.upgrade(t);if(sp)g.upgrade(t,sp);t.age=9;t.a=2.4}g.phase='wave';for(const[k,d]of[['ball',22],['quiz',19.6],['binder',17],['note',15],['ball',13.4],['coffee',11],['jet',8.6],['book',5.6],['pad',3],['ball',1.2]])g.spawn(k,1,d,{age:9});g.events=[];g.coins=0;return g}
 function begin(){title=false;audio();if(AC&&AC.state==='suspended')AC.resume();$('start').hidden=true;document.body.classList.add('live');clean();G=newGame();furnish(G);sel=pickd=hover=cur=drag=null;speed=1;gulp=wind=red=shake=0;beat=0;try{best=HOST?HOST.best||0:+localStorage.deskBest||0}catch(e){best=0}
   for(const k in shown)delete shown[k];paused=false;$('paused').hidden=true;$('banner').classList.remove('on');let known=best>0;try{known=known||!!localStorage.deskTaught}catch(e){}step=known?0:1;stepT=0;document.body.dataset.step=step;good=goodSpots();lens();focus();was=performance.now()}
-(async()=>{try{mute(muted);const load=v=>$('loadbar').style.width=v*100+'%';await document.fonts.load('40px Anton').catch(()=>{});paper.image=prints();paper.needsUpdate=true;photos();document.querySelectorAll('#bar button').forEach(b=>b.querySelector('img').src=PICS[b.dataset.k]);quality(0);load(.3);
+(async()=>{try{mute(muted);fetchLooks([HOST&&HOST.look||LOOK]);const load=v=>$('loadbar').style.width=v*100+'%';await document.fonts.load('40px Anton').catch(()=>{});paper.image=prints();paper.needsUpdate=true;photos();early(R,scene,camera);document.querySelectorAll('#bar button').forEach(b=>b.querySelector('img').src=PICS[b.dataset.k]);quality(0);load(.3);
     await student(HOST&&HOST.look);load(.85);G=pose();furnish(G);resize();
     // everything is drawn once now, so nothing has to be prepared in the middle of a game
-    draw(.016,0);scene.traverse(o=>{if(o.isInstancedMesh&&!o.visible){o.count=1;o.visible=true;o.setMatrixAt(0,M4.makeScale(0,0,0))}});R.compile(scene,camera);R.render(scene,camera);load(1);draw(.016,0);requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent='Start';$('load').hidden=true;$('go').focus()}
+    await programs(R,scene,camera);draw(.016,0);scene.traverse(o=>{if(o.isInstancedMesh&&!o.visible){o.count=1;o.visible=true;o.setMatrixAt(0,M4.makeScale(0,0,0))}});await programs(R,scene,camera);R.render(scene,camera);load(1);draw(.016,0);requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent='Start';$('load').hidden=true;$('go').focus()}
   catch(e){console.error(e);$('load').hidden=true;$('go').textContent='Try again';$('go').disabled=false;$('go').onclick=()=>location.reload()}})();
 // for the tests in tools/desk: stop the clock and step it by hand
 if(QS.has('test'))window.DESK={THREE,get G(){return G},begin,advance,quality,R,scene,camera,onScreen,X,Z,lens,draw,furnish,actors,get me(){return me},hold:v=>{hold=v},get tier(){return tier},get step(){return step},get sel(){return sel},set sel(v){sel=v},get pick(){return pickd},get speed(){return speed},set title(v){title=v}};

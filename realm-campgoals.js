@@ -7,7 +7,11 @@
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const HOLD=6,FLEE=5.2,STEP=.6,SWELL=1.36,AGAIN=10;   // seconds an open sluice stays open alone; how fast the runner runs; how fine its way is looked for; how much bigger the dammed pond is; seconds until a fire barrel is back when all are gone
 
-export function goalsOf({A,at,local,depth,B,say,G,standUp}){
+// a thing to carry, as big as in the camp's goal. name: 'sack', or a model of the camps, labyrinths or side quests. Classmates see it on the back of whoever carries it (realm-matework.js)
+export const loadOf=(A,name,size)=>{const m=A.piece(/^(maze|side)-/.test(name)?name:'camp-'+name);m.scale.setScalar(size);const g=new A.THREE.Group();g.add(m);return g};
+export const BACK={off:.42,up:.62,size:.8};   // how far behind the student it hangs, how high, and how much smaller than on the ground
+const loadIs=T=>[T.model||'sack',T.size||(T.model?.75:1.35)];
+export function goalsOf({A,at,local,depth,B,say,G,standUp,darkBy}){
   const{THREE,scene,me,mat}=A;
   const shore=new THREE.MeshLambertMaterial({color:'#8a7350'});
   const ring=()=>{const m=new THREE.Mesh(new THREE.RingGeometry(.72,.86,30).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#ffd96a',transparent:true,opacity:.7,depthWrite:false}));m.position.y=.1;return m};
@@ -34,7 +38,7 @@ export function goalsOf({A,at,local,depth,B,say,G,standUp}){
       for(const e of[-1,0,1])post(T.at[0]+e*.95,T.at[1],.45)}
     else if(T.alarm==='drum'){const[x,z]=T.at,m=A.piece('camp-wardrum');q.drum=m;m.position.set(x,0,z);q.g.add(m);post(x,z,.7)}
     show(c)}
-  const thing=T=>{const k=T.model||'sack',m=A.piece(/^(maze|side)-/.test(k)?k:'camp-'+k);m.scale.setScalar(T.size||(T.model?.75:1.35));const g=new THREE.Group();g.add(m);return g};
+  const thing=T=>loadOf(A,...loadIs(T));
   function show(c){const q=c.goal,T=q.t,st=T.st;
     if(T.k==='sacks'){q.items.forEach((s,i)=>{const safe=!!(st.in||{})[i],mine=load&&load.c===c&&load.i===i;s.safe=safe;s.g.visible=!safe&&!mine;s.torn=over(c);s.ring.visible=!s.torn;s.m.scale.y=s.torn?.4:1;if(q.pile[i])q.pile[i].visible=safe})}
     else if(T.k==='blast')q.items.forEach((s,i)=>{const was=s.safe;s.safe=!!(st.in||{})[i];s.g.visible=!s.safe;s.ring.visible=!over(c);if(s.safe&&!was&&s.solid){A.dropSolid(s.solid);s.solid=null}});
@@ -101,20 +105,23 @@ export function goalsOf({A,at,local,depth,B,say,G,standUp}){
       if(q.pond){q.lv+=((dry?0:q.items.some(s=>s.left>0)?.93:1)-q.lv)*Math.min(1,dt*.9);const[a,b]=q.size,k=.82+(SWELL-.82)*q.lv+Math.sin(now*.0016)*.012;q.pond.scale.set(a*k,1,b*k);q.mud.scale.set(a*SWELL+.2,1,b*SWELL+.2)}}
     if(T.k==='cages')for(const s of q.items){s.out+=((s.free?1:0)-s.out)*Math.min(1,dt*2.2);s.d.rotation.y=-1.9*Math.min(1,s.out*1.6);const w=Math.max(0,s.out-.35)/.65,[x,z]=at(c,s.x+w*.5,s.z+w*2.1);s.p.position.set(x,c.h+.3*(1-Math.min(1,w*2)),z);s.p.rotation.y=c.rot}
     if(q.run)run(c,dt,now,quiet);
-    if(load&&load.c===c){const m=load.m,y=A.heightAt(me.x,me.z)+me.jy;m.position.set(me.x-Math.sin(me.yaw)*.42,y+.62,me.z-Math.cos(me.yaw)*.42);m.rotation.y=me.yaw;m.scale.setScalar(.8);if(Math.hypot(c.x-me.x,c.z-me.z)>c.r+7)drop()}}
+    if(load&&load.c===c){const m=load.m,y=A.heightAt(me.x,me.z)+me.jy;m.position.set(me.x-Math.sin(me.yaw)*BACK.off,y+BACK.up,me.z-Math.cos(me.yaw)*BACK.off);m.rotation.y=me.yaw;m.scale.setScalar(BACK.size);if(Math.hypot(c.x-me.x,c.z-me.z)>c.r+7)drop()}}
 
-  // the goal in the corner of the screen while the student is in the camp: what, how far, and where the arrow points
+  // the goal in the corner of the screen while the student is in the camp: what, how far, and where the arrow points.
+  // A pack that stands in the dark is far stronger, so there the arrow leads to the lamp beside it first. s: the few words a phone held sideways has room for
   function hud(camps){const c=camps.find(c=>live(c)&&Math.hypot(c.x-me.x,c.z-me.z)<c.r+1.5&&depth(c.k.poly,...local(c,me.x,me.z))>-1.5);if(!c)return null;const q=c.goal,T=q.t,st=T.st,near=L=>L.length?L.reduce((a,b)=>far(c,b.x,b.z)<far(c,a.x,a.z)?b:a):null;
-    const o=(d,p)=>{const w=p&&at(c,p.x,p.z);return{n:T.n,d,to:w}},cage={x:c.cage[0],z:c.cage[1]},pack=()=>{const L=c.packs.filter(P=>!P.gone);if(!L.length)return c.D.wild?null:cage;const P=L.reduce((a,b)=>Math.hypot(b.x-me.x,b.z-me.z)<Math.hypot(a.x-me.x,a.z-me.z)?b:a),[x,z]=local(c,P.x,P.z);return{x,z}};
-    if(over(c)&&T.k!=='cages')return o('All beaten. Open the cage.',cage);
-    if(T.k==='sacks'){const n=q.items.filter(s=>s.safe).length,N=q.items.length;return load?o('Carry it over. Don’t get caught.',{x:q.to[0],z:q.to[1]}):n<N?o(`${n} of ${N} ${T.where}. ${T.why}`,near(q.items.filter(s=>!s.safe))):o('All safe. Now they are weaker.',pack())}
-    if(T.k==='sluice'){const w=q.items.filter(s=>s.left<=0),s=q.items.find(s=>s.left>0);return st.dry?o(T.end||'The water is gone. They can’t heal.',pack()):s?o((T.next||'The other sluice!')+' '+Math.ceil(s.left)+' s',w[0]):o((T.todo||'Open both sluices at the same time.')+' '+T.why,near(w))}
-    if(T.k==='blast'){const L=q.items.filter(s=>!s.safe),b=c.barrels.filter(b=>!b.gone).map(b=>({x:b.x,z:b.z}));return!L.length?o('Blown up. Now they are weaker.',pack()):o(`Kick a fire barrel into the ${T.thing}${L.length>1?'s':''}. ${T.why}`,b.some(p=>far(c,p.x,p.z)<2.4)?near(L):near(b)||near(L))}
-    if(T.k==='lights'){const L=lights(c),off=L.filter(l=>!l.on),w=T.of==='heat'?'fires':'lamps';return st.dry?o('They all burned. Now they are weaker.',pack()):o(`${L.length-off.length} of ${need(c)} ${w} burn. All at the same time! ${T.why}`,near(off))}
-    if(T.k==='cages'){const L=q.items.filter(s=>!s.free);return!L.length?o(over(c)?'One cage is left.':'Everyone is free. Beat the rest.',pack()):T.keys>0?o('You have a key. Open a cage: they help in your next fight.',near(L)):o('Every pack you beat leaves a key.',pack())}
-    const r=q.run;return r?o('Catch it!',r):o(st.rang?'They have heard it. Beat them all.':st.off?`The ${T.alarm} ${q.bell?'can’t ring any more':'is gone'}. Beat them all.`:`After a fight, one runs to the ${T.alarm}. Catch it.`,pack())}
+    const first=()=>' Light the lamp next to them first.',rest=()=>lamp()?first():c.packs.some(P=>P.gone)?' Beat the rest.':' Beat them all.',o=(d,p,s)=>{const w=p&&at(c,p.x,p.z);return{n:T.n,d,s,to:w}},cage={x:c.cage[0],z:c.cage[1]},next=()=>{const L=c.packs.filter(P=>!P.gone);return L.length?L.reduce((a,b)=>Math.hypot(b.x-me.x,b.z-me.z)<Math.hypot(a.x-me.x,a.z-me.z)?b:a):null},
+      lamp=()=>{const P=next();return P&&darkBy(c,P)},pack=()=>{const P=next();if(!P)return c.D.wild?null:cage;const l=lamp();if(l)return l;const[x,z]=local(c,P.x,P.z);return{x,z}};
+    if(over(c)&&T.k!=='cages')return o('All beaten. Open the cage.',cage,'Open the cage');
+    if(T.k==='sacks'){const n=q.items.filter(s=>s.safe).length,N=q.items.length;return load?o('Carry it over. Don’t get caught.',{x:q.to[0],z:q.to[1]},'Carry it over'):n<N?o(`${n} of ${N} ${T.where}. ${T.why}`,near(q.items.filter(s=>!s.safe)),`${n} of ${N} ${T.where}`):o('All safe. Now they are weaker.'+rest(),pack())}
+    if(T.k==='sluice'){const w=q.items.filter(s=>s.left<=0),s=q.items.find(s=>s.left>0);return st.dry?o((T.end||'The water is gone. They can’t heal.')+rest(),pack()):s?o((T.next||'The other sluice!')+' '+Math.ceil(s.left)+' s',w[0],(T.next||'The other sluice!')+' '+Math.ceil(s.left)+' s'):o((T.todo||'Open both sluices at the same time.')+' '+T.why,near(w))}
+    if(T.k==='blast'){const L=q.items.filter(s=>!s.safe),b=c.barrels.filter(b=>!b.gone).map(b=>({x:b.x,z:b.z}));return!L.length?o('Blown up. Now they are weaker.'+rest(),pack()):o(`Kick a fire barrel into the ${T.thing}${L.length>1?'s':''}. ${T.why}`,b.some(p=>far(c,p.x,p.z)<2.4)?near(L):near(b)||near(L),`${q.items.length-L.length} of ${q.items.length} blown up`)}
+    if(T.k==='lights'){const L=lights(c),off=L.filter(l=>!l.on),w=T.of==='heat'?'fires':'lamps';return st.dry?o('They all burned. Now they are weaker.'+rest(),pack()):o(`${L.length-off.length} of ${need(c)} ${w} burn. All at the same time! ${T.why}`,near(off),`${L.length-off.length} of ${need(c)} ${w} burn`)}
+    if(T.k==='cages'){const L=q.items.filter(s=>!s.free);return!L.length?over(c)?o('One cage is left.',pack(),'Open the cage'):o('Everyone is free. Beat the rest.',pack()):over(c)?o(`Open the last cage${L.length>1?'s':''}. Nobody is left behind.`,near(L),'Open the last cage'+(L.length>1?'s':'')):T.keys>0?o('You have a key. Open a cage: they help in your next fight.',near(L),'You have a key'):o('Every pack you beat leaves a key.'+(lamp()?first():''),pack(),`${q.items.length-L.length} of ${q.items.length} free`)}
+    const r=q.run;return r?o('Catch it!',r,'Catch it!'):o(st.rang?'They have heard it. Beat them all.':st.off?`The ${T.alarm} ${q.bell?'can’t ring any more':'is gone'}. Beat them all.`:`After a fight, one runs to the ${T.alarm}. Catch it.`,pack())}
   // people and the runner are only drawn when the student is close enough to see them
-  const near=(c,v)=>{const q=c.goal;if(!q||q.seen===v)return;q.seen=v;q.people.forEach(p=>p.visible=v);if(q.run)q.run.g.visible=v};
+  const near=(c,v)=>{if(!v&&load&&load.c===c)drop();const q=c.goal;if(!q||q.seen===v)return;q.seen=v;q.people.forEach(p=>p.visible=v);if(q.run)q.run.g.visible=v};
   // after a lost fight: hands empty, nobody on the run, both sluices shut
   const reset=c=>{drop();const q=c.goal;if(!q)return;if(q.run){scene.remove(q.run.g);q.run=null}for(const s of q.items)if(s.left)s.left=0};
-  return{sync,here,reset,step,near,hud,drop,get heavy(){return!!load}}}
+  return{sync,here,reset,step,near,hud,drop,get heavy(){return!!load},
+    get telling(){if(!load||!load.c.goal)return'';const[k,s]=loadIs(load.c.goal.t);return'C'+k+'-'+Math.round(s*100)}}}

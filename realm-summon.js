@@ -28,13 +28,17 @@ function rlSumFit(key,who,n=0){const u=document.getElementById('rlu-'+key),cv=u&
 addEventListener('resize',()=>{for(const k of['sumF','pull']){const u=document.getElementById('rlu-'+k);if(u)rlSumFit(k,u.dataset.who,9)}});
 
 /* ---------- the window ---------- */
+// the real chance of every rarity in percent: two in five of the 3★ summons give a common or uncommon champion (rlSummon)
+function rlSumOdds(R){const tot=(+R[3])+(+R[4])+(+R[5])||100,has=r=>RL_HEROES.some(h=>h.r===r),low=has(1)||has(2)?.4:0,one=!has(1)?0:has(2)?.6:1,
+  part={5:+R[5],4:+R[4],3:R[3]*(1-low),2:R[3]*low*(1-one),1:R[3]*low*one};
+  return[5,4,3,2,1].filter(r=>part[r]>0).map(r=>{const v=part[r]/tot*100;return[r,v<10?Math.round(v*10)/10:Math.round(v)]})}
 function rlSummonView(s,p){
-  const c=rlCfg(),f=RL_H[rlFeatured()],tot=(+c.rates[3])+(+c.rates[4])+(+c.rates[5])||100,cost=n=>n===10?c.summonCost*9:c.summonCost*n,left=Math.max(1,c.pity-p.pity),
+  const c=rlCfg(),f=RL_H[rlFeatured()],cost=n=>n===10?c.summonCost*9:c.summonCost*n,left=Math.max(1,c.pity-p.pity),
     buy=(n,say)=>`<button class="btn pri sm-buy" data-a="rlSummon" data-v="${n}" ${p.gems<cost(n)?'disabled':''}><span><b>Summon ×${n}</b>${say?`<small>${say}</small>`:''}</span><span class="num">${RL_ICON.gems}${rlNum(cost(n))}</span></button>`;
   return`<div class="sm-win"><div class="sm-stage">${rlSumHall('sumF',f.id,1,`<button class="sm-tap" data-a="rlSumMove" title="Tap to see a move" aria-label="${esc(f.n)}: see a move"></button>`)}
     <div class="sm-name"><p class="rl-kicker">Featured this week</p><h3>${esc(f.n)}</h3>${rlStars(f.r)}<p>${RL_ROLE[f.role]} · ${esc(rlLeadText(f))}</p></div></div>
-   <div class="sm-side"><span class="rl-pill sm-gems">${RL_ICON.gems}<b class="num">${rlNum(p.gems)}</b></span>${buy(1)}${buy(10,'4★ or better')}
-    <div class="rates">${[5,4,3].map(r=>`<div style="--c:${RL_RAR[r][1]}"><b class="num">${Math.round(c.rates[r]/tot*1000)/10}%</b><span class="rl-stars">${'★'.repeat(r)}</span></div>`).join('')}</div>
+   <div class="sm-side"><span class="rl-pill sm-gems">${RL_ICON.gems}<b class="num">${rlNum(p.gems)}</b></span>${buy(1)}${buy(10,'At least one 4★ or 5★')}
+    <div class="rates">${rlSumOdds(c.rates).map(([r,v])=>`<div style="--c:${RL_RAR[r][1]}"><b class="num">${v}%</b><span class="rl-stars">${'★'.repeat(r)}</span></div>`).join('')}</div>
     ${c.pity>0?`<div class="sm-pity"><div><span>5★ guaranteed</span><b class="num">${left===1?'next summon':`within ${left}`}</b></div><div class="bar"><i style="width:${Math.min(100,(c.pity-left)/c.pity*100)}%"></i></div></div>`:''}</div></div>`;
 }
 let rlSumK=0;
@@ -47,19 +51,19 @@ Object.assign(REALM_ACTIONS,{
 /* ---------- the scene after a summon ---------- */
 const RLPULL={el:null,t:[]};
 function rlPullEnd(){RLPULL.t.forEach(clearTimeout);RLPULL.t=[];if(RLPULL.el)RLPULL.el.remove();RLPULL.el=null;delete BH_AZ.pull}
-// out: what rlSummon returned. Champions who reached a new stage get their own scene afterwards (rlRise)
-function rlPull(out){rlPullEnd();const top=Math.max(...out.map(o=>RL_H[o.id].r)),one=out.length===1?out[0]:null,H=one&&RL_H[one.id],el=RLPULL.el=document.createElement('div'),sfx=n=>{if(typeof rlSfx==='function')rlSfx(n)},at=(ms,f)=>RLPULL.t.push(setTimeout(()=>{if(RLPULL.el===el)f()},ms));
+// then: what follows once it is closed (the first ten, realm-story.js); a card opens nothing there. out: what rlSummon returned. Champions who reached a new stage get their own scene afterwards (rlRise)
+function rlPull(out,then){rlPullEnd();const top=Math.max(...out.map(o=>RL_H[o.id].r)),one=out.length===1?out[0]:null,H=one&&RL_H[one.id],el=RLPULL.el=document.createElement('div'),sfx=n=>{if(typeof rlSfx==='function')rlSfx(n)},at=(ms,f)=>RLPULL.t.push(setTimeout(()=>{if(RLPULL.el===el)f()},ms));
   const what=o=>o.note==='new'?'New champion!':o.note==='stage'?`Stage ${o.st}!`:`${RL_ICON['sk'+Math.min(5,RL_H[o.id].r)]} Skill Tome`,col=r=>RL_RAR[r][1];
   // the best one turns over last
   const L=out.slice().sort((a,b)=>RL_H[a.id].r-RL_H[b.id].r);
   el.className='sm-show'+(one?' one':' ten');el.tabIndex=-1;el.style.setProperty('--c',col(top));el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',one?`${H.n}, ${RL_RAR[H.r][0]}`:'Ten champions');
-  el.innerHTML=`${rlSumHall('pull',one&&one.id,one?one.st:1)}<i class="sm-flash"></i>${one?`<div class="sm-say">${rlRarTag(H.r)}<h2>${esc(crName(one.id,one.st))}</h2>${rlStars(H.r)}<p>${what(one)}</p><button class="btn pri" data-sm="done">Continue</button></div>`
-   :`<div class="sm-ten">${L.map((o,i)=>{const h=RL_H[o.id];return`<button class="sm-card r${h.r}" data-sm="hero" data-v="${o.id}" style="--c:${col(h.r)}" aria-label="${esc(h.n)}, ${h.r} stars"><span class="sm-turn"><span class="sm-face"><span class="rl-pframe r${h.r}">${rlHeroSVG(o.id,{motes:false})}</span><b>${esc(h.n)}</b>${rlStars(h.r)}<small>${what(o)}</small></span><span class="sm-back"><svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0-8.500L1.500-3.600 5-5 3.600-1.500 8.500 0 3.600 1.500 5 5 1.500 3.600 0 8.500-1.500 3.600-5 5-3.600 1.500-8.500 0-3.600-1.500-5-5-1.500-3.600z"/></svg></span></span></button>`}).join('')}</div><div class="sm-say"><button class="btn pri" data-sm="done">Continue</button></div>`}
-   <button class="btn sm rs-skip" data-sm="skip">Skip</button>`;
+  el.innerHTML=`${rlSumHall('pull',one&&one.id,one?one.st:1)}<i class="sm-flash"></i>${one?`<div class="sm-say">${rlRarTag(H.r)}<h2>${esc(crName(one.id,one.st))}</h2>${rlStars(H.r)}<p>${what(one)}</p><button class="btn pri" data-space data-sm="done">Continue</button></div>`
+   :`<div class="sm-ten">${L.map((o,i)=>{const h=RL_H[o.id];return`<button class="sm-card r${h.r}" data-sm="hero" data-v="${o.id}" style="--c:${col(h.r)}" aria-label="${esc(h.n)}, ${h.r} stars"><span class="sm-turn"><span class="sm-face"><span class="rl-pframe r${h.r}">${rlHeroSVG(o.id,{motes:false})}</span><b>${esc(h.n)}</b>${rlStars(h.r)}<small>${what(o)}</small></span><span class="sm-back"><svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0-8.500L1.500-3.600 5-5 3.600-1.500 8.500 0 3.600 1.500 5 5 1.500 3.600 0 8.500-1.500 3.600-5 5-3.600 1.500-8.500 0-3.600-1.500-5-5-1.500-3.600z"/></svg></span></span></button>`}).join('')}</div><div class="sm-say"><button class="btn pri" data-space data-sm="done">Continue</button></div>`}
+   <button class="btn sm rs-skip" data-space data-sm="skip">Skip${rlSpaceKey()}</button>`;
   document.body.appendChild(el);el.focus({preventScroll:true});
   const done=()=>{if(el.classList.contains('done'))return;el.classList.add('done');el.querySelector('.rs-skip').remove();el.querySelector('[data-sm=done]').focus({preventScroll:true})},
     cards=[...el.querySelectorAll('.sm-card')],turn=b=>b.classList.add('up'),
-    close=id=>{rlPullEnd();if(id)REALM_ACTIONS.rlHero({v:id});rlRise(out)},
+    close=id=>{rlPullEnd();if(then)return then();if(id)REALM_ACTIONS.rlHero({v:id});rlRise(out)},
     // he is there, or the picture that stands in for him is
     here=()=>!one||window.RlFig3d&&RlFig3d.has('pull')&&!!RLSUM.r[one.id+one.st],
     show=()=>{el.classList.add('show');sfx(top>=4?'win':'ready');

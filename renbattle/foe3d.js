@@ -24,12 +24,12 @@ export const FOES={
   // the imp's Snatch: its beat is the moment he grabs the target; he hurls it down 1.05 s later (impSnatch in realm-foefx.js)
   imp:{moves:{slash:{clip:'firebolt',beat:.92,end:1.92,after:1},bolt:{clip:'snatch',beat:.45,end:2.55,after:1},ward:{clip:'firebolt',beat:.92,end:1.92,after:1},hit:{end:.9},down:{end:2.4}},body:'pHip',top:'pHead',hand:'pR_Fing',open:'pL_Fing'},
   crab:{moves:{slash:{clip:'pinch',beat:.56,end:2,after:1},bolt:{clip:'shell',beat:.62,end:2.1,after:1},ward:{clip:'shell',beat:.62,end:2.1,after:1},hit:{end:.84},down:{end:2.6}},body:'pBody',top:'pBody',hand:'pR_FU',open:'pL_FU'},
-  // the Leviathan: Dive takes him under water, and there he stays (rest: 'under') until Rising Tide. His water is in levi-water.js
-  leviathan:{moves:{slash:{clip:'bite',beat:.56,end:1.95,after:1},bolt:{clip:'dive',beat:.72,end:1.75,after:1},ward:{clip:'rise',beat:1.3,end:2.4,after:1},hit:{end:.84},down:{end:2.4}},body:'pT20',top:'pHead',hand:'pJaw',open:'pHead',water:1},
+  // the Leviathan: Dive takes him under water, and there he stays (rest: 'under') until Rising Tide. In the group fight he shows his belly afterwards ('belly'), and as long as he does, his moves are those that start from there (in). His water is in levi-water.js
+  leviathan:{moves:{slash:{clip:'bite',beat:.56,end:1.95,after:1},bolt:{clip:'dive',beat:.72,end:1.75,after:1},ward:{clip:'rise',beat:1.3,end:2.4,after:1},hit:{end:.84},down:{end:2.4},over:{end:1.7}},body:'pT20',top:'pHead',hand:'pJaw',open:'pHead',water:1,soft:.42,in:{belly:{ward:'called',hit:'flinch',down:'fallen',leave:'over'}}},
   // Frostfang: Ice Claw, Frost Breath (his breath starts at its beat and lasts a second) and Avalanche, where both fists hit the ground. kneel to slump: he chokes on the smoke, doubled over (the group fight)
-  frostfang:{moves:{slash:{clip:'claw',beat:.62,end:1.6,after:1},bolt:{clip:'breath',beat:1,end:2.6,after:1},ward:{clip:'avalanche',beat:1,end:2.4,after:1},hit:{end:.94},down:{end:2.5},kneel:{end:1.25},jolt:{end:.6},rise:{end:1.2},slump:{end:1}},body:'pTrunk',top:'pHead',hand:'R_Claw',open:'Mouth'},
+  frostfang:{moves:{slash:{clip:'claw',beat:.62,end:1.6,after:1},bolt:{clip:'breath',beat:1,end:2.6,after:1},ward:{clip:'avalanche',beat:1,end:2.4,after:1},hit:{end:.94},down:{end:2.5},kneel:{end:1.25},jolt:{end:.6},rise:{end:1.2},leap:{end:2.4},slump:{end:1}},body:'pTrunk',top:'pHead',hand:'R_Claw',open:'Mouth'},
   // the Gilded Arbiter: Sentence is a slam of his palm. With Verdict he only lifts his hands, the scythe swings by itself (bossVerdict in realm-bossfx.js).
-  // While his Verdict is coming he waits with raised hands (rest: 'wind'), and after one without a guilty champion he hangs low ('open')
+  // While his Verdict is coming he waits with raised hands (rest: 'wind'), and after one without a guilty champion he hangs low ('open'); in the group fight he listens ('listen')
   arbiter:{moves:{slash:{clip:'sentence',beat:.62,end:1.65,after:1},bolt:{clip:'order',beat:.6,end:1.5,after:1},ward:{clip:'verdict',beat:.5,end:2.6,after:1},hit:{end:.95},down:{end:2.5}},body:'pTrunk',top:'pHead',hand:'R_Claw',open:'L_Claw'},
   // the Eraser Wraith: Cold Quill is a stab with his beak, Wipe Out two rubs with his right wing. With Blank Page his wings drive the great eraser (bossErase in realm-bossfx.js).
   // While his Blank Page is coming he waits with spread wings (rest: 'wind'); in the mist he hides behind them ('mist'). In the group fight he reads the students' pages ('read'), with one of them in his claws
@@ -38,6 +38,8 @@ export const FOES={
   inkling:{moves:{slash:{clip:'spit',beat:.72,end:1.45,after:1},bolt:{clip:'blot',beat:.5,end:2,after:1},ward:{clip:'blot',beat:.5,end:2,after:1},hit:{end:.82},down:{end:2.25}},body:'pHip',top:'pHead',hand:'pTip',open:'pR_Tip'},
   // the Blank reads the students' story in the group fight ('read'), with a page between his fists
   papergolem:{moves:{slash:{clip:'slam',beat:.62,end:1.55,after:1},bolt:{clip:'shuffle',beat:1.66,end:2.15,after:1},ward:{clip:'slam',beat:.62,end:1.55,after:1},hit:{end:.88},down:{end:2.35}},body:'pHip',top:'pHead',hand:'pR_Hand',open:'pL_Hand',sheet:[.36,.33,.42,.3],scroll:1,grip:['pTop','pR_Hand','pL_Hand']},
+  // the wooden dummy of Boone's practice fight (realm-drill.js). Its ball knocks a stone at the target; while its big spin is coming it stands wound up (rest: 'wind')
+  dummy:{moves:{slash:{clip:'swat',beat:.6,end:1.75,after:1},bolt:{clip:'swat',beat:.6,end:1.75,after:1},ward:{clip:'spin',beat:1.1,end:2.9,after:1},hit:{end:.95},down:{end:1.55}},body:'dBody',top:'dHead',hand:'dBall'},
   ...CAPTAINS};
 const files=shelf();
 function load(name){return files[name]||(files[name]=(async()=>{const L=new GLTFLoader();L.setMeshoptDecoder(await decoder());
@@ -62,7 +64,7 @@ function scrollPic(wide){const c=document.createElement('canvas'),H=c.height=384
 export async function makeFoe(name,reg=''){
   const D=FOES[name],M=D.moves,F=await load(name),root=new THREE.Group(),o=skelClone(skin(name,F,reg));root.add(o);o.traverse(m=>{if(m.isMesh)m.frustumCulled=false});
   const bone=n=>o.getObjectByName(n),hand=bone(D.hand),mx=new THREE.AnimationMixer(o),A={};for(const c of F.clips)A[c.name]=mx.clipAction(c);
-  let cur=null,curName='idle',onDone=null,rest='pose',water=null,sheet=null,held=null;
+  let cur=null,curName='idle',onDone=null,rest='pose',water=null,sheet=null,held=null,ease=null;
   // the page he reads, bent like paper, its back to us: [forward, up, wide, high]
   function hold(){const[x,y,w,h]=D.sheet,m=D.scroll?scrollPic(w/h):null,g=new THREE.PlaneGeometry(w,h,16,1),p=g.attributes.position,bend=v=>.5*v*v;for(let i=0;i<p.count;i++)p.setZ(i,bend(p.getX(i)));g.computeVertexNormals();
     const paper=(t,side)=>new THREE.MeshStandardMaterial({map:t,emissive:'#fff',emissiveMap:t,emissiveIntensity:.42,alphaTest:.5,roughness:.9,side}),mat=m?paper(m[1],THREE.FrontSide):new THREE.MeshStandardMaterial({color:'#f3dfae',emissive:'#c79a4e',emissiveIntensity:.55,roughness:.9,side:THREE.DoubleSide});
@@ -74,17 +76,25 @@ export async function makeFoe(name,reg=''){
       held={b:D.grip.map(bone),un:new THREE.Quaternion().fromArray(at(top+'.quaternion')).invert(),off:sheet.position.clone().sub(mid),q:sheet.quaternion.clone(),t:new THREE.Quaternion()};follow()}}
   // the page stays in his fists: it goes where they go and leans and turns with his chest
   function follow(){const[top,a,b]=held.b,t=held.t.copy(top.quaternion).multiply(held.un);sheet.position.copy(held.off).applyQuaternion(t).addScaledVector(a.position,.5).addScaledVector(b.position,.5);sheet.quaternion.copy(t).multiply(held.q)}
-  function start(name,fade){const m=M[name],a=A[name==='idle'?rest:m&&m.clip||name];if(!a)return;
+  function start(name,fade){const m=M[name],I=D.in&&D.in[rest],a=A[name==='idle'?rest:I&&I[name]||m&&m.clip||name];if(!a)return;if(name==='idle'&&cur===a&&curName==='idle')return;   // he already stands
+    // soft: whose run looks nothing like his other moves (a coil that stretches out) takes that long from one to the other, and gently
+    const slow=D.soft&&cur&&cur!==a&&(name==='run'||curName==='run'),had=ease||a===cur?a.getEffectiveWeight():0,was=D.soft?Object.values(A).filter(x=>x!==a&&(x===cur||x.isRunning())).map(x=>[x,x.getEffectiveWeight()]):null;
     a.reset();a.setLoop(m?THREE.LoopOnce:THREE.LoopRepeat,Infinity);a.clampWhenFinished=!!m;a.play();
-    if(cur&&cur!==a)cur.crossFadeTo(a,fade,false);cur=a;curName=name}
+    if(was)easeTo(a,was,slow?D.soft:fade,had);else if(cur&&cur!==a)cur.crossFadeTo(a,fade,false);cur=a;curName=name}
+  // from whatever he is doing to `a`, without a jolt at the beginning or the end
+  function easeTo(a,was,time,had){ease=was.length&&time>0?{a,was,time,had,t:0}:null;if(ease)a.setEffectiveWeight(had);else for(const[x]of was)x.stop()}
+  function easeOn(dt){const e=ease,k=Math.min(1,(e.t+=dt)/e.time),w=k*k*(3-2*k);e.a.setEffectiveWeight(e.had+(1-e.had)*w);for(const[x,v]of e.was)x.setEffectiveWeight(v*(1-w));if(k===1){for(const[x]of e.was)x.stop();ease=null}}
   const api={root,stage:1,mixer:mx,hand,body:bone(D.body),top:bone(D.top),tops:(D.tops||[D.top]).map(bone),whole:!!D.whole,open:D.open?bone(D.open):null,
     play(name,{fade=.18,then='idle',done}={}){onDone=M[name]?()=>{done&&done();if(then)api.play(then,{fade:.3})}:null;start(name,fade)},
     // what he does while he waits: another clip than his idle. Gives the one he has
-    rest(n){if(n&&n!==rest){rest=n;if(curName==='idle')start('idle',.35);if(D.sheet&&n==='read'&&!sheet)hold()}return rest},
+    // later: only once the move that comes now is over
+    rest(n,later){if(n&&n!==rest){const I=D.in&&D.in[rest];rest=n;if(curName==='idle'&&!later){if(I&&I.leave)api.play(I.leave,{fade:.2});else start('idle',.35)}if(D.sheet&&n==='read'&&!sheet)hold()}return rest},
     get name(){return curName},seek(t){if(cur)cur.time=t},time(){return cur?cur.time:0},
     lookAt(){},   // his moves already face the team
+    // his pool of water, if he has one: as wide as this at once
+    pool(w){if(water)water.wide(w)},
     weaponPos(v=new THREE.Vector3()){return hand.getWorldPosition(v)},
-    update(dt){mx.update(dt);if(sheet)sheet.visible=curName==='idle'&&rest==='read'||curName==='hit'&&rest==='read';if(held&&sheet.visible)follow();if(water)water.step(dt,cur.getClip().name,cur.time);const m=M[curName];
+    update(dt){if(ease)easeOn(dt);mx.update(dt);if(sheet)sheet.visible=curName==='idle'&&rest==='read'||curName==='hit'&&rest==='read';if(held&&sheet.visible)follow();if(water)water.step(dt,cur.getClip().name,cur.time);const m=M[curName];
       if(m&&onDone&&cur.time>=Math.min(m.end,cur.getClip().duration)-.02){const f=onDone;onDone=null;f()}}};
   if(D.water)water=(await import('./levi-water.js')).makePool(root);
   start('idle',0);mx.update(0);root.updateMatrixWorld(true);

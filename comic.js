@@ -8,6 +8,7 @@
    delay: ms to wait first, so a short wait shows nothing at all.
    Once a picture is there it stays for MIN ms, so that students get to see it. c.left: how many of those are still to come.
    cut: there at once, without fading in, where the world behind it must not be seen first (it comes back from a battle, or jumps).
+   c.stay(): something is still on its way, so the picture may stay for another LIMIT from now.
    pic: a scene's id, to show that picture and no other.
    Everything moves by CSS transform and opacity only: while a world is being built the page's own code stands still for
    seconds at a time, and those two keep moving through it. Pages inside a frame use parent.RlComic.
@@ -75,6 +76,8 @@ const RlComic=(()=>{
 .cmx-fill{position:absolute;inset:0;background:#ffc51f;transform-origin:0 50%;transform:scaleX(0);will-change:transform}
 .cmx-shine{position:absolute;inset:0;background:linear-gradient(100deg,transparent 40%,rgba(255,255,255,.85) 50%,transparent 60%);animation:cmx-shine 1.5s linear infinite}
 @keyframes cmx-shine{from{transform:translateX(-60%)}to{transform:translateX(60%)}}
+/* an upright phone: the time left goes under the name, so the name is never cut short */
+@media(max-width:480px){.cmx-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px}.cmx-row .cmx-n{grid-area:1/2}.cmx-row i{grid-area:2/1/3/3;text-align:left}}
 @media(max-height:460px){.cmx-foot{padding:5px 16px 8px;bottom:9px}.cmx-bar{height:12px;margin-top:3px}.cmx-row{font-size:20px}}
 @media(prefers-reduced-motion:reduce){.cmx-box.tall,.cmx-mv,.cmx-shine{animation:none}.cmx-lit,.cmx-gleam,.cmx-fly{display:none}}`;
   const ON=new Map();let styled=false,bag=[],next=null;const fetched=new Map();
@@ -117,7 +120,7 @@ const RlComic=(()=>{
   const TOP=90,SAYS=['\u00a0','almost there',...Array.from({length:TOP-1},(_,n)=>`about ${n+2} s left`)].join('\n');
   function open(id,o={}){
     if(ON.has(id)){const h=ON.get(id);if(o.label)h.name(o.label);return h}
-    const t0=performance.now(),last=past(id),steps=[];let el=null,p=0,pAt=0,from=0,span=9e3,since=t0,moving=[],label=o.label||'',up=0,seen=0,secs=0,rate=1,ended=null,shown;
+    const t0=performance.now(),last=past(id),steps=[];let el=null,p=0,pAt=0,from=0,span=9e3,since=t0,moving=[],label=o.label||'',up=0,seen=0,secs=0,rate=1,ended=null,shown,till=t0+LIMIT;
     const show=()=>{if(ended)return;style();up=performance.now();el=document.createElement('div');el.className='cmx'+(o.cut?' cut':'');el.setAttribute('role','status');el.setAttribute('aria-label','Loading '+label);
       el.innerHTML=`<div class="cmx-dim"></div><div class="cmx-foot"><div class="cmx-row"><b></b><i aria-hidden="true"><span>${SAYS}</span></i><div class="cmx-n" aria-hidden="true"><span>${Array.from({length:101},(_,n)=>n+'%').join('\n')}</span></div></div><div class="cmx-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div class="cmx-fill"></div><div class="cmx-shine"></div></div></div>`;
       el.prepend(scene(o.pic));document.body.append(el);names();draw();setTimeout(ahead,2500);
@@ -141,19 +144,19 @@ const RlComic=(()=>{
       const old=moving;moving=[fill.animate(A,{duration:ms,fill:'forwards'}),num.animate(B,{duration:ms,fill:'forwards'}),sec.animate(C,{duration:ms,fill:'forwards'})];old.forEach(a=>a.cancel());
       el.querySelector('.cmx-bar').setAttribute('aria-valuenow',Math.floor(path(0)*100))};
     const draw=()=>{if(!el||ended)return;from=at();secs=count();since=performance.now();span=left();move(t=>glide(from,span,t),AHEAD,tell())};
-    const names=()=>{if(el)el.querySelector('.cmx-row b').textContent=label};
-    const H={set(v,name){if(name)label=name;if(v>p){p=Math.min(1,v);pAt=performance.now()-t0;const w=steps.at(-1);if(!w||p-w[0]>=.02)steps.push([p,pAt])}names();return H},name(t){label=t;names();return H},get up(){return!!el},get left(){return el?Math.max(0,MIN-(seen?performance.now()-seen:0)):0},get p(){return p},
-      done(){if(ended)return ended;clearTimeout(shown);clearTimeout(limit);clearInterval(tick);const q=at();
+    const names=()=>{if(el){const t=typeof RLLINE!=='undefined'&&RLLINE.down?'No internet. Waiting…':label,b=el.querySelector('.cmx-row b');if(b.textContent!==t){b.textContent=t;el.querySelector('.cmx-row i').style.visibility=t===label?'':'hidden'}}};   // down: realm-line.js
+    const H={set(v,name){if(name)label=name;if(v>p){p=Math.min(1,v);pAt=performance.now()-t0;const w=steps.at(-1);if(!w||p-w[0]>=.02)steps.push([p,pAt])}names();return H},name(t){label=t;names();return H},stay(){till=performance.now()+LIMIT;return H},get up(){return!!el},get left(){return el?Math.max(0,MIN-(seen?performance.now()-seen:0)):0},get p(){return p},
+      done(){if(ended)return ended;clearTimeout(shown);clearInterval(tick);const q=at();
         return ended=new Promise(ok=>{if(!el){ON.delete(id);return ok()}
           // the bar fills over the time that is left, so it never stands at 100% and waits
           const t1=performance.now(),all=Math.max(260,Math.min(700,(1-q)*1400),H.left+100),leave=()=>{el.classList.add('off');const T=performance.now()-t0;try{localStorage.setItem('cmx-t-'+id,JSON.stringify({all:Math.round(T),at:steps.map(([a,t])=>[+a.toFixed(3),+(t/T).toFixed(3)])}));localStorage.removeItem('cmx-'+id)}catch(e){}setTimeout(()=>{el.remove();ON.delete(id);ok()},330)};
           p=1;move(t=>q+(1-q)*Math.min(1,t/(all*.9)),all,Array(2).fill({transform:line(all>1500?1:0)}));
           const wait=()=>{if(!el.isConnected)return ok();const t=performance.now()-t1;if(t>=all&&!H.left)leave();else setTimeout(wait,Math.max(60,Math.min(200,all-t)))};wait()})},
       // leave at once, without filling the bar: the student went somewhere else, or there is a message to read
-      drop(){clearTimeout(shown);clearTimeout(limit);clearInterval(tick);if(el)el.remove();ON.delete(id);ended=ended||Promise.resolve()}};
-    const tick=setInterval(draw,500),limit=setTimeout(()=>H.done(),LIMIT);ON.set(id,H);
+      drop(){clearTimeout(shown);clearInterval(tick);if(el)el.remove();ON.delete(id);ended=ended||Promise.resolve()}};
+    const tick=setInterval(()=>{if(performance.now()>till)return void H.done();draw();names()},500);ON.set(id,H);
     if(o.delay)shown=setTimeout(show,o.delay);else show();return H}
   // once a student is in, the first picture comes quietly, so the first wait has it
   const idle=setInterval(()=>{try{if(ui.mode!=='student')return}catch(e){return}clearInterval(idle);setTimeout(ahead,1500)},2000);
-  return{MIN,open,ahead:()=>{style();ahead()},get:id=>ON.get(id)||null,SCENES}})();
+  return{MIN,open,get busy(){return ON.size>0},ahead:()=>{style();ahead()},get:id=>ON.get(id)||null,SCENES}})();
 window.RlComic=RlComic;

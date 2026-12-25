@@ -60,13 +60,14 @@ const FX_SHAPE={
 const FX_DRAWN={};
 function fxShape(n,P){const D=FX_SHAPE[n];if(!D)return null;const k=n+P;if(!FX_DRAWN[k]){const c=FX_DRAWN[k]=document.createElement('canvas');c.width=D[0];c.height=D[1];D[2](c.getContext('2d'),P)}return FX_DRAWN[k]}
 // the picture of a champion's 3D model, standing (art/3d); stage counts from 0
-const rlPic3d=(id,s)=>`art/3d/${id}-${s+1}.webp?9`;
+const rlPic3d=(id,s)=>`art/3d/${id}-${s+1}.webp?10`;
 // a champion's card: a picture of his 3D model before the colors of his rarity. His face on small cards (straight on, eyes on one
 // line, heads one size) and the whole figure with full:true
+let rlCardNo=0;   // every card names its own background: with a shared name, the same champion's second card on a page (team and collection) went black
 function rlHeroSVG(id,opt){const h=RL_H[id];if(!h)return'';
-  const o=opt||{},E=rlBackdrop(h),st=o.st||crSt(id),s=crStage(st),u='ra'+id+s,
+  const o=opt||{},E=rlBackdrop(h),st=o.st||crSt(id),s=crStage(st),u='ra'+id+s+'n'+(++rlCardNo),
     // a champion who isn't in the game has no picture: his card stays empty
-    pic=RL_CARD3D.has(id)?`<image href="art/3d/${id}-${s+1}${o.full?'':'f'}.webp?9" x="0" y="0" width="200" height="220" preserveAspectRatio="xMidYMid slice"/>`:'';
+    pic=RL_CARD3D.has(id)?`<image href="art/3d/${id}-${s+1}${o.full?'':'f'}.webp?10" x="0" y="0" width="200" height="220" preserveAspectRatio="xMidYMid slice"/>`:'';
   const motes=o.motes===false?'':[[.1,.2,2.6,0],[.16,.7,2,1.2],[.86,.16,2.2,.6],[.08,.48,1.6,2],[.9,.66,1.8,1.6]].map(m=>`<circle class="rl-mote" cx="${m[0]*200}" cy="${m[1]*220}" r="${m[2]*1.3}" fill="${E.l}" style="animation-delay:-${m[3]}s"/>`).join('');
   return`<svg class="rl-port cr-port rl-art" viewBox="0 0 200 220" role="img" aria-label="${esc(crName(id,st))}"><defs><radialGradient id="${u}bg" cx=".5" cy=".45" r=".8"><stop offset="0" stop-color="${E.l}" stop-opacity=".6"/><stop offset=".45" stop-color="${E.c}" stop-opacity=".55"/><stop offset="1" stop-color="${E.d}"/></radialGradient></defs><rect class="crbg" width="200" height="220" fill="#0f0d14"/><rect class="crbg" width="200" height="220" fill="url(#${u}bg)"/>${motes}${pic}</svg>`}
 // his battle body: a canvas the motion loop below draws into
@@ -78,21 +79,21 @@ function rlHeroBody(id,st){const T=st||crSt(id),s=crStage(T);setTimeout(artLoop,
    tall: height in the 240-wide box, where a champion is 224. view: the picture's space around him [width, height, feet x, feet y],
    wide enough for his biggest move. */
 const RL_MON3D={treant:{tall:252,view:[800,630,390,466]},golem:{tall:236,view:[410,505,180,355]},slime:{tall:170,view:[390,460,200,288]},wolf:{tall:194,view:[460,460,310,302]},
-  drake:{tall:213,view:[500,450,292,284]},specter:{tall:218,view:[370,455,248,300]},wisp:{tall:215,view:[400,530,268,372]},owl:{tall:205,view:[345,480,198,328]},imp:{tall:205,view:[550,532,275,468]},leviathan:{tall:270,view:[1240,770,620,550]},frostfang:{tall:280,view:[830,480,415,330]},arbiter:{tall:290,view:[470,490,235,385]},wraith:{tall:290,view:[520,470,260,372]},crab:{tall:160,view:[504,346,252,262]},inkling:{tall:212,view:[560,470,280,330]},papergolem:{tall:236,view:[1000,560,500,400]}};
+  drake:{tall:213,view:[500,450,292,284]},specter:{tall:218,view:[370,455,248,300]},wisp:{tall:215,view:[400,530,268,372]},owl:{tall:205,view:[345,480,198,328]},imp:{tall:205,view:[550,532,275,468]},leviathan:{tall:270,view:[1240,770,620,550]},frostfang:{tall:280,view:[830,480,415,330]},arbiter:{tall:290,view:[470,490,235,385]},wraith:{tall:290,view:[520,470,260,372]},crab:{tall:160,view:[504,346,252,262]},inkling:{tall:212,view:[560,470,280,330]},papergolem:{tall:236,view:[1000,560,500,400]},dummy:{tall:205,view:[560,440,300,340]}};
 // the region a battle is in decides a monster's color; without a region (tower, arena) his element does
 function rlFoeReg(el){const b=rlUI().b,x=b&&b.ctx||{},r=x.reg||(x.kind==='tower'?'':String(x.node||x.camp||x.maze||'')[0]);return typeof RL_REG!=='undefined'&&RL_REG[r]?r:{fire:'e',water:'t',wind:'g',light:'l',dark:'d'}[el]||'g'}
-// how he waits: under water; with his verdict ready, or lowered and open; with the Blank Page ready, reading (the group fight), or hidden in the mist (the clips are named the same)
-const rlMonRest=u=>STILL?'pose':u.deep&&u.deep.under?'under':u.judge?u.judge.due?'wind':u.judge.open?'open':'pose':u.id==='wraith'&&u.wipe?u.wipe.due?'wind':u.wipe.read?'read':rlHas(u,'mist')?'mist':'pose':u.tale&&u.tale.read?'read':'pose';
+// how he waits: under water, or with his belly open (the group fight); with his verdict ready, lowered and open, or listening (the group fight); with the Blank Page ready, reading (the group fight), or hidden in the mist (the clips are named the same)
+const rlMonRest=u=>STILL?'pose':u.deep&&u.deep.under?'under':u.deep&&u.deep.open?'belly':u.judge?u.judge.due?'wind':u.judge.open?u.judge.co?'listen':'open':'pose':u.id==='wraith'&&u.wipe?u.wipe.due?'wind':u.wipe.read?'read':rlHas(u,'mist')?'mist':'pose':u.tale&&u.tale.read?'read':u.id==='dummy'&&rlHas(u,'windup')?'wind':'pose';
 // the same, but a dark paper golem wears the dark color in every land
 const rlFoeSkin=u=>u.id==='papergolem'&&u.el==='dark'?'d':rlFoeReg(u.el);
 const isFoe=id=>id.startsWith('m:');
 function rlMonBody(u){const D=RL_MON3D[rlMonArt(u)],[w,h,x,y]=D.view,pc=v=>(v/2.4).toFixed(3)+'%';setTimeout(artLoop,0);
   return`<div class="rl-body rl-artbox" data-id="m:${rlMonArt(u)}" data-s="0" data-el="${u.el}" data-c="${rlFoeSkin(u)}" data-big="${u.boss?2:u.elite?1:0}" data-fit="${[D.tall,...D.view]}"${(r=>r==='pose'?'':` data-rest="${r}"`)(rlMonRest(u))} role="img" aria-label="${esc(u.name)}"><canvas class="rl-artcv" style="left:${pc(120-x)};top:${pc(228-y)};width:${pc(w)};height:${pc(h)}"></canvas></div>`}
 // if his model can't load, a round badge with the picture of the model stands in
-function foeBadge(D){return`<svg class="rl-body" viewBox="0 0 240 240" aria-hidden="true"><defs><clipPath id="foebadge"><circle cx="120" cy="140" r="78"/></clipPath></defs><g class="cr-body"><circle cx="120" cy="140" r="84" fill="${RL_EL[D.el].c}"/><circle cx="120" cy="140" r="78" fill="${RL_EL[D.el].d}"/><image href="art/3d/m-${D.id.slice(2)}-${D.c}.webp?2" x="42" y="58" width="156" height="172" clip-path="url(#foebadge)"/></g></svg>`}
+function foeBadge(D,el=D.el,pic=`art/3d/m-${D.id.slice(2)}-${D.c}.webp?2`){return`<svg class="rl-body rl-stand" style="position:absolute;inset:0" viewBox="0 0 240 240" aria-hidden="true"><defs><clipPath id="foebadge"><circle cx="120" cy="140" r="78"/></clipPath></defs><g class="cr-body"><circle cx="120" cy="140" r="84" fill="${RL_EL[el].c}"/><circle cx="120" cy="140" r="78" fill="${RL_EL[el].d}"/><image href="${pic}" x="42" y="58" width="156" height="172" clip-path="url(#foebadge)"/></g></svg>`}
 // his hits come from the battle screen; his skills from realm-arenafx.js
 function foeDraw(cv){const box=cv.parentNode,unit=cv.closest('.rlb-u'),F=window.RlFig3d&&RlFig3d.pic(cv);if(!unit)return;
-  if(!F){if(!rlArtWaiting(cv))box.outerHTML=foeBadge(box.dataset);return}
+  if(!F){if(!rlArtWaiting(cv)&&!box.querySelector('.rl-stand'))box.insertAdjacentHTML('beforeend',foeBadge(box.dataset));return}const stand=box.querySelector('.rl-stand');if(stand)stand.remove();   // his model came after all
   if(!cv.__watch){cv.__watch=1;new MutationObserver(rs=>{for(const r of rs)if(!(r.oldValue||'').split(' ').includes('hit')&&unit.classList.contains('hit')&&!STILL){RlFig3d.hit(cv);break}}).observe(unit,{attributes:true,attributeFilter:['class'],attributeOldValue:true})}
   if(RlFig3d.full){if(cv.width!==4){cv.width=cv.height=4}return}
   if(cv.width!==F[3]||cv.height!==F[4]){cv.width=F[3];cv.height=F[4]}
@@ -103,7 +104,7 @@ function foeDraw(cv){const box=cv.parentNode,unit=cv.closest('.rlb-u'),F=window.
    nudged, so the figure can lean, stretch and sway as one body.
    Feet stay planted at y 228 of the 240-wide sprite box. */
 const ART_IMG={};
-function artImg(src){if(!src)return null;let i=ART_IMG[src];if(!i){i=ART_IMG[src]=new Image();i.src=src}return i.complete&&i.naturalWidth?i:null}
+function artImg(src){if(!src)return null;let i=ART_IMG[src];if(!i){const im=i=ART_IMG[src]=new Image();im.onerror=()=>{im.onerror=null;fetch(src).then(r=>{if(r.ok)im.src=src}).catch(()=>{})};im.src=src}return i.complete&&i.naturalWidth?i:null}
 // the battle effect pictures wait until the Realm is open, so the rest of the site doesn't load them
 let artLater=[];
 function artSoon(src){artLater?artLater.push(src):artImg(src)}
@@ -115,11 +116,13 @@ function rlArtLead(id){return art3d(id)?460:260}
    picture of the model is drawn. art3d(id): is a 3D figure of this hero on the field? A 3D blow needs a moment more to wind up. */
 const FIG_WIND=250;let fig3dAsked=false;
 function fig3dLoad(){artNow();if(fig3dAsked)return;fig3dAsked=true;const v=(document.querySelector('script[src*="realm-images.js"]')||{src:''}).src.split('?')[1];
-  import('./realm-fig3d.js'+(v?'?'+v:'')).catch(e=>{fig3dOff=true;console.warn('3D champions unavailable',e)})}
+  rlAgain(()=>import('./realm-fig3d.js'+(v?'?'+v:''))).catch(e=>{fig3dOff=true;console.warn('3D champions unavailable',e)})}
 // true while a fighter's picture or 3D model is still on its way. He isn't drawn until then, so nobody sees a flat
 // picture turn into the 3D one. After FIG_WAIT the picture of his model is shown anyway, so a bad connection can't stop a battle.
-const FIG_WAIT=10000;let fig3dOff=false;
-function rlArtWaiting(cv){if(!cv.closest('.rlb-u'))return false;const now=performance.now();cv.__t0=cv.__t0||now;if(now-cv.__t0>FIG_WAIT)return false
+// But while the files of this fight keep coming, he is waited for up to FIG_SLOW: on a slow line a fight would begin with nobody to be seen.
+// Not where other students wait for this one (co, pv)
+const FIG_WAIT=10000,FIG_SLOW=100e3;let fig3dOff=false;
+function rlArtWaiting(cv){if(!cv.closest('.rlb-u'))return false;const now=performance.now();cv.__t0=cv.__t0||now;if(cv.__late)return false;const w=now-cv.__t0,b=rlUI().b;if(w>FIG_WAIT&&(w>FIG_SLOW||!b||b.co||b.pv||!window.__line.coming())){cv.__late=true;return false}
   const box=cv.parentNode,id=box.dataset.id,F=window.RlFig3d;if((RL_CARD3D.has(id)||isFoe(id))&&!fig3dOff&&!(F&&F.none(cv)))return !(F&&F.pic(cv));if(isFoe(id))return false;
   return !artImg(rlPic3d(id,+box.dataset.s))}
 // get the team's 3D models on their way as soon as the Realm is open
@@ -156,7 +159,9 @@ function artPose(st,now,speed){ // the figure's shape at this moment
 function artDraw(cv,now){
   const box=cv.parentNode,id=box.dataset.id,s=+box.dataset.s;if(isFoe(id))return foeDraw(cv);if(!RL_CARD3D.has(id))return;
   // his 3D figure, or the picture of his model while there is none. F0: where his feet are in the picture, and how tall he stands in it
-  const unit0=cv.closest('.rlb-u'),F3=unit0&&window.RlFig3d&&RlFig3d.pic(cv),F0={src:rlPic3d(id,s),ax:210,ay:438,w:420,h:402,ih:462},img=F3?null:artImg(F0.src);if(!img&&!F3)return;
+  const unit0=cv.closest('.rlb-u'),F3=unit0&&window.RlFig3d&&RlFig3d.pic(cv),F0={src:rlPic3d(id,s),ax:210,ay:438,w:420,h:402,ih:462},img=F3?null:artImg(F0.src),stand=box.querySelector('.rl-stand');
+  // nothing of him came in all that time: the round badge with his face, as for a monster, until something does
+  if(!img&&!F3){if(unit0&&!stand&&!rlArtWaiting(cv))box.insertAdjacentHTML('beforeend',foeBadge(box.dataset,RL_H[id].el,rlPic3d(id,s).replace('.webp','f.webp')));return}if(stand)stand.remove();
   const dpr=Math.min(2,window.devicePixelRatio||1),cw=Math.round(cv.clientWidth*dpr),ch=Math.round(cv.clientHeight*dpr);if(!cw||!ch)return;
   if((cv.width!==cw||cv.height!==ch)&&!(window.RlFig3d&&RlFig3d.full)){cv.width=cw;cv.height=ch}
   const spr=cv.closest('.rlb-spr'),unit=cv.closest('.rlb-u'),b=typeof rlUI==='function'&&rlUI().b,speed=b&&b.speed||1,dir=unit&&unit.classList.contains('e')?-1:1;

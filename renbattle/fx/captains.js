@@ -51,6 +51,7 @@ const GCROWN=(()=>{const g=new T.LatheGeometry([[.6,0],[.61,.3],[.66,.62],[.76,.
 // a low wave that stands round someone's feet and curls in over them
 const GWAVE=(()=>{const g=new T.LatheGeometry([[1.12,0],[1.08,.3],[1.03,.62],[.93,.9],[.79,1],[.68,.9],[.7,.8],[.8,.82],[.88,.68],[.9,.35],[.9,0]].map(([r,y])=>new T.Vector2(r,y)),56),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=Math.atan2(z,x),l=.76+.16*Math.sin(a*4+.5)+.09*Math.sin(a*7+2),k=1+.05*Math.sin(a*3)-.07*Math.sin(a*7+2)*y;p.setXYZ(i,x*k,y*l,z*k)}g.computeVertexNormals();return g})();
 const KDROP=kinds(GDROP,(x,y)=>.36+.36*y),KLUMP=kinds(GLUMP,(x,y,z)=>.42+.36*y+.1*Math.sin(x*5)*Math.sin(z*5)),KCROWN=kinds(GCROWN,(x,y)=>.2+.75*y),KWAVE=kinds(GWAVE,(x,y,z)=>.12+.85*y-.25*(Math.hypot(x,z)<.86&&y<.7));
+export{GPUD,MPUD};
 const drop=(k,s)=>{const m=new T.Mesh(KDROP[k],MGOO[k]);m.scale.setScalar(s);m.castShadow=true;return m};
 // things of the captains, in their own colors: a shape from its outline (turned on a lathe) or from boxes, painted from foot to top
 const MPAINT=mat(0xffffff,{vertexColors:true,roughness:.62}),MFLAT=mat(0xffffff,{vertexColors:true,roughness:.7,flatShading:true});
@@ -166,7 +167,7 @@ export default E=>{const{FOES,MATES,add,later}=E,I=MATES[0],me=()=>flat(I),flat=
         for(const p of all)r=Math.max(r,Math.hypot(p[0]-x,p[1]-z));to[0]=x;to[1]=z;to[2]=r;all.sort((a,b)=>(b[0]-x)**2+(b[1]-z)**2-(a[0]-x)**2-(a[1]-z)**2);all.length=Math.min(all.length,150);if(first){first=false;[I.x,I.z,I.r]=to}},
       step(t){const k=1-Math.exp(-(t-last)*25);last=t;I.x+=(to[0]-I.x)*k;I.z+=(to[1]-I.z)*k;I.r+=(to[2]-I.r)*k}};return I}
   const puddles=(Q,k,time)=>run(Q,6,time,(p,i)=>splash(p,k,rr(.2,.3),.2,2)),stomp=c=>{const p=me();rocks(p,5,c);dust(p,8,c,.4,.8)},SC=()=>rr(.88,1.1);
-  return{
+  return{rocks,bits,dust,spring,pour:splash,drop,thing,piece,   // these also for bosses.js and capways.js
     /* Briar */
     // his vines run out of the ground under the mace, come up round everyone and pull tight
     bramble(){for(const Q of FOES){const p=flat(Q),h=Q.h*.56*SC(),a=me(),d=p.clone().sub(a),w=V(-d.z,0,d.x).normalize();
@@ -255,13 +256,13 @@ export default E=>{const{FOES,MATES,add,later}=E,I=MATES[0],me=()=>flat(I),flat=
     books(n=4,gap=.08,t0=0,z=1){for(const Q of FOES)for(let i=0;i<n;i++){const m=thing('book',Q.h*.3*z*SC()),q=Q.at(1.25).add(V(rnd(.3),0,rnd(.3))),s=i%2?1:-1,y0=rnd(6),w=V(rnd(5),rnd(3),s*4);add(m,f=>{const t=f.t-t0-i*gap,u=clamp(t/.18,0,1),v=Math.max(0,t-.18);m.visible=t>0;m.position.set(q.x-.35*v,u<1?q.y+2.3*(1-u*u):Math.max(.07,q.y+1.5*v-4.6*v*v),q.z+s*Math.min(.7,1.15*v));if(m.position.y>.08)m.rotation.set(.3+w.x*v,y0+w.y*v,.2+w.z*v);else{m.rotation.x*=.7;m.rotation.z*=.7}if(v>.85)m.scale.multiplyScalar(.8);return v<1.05})}},
     // five heavy books circle around him like a wall
     shelf(){const p=me();for(let i=0;i<5;i++){const m=thing('book',I.h*.3);add(m,f=>{const a=i/5*TAU+f.t*1.1,u=EO(clamp((f.t-i*.04)/.3,0,1)),o=clamp((f.t-1.95)/.3,0,1),r=(.48+I.w)*(.4+.6*u);m.position.set(p.x+Math.cos(a)*r,I.h*(.34+.14*(i%2))+1.3*(1-u)-I.h*.4*o*o,p.z+Math.sin(a)*r);m.rotation.set(Math.PI/2,0,a+Math.PI/2,'YXZ');m.rotation.set(0,-a,Math.PI/2);m.scale.setScalar(I.h*.3*Math.max(.001,1-o));return o<1})}},
-    // the Bookworm: an open book flies from him to everyone and snaps shut
-    snap(){for(const Q of FOES){const s=Q.h*.6*SC(),g=new T.Group(),a=thing('half',s),b=thing('half',s),p=Q.at(.8),o=I.at(1);g.add(a,b);b.scale.z=-s;add(g,f=>{const u=clamp(f.t/.42,0,1),c=sstep(f.t,.46,.56),v=Math.max(0,f.t-.86);g.position.lerpVectors(o,p,EO(u)).add(V(-.34*u,.5*4*u*(1-u)-2.4*v*v+.4*v,0));g.rotation.y=(1-u)*5;const w=1.25*(1-c)+.03;a.rotation.y=-w;b.rotation.y=w;g.rotation.z=-v*1.4;const k=clamp((1.45-f.t)*6,.001,1);g.scale.setScalar(k);return f.t<1.45})}},
+    // the Bookworm: an open book flies from him to everyone and snaps shut right before their nose, never through them
+    snap(){for(const Q of FOES){const s=Q.h*.6*SC(),g=new T.Group(),a=thing('half',s),b=thing('half',s),p=Q.at(.8),o=I.at(1);g.add(a,b);b.scale.z=-s;add(g,f=>{const u=clamp(f.t/.42,0,1),c=sstep(f.t,.46,.56),v=Math.max(0,f.t-.86);g.position.lerpVectors(o,p,EO(u)).add(V(-.34*u,.5*4*u*(1-u)-2.4*v*v+.4*v,0));g.rotation.y=(1-u)*5;const w=1.25*(1-c)+.03;a.rotation.y=-w;b.rotation.y=w;g.position.x-=Math.max(0,.24+Q.w+.8*s*Math.cos(w)-.34)*u;g.rotation.z=-v*1.4;const k=clamp((1.45-f.t)*6,.001,1);g.scale.setScalar(k);return f.t<1.45})}},
     // the Sentinel: plates of his own door stand up round him
     doors(){const p=me();dust(p,10,SOIL.a,.45,1);for(let i=0;i<5;i++){const a=i/5*TAU+Math.PI/2+.63,h=I.h*.46,r=.5+I.w,m=thing('door',h);const g=new T.Group();g.position.copy(p).add(V(Math.cos(a)*r,0,Math.sin(a)*r));g.rotation.y=Math.PI/2-a;g.add(m);add(g,f=>{const t=f.t-i*.05,u=clamp(t/.2,0,1),o=clamp((f.t-1.95)/.3,0,1);g.visible=t>0;m.position.y=1.8*(1-u*u)-h*1.1*o*o;return o<1})}},
     // copies of his key drop round everyone like the bars of a cell, and turn
     keys(){for(const Q of FOES){const p=flat(Q),h=Q.h*.62*SC();for(let i=0;i<5;i++){const a=around(i,5),r=.44+Q.w;fall(thing('key',h),p.clone().add(V(Math.cos(a)*r,0,Math.sin(a)*r)),h*1.1,{t0:.1+i*.05,drop:.22,life:1.7,y:-.03,spin:t=>1.57*sstep(t,.62,.78)-a,hit(){rocks(p.clone().add(V(Math.cos(a)*r,0,Math.sin(a)*r)),2,SOIL.a,1.2,.04)}})}}},
-    // the floor breaks under a blow: slabs of it tip up in a ring and sink back. size: how wide, id: whose land
-    crack(size=1.5,id){const c=SOIL[LAND[id]];for(const Q of FOES){const p=flat(Q),n=7+Math.round(size*2);dust(p,7,c,.3*size,.5*size);for(let i=0;i<n;i++){const a=i/n*TAU+rnd(.25),r=size*rr(.24,.4),s=size*rr(.055,.085),m=rock(i,c),g=new T.Group();m.scale.set(s*1.5,s*.7,s*1.2);g.position.set(p.x+Math.cos(a)*r,0,p.z+Math.sin(a)*r);g.rotation.y=-a;m.rotation.set(rnd(.4),rnd(1),0);g.add(m);const life=rr(1.2,1.6);
+    // the floor breaks under a blow: slabs of it tip up in a ring and sink back. size: how wide, id: whose land. On the library's carpet nothing breaks, only its dust flies up
+    crack(size=1.5,id){const c=SOIL[LAND[id]];for(const Q of FOES){const p=flat(Q),n=7+Math.round(size*2);dust(p,7,LAND[id]==='a'?'#d8c6a4':c,.3*size,.5*size);if(LAND[id]==='a')continue;for(let i=0;i<n;i++){const a=i/n*TAU+rnd(.25),r=size*rr(.24,.4),s=size*rr(.055,.085),m=rock(i,c),g=new T.Group();m.scale.set(s*1.5,s*.7,s*1.2);g.position.set(p.x+Math.cos(a)*r,0,p.z+Math.sin(a)*r);g.rotation.y=-a;m.rotation.set(rnd(.4),rnd(1),0);g.add(m);const life=rr(1.2,1.6);
       add(g,f=>{const u=EO(clamp(f.t/.12,0,1)),o=sstep(f.t/life,.65,1);m.rotation.z=.5*u;m.position.y=s*(-1+1.5*u-2.2*o);return f.t<life})}}},
-    stones(n=8,id,y=0){for(const Q of FOES)rocks(Q.at(y),n,SOIL[LAND[id]])}}}
+    stones(n=8,id,y=0){if(LAND[id]==='a')return;for(const Q of FOES)rocks(Q.at(y),n,SOIL[LAND[id]])}}}

@@ -1,0 +1,43 @@
+/* The rules of Leaf Day: blow all the leaves of three schoolyards onto the giant heap in the middle before the bell. No picture in here.
+   Yard: x -W..W, z -D..D. A leaf: x,z,vx,vz, h how high it flies, c its color, gold. */
+export const YARDS=[{n:'The lawn',W:8.2,D:5.8,leaves:230,time:62,gold:4,trees:[[-4.9,-2.9],[5.1,2.7]],benches:[]},{n:'The playground',W:9.2,D:6.4,leaves:580,time:44,gold:6,trees:[[-6.2,3.3],[6.1,-3.4],[-4.2,-4]],benches:[[4.6,3.6,0],[-5.2,1.0,1.57]],wind:9},{n:'The big schoolyard',W:10.6,D:7.2,leaves:860,time:38,gold:9,trees:[[-7.4,-4.2],[7.5,4.1],[0,-5.3],[-5.8,4.3],[6.3,-3.1]],benches:[[-3.8,-4.4,0],[4.4,5.0,0],[8.6,-.2,1.57]],wind:7}];
+export const SHOP={power:{n:'Turbo blower',d:['Blows much further','A storm in a tube'],cost:[160,340]},wide:{n:'Wide tube',d:['Blows leaves on both sides too','As wide as a car'],cost:[130,280]},shoes:{n:'Garden boots',d:['Run much faster'],cost:[110]},help:{n:'Rake helper',d:['A classmate rakes leaves to the heap','A second classmate helps'],cost:[180,240]}};
+export const HEAP=1.9,FAR=[4.8,5.7,6.8],ANG=[.75,.92,1.15],FORCE=[44,52,62],SPEED=[6.2,8.6],SLOW=.8,NEED=.88;
+const cl=(v,a,b)=>v<a?a:v>b?b:v;
+export function newGame(rnd=Math.random,from=0){
+  const G={phase:'play',yard:from,t:0,left:0,score:0,money:0,total:0,events:[],leaves:[],in:0,all:0,up:{power:0,wide:0,shoes:0,help:0},x:0,z:3,vx:0,vz:0,yaw:PIx(0),blow:false,air:0,help:[],wind:null,windIn:9,won:false,combo:0,comboT:0,heap:0},say=(k,o={})=>G.events.push({k,...o});
+  function PIx(v){return v}
+  G.Y=()=>YARDS[G.yard];G.solid=()=>[...G.Y().trees.map(([x,z])=>[x,z,.42]),...G.Y().benches.flatMap(([x,z,a])=>[-.55,0,.55].map(k=>[x+Math.cos(a)*k,z-Math.sin(a)*k,.36]))];
+  G.start=i=>{G.yard=i;const y=G.Y();G.phase='play';G.left=y.time;G.x=0;G.z=2.8;G.yaw=0;G.in=0;G.heap=0;G.hurried=false;G.wind=null;G.windIn=y.wind||1e9;G.S=G.solid();G.leaves=[];
+    for(let n=0;n<y.leaves;n++){let x,z,q=0;do{const c=n%7,tr=y.trees[n%y.trees.length];if(c<4&&q<20){const a=rnd()*6.283,r=.7+Math.sqrt(rnd())*2.6;x=tr[0]+Math.cos(a)*r;z=tr[1]+Math.sin(a)*r}else{x=(rnd()*2-1)*(y.W-1.3);z=(rnd()*2-1)*(y.D-1.3)}q++}while(q<60&&(Math.abs(x)>y.W-1.2||Math.abs(z)>y.D-1.2||Math.hypot(x,z)<HEAP+1.3||G.S.some(s=>Math.hypot(s[0]-x,s[1]-z)<s[2]+.1)));G.leaves.push({x,z,vx:0,vz:0,h:0,vh:0,r:rnd()*6.28,s:.85+rnd()*.4,c:Math.floor(rnd()*5),gold:n<y.gold})}G.all=y.leaves;
+    G.help=Array.from({length:G.up.help},(_,i)=>({x:i?3.4:-3.4,z:0,vx:0,vz:0,yaw:0,to:null,w:0}));say('yard',{i})};
+  G.cost=k=>SHOP[k].cost[G.up[k]];G.can=k=>G.cost(k)!==undefined&&G.money>=G.cost(k);G.buy=k=>{if(!G.can(k))return false;G.money-=G.cost(k);G.up[k]++;say('bought',{g:k});return true};G.next=()=>{if(G.phase==='shop')G.start(G.yard+1)};
+  const wall=(o,r,m)=>{const y=G.Y();o.x=cl(o.x,-y.W+m,y.W-m);o.z=cl(o.z,-y.D+m,y.D-m);for(const s of G.S){const dx=o.x-s[0],dz=o.z-s[1],d=Math.hypot(dx,dz),q=s[2]+r;if(d<q&&d>1e-4){o.x=s[0]+dx/d*q;o.z=s[1]+dz/d*q}}};
+  function take(l){G.in++;G.total++;G.heap=G.in/G.all;const v=l.gold?12:1;G.money+=v;G.combo=G.comboT>0?G.combo+1:1;G.comboT=.6;G.score+=l.gold?60:3+Math.min(5,Math.floor(G.combo/25));if(l.gold)say('gold',{x:l.x,z:l.z});else say('leaf',{n:G.combo})}
+  // mx, mz: where to walk (-1..1), blow: is the blower on, face: turn there without walking, or null
+  G.step=(dt,mx=0,mz=0,blow=false,face=null)=>{if(G.phase==='over'||G.phase==='shop')return;G.t+=dt;
+    if(G.phase==='done'){for(const l of G.leaves){const d=Math.hypot(l.x,l.z)||1;l.x-=l.x/d*9*dt;l.z-=l.z/d*9*dt;l.h=Math.min(1.2,l.h+dt*2)}G.leaves=G.leaves.filter(l=>Math.hypot(l.x,l.z)>HEAP*.7);G.vx=G.vz=0;if((G.wait-=dt)<=0){if(G.yard>=YARDS.length-1){G.phase='over';say('over')}else{G.phase='shop';say('shop')}}return}
+    const was=G.left;G.left-=dt;if(was>15&&G.left<=15)say('hurry');G.comboT-=dt;const m=Math.hypot(mx,mz),v=SPEED[G.up.shoes]*(blow?SLOW*(.2+.8*Math.max(0,m>.15?Math.cos(Math.atan2(mx,mz)-G.yaw):1)):1);if(m>1){mx/=m;mz/=m}const ox=G.x,oz=G.z;G.x+=mx*v*dt;G.z+=mz*v*dt;wall(G,.3,.45);{const d=Math.hypot(G.x,G.z),q=HEAP+.25;if(d<q&&d>1e-4){G.x*=q/d;G.z*=q/d}}G.vx=(G.x-ox)/dt;G.vz=(G.z-oz)/dt;
+    let f=m>.15?Math.atan2(mx,mz):face;if(f!==null&&f!==undefined){const d=Math.atan2(Math.sin(f-G.yaw),Math.cos(f-G.yaw));G.yaw+=cl(d,-11*dt,11*dt)}G.blow=blow;G.air+=((blow?1:0)-G.air)*Math.min(1,dt*9);
+    if(G.wind){if((G.wind.t-=dt)<=0)G.wind=null}else if((G.windIn-=dt)<=0){const a=rnd()*6.283;G.wind={x:Math.cos(a),z:Math.sin(a),t:2.4};G.windIn=G.Y().wind+rnd()*4;say('wind',{a})}
+    const R=FAR[G.up.power],An=ANG[G.up.wide],F=FORCE[G.up.power],sx=Math.sin(G.yaw),sz=Math.cos(G.yaw),nx=G.x+sx*.35,nz=G.z+sz*.35,y=G.Y();let moved=0;
+    for(const h of G.help){h.w-=dt;if(!h.to||h.w<0||Math.hypot(h.to.x,h.to.z)<HEAP){let b=null,s=1e9;for(let i=0;i<14;i++){const l=G.leaves[Math.floor(rnd()*G.leaves.length)];if(!l)break;const d=Math.hypot(l.x-h.x,l.z-h.z)-Math.hypot(l.x,l.z)*.3;if(d<s){s=d;b=l}}h.to=b;h.w=5;h.push=false}if(h.to){const l=h.to,d=Math.hypot(l.x,l.z)||1,bx=l.x+l.x/d*.75,bz=l.z+l.z/d*.75;if(!h.push&&Math.hypot(bx-h.x,bz-h.z)<.3)h.push=true;const tx=h.push?0:bx,tz=h.push?0:bz,q=Math.hypot(tx-h.x,tz-h.z)||1,V=h.push?2.4:3.4,px=h.x,pz=h.z;h.x+=(tx-h.x)/q*V*dt;h.z+=(tz-h.z)/q*V*dt;if(Math.hypot(h.x,h.z)<HEAP+.5){h.to=null;h.push=false}wall(h,.3,.45);{const e=Math.hypot(h.x,h.z),k=HEAP+.3;if(e<k&&e>1e-4){h.x*=k/e;h.z*=k/e}}h.vx=(h.x-px)/dt;h.vz=(h.z-pz)/dt}}
+    for(let i=G.leaves.length-1;i>=0;i--){const l=G.leaves[i];
+      if(blow){const dx=l.x-nx,dz=l.z-nz,d=Math.hypot(dx,dz);if(d<R){const a=d<.3?0:Math.acos(cl((dx*sx+dz*sz)/d,-1,1));if(a<An){const k=F*(1-d/R*.75)*(1-a/An*.45);const q=(dx*sz-dz*sx)*.22;l.vx+=(sx-sz*q)*k*dt;l.vz+=(sz+sx*q)*k*dt;if(l.h<.7)l.vh+=k*dt*.22;moved++}}}
+      for(const h of G.help)if(h.push){const dx=l.x-h.x,dz=l.z-h.z,d=Math.hypot(dx,dz),e=Math.hypot(h.x,h.z);if(d<.95&&(dx*-h.x+dz*-h.z)/e>-.1){l.vx=-h.x/e*2.9;l.vz=-h.z/e*2.9}}
+      if(G.wind){l.vx+=G.wind.x*5*dt;l.vz+=G.wind.z*5*dt;l.vh+=dt*1.2}
+      if(!l.vx&&!l.vz&&!l.h&&!l.vh)continue;const s=Math.hypot(l.vx,l.vz),dr=Math.max(0,1-dt*(l.h>.03?1.0:1.8));l.vx*=dr;l.vz*=dr;if(s<.05&&l.h<=0){l.vx=l.vz=0}l.x+=l.vx*dt;l.z+=l.vz*dt;l.r+=s*dt*2;l.vh-=3.2*dt;l.h+=l.vh*dt;if(l.h<=0){l.h=0;l.vh=0}else if(l.h>.9){l.h=.9;l.vh=0}
+      if(Math.hypot(l.x,l.z)<HEAP){G.leaves.splice(i,1);take(l);continue}wall(l,.06,1.0)}
+    G.moved=moved;
+    if(G.in>=G.all*NEED){for(const l of G.leaves)take({...l,gold:l.gold});G.events=G.events.filter(e=>e.k!=='leaf');const b=Math.ceil(G.left)*12;G.score+=b+200;G.money+=40;G.phase='done';G.wait=2.6;if(G.yard===YARDS.length-1){G.won=true;G.wait=4.4;G.score+=800}say('clean',{b:b+200})}
+    else if(G.left<=0){G.left=0;G.phase='over';say('over')}};
+  G.start(from);return G}
+
+/* ---------- a player for the tests ---------- */
+export const SKILL={beginner:{think:.9,err:.6,pick:3,shop:['shoes','help']},middle:{think:.4,err:.3,pick:9,shop:['power','help','wide','shoes']},good:{think:.18,err:.1,pick:30,shop:['wide','power','help','shoes']}};
+export function player(k,rnd=Math.random){let mt=0,to=null,t=0,mode=0,off=0;return(G,dt)=>{if(G.phase==='shop'){for(let i=0;i<2;i++)for(const s of k.shop)G.buy(s);G.next();to=null;return[0,0,false]}if(G.phase!=='play')return[0,0,false];
+  if((t-=dt)<=0||!to){t=k.think*(.6+rnd()*.8);if(mode===0||!to){let s=-1e9;for(let i=0;i<k.pick;i++){const l=G.leaves[Math.floor(rnd()*G.leaves.length)];if(!l)break;let n=0;for(let j=0;j<G.leaves.length;j+=3){const o=G.leaves[j];if(Math.hypot(o.x-l.x,o.z-l.z)<1.9)n++}const d=Math.hypot(l.x,l.z),q=n*1.0-Math.hypot(l.x*(1+1.3/d)-G.x,l.z*(1+1.3/d)-G.z)*1.0;if(q>s){s=q;to=l}}off=(rnd()-.5)*2*k.err}}
+  if(!to)return[0,0,false];const d=Math.hypot(to.x,to.z)||1,bx=to.x*(1+2/d),bz=to.z*(1+2/d);
+  if(mode===0){const q=Math.hypot(bx-G.x,bz-G.z);if(q<.6||(mt+=dt)>2.2){mt=0;mode=1;return[0,0,true,Math.atan2(-G.x,-G.z)]}let dx=(bx-G.x)/q,dz=(bz-G.z)/q;const e=Math.hypot(G.x,G.z);if(e<HEAP+1&&(dx*-G.x+dz*-G.z)>0){const w=G.x*dz-G.z*dx>0?1:-1;dx=-G.z/e*w;dz=G.x/e*w}return[dx,dz,false]}
+  const a=Math.atan2(-G.x,-G.z)+off;if(Math.hypot(G.x,G.z)<HEAP+1.5||Math.hypot(to.x,to.z)<HEAP||!G.moved&&Math.abs(Math.atan2(Math.sin(a-G.yaw),Math.cos(a-G.yaw)))<.2){mode=0;to=null;return[0,0,false]}return[Math.sin(a)*.8,Math.cos(a)*.8,true]}}
+export function play(k,rnd=Math.random){const G=newGame(rnd),b=player(k,rnd),log=[];while(G.phase!=='over'&&G.t<500){G.step(1/60,...b(G,1/60));for(const e of G.events)if(e.k==='clean'||e.k==='over')log.push(Math.round(G.left)+'s '+Math.round(G.in/G.all*100)+'%');G.events.length=0}return{won:G.won,t:G.t,score:G.score,yard:G.yard,log,up:G.up}}

@@ -128,14 +128,14 @@ function rlGoalPart(p,id){const G=rlGoal(p,id),g=rlGoalSt(p,id);if(!G)return 0;
 function rlGoalView(p,id){const G=rlGoal(p,id);if(!G)return null;const g=rlGoalSt(p,id);
   return{...G,gift:undefined,who:G.who&&G.who.map(rlFolk),key:id+'/'+(p.clr[id]||0),keys:G.k==='cages'?rlGoalKeys(p,id):0,st:{...g}}}
 // one line about it for the panel on the map
-const rlGoalTip=(p,id)=>{const G=rlGoal(p,id);if(!G)return'';return G.k==='sacks'?`Carry every ${G.thing} away. ${G.why}`:G.k==='blast'?`Kick a fire barrel into every ${G.thing}. ${G.why}`:G.k==='lights'?`${G.need?'Three lamps':G.of==='heat'?'All fires':'All lamps'} have to burn at the same time. ${G.why}`:G.k==='sluice'?`${G.todo||'Open both sluices at the same time.'} ${G.why}`:G.k==='cages'?'Every pack you beat leaves a key. Free people help you.':`After a fight one of them runs to the ${G.alarm}. Catch it.`};
+const rlGoalTip=(p,id)=>{const G=rlGoal(p,id);if(!G)return'';return G.k==='sacks'?`Carry every ${G.thing} away. ${G.why}`:G.k==='blast'?`Kick a fire barrel into ${G.at.length>1?'every':'the'} ${G.thing}. ${G.why}`:G.k==='lights'?`${G.need?'Three lamps':G.of==='heat'?'All fires':'All lamps'} have to burn at the same time. ${G.why}`:G.k==='sluice'?`${G.todo||'Open both sluices at the same time.'} ${G.why}`:G.k==='cages'?'Every pack you beat leaves a key. Free people help you.':`After a fight one of them runs to the ${G.alarm}. Catch it.`};
 
 // something happened in the camp: 'in' a sack is safe or something has blown up, 'dry' both wheels are turned or every light burns, 'out' a cage opened, 'caught' or 'rang' the runner, 'off' the alarm is gone
 function rlCampGoal(id,what,i){const p=P_(),G=p&&rlGoal(p,id);if(!G||!rlCampOpen(p,id))return{ok:false};const g=rlGoalSt(p,id);let msg='';
   if(what==='in'&&rlGoalMany(G)){(g.in||(g.in={}))[i]=1;const n=G.at.length-Object.keys(g.in).length;msg=n?'':'That was the last one. Now they are weaker.'}
   else if(what==='dry'&&(G.k==='sluice'||G.k==='lights')){g.dry=1;msg=G.dry||'The water runs off. They can’t heal any more.'}
   else if(what==='out'&&G.k==='cages'){if((g.out||{})[i])return{ok:false};if(rlGoalKeys(p,id)<1)return{ok:false,msg:'Locked. Beat a pack to get a key.'};
-    (g.out||(g.out={}))[i]=1;(g.help||(g.help=[])).push(i);msg=G.gift[i].t}
+    (g.out||(g.out={}))[i]=1;(g.help||(g.help=[])).push(i);msg=rlPackLeft(p,id).length?G.gift[i].t:RL_CAST[G.who[i]].n+' is free and thanks you.'}
   else if(G.k==='runner'){if(what==='off')g.off=1;else if(what==='rang')g.rang=1;delete g.run}
   else return{ok:false};
   rlSave(ui.sId);

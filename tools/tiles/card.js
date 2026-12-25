@@ -1,0 +1,5 @@
+/* Makes the arcade card picture, art/tiles-card.webp, from the running game: node tools/tiles/card.js <file.png> (site served on 8123), then convert the png */
+const {open,crash}=require('../arcade/kit');(async()=>{const q=await open('tiles','640x280',false,'/tmp');await q.p.addStyleTag({content:'body>:not(#view){visibility:hidden!important}'});
+await q.E(()=>{T.hold(true);T.begin();T.quality(0);T.R.setPixelRatio(2);const G=T.newGame(Math.random);G.start();G.events.length=0;T.G=G;T.auto=()=>({});G.n=1;for(const t of G.tiles){t.x=t.x0=[0,.2,-1.3,.6,1.9,.3,-1.6,-.2,1.4][t.i%9];t.go=0;t.w=2.2;t.gift=null;t.star=t.i===4||t.i===7}Object.assign(G.me,{x:.1,safe:99});T.view.fresh=true;G.u=.2;for(let i=0;i<14;i++)T.advance(1/60);
+  const R=T.R,c=new T.THREE.PerspectiveCamera(32,640/280,.1,260),X=T.view.px,Z=T.view.pz;c.position.set(X-2.7,3.1,Z+6.2);c.lookAt(X+.5,1.65,Z-1.5);c.updateMatrixWorld();window.draw_=()=>{T.me.at.visible=true;T.me.at.rotation.y=-.25;R.info.render.frame++;R.render(T.scene,c)}});
+await q.E(()=>draw_());await q.p.screenshot({path:process.argv[2]||'/tmp/tilescard.png'});await q.b.close()})().catch(crash)

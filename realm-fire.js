@@ -32,6 +32,10 @@ function material(){if(mat)return mat;const map=new THREE.TextureLoader().load(n
       if(vFire.y>.5){float d=1.-length(vMapUv-.5)*2.;if(d<=0.)discard;diffuseColor=vec4(mix(vec3(1.,.3,.04),vec3(1.,.86,.45),d),vFire.z*min(1.,d*2.));}
       else{float f=floor(vFire.x),x=clamp(vMapUv.x,.02,.98);vec4 a=texture2D(map,vec2((mod(f,16.)+x)/16.,vMapUv.y)),b=texture2D(map,vec2((mod(f+1.,16.)+x)/16.,vMapUv.y));diffuseColor=mix(a,b,fract(vFire.x));diffuseColor.a*=smoothstep(.03,.16,vMapUv.y);if(diffuseColor.a<.01)discard;}`)};
   mat.customProgramCacheKey=()=>'fire';return mat}
+// candle flames: one painted tongue at every spot [x,y,z] of the list, h m high, all in one mesh
+export function wicks(list,h=.2){const p=[],uv=[],f=[],ix=[],B=new THREE.Box3();list.forEach(([x,y,z],i)=>{const n=i*4;B.expandByPoint(new THREE.Vector3(x,y,z));for(const[u,v]of[[0,0],[1,0],[1,1],[0,1]]){p.push(x,y,z);uv.push(u,v);f.push(h*.85,h*1.22,i*.37%1,0)}ix.push(n,n+1,n+2,n,n+2,n+3)});
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setAttribute('fire',new THREE.Float32BufferAttribute(f,4));g.setIndex(ix);g.boundingSphere=B.getBoundingSphere(new THREE.Sphere());g.boundingSphere.radius+=h*2;
+  const m=new THREE.Mesh(g,material());m.renderOrder=3;return m}
 export function makeFire(r=.45,h=1.25){const key=r+'|'+h;let g=shapes.get(key);
   if(!g){const p=[],uv=[],f=[],ix=[],quad=(x,y,z,w,t,m,s)=>{const n=p.length/3;for(const[u,v]of[[0,0],[1,0],[1,1],[0,1]]){p.push(x,y,z);uv.push(u,v);f.push(w,t,m,s)}ix.push(n,n+1,n+2,n,n+2,n+3)};
     // the painted flame fills about a third of its picture's width and four fifths of its height

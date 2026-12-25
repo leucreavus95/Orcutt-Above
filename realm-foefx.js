@@ -12,8 +12,14 @@ const FOE_GOO={g:'',e:'-red',t:'-blue'};
 const FOE_BREATH={e:['#fff0a0','#ff8a1c','#c81e08'],t:['#e4fbff','#38b8e8','#0b5f9a'],l:['#ffffff','#ffe27a','#d99a1e'],s:['#ffffff','#bfe6ff','#6fa9d6']};
 const FOE_GHOST={t:'#6fe6ee',l:'#ffe58a',d:'#b98aff',s:'#cfeeff',a:'#ffc070'},FOE_WISP={t:'#0a8cf0',l:'#ffb414',s:'#6fd4ff',a:'#ff6200'};
 const FOE_WIND={g:'#a8f0b8',l:'#ffe08a',d:'#c99bff',s:'#cfeeff'},FOE_FEATHER={g:['#1f8a4e','#8fd8a8'],l:['#b97a12','#ffdf8f'],d:['#7a2cb4','#d0a4ff'],s:['#2a68b4','#bfe0ff']};
+// each kind's own way home after a blow (renbattle/fx/monsters.js); the inkling never leaves its place
+const MON_HOME={slime:'bounce',wolf:'gallop',treant:'vine',owl:'loop',golem:'stones',imp:'fire',drake:'blast',crab:'scuttle',wisp:'comet',specter:'mist',papergolem:'plane'};
 const foeCol=(map,u,any)=>map[rlFoeReg(u.el)]||map[any];
-// a soft light of any color; pale: how white its heart is
+// what a drake breathes: the land's own, but in the Archive his element, so that a water drake breathes water there and not fire
+const draReg=u=>{const r=rlFoeReg(u.el);return r==='a'&&u.el==='water'?'t':r};
+// a soft light of any color; pale: how white its heart is. Each one is painted once and kept, so a chance paleness comes from vPale, in steps of a
+// twentieth that nobody can tell apart: every spark used to get a picture of its own, 2000 after an hour
+const vPale=(a,b)=>Math.round(vR(a,b)*20)/20;
 function fxTone(col,pale=.75){const k=col+pale;if(!FX_DOT[k]){const n=parseInt(col.slice(1),16),c=[n>>16,n>>8&255,n&255],h=c.map(v=>Math.round(v+(255-v)*pale));fxDot(k,[[0,`rgba(${h},1)`],[.35,`rgba(${c},.85)`],[1,`rgba(${c},0)`]])}return k}
 const foeRgba=(col,a)=>{const n=parseInt(col.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${a})`};
 
@@ -21,7 +27,7 @@ const foeRgba=(col,a)=>{const n=parseInt(col.slice(1),16);return`rgba(${n>>16},$
 // a soft puff that flies off and fades. add: it shines
 function foePuff(p,size,{vx=0,vy=0,life=.5,col,pale=.5,add=true,grow=1.1,a=.85,slow=.6}={}){let x=p.x,y=p.y;const k=fxTone(col,pale);
   fxAdd(life,0,(c,u,dt)=>{x+=vx*dt*(1-u*slow);y+=vy*dt*(1-u*slow);if(add)c.globalCompositeOperation='lighter';fxPic(c,FX_DOT[k],x,y,size*(.6+grow*u),{a:a*(1-u)})})}
-function foeBlast(p,n,m,speed,col){fxGlow(fxTone(col),p,1.3*m,.25);for(let i=0;i<n;i++){const a=i*2.4,v=speed*vR(.5,1.2)*m;foePuff(p,vR(.2,.42)*m,{vx:Math.cos(a)*v,vy:Math.sin(a)*v*.8-.25*speed*m,life:vR(.35,.6),col,pale:vR(.2,.8)})}}
+function foeBlast(p,n,m,speed,col){fxGlow(fxTone(col),p,1.3*m,.25);for(let i=0;i<n;i++){const a=i*2.4,v=speed*vR(.5,1.2)*m;foePuff(p,vR(.2,.42)*m,{vx:Math.cos(a)*v,vy:Math.sin(a)*v*.8-.25*speed*m,life:vR(.35,.6),col,pale:vPale(.2,.8)})}}
 // light that hangs in the air behind a hand, a tail or a mouth. lines: how many, side by side
 function foeTrail(uid,d,m,dur,col,{delay=0,w=.14,open=false,lines=1,keep=.2}={}){const H=[],S=Array.from({length:12+4*lines},(_,i)=>{const o=vR(-.5,.5),k=1-Math.abs(o)*2;return{o:lines>1?((i%lines)-(lines-1)/2)/lines+o*.22:o,r:vR(.012,.05)*(.5+k),a:vR(0,.22),b:vR(.4,1)*(.6+.4*k),al:vR(.3,.85),w:i%3===0}});fxAdd(dur+keep,delay,(c,u,dt,t)=>{const p=t<dur&&fxHand(uid,d,open);if(p)H.unshift([p.x,p.y,t]);while(H.length&&t-H[H.length-1][2]>keep)H.pop();if(H.length<2)return;
   // a smooth curve through the places it was, as a ribbon that thins out toward the oldest
@@ -31,8 +37,8 @@ function foeTrail(uid,d,m,dur,col,{delay=0,w=.14,open=false,lines=1,keep=.2}={})
   for(const s of S){const i0=s.a*E|0,i1=Math.max(i0+2,s.b*E|0);if(i1>E)continue;c.globalAlpha=s.al;c.fillStyle=s.w?'#ffffff':col;c.beginPath();const at=(i,sd)=>{const f=1-i/E,z=(i-i0)/(i1-i0),r=s.r*w*m*Math.sin(Math.PI*Math.pow(z,.55)),o=s.o*w*m*(.35+.65*f)*(lines>1?1.5:1)*Math.min(1,i*.3+.3);c.lineTo(P[i][0]+N[i][0]*(o+r*sd),P[i][1]+N[i][1]*(o+r*sd))};for(let i=i0;i<=i1;i++)at(i,1);for(let i=i1;i>=i0;i--)at(i,-1);c.fill()}})}
 // claw marks ripped across a body: bare, burning or frozen, as their color says. turn: their slant
 function foeClaws(p,size,{turn=.7,flip=1,col='#ffffff',life=.6,delay=0}={}){const k=fxKindOf(col);fx3(k==='fire'?'rip-fire':'frost water volt'.includes(k)&&col!=='#ffffff'?'rip-ice':'rip',p,size*.66,{life,delay,d:flip,r:turn})}
-const foeDust=(p,size,o)=>fxCloud('crag-dust',p,size,{life:.55,a:.7,...o});
-const foeStones=(p,n,m,o)=>{const L=CRAG_ROCK.map(k=>fxTint(k,'#b9b2a6')||k);fxBits(L,{x:p.x,y:p.y-.1*m},n,m,{out:[.8,2.4],up:[1.6,3.4],size:[.08,.17],life:[.6,1],floor:p.y,...o})};
+const foeDust=(p,size,o)=>fxCloud(fxGround()==='frost'?'crag-snow':'crag-dust',p,size,{life:.55,a:.7,...o});
+const foeStones=(p,n,m,o)=>{const L=fxGround()==='frost'?[0,1,2,3].map(i=>'shard-ice#'+i):CRAG_ROCK.map(k=>fxTint(k,'#b9b2a6')||k);fxBits(L,{x:p.x,y:p.y-.1*m},n,m,{out:[.8,2.4],up:[1.6,3.4],size:[.08,.17],life:[.6,1],floor:p.y,...o})};
 const foeAims=e=>e.t.map(fxSpot).filter(Boolean);
 
 /* ---------- the golem ---------- */
@@ -40,11 +46,11 @@ const foeAims=e=>e.t.map(fxSpot).filter(Boolean);
 async function golSlam(u,e){const R=await fxRunIn(u,e.t[0],0,{reach:1.1,lead:.7,early:.12,after:.85});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.2,0);
   treCrack(p,1.9*m,2.2);fxRing(p,1.7,.5,'#fff0cf',m);foeDust({x:p.x,y:p.y-.1*m},1.1*m);for(const s of[-1,1])foeDust({x:p.x+s*.5*m,y:p.y},.7*m,{delay:.04});foeStones(p,14,m);rlbShake(true);R.home();await rlbDelay(110);return true}
 // Harden: he knocks his fists together twice, then stands like a rock
-async function golHarden(u){const a=fxSpot(u.uid),d=fxDir(u),lead=1.05,m=a&&a.m;if(!a)return false;RlFig3d.move(u.uid,1,lead);
-  const knock=n=>()=>{const r=fxHand(u.uid,d),l=fxHand(u.uid,d,true);if(!r||!l)return;const p=fxMix(r,l,.5);foeStones({x:p.x,y:p.y+.1*m},n,m,{size:[.05,.11],floor:a.y});fxGlow('gold',p,.6*m,.2);rlbShake(false)};fxLater(.38,knock(5));fxLater(.7,knock(8));
-  await rlbDelay(lead*1000);fxRing(a,1.8,.7,'#ffe0a0',m);fxRing(a,1.2,.7,'#ffe0a0',m,.12);fxGlow('gold',{x:a.x,y:a.y-.6*m},2.2*m,.55);foeDust({x:a.x-.6*m,y:a.y},.8*m);foeDust({x:a.x+.6*m,y:a.y},.8*m);rlbShake(false);
-  // stones lift off the ground around him, and snap onto his body
-  for(let i=0;i<9;i++){const w=i/9*6.283,n=rlRand(CRAG_ROCK),im=fxTint(n,'#b9b2a6')||n,s=vR(.14,.24)*m,r0=vR(0,6);fxAdd(.95,i*.02,(c,k)=>{const g=fxEase(Math.min(1,k/.55)),z=k>.6?fxEase((k-.6)/.4):0,r=(.95-.65*z)*m;fxPic(c,im,a.x+Math.cos(w+k*2)*r,a.y-(.1+.75*g)*m+Math.sin(w+k*2)*r*FX_FLAT*(1-z),s*Math.min(1,k*6),{r:r0+k*4,a:k>.9?(1-k)*10:1})})}
+async function golHarden(u){const a=fxSpot(u.uid),d=fxDir(u),lead=1.05,m=a&&a.m,ice=fxGround()==='frost',ring=ice?'#bfe6ff':'#ffe0a0',glow=ice?fxTone(ring,.7):'gold';if(!a)return false;RlFig3d.move(u.uid,1,lead);
+  const knock=n=>()=>{const r=fxHand(u.uid,d),l=fxHand(u.uid,d,true);if(!r||!l)return;const p=fxMix(r,l,.5);foeStones({x:p.x,y:p.y+.1*m},n,m,{size:[.05,.11],floor:a.y});fxGlow(glow,p,.6*m,.2);rlbShake(false)};fxLater(.38,knock(5));fxLater(.7,knock(8));
+  await rlbDelay(lead*1000);fxRing(a,1.8,.7,ring,m);fxRing(a,1.2,.7,ring,m,.12);fxGlow(glow,{x:a.x,y:a.y-.6*m},2.2*m,.55);foeDust({x:a.x-.6*m,y:a.y},.8*m);foeDust({x:a.x+.6*m,y:a.y},.8*m);rlbShake(false);
+  // stones (ice in the ice land) lift off the ground around him, and snap onto his body
+  for(let i=0;i<9;i++){const w=i/9*6.283,n=rlRand(CRAG_ROCK),im=ice?'shard-ice#'+i%4:fxTint(n,'#b9b2a6')||n,s=vR(.14,.24)*m,r0=vR(0,6);fxAdd(.95,i*.02,(c,k)=>{const g=fxEase(Math.min(1,k/.55)),z=k>.6?fxEase((k-.6)/.4):0,r=(.95-.65*z)*m;fxPic(c,im,a.x+Math.cos(w+k*2)*r,a.y-(.1+.75*g)*m+Math.sin(w+k*2)*r*FX_FLAT*(1-z),s*Math.min(1,k*6),{r:r0+k*4,a:k>.9?(1-k)*10:1})})}
   await rlbDelay(300);return true}
 
 /* ---------- the slime ---------- */
@@ -81,12 +87,12 @@ async function wolHowl(u,e){const T=foeAims(e),a=fxSpot(u.uid),d=fxDir(u),lead=.
 async function draWhip(u,e){const s=fxSpot(u.uid),R=await fxRunIn(u,e.t[0],0,{reach:1.45,own:true,lead:.6,early:.05,after:1.25});if(!R||!s)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.05,.6);
   foeTrail(u.uid,d,m,.3,'#ffe9c0',{w:.36,keep:.3});vfxPuff(p,22,m);fxRing(q,1.4,.4,'#fff0cf',m);foeDust({x:q.x,y:q.y-.05*m},.9*m);foeStones(q,6,m,{size:[.05,.1]});rlbShake(true);R.home();await rlbDelay(110);return true}
 // Breath: he rears up, fills his chest and pours fire (or water, frost, light) over the whole team
-async function draBreath(u,e){const T=foeAims(e),a=fxSpot(u.uid),d=fxDir(u),lead=.84,reg=rlFoeReg(u.el),C=foeCol(FOE_BREATH,u,'e');if(!T.length||!a)return false;RlFig3d.move(u.uid,1,lead);
+async function draBreath(u,e){const T=foeAims(e),a=fxSpot(u.uid),d=fxDir(u),lead=.84,reg=draReg(u),C=FOE_BREATH[reg]||FOE_BREATH.e;if(!T.length||!a)return false;RlFig3d.move(u.uid,1,lead);
   for(let t=.3;t<lead;t+=.06)fxLater(t,()=>{const p=fxHand(u.uid,d,true);if(p)foePuff({x:p.x+d*vR(.1,.5)*a.m,y:p.y+vR(-.3,.3)*a.m},.14*a.m,{vx:-d*.8*a.m,life:.25,col:C[1]})});
   await rlbDelay(lead*1000);rlbShake(false);fxRing(a,1.1,.5,'dust',a.m);
   // a stream to each of them, out of his mouth: white hot at first, dark at the end
-  const K=C.map((c,i)=>fxTone(c,[.7,.3,.05][i])),shine=reg!=='t'&&reg!=='s',dur=.98;let owed=0,n=0;fxAdd(dur,0,(c0,u0,dt)=>{owed+=dt*Math.min(190,80+T.length*30);const p=fxHand(u.uid,d,true);if(!p)return;while(owed>1){owed--;const q=T[n++%T.length],b={x:q.x-d*vR(-.35,.45)*q.m,y:q.y-vR(.05,.95)*q.m},o={x:p.x+d*.05*a.m,y:p.y+vR(-.03,.03)*a.m},s=vR(.75,1.15)*q.m,h=vR(.4,.55);
-    const pic=reg==='s'?'blast-frost':reg==='t'||reg==='l'?null:'blast-fire',tn=vR(-.6,.6);if(pic&&n%3)continue;
+  const K=C.map((c,i)=>fxTone(c,[.7,.3,.05][i])),shine=reg!=='t'&&reg!=='s',dur=.98;let owed=0,n=0;fxAdd(dur,0,(c0,u0,dt)=>{owed+=dt*Math.min(190,80+T.length*30);const p=fxHand(u.uid,d,true);if(!p)return;while(owed>1){owed--;const i=n++,pic=reg==='s'?'blast-frost':reg==='t'||reg==='l'?null:'blast-fire',one=pic?T.length>1?2:3:1;if(i%one)continue;const q=T[i/one%T.length],b={x:q.x-d*vR(-.35,.45)*q.m,y:q.y-vR(.05,.95)*q.m},o={x:p.x+d*.05*a.m,y:p.y+vR(-.03,.03)*a.m},s=vR(.75,1.15)*q.m,h=vR(.4,.55);
+    const tn=vR(-.6,.6);
     fxAdd(h,0,(c,k)=>{const x=fxMix(o,b,1-Math.pow(1-k,1.4)),z=s*(.3+.95*k),al=Math.min(1,k*8)*Math.pow(1-k,.55),f=k<.3?0:Math.min(1,(k-.3)/.45);if(pic){fx3Draw(c,pic,.1+k*.62,x,z*.62,{a:al*1.1,r:tn});return}fxPic(c,FX_DOT[K[1]],x.x,x.y,z,{a:al*(1-f)});fxPic(c,FX_DOT[K[2]],x.x,x.y,z*1.1,{a:al*f*.9});if(k<.75){if(shine)c.globalCompositeOperation='lighter';fxPic(c,FX_DOT[K[0]],x.x,x.y,z*.85,{a:al*.6*(1-k/.75)})}})}});
   await rlbDelay(420);T.forEach((q,i)=>fxLater(i*.05,()=>{if(reg==='t')kaiSplash(q,.8,q.m,4);else if(reg==='s')arloShards({x:q.x,y:q.y-.5*q.m},6,q.m);else if(reg==='l')fxSparks('gold',{x:q.x,y:q.y-.5*q.m},12,q.m);else{renBurst({x:q.x,y:q.y-.4*q.m},q.m*.8);renBurn(q,.8)}}));rlbShake(true);await rlbDelay(60);return true}
 
@@ -95,13 +101,14 @@ async function draBreath(u,e){const T=foeAims(e),a=fxSpot(u.uid),d=fxDir(u),lead
 async function speTouch(u,e){const G=foeCol(FOE_GHOST,u,'d'),s=fxSpot(u.uid);if(!s)return false;const R=await fxRunIn(u,e.t[0],0,{reach:1.55,own:true,lead:.48,early:.05,after:1.45});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.05,.85);
   foeTrail(u.uid,d,m,.16,G,{lines:3});foeClaws(p,.95*m,{flip:d,col:G});vfxPuff(p,8,m);rlbShake(false);fxLater(.23,()=>{foeClaws(p,.95*m,{flip:-d,col:G,turn:.6});vfxPuff(p,8,m);rlbShake(false)});
   // warm light streams out of the target, into his mouth
-  for(let t=.45;t<.82;t+=.018)fxLater(t,()=>{const a={x:q.x+vR(-.25,.25)*m,y:q.y-vR(.4,1.15)*m},via={x:a.x-d*vR(.2,.5)*m,y:a.y-vR(.2,.6)*m},k0=fxTone(G,vR(.4,.9)),r=vR(.1,.2)*m;fxAdd(.36,0,(c,k)=>{const b=fxHand(u.uid,d,true)||a,x=fxMix(fxMix(a,via,k),fxMix(via,b,k),k);c.globalCompositeOperation='lighter';fxPic(c,FX_DOT[k0],x.x,x.y,r*(1.2-.7*k),{a:Math.min(1,k*6)*.9})})});
+  for(let t=.45;t<.82;t+=.018)fxLater(t,()=>{const a={x:q.x+vR(-.25,.25)*m,y:q.y-vR(.4,1.15)*m},via={x:a.x-d*vR(.2,.5)*m,y:a.y-vR(.2,.6)*m},k0=fxTone(G,vPale(.4,.9)),r=vR(.1,.2)*m;fxAdd(.36,0,(c,k)=>{const b=fxHand(u.uid,d,true)||a,x=fxMix(fxMix(a,via,k),fxMix(via,b,k),k);c.globalCompositeOperation='lighter';fxPic(c,FX_DOT[k0],x.x,x.y,r*(1.2-.7*k),{a:Math.min(1,k*6)*.9})})});
   fxLater(.45,()=>fxAdd(.7,0,(c,k)=>{c.globalAlpha=.55*Math.sin(Math.PI*k);fxPic(c,FX_DOT[fxTone('#cfe9f5',.5)],q.x,q.y-.6*m,1.7*m,{a:.55*Math.sin(Math.PI*k)})}));
   fxLater(.85,()=>{arloShards({x:p.x,y:p.y},9,m,.12);fxRing(q,1.3,.45,G,m);rlbShake(true)});R.home();await rlbDelay(110);return true}
 const foeSs=(a,b,x)=>fxEase(Math.min(1,Math.max(0,(x-a)/(b-a))));
-// a dead knight's gauntlet that bursts out of the floor under someone, clenches, and sinks back. G: the light that comes up with it
+// a dead knight's gauntlet that bursts out of the floor under someone, clenches, and sinks back. It reaches to the waist, so that his head and
+// his health bar stay in sight. G: the light that comes up with it
 function graveHand(q,G,delay,onUp){const m=q.m;for(let i=0;i<7;i++)fxLater(delay+i*.06,()=>foePuff({x:q.x+vR(-.4,.4)*m,y:q.y+vR(-.08,.08)*m},vR(.3,.5)*m,{vy:-.5*m,life:.5,col:G,pale:.2,a:.5}));treCrack(q,1.2*m,1.5);
-  fx3('hand',{x:q.x,y:q.y+.06*m},1.02*m,{delay:delay+.42,life:1.25,d:Math.random()<.5?1:-1});if(onUp)fxLater(delay+.56,onUp)}
+  fx3('hand',{x:q.x,y:q.y+.1*m},.6*m,{delay:delay+.42,life:1.25,d:Math.random()<.5?1:-1});if(onUp)fxLater(delay+.56,onUp)}
 // Grave Grasp: he drives his claws into the ground, and giant hands burst up under everyone
 async function speGrasp(u,e){const T=foeAims(e),a=fxSpot(u.uid),d=fxDir(u),G=foeCol(FOE_GHOST,u,'d'),lead=.66;if(!T.length||!a)return false;RlFig3d.move(u.uid,1,lead);await rlbDelay(lead*1000);
   for(const o of[false,true]){const p=fxHand(u.uid,d,o);if(p&&!o){foeDust({x:p.x,y:a.y},.6*a.m);foeStones({x:p.x,y:a.y},6,a.m,{size:[.05,.1]})}}rlbShake(false);
@@ -126,12 +133,12 @@ const FOE_QUILL={};function foeQuill(C){const k=C[0];if(FOE_QUILL[k])return FOE_
 // feathers that drift down
 const foeShed=(p,n,m,C)=>{for(let i=0;i<n;i++)vfxP({x:p.x+vR(-.3,.3)*m,y:p.y+vR(-.3,.3)*m,vx:vR(-1.2,1.2)*m,vy:-vR(0,1.3)*m,ay:1.6*m,drag:.94,life:vR(.9,1.6),s:vR(.05,.09)*m,c:rlRand(C),shape:'leaf',vr:vR(-6,6),glow:false})};
 // Feather Storm: each wing throws a volley of blades, then he comes talons first
-async function owlStorm(u,e){const C=foeCol(FOE_FEATHER,u,'g'),W=foeCol(FOE_WIND,u,'g'),R=await fxRunIn(u,e.t[0],0,{reach:1.75,own:true,lead:.44,early:.02,after:1.7});if(!R)return false;const{q,d}=R,m=q.m,im=foeQuill(C);
+async function owlStorm(u,e){const C=foeCol(FOE_FEATHER,u,'g'),W=foeCol(FOE_WIND,u,'g'),R=await fxRunIn(u,e.t[0],0,{reach:1.34,own:true,lead:.44,early:.02,after:1.7});if(!R)return false;const{q,d}=R,m=q.m,im=foeQuill(C);
   const volley=open=>{const p=fxHand(u.uid,d,open);if(!p)return;for(let i=0;i<8;i++){const a={x:p.x+vR(-.1,.1)*m,y:p.y+vR(-.25,.25)*m},b=fxAt(q,d,vR(-.15,.1),vR(.3,1.1)),an=Math.atan2(b.y-a.y,(b.x-a.x)*d);
     fxShot(im,a,b,.14*m,{time:.17,delay:i*.014,ax:.9,trail:x=>foePuff(x,.1*m,{life:.18,col:W,grow:0,a:.5}),onHit(){vfxPuff(b,1,m);fxAdd(.75,0,(c,k)=>fxPic(c,im,b.x,b.y+Math.max(0,k-.55)**2*2.5*m,.14*m,{ax:.9,d,r:an,a:Math.min(1,(1-k)*4)}))}})}};
   volley(false);fxLater(.26,()=>volley(true));fxLater(.2,()=>rlbShake(false));fxLater(.46,()=>rlbShake(false));
   const p=fxAt(q,d,-.1,.85);[.77,.9,1.04].forEach((t,i)=>fxLater(t,()=>{foeClaws({x:p.x,y:p.y+(i-1)*.08*m},.9*m,{flip:i%2?-d:d,col:W,turn:[.7,.9,.45][i]});vfxPuff(p,6,m);foeShed(p,3,m,C);rlbShake(i===2)}));R.home();await rlbDelay(240);return true}
-// a whirlwind. path(t): where its foot is and how big it is (size 1 is 1.75 m tall); [x, y, size, opacity] or null
+// a whirlwind, in the color of the land (FX3_LAND). path(t): where its foot is and how big it is (size 1 is 1.75 m tall); [x, y, size, opacity] or null
 const foeTwister=(m,dur,path)=>fxAdd(dur,0,(c,u,dt,t)=>{const P=path(t);if(P&&P[2]>.02&&P[3]>0)fx3Draw(c,'whirl',.16+.56*u,{x:P[0],y:P[1]},P[2]*m*.82,{a:P[3]})});
 // lifted off the ground, spun and dropped
 function foeLift(q,h,time=.62){const F=RlFig3d,el=document.getElementById('rlu-'+q.uid),n=el&&el.querySelector('.rlb-spr');if(!n)return;F.knock(q.uid,true);const y=-h*q.m,s=vSp();
@@ -176,10 +183,10 @@ async function impSnatch(u,e){const R=await fxRunIn(u,e.t[0],1,{reach:1.45,own:t
 /* ---------- the crab ---------- */
 // a white star where two claws meet
 const craSnap=(p,size)=>fx3('hitflash',p,size*.72,{life:.3,r:vR(0,6.283)});
-// Pinch: he scuttles in with his claws wide open, both slam shut on the target, and he wrenches it until its armor cracks
+// Pinch: he rears back with his claws wide open, leaps and slams both shut on the target, and wrenches it to and fro until its armor cracks
 async function craPinch(u,e){const R=await fxRunIn(u,e.t[0],0,{reach:1.12,lead:.56,early:.18,after:1.15});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.12,.55),chips=CRAG_ROCK.map(k=>fxTint(k,'#b4c0d4')||k),
   chip=(n,o)=>fxBits(chips,{x:p.x+vR(-.1,.1)*m,y:p.y},n,m,{out:[.9,2.4],up:[1.2,2.9],size:[.07,.13],life:[.5,.8],floor:q.y,...o});
-  craSnap(p,1.5*m);fxRing(q,1.3,.4,'#fff0cf',m);foeDust(fxAt(q,d,-.4,0),.7*m);chip(9);rlbShake(true);for(const t of[.24,.5])fxLater(t,()=>{chip(4,{out:[.6,1.6]});rlbShake(false)});R.home();await rlbDelay(110);return true}
+  craSnap(p,1.55*m);fxRing(q,1.7,.45,'#fff0cf',m);foeDust(fxAt(q,d,-.4,0),.9*m);foeStones(q,6,m,{size:[.05,.1]});chip(14,{out:[1.2,3],up:[1.6,3.4]});rlbShake(true);for(const t of[.14,.3,.46])fxLater(t,()=>{chip(4,{out:[.6,1.8]});rlbShake(false)});R.home();await rlbDelay(110);return true}
 // Shell Up: he drops shut on the ground, his barnacles spout water, and it closes over him as a shield
 async function craShell(u){const a=fxSpot(u.uid),lead=.62;if(!a)return false;const m=a.m;RlFig3d.move(u.uid,1,lead);await rlbDelay(lead*1000);
   rlbShake(false);fxRing(a,2,.5,'#8fd8f2',m);for(const s of[-1,1])foeDust({x:a.x+s*.6*m,y:a.y},.8*m);fxBits(['bead'],{x:a.x,y:a.y-.05*m},14,m,{out:[1,2.2],up:[1,2.2],size:[.04,.09],spin:0,g:8,floor:a.y+.1*m});
@@ -252,7 +259,7 @@ function levAt(u,r){const a=fxSpot(u.uid),A=BH_AZ[u.uid],k=RlFig3d.scale(u.uid)|
 // a splash with him in the middle: the high part stands behind him, a low one in front
 const levSplash=(p,h,m,n)=>{fx3('splash',{x:p.x,y:p.y-.12*m},h*m*.86,{life:.95,floor:true,d:Math.random()<.5?-1:1});fx3('splash',{x:p.x,y:p.y+.16*m},h*m*.42,{life:.8});kaiDrops({x:p.x,y:p.y-.4*h*m},n,m,p.y+4)};
 // Riptide Bite: he slithers in, strikes, and the current tears the target from side to side with his head before he lets go
-async function levBite(u,e){const R=await fxRunIn(u,e.t[0],0,{reach:1.4,own:true,lead:.56,early:.05,after:1.36});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.05,.65);
+async function levBite(u,e){const R=await fxRunIn(u,e.t[0],0,{reach:1.4,own:true,lead:.56,early:.05,after:.78});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.05,.65);
   fx3('ring',q,.85*m,{life:.9,floor:true});kaiSplash(q,1.15,m,10);kaiHit(p,m,1.2);foeClaws(p,.7*m,{flip:d,n:2,turn:1.1,col:'#d8f7ff'});rlbShake(true);RlFig3d.knock(q.uid);
   // the same swing as in his bite clip: three pulls in a second
   const n=bossBody(q),K=[],T=.52;for(let i=0;i<=26;i++){const t=i/26*T,k=Math.min(1,t/.1)*Math.min(1,(T-t)/.14),w=Math.sin((t-.02)*18.85);K.push({translate:`${(w*k*.3*m*-d).toFixed(1)}px 0px`,rotate:`${(w*k*11*-d).toFixed(1)}deg`})}if(n)n.animate(K,{duration:T*1000/vSp(),delay:60/vSp()});
@@ -265,7 +272,7 @@ async function levDive(u){const a=fxSpot(u.uid);if(!a)return false;const m=a.m;i
   await rlbDelay(820);const o=levAt(u,.22);kaiSplash(o,.7,m,8);fx3('ring',o,1.3*m,{life:1.1,floor:true});await rlbDelay(260);return true}
 // Rising Tide: a whirlpool opens under the team while he bursts straight up out of the water; his head brings the tide down and it spouts
 async function levRise(u,e){const T=foeAims(e),a=fxSpot(u.uid);if(!T.length||!a)return false;const m=a.m;if(RlFig3d.stance(u.uid)!=='under')await levDive(u);
-  RlFig3d.move(u.uid,2,1.3);RlFig3d.stance(u.uid,'pose');const o=levAt(u,.22);fxLater(.54,()=>{levSplash(o,2.1,m,20);for(const s of[-1,1])fx3('splash',{x:o.x+s*.6*m,y:o.y-.05*m},1*m,{life:.9,floor:true,d:s});rlbShake(true)});
+  RlFig3d.stance(u.uid,u.deep&&u.deep.open?'belly':'pose',true);RlFig3d.move(u.uid,2,1.3);const o=levAt(u,.22);fxLater(.54,()=>{levSplash(o,2.1,m,20);for(const s of[-1,1])fx3('splash',{x:o.x+s*.6*m,y:o.y-.05*m},1*m,{life:.9,floor:true,d:s});rlbShake(true)});
   // the water runs off him
   for(let t=.7;t<1.5;t+=.07)fxLater(t,()=>fxBit(rlRand(KAI_DROPS),{x:a.x+vR(-.35,.35)*m,y:a.y-vR(.6,1.6)*m},vR(.06,.12)*m,{vx:vR(-.4,.4)*m,vy:0,m,g:7,life:.8,floor:a.y}));
   await bossMaelstrom(u,T,bossGroup(T));return true}
@@ -297,7 +304,7 @@ async function fngAvalanche(u,e){const T=foeAims(e),a=fxSpot(u.uid);if(!T.length
 
 /* ---------- the Gilded Arbiter ---------- */
 // Sentence: he glides in and brings his open hand down on one champion. The floor breaks under the blow and black smoke rolls away from it
-async function arbSentence(u,e){const R=await fxRunIn(u,e.t[0],0,{reach:1.2,own:true,lead:.62,early:.05,after:.98});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.05,.45);
+async function arbSentence(u,e){const R=await fxRunIn(u,e.t[0],0,{reach:.92,own:true,lead:.62,early:.05,after:.98});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.05,.45);
   foeTrail(u.uid,d,m,.2,FOE_GHOST.d,{w:.24,lines:3,keep:.24});treCrack(q,1.7*m,1.8);fxGlow(fxTone(COLD,.8),p,1.7*m,.26);fxWave('dusk',q,1.5,m,{life:.55});foeStones(fxAt(q,d,.1,0),8,m);RlFig3d.knock(q.uid);rlbShake(true);
   for(let i=0;i<14;i++){const w=i/14*6.283,c=Math.cos(w),s=Math.sin(w)*.45;bossSmoke({x:q.x+c*.3*m,y:q.y+s*.3*m-.08*m},vR(.45,.8)*m,{vx:c*vR(1.2,2.4)*m,vy:s*vR(1,2)*m-vR(.1,.5)*m,life:vR(.5,.85)})}
   R.home();await rlbDelay(110);return true}
@@ -309,7 +316,7 @@ async function arbVerdict(u,e){const T=foeAims(e);if(!T.length)return false;RlFi
 
 /* ---------- the Eraser Wraith ---------- */
 // Cold Quill: he glides in and stabs down with his beak, like a pen into an inkwell. Ink bursts out and runs down the target
-async function wraQuill(u,e){const R=await fxRunIn(u,e.t[0],0,{reach:1.15,own:true,lead:.62,early:.05,after:.86});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.05,.7),C=FOE_INK.d;
+async function wraQuill(u,e){const R=await fxRunIn(u,e.t[0],0,{reach:.88,own:true,lead:.62,early:.05,after:.86});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.05,.7),C=FOE_INK.d;
   foeTrail(u.uid,d,m,.16,FOE_GHOST.d,{w:.16,lines:3,keep:.22});nyxCut(p.x,p.y-.1*m,1.35*m,{tilt:1.15,flip:d<0});fxGlow(fxTone(FOE_GHOST.d,.7),p,1.3*m,.22);gooDrops(p,11,m,.7,C);inkStick(q,C);RlFig3d.knock(q.uid);rlbShake(true);
   for(let i=0;i<6;i++)bossSmoke({x:p.x+vR(-.2,.2)*m,y:p.y+vR(-.1,.3)*m},vR(.4,.65)*m,{vx:vR(-1,1)*m,vy:-vR(.1,.7)*m,life:vR(.45,.75)});fxLater(.14,()=>gooPuddle(q,.5*m,C,1.7));R.home();await rlbDelay(110);return true}
 // Wipe Out: his wing rubs over one champion, to and fro. He fades like pencil under it, and is there again when the wing lets go
@@ -331,3 +338,11 @@ async function foeCata(u,e){const T=foeAims(e),a=fxSpot(u.uid),M={golem:.95,slim
 Object.assign(RL_ARENA,{'m:golem':[golSlam,golHarden,foeCata],'m:slime':[sliGloop,sliSplash,foeCata],'m:wolf':[wolPounce,wolHowl,foeCata],'m:drake':[draWhip,draBreath,foeCata],
   'm:leviathan':[levBite,levDive,levRise],'m:frostfang':[fngClaw,fngBreath,fngAvalanche],'m:arbiter':[arbSentence,arbOrder,arbVerdict],'m:wraith':[wraQuill,wraWipe,wraPage],'m:specter':[speTouch,speGrasp,foeCata],'m:wisp':[wisFlicker,wisGlow,foeCata],'m:owl':[owlStorm,owlCyclone,foeCata],'m:imp':[impBolt,impSnatch,foeCata],'m:crab':[craPinch,craShell,foeCata],
   'm:inkling':[inkSpit,inkBlot,foeCata],'m:papergolem':[papSlam,(u,...a)=>(u.tale?blaForget:papShuffle)(u,...a),(u,...a)=>(u.tale?blaCold:foeCata)(u,...a),foeCata]});RL_ARENA['m:treant'][2]=foeCata;
+
+/* ---------- the practice dummy: it never leaves its place, its ball knocks stones at the team ---------- */
+const dumStone=(u,d,q,i,big)=>{const p=fxHand(u.uid,d);if(!p||!q)return;const m=q.m,b=fxAt(q,d,-.15,.75),n=fxTint(CRAG_ROCK[i%4],'#b9b2a6')||CRAG_ROCK[i%4];
+  fxShot(n,p,b,(big?.26:.22)*m,{time:.3,ax:.5,via:{x:(p.x+b.x)/2,y:Math.min(p.y,b.y)-.35*m},trail:x=>foePuff(x,.1*m,{life:.22,col:'#cbbf9f',grow:.2,a:.35}),onHit(){vfxPuff(b,big?16:12,m);foeStones({x:b.x,y:q.y},big?6:4,m,{size:[.05,.1]});foeDust({x:q.x,y:q.y},.6*m);rlbShake(big)}})};
+async function dumSwat(u,e){const q=fxSpot(e.t[0]),a=fxSpot(u.uid),d=fxDir(u),lead=.6;if(!q||!a)return false;RlFig3d.move(u.uid,0,lead);await rlbDelay(lead*1000);foeDust(a,.6*a.m);dumStone(u,d,q,0);await rlbDelay(330);return true}
+async function dumWhirl(u,e){const T=foeAims(e),a=fxSpot(u.uid),d=fxDir(u),lead=1.1;if(!T.length||!a)return false;RlFig3d.move(u.uid,2,lead);
+  for(const t of[.55,.8,1.05,1.3])fxLater(t,()=>foeDust(a,.9*a.m));await rlbDelay(lead*1000);T.forEach((q,i)=>fxLater(i*.16,()=>dumStone(u,d,q,i,true)));await rlbDelay((T.length-1)*160+330);return true}
+RL_ARENA['m:dummy']=[dumSwat,dumSwat,dumWhirl];

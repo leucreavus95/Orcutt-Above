@@ -2,8 +2,8 @@
 import {T,V,rnd,dot,sprite,EO,clamp} from '../live-fx.js';
 export const GLOW=0x8fe6de;
 // one line per skill: its clip and the moments when something happens, in seconds of the clip. at: it needs a target, others: whoever else it hurts counts too,
-// team: it also helps his team, land: which blow makes the battle go on (the first), run: he runs there (reach: how close, go: the last bit during the blow, along path)
-export const SKILLS=[{clip:'thrust',beats:[.06,.58],at:1,run:{reach:1.30,go:.42,path:t=>{const u=clamp(t/.58,0,1);return u<.4?.55*(1-(1-u/.4)**2):u<.8?.55:.55+.45*((u-.8)/.2)}}},{clip:'wave',beats:[.3,.56,1.84,2.12],at:1},{clip:'ward',beats:[.40,.60,1.0]},{clip:'down',beats:[.84]}];
+// team: it also helps his team, land: which blow makes the battle go on (the first), run: he runs there (reach: how close, go: the last bit during the blow, along path; own: from `out` on he makes his own way home)
+export const SKILLS=[{clip:'thrust',beats:[.06,.58],at:1,out:1.0,run:{reach:1.30,go:.42,own:1,path:t=>{const u=clamp(t/.58,0,1);return u<.4?.55*(1-(1-u/.4)**2):u<.8?.55:.55+.45*((u-.8)/.2)}}},{clip:'wave',beats:[.3,.56,1.84,2.12],at:1},{clip:'ward',beats:[.40,.60,1.0]},{clip:'down',beats:[.84]}];
 // one look for all his water: deep teal below, clear aqua above, moving streaks, and white foam where the "foam" value is high
 const WATER=(o={})=>new T.ShaderMaterial({transparent:true,side:T.DoubleSide,depthWrite:o.solid!==false,uniforms:{t:{value:0},k:{value:1},see:{value:o.see??.9},cell:{value:o.cell??1}},
   vertexShader:'attribute float foam;attribute vec2 flow;varying float vF;varying vec2 vQ;varying vec3 vN,vE;void main(){vF=foam;vQ=flow;vec4 p=modelViewMatrix*vec4(position,1.);vN=normalMatrix*normal;vE=-p.xyz;gl_Position=projectionMatrix*p;}',
@@ -21,7 +21,12 @@ const DROP=new T.SphereGeometry(1,10,8),DM=new T.MeshStandardMaterial({color:0x7
 const PUDG=(()=>{const g=new T.CircleGeometry(1,56),p=g.attributes.position,n=p.count,f=new Float32Array(n),q=new Float32Array(n*2);for(let i=0;i<n;i++){const x=p.getX(i),y=p.getY(i),a=Math.atan2(y,x),r=Math.hypot(x,y),k=1+.13*Math.sin(a*3+1)+.08*Math.sin(a*5+2);p.setXYZ(i,x*k,y*k,0);f[i]=r>.5?.78:.3;q[i*2]=x*.6;q[i*2+1]=y*.6}g.rotateX(-Math.PI/2);g.setAttribute('foam',new T.BufferAttribute(f,1));g.setAttribute('flow',new T.BufferAttribute(q,2));return g})();
 function sheetOf(nu,nv,mat){const g=new T.BufferGeometry(),n=(nu+1)*(nv+1),ix=[];for(const[k,s]of[['position',3],['foam',1],['flow',2]])g.setAttribute(k,new T.BufferAttribute(new Float32Array(n*s),s));for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const a=i*(nv+1)+j,b=a+nv+1;ix.push(a,b,a+1,b,b+1,a+1)}g.setIndex(ix);const m=new T.Mesh(g,mat);m.frustumCulled=false;return m}
 const WT=.62;
-export default E=>{const{HOME,HOMEZ,ROWX,FOES,MATES,TG,way,add,later,tipAt,tipDir,butt,sideTip,hitFoe,shake,halo,on,time}=E;
+// ---- for the way home
+// the swell he surfs home on, cut through from its tail to its toe: a long back, a broad top to stand on, and a lip that curls over in front. Metres along, share of its height
+const sst=(t,a,b)=>{const x=Math.max(0,Math.min(1,(t-a)/(b-a)));return x*x*(3-2*x)};
+const SWELL=new T.CatmullRomCurve3([[-1.25,0],[-.92,.14],[-.60,.60],[-.36,.92],[-.12,1],[.14,1],[.34,1.05],[.52,.97],[.60,.77],[.54,.66],[.43,.66],[.34,.46],[.39,.18],[.58,0]].map(a=>V(a[0],a[1],0)),false,'centripetal').getSpacedPoints(44);
+// ---- that was it
+export default E=>{const{HOME,HOMEZ,ROWX,FOES,MATES,TG,way,add,later,tipAt,tipDir,butt,sideTip,hitFoe,shake,halo,on,time,here,put:place,clip,home,sound}=E;
   function drops(p,n,sp=2,up=1,dx=0){for(let i=0;i<n;i++){const m=new T.Mesh(DROP,DM),s=.010+.024*Math.random()**2,a=Math.random()*6.283,q=.35+.65*Math.random(),v=V(Math.cos(a)*q+dx,up*(.7+Math.random()*1.1),Math.sin(a)*q).multiplyScalar(sp*(.6+Math.random()*.5));m.position.copy(p);add(m,(f,dt)=>{v.y-=7.5*dt;m.position.addScaledVector(v,dt);const L=v.length();m.scale.set(s,s*(1+Math.min(1.6,L*.35)),s);m.quaternion.setFromUnitVectors(V(0,1,0),v.clone().divideScalar(L||1));return m.position.y>.005&&f.t<1.6})}}
   function foam(p,n,s=.3,out=.7,up=.4){for(let i=0;i<n;i++){const o=sprite(T_FOAM,false),a=i/n*6.283+rnd(.7);o.position.copy(p);const v=V(Math.cos(a)*out,up*(.4+Math.random()),Math.sin(a)*out).multiplyScalar(.6+Math.random()*.7),L=.4+Math.random()*.4,z=s*(.6+Math.random()*.7);add(o,(f,dt)=>{v.multiplyScalar(1-2.4*dt);v.y-=.6*dt;o.position.addScaledVector(v,dt);if(o.position.y<.04)o.position.y=.04;const k=f.t/L;o.scale.setScalar(z*(.5+k*.9));o.material.opacity=.85*(1-k)**1.3;return k<1})}}
   function wetFlash(p,s=.9,life=.16){const o=sprite(T_FOAM);o.position.copy(p);add(o,f=>{const k=f.t/life;o.scale.setScalar(s*(.5+k));o.material.opacity=1-k;return k<1})}
@@ -74,4 +79,28 @@ export default E=>{const{HOME,HOMEZ,ROWX,FOES,MATES,TG,way,add,later,tipAt,tipDi
     const past=(x,v,o)=>{const n=H.length-1,i=Math.min(n,Math.floor(x)),u=x-i,g=(j,e)=>H[Math.max(0,Math.min(n,j))].a.getComponent(e)*(1-v)+H[Math.max(0,Math.min(n,j))].b.getComponent(e)*v;for(let e=0;e<3;e++){const p0=g(i-1,e),p1=g(i,e),p2=g(i+1,e),p3=g(i+2,e);o.setComponent(e,p1+.5*u*(p2-p0+u*(2*p0-5*p1+4*p2-p3+u*(3*(p1-p2)+p3-p0))))}return o};
     add(m,(f,dt)=>{const t=time();for(const h of H)h.t+=dt;while(H.length&&H[H.length-1].t>life)H.pop();if(t>w[0]&&t<w[1]){H.unshift({a:tipAt(-.42),b:tipAt(.02),t:0});if(H.length>N)H.pop();if(Math.random()<dt*26)drops(tipAt(),1,.8,.6)}
       m.visible=H.length>2;if(!m.visible)return t<w[1];const U=m.material.uniforms;U.t.value=f.t;put(m,(u,v,o)=>{const n=H.length-1,x=u*n,i=Math.min(n-1,Math.floor(x)),k=Math.min(1,(H[i].t+(H[i+1].t-H[i].t)*(x-i))/life);past(x,.2+(.8*v)*(1-.55*k)+.3*k,Q).toArray(o);o[3]=.35+.6*v*(1-k*.5);o[4]=k;o[5]=v},N,3);U.k.value=.9*Math.max(0,1-H[0].t/life);return true})}
-  return{beat,onUse}}
+  // ---- the way home: he rams the foot of his trident down, a swell rises under him, and he surfs it home standing side on. There it breaks and he hops off its lip. Same times as his clip (kai.ride.js): ram .30, up .32 to .62, off 1.62, down 1.90
+  const SURF=.383;let surf=null;
+  function goHome(){const h=here(),p=h.p.setY(0),to=V(HOME,0,HOMEZ),d=to.clone().sub(p),L=d.length();d.normalize();const b=Math.atan2(-d.z,d.x),near=(a,c)=>a+((c-a+Math.PI)%6.2832+6.2832)%6.2832-Math.PI,a1=near(h.a,b-Math.PI/2);
+    const z=surf={t:0,p,to,d,L,b,a0:h.a,a1,a2:near(a1,0),q:p.clone(),n:0,w:0,h:0,k:0},m=sheetOf(48,44,WATER({see:.94,cell:1.2}));clip('ride',.16);
+    add(m,()=>{const U=m.material.uniforms,t=z.t,rise=sst(t,.32,.62),fall=sst(t,1.62,2.02),wide=.30+.32*rise+.30*fall,len=(.55+.45*rise)*(1+.35*fall);if(t>=2.04)return false;m.visible=t>.32;U.t.value=t*1.5;U.k.value=Math.max(0,Math.min(1,(t-.32)*8)*Math.min(1,(2.04-t)*7));m.position.copy(z.q);m.rotation.y=z.b+z.k;
+      put(m,(u,v,o)=>{const q=u*2-1,e=Math.max(0,1-Math.abs(q)**3)**.7,i=Math.min(43,v*44|0),f=v*44-i,A=SWELL[i],B=SWELL[i+1],x=A.x+(B.x-A.x)*f,y=A.y+(B.y-A.y)*f,edge=sst(Math.abs(q),.3,.75),wob=1+edge*(.07*Math.sin(q*11+t*12)+.05*Math.sin(q*23-t*9));
+        o[0]=x*len*(.45+.55*e)-.16*q*q;o[1]=Math.max(.01,z.h*(1-edge*.12)*e*y*wob);o[2]=q*wide;o[3]=(x>.3?.55+.42*Math.min(1,y):x<-.5?.30+.25*(1-y):.34+.30*edge)+.25*(1-e)+.2*fall;o[4]=q*wide*1.4;o[5]=v*2.2-t*.8},48,44);return true})}
+  // wet floor behind him that dries again
+  function wake(p){const m=new T.Mesh(PUDG.clone(),WATER({see:.6,solid:false})),s=.24+.12*Math.random();m.position.copy(p).setY(.009+.004*Math.random());m.rotation.y=Math.random()*6;add(m,f=>{const k=f.t/.95;m.scale.set(s*(.7+.7*k),1,s*(.7+.5*k));m.material.uniforms.t.value=f.t*.4;m.material.uniforms.k.value=Math.min(1,f.t*12)*Math.max(0,1-k)**1.2;return k<1})}
+  function wayHome(dt){const z=surf,b=z.t,t=z.t+=dt,past=x=>b<x&&t>=x,k=Math.max(0,Math.min(1,(t-.46)/1.32)),w=k<.35?k*k/.7/.725:k>.8?1-(1-k)**2/.4/.725:(k-.175)/.725,side=V(-z.d.z,0,z.d.x),c=.13*Math.sin(w*6.283);
+    z.q=z.p.clone().addScaledVector(z.d,z.L*w).addScaledVector(side,c*Math.sin(Math.PI*w));z.k=-.22*Math.cos(w*6.283)*Math.sin(Math.PI*w);
+    z.h=SURF*(t<1.62?sst(t,.32,.62):1-sst(t,1.62,2.0))+(t<1.62?.017*Math.sin(6.2832*(t-.62)*1.9)*sst(t,.62,.8)*(1-sst(t,1.45,1.62)):0);
+    place(z.q.x,z.q.z,t<1.2?z.a0+(z.a1-z.a0)*sst(t,.30,.90):z.a1+(z.a2-z.a1)*sst(t,1.54,1.87));
+    const at=(x,y,s)=>z.q.clone().addScaledVector(z.d,x).addScaledVector(side,s).setY(y);
+    if(past(.30)){sound('surf-up');const p=butt().setY(0);crown(p,.34,.5,.6);drops(p.clone().setY(.1),16,2,1);foam(p,8,.3,1);wetRing(p,1.5,.7);shake(.05)}
+    if(past(.52))sound('surf-ride',1.2);
+    if(past(.40))foam(at(0,.05,0),12,.34,1.1,.5);
+    // foam tears off the lip, drops fly forward, and the floor stays wet behind him
+    if(t>.5&&t<1.7){z.n+=dt;while(z.n>.022){z.n-=.022;const s=rnd(.42);foam(at(.52,z.h*.95,s),1,.17,.3,.6);if(Math.random()<.6)foam(at(.55,.05,rnd(.5)),1,.24,.4,.2);if(Math.random()<.55)drops(at(.5,z.h,s),1,1.5,.9);if(Math.random()<.3)foam(at(-.8,.06,rnd(.35)),1,.22,.25,.2)}
+      z.w+=dt;while(z.w>.075){z.w-=.075;wake(at(-.75,0,rnd(.16)))}}
+    if(past(1.66)){sound('surf-end',.22);crown(at(.42,0,0),.50,.55,.75);drops(at(.5,.2,0),24,2.6,1,.4);foam(at(.4,.06,0),14,.40,1.5,.6);shake(.06)}
+    if(past(1.90)){foam(z.to.clone().setY(.05),10,.3,1);wetRing(z.to,1.4,.65);drops(z.to.clone().setY(.08),10,1.6,.9);shake(.05)}
+    if(t>=2.36){surf=null;home()}}
+  // ---- end of the way home
+  return{beat,onUse,goHome,tick(dt){if(surf)wayHome(dt)}}}

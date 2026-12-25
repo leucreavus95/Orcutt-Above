@@ -9,7 +9,9 @@ export const T=THREE,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),rnd=(a=1)=>(Math.
 export const canvasTex=(n,fn)=>{const c=document.createElement('canvas');c.width=c.height=n;fn(c.getContext('2d'),n);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t};
 // a soft round light
 export const dot=st=>canvasTex(64,x=>{const g=x.createRadialGradient(32,32,0,32,32,32);st.forEach(([o,c])=>g.addColorStop(o,c));x.fillStyle=g;x.fillRect(0,0,64,64)});
-export const sprite=(map,addv=true)=>new THREE.Sprite(new THREE.SpriteMaterial({map,transparent:true,depthWrite:false,blending:addv?THREE.AdditiveBlending:THREE.NormalBlending}));
+// dust off the ground (a picture marked dust) is bog in Hollowmere, not sand (FX3_LAND in realm-fx3.js says the same for the flat pictures)
+const BOG=new THREE.Color(.47,.44,1.5),bog=map=>map&&map.dust&&window.rlFoeReg&&rlFoeReg('water')==='d';
+export const sprite=(map,addv=true)=>{const m=new THREE.SpriteMaterial({map,transparent:true,depthWrite:false,blending:addv?THREE.AdditiveBlending:THREE.NormalBlending});if(bog(map))m.color.copy(BOG);return new THREE.Sprite(m)};
 export const PLANE=new THREE.PlaneGeometry(1,1),FLOOR=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2);
 // a material for something that lies flat on the floor. The floors of the lands are a little uneven, so it is painted onto them, under the fighters
 export const onFloor=m=>{m.transparent=false;m.depthTest=m.depthWrite=false;m.userData.floor=true;if(m.blending===THREE.NormalBlending){m.blending=THREE.CustomBlending;m.blendSrc=THREE.SrcAlphaFactor;m.blendDst=THREE.OneMinusSrcAlphaFactor}return m};
@@ -38,15 +40,16 @@ const skinOf=F=>{let k=null;F.api.root.traverse(o=>{if(o.isSkinnedMesh&&!k)k=o})
    them in `maps` and `ready(skin)`, and realm-fig3d.js asks for them while the loading picture is up. Null: his file is still on the way */
 export const ready=F=>{const M=mods[F.ch];return M?[...M.maps,...(M.ready?M.ready(skinOf(F)):[])]:asked[F.ch]?null:[]};
 // the skills in which he runs up to an enemy. Those without a file of their own (the first champions, the monsters) do in skill 1, and some in another one too
-const CLOSE={brontos:[0,2],brakk:[0,1,2],voltan:[0,2]};
+const CLOSE={brakk:[0,1,2],voltan:[0,2]};
 export const runs=F=>mods[F.ch]?mods[F.ch].skills.slice(0,3).flatMap((s,k)=>s.run?[k]:[]):CLOSE[F.ch]||[0];
-// after a fight: the large pictures of everyone who wasn't in it leave the graphics card. They are sent again when they are needed
-export const rest=names=>{for(const n in mods)if(!names.has(n))for(const t of mods[n].maps)t.dispose()};
+// after a fight: the large pictures of everyone who wasn't in it leave the graphics card. They are sent again when they are needed. The packs go too:
+// one for every kind of piece ever thrown used to stay in the place, and every picture of a fight looked through all of them
+export const rest=names=>{if(!casts.size){for(const P of packs.values())toss(P);packs.clear()}for(const n in mods)if(!names.has(n))for(const t of mods[n].maps)t.dispose()};
 export const skill=(name,k)=>mods[name]?mods[name].skills[k]:(fetchFx(name).catch(()=>{}),null);
 // S.run.fly: he is something else on the way there and back (Origa's paper crane), so the cast begins before the run and ends when he is home. realm-arenafx.js tells it of both ways: leg('in' or 'back', seconds it takes), and home()
 // S.own and S.run.own: the effects take him along themselves, from the first moment or from S.out on (Garrow in his shell): start(clip) or goHome(), then clip() and put() until home()
 // F: the caster's figure (anyone may be asked for: monsters and the other champions have no effects here), k: skill 0 to 2, foes and team: the figures it is for. Null while something of it is still missing
-// free: [module, what, its measures]: single pieces, asked for at any moment and bound to no clip (the camp captains, realm-captains.js)
+// free: [module, what, its measures]: single pieces, asked for at any moment and bound to no clip (the camp captains, realm-captains.js). A fourth entry: they take him along like S.own, until home() (the bosses' ways home, fx/bosses.js)
 export function cast(F,k,foes,team,given,free){const M=mods[free?free[0]:F.ch];if(!M)return null;
   const S=free?{clip:'',beats:[]}:M.skills[k],A=BH_AZ[F.unit.id.slice(4)],api=F.api;if(!S||!A||!F.see||!foes.length&&S.at)return null;
   // the measures of the page: his own spot is (HOME, 0, HOMEZ)
@@ -75,15 +78,24 @@ export function cast(F,k,foes,team,given,free){const M=mods[free?free[0]:F.ch];i
     way(Q){const p=F.see.p,[x,z]=X(p.x,p.z);return Q.at(0).setY(0).sub(V(x,0,z)).normalize()},
     tipAt:(b=0)=>hand(G.tip).addScaledVector(tipDir(),b),butt:()=>hand(G.butt),lpalm:(v=G.palm)=>bone('L_Hand',...v),sideTip:i=>hand(G.side[i]),
     // is his move `c` still going on, and how far is it
+    clock:()=>api.time(),   // how far his clip is, whichever it is
     on:c=>c===S.clip&&live(),time:()=>live()?api.time():99,
     // the blow lands: from the `land`th on, the battle goes on (numbers, flinching)
     hitFoe(){if(++n>=(S.land||1))ok()},
     shake(p){if(p>=.1)rlbShake(true);else if(p>=.045)rlbShake(false)},
+    // a sound of his way home (WAY in realm-battlesound.js), which lasts len seconds
+    sound(kind,len){if(typeof rlSfxWay==='function')rlSfxWay(F.unit.id.slice(4),kind,len)},
+    // which land the battle is in (rlStageKind)
+    land:typeof VFX==='object'?VFX.kind:'',
     halo(p,size=1,life=.3,col=M.glow){const o=sprite(GLOW);o.material.color.set(col);add(o,f=>{const u=f.t/life;o.position.copy(at(p));o.scale.setScalar(size*(.5+.7*u));o.material.opacity=(1-u)**1.4;return u<1})},
     // hide him or show him again (his picture fades by itself), and put him somewhere else: x, z and the angle he looks, as on a page
-    show(on){F.gone=!on},put(x,z,a){if(x==null){A.way=null;A.want=A.turn=bhHome(A.side);return}const p=[s*z*M_,-s*x*M_];A.way={p,q:p,t0:0,ms:1,put:1};A.want=A.turn=bhWrap(bhHome(A.side)-a);A.hold=performance.now()+3000},
+    show(on){F.gone=!on;F.dives=0},
+    // he goes head first into the floor: his name and health bar fade as his head gets there
+    dives(){F.dives=1},put(x,z,a){if(x==null){A.way=null;A.want=A.turn=bhHome(A.side);return}const p=[s*z*M_,-s*x*M_];A.way={p,q:p,t0:0,ms:1,put:1};A.want=A.turn=bhWrap(bhHome(A.side)-a);A.hold=performance.now()+3000},
     // his own way (S.own): play one of his clips, and at last: he is home and stands
-    clip(n,fade=.12){F.move='own';F.rate=F.after=1;F.hitAt=1e9;api.play(n,{fade,then:null})},home(){C.free()},
+    clip(n,fade=.12){if(F.dead)return;F.move='own';F.rate=F.after=1;F.hitAt=1e9;api.play(n,{fade,then:null})},home(fade){C.free(fade)},seek(t){if(!F.dead)api.seek(t)},dead:()=>!!F.dead,pool(w){if(api.pool)api.pool(w)},
+    // metres of the page for one unit of his model, and the place on the stage for the flat effects: x, y, m (one metre there)
+    size:()=>F.unitH/F.h/M_,spot(x,z){const o=bhSee(s*z*M_,-s*x*M_),q=fxSpot(F.unit.id.slice(4));return{x:o.x,y:o.y,m:q.m*o.k/bhSee(A.x,A.z).k}},
     // home on his own feet, at his own pace (Thorne, between his two hops): over is true once he is there
     runHome(){const u=rlUI().b.B.all().find(x=>x.uid==F.unit.id.slice(4)),r={over:false};bhRun(u,A.way.q,[A.x,A.z]).done.then(()=>r.over=true);return r},
     // his skinned model, for pieces that are cut out of it
@@ -94,24 +106,32 @@ export function cast(F,k,foes,team,given,free){const M=mods[free?free[0]:F.ch];i
     here(){const p=F.see.p,[x,z]=X(p.x,p.z);return{p:V(x,(p.y-BH.floor)/M_,z),a:F.see.turn-s*Math.PI/2}},
     // fold him up: how much of his length, height and width is left, and how far off the floor that is. Nothing: himself again
     squash(x,y,z,up){F.squash=x==null?null:[x,y,z,up*M_]},
+    // he glows from within: red, green and blue, and how much of him. Nothing: himself again
+    heat(r,g,b,k){F.heat=k?[r,g,b,k]:null},
+    // he is there only up to the height y, and his rim has the color col. rag: how ragged it is, wide: how broad, fine: how small its pieces are (less than 0: hatched). Nothing: all of him
+    cut(y,rag,wide,fine,col){F.cut=y==null?null:[BH.floor+y*M_,rag*M_,wide*M_,fine/M_,col];const on=y==null||y>F.unitH/M_*.45;for(const m of F.meshes)m.castShadow=on},
+    // what stands on the field in a group fight: the students' fires and bells (h: how high), and the classmates' champions (pal). Places as on a page
+    around(){const L=window.RlProp3?RlProp3.things():[],b=rlUI().b,put=(t,o)=>{const[x,z]=X(t.x,t.z);return{x,z,...o}};return[...L.map(t=>put(t,{r:t.r/M_,h:t.h/M_})),...(b?b.B.all():[]).filter(u=>u.pal&&BH_AZ[u.uid]&&document.getElementById('rlu-'+u.uid)).map(u=>put(BH_AZ[u.uid],{r:.3,h:1.4,pal:true}))]},
+    // a place of the page as one of the arena, for realm-props3d.js
+    world:p=>[s*p.z*M_,BH.floor+p.y*M_,-s*p.x*M_],
     // night falls over the place for a while, and stars come out
     night(dur){const bg=document.querySelector('#rlb-cam .rlb-bg');if(!bg)return;const d=document.createElement('div');d.className='rlb-night';bg.after(d);
       const p=[];for(let i=0;i<150;i++){const a=Math.random()*6.283,h=.12+Math.random()*1.1,R=17;p.push(Math.cos(a)*Math.cos(h)*R,Math.sin(h)*R*.8+.5,Math.sin(a)*Math.cos(h)*R)}
       const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(p,3));const o=new THREE.Points(q,new THREE.PointsMaterial({map:STAR,size:.34*M_,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0}));
       C.night=d;add(o,f=>{const k=sstep(f.t,0,.45)*(1-sstep(f.t,dur-.55,dur));d.style.opacity=.8*k;o.material.opacity=k;if(f.t<dur)return true;d.remove();return false})}};
-  const fx=M.make(E),C={F,g,items,over,last:M.last,lastM:M.lastM,skill:S,hit,end,run:S.run,own:!!S.own,foes,way:null,started:0,fired:0,night:null,
+  const fx=M.make(E),C={F,g,items,over,last:M.last,lastM:M.lastM,skill:S,hit,end,run:S.run,own:!!(S.own||free&&free[3]),foes,way:null,started:0,fired:0,night:null,
     leg(n,time){this.way={n,t:0,left:time}},home(){this.way=null;this.closed=1},
     // his own way is over
-    free(){this.closed=1;this.own=false;bhRest(F.unit.id.slice(4));if(!F.dead){F.move='';F.rate=1;api.play('idle',{fade:.2})}ok();over()},
+    free(fade=.2){this.closed=1;this.own=false;bhRest(F.unit.id.slice(4));if(!F.dead){F.move='';F.rate=1;api.play('idle',{fade})}ok();over()},
     tick(dt){if(this.way){this.way.t+=dt;this.way.left-=dt}if(this.own){if(F.dead)this.free();else if(!this.started){this.started=1;if(S.own)fx.start(S.clip)}}
       else if(!this.closed){const on=live();if(on||this.struck)this.started=1;   // struck, but his move is already over: a slow computer missed it, and the battle must still go on
         if(on)while(this.fired<S.beats.length&&api.time()>=S.beats[this.fired])fx.beat(S.clip,this.fired++);
-        if(S.out&&!F.dead&&this.started&&(!on||api.time()>=S.out)){this.own=true;ok();fx.goHome()}
+        if(S.out&&!F.dead&&this.started&&(!on||api.time()>=S.out)){this.own=true;ok();if(typeof bhBack==='function')bhBack(F.unit.id.slice(4));fx.goHome()}
         else if(this.started&&!on||F.dead&&S.clip!=='down'){if(!(S.run&&S.run.fly)||F.dead)this.closed=1;F.gone=false;ok();over()}}
       if(fx.tick)fx.tick(dt)}};
-  if(fx.onUse)fx.onUse(S.clip);casts.add(C);if(free){C.closed=1;fx[free[1]](...free[2])}return C}
+  if(fx.onUse)fx.onUse(S.clip);casts.add(C);if(free){C.closed=!free[3];fx[free[1]](...free[2])}return C}
 const free=(C,o)=>{C.g.remove(o);o.traverse(m=>{if(m.geometry&&!m.isSprite&&m.geometry.id>C.last)m.geometry.dispose()})};
-function close(C,scene){casts.delete(C);C.F.gone=false;C.F.squash=null;for(const Q of C.foes)Q.lift=null;if(C.own)C.free();C.items.splice(0).forEach(f=>free(C,f.o));if(C.night)C.night.remove();scene.remove(C.g);C.over()}
+function close(C,scene){casts.delete(C);C.F.gone=false;C.F.squash=C.F.heat=null;if(C.F.cut){C.F.cut=null;for(const m of C.F.meshes)m.castShadow=true}for(const Q of C.foes)Q.lift=null;if(C.own)C.free();C.items.splice(0).forEach(f=>free(C,f.o));if(C.night)C.night.remove();scene.remove(C.g);C.over()}
 /* A skill can throw hundreds of small pieces (petals, seeds, dirt, lights), and one drawing order for each would stop a Chromebook. So all pieces
    that share a shape and a material are drawn together, and so are all lights with the same picture. The pieces themselves are
    taken out of every layer, so only the packs are seen. */

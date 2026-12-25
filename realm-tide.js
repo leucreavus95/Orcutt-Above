@@ -32,20 +32,20 @@ Object.assign(RL_TALK,{
 Object.assign(RL_CAMPS,{
  t0:{r:12,cost:4,goal:'Free Pip, the lookout',who:'pip',tower:0,pools:[[-5.4,.9,1.8],[-2.7,.4,1.8],[0,.9,1.8],[2.7,.4,1.8],[5.4,.9,1.8]],packs:[
    {n:'Gate guards',at:[.8,5.8],face:0,nap:'low',lv:8,m:[['crab','water'],['slime','water'],['crab','water']]},
-   {n:'Campfire crew',at:[-3,-3.6],face:80,nap:'high',lv:8,m:[['crab','fire'],['slime','water'],['wisp','water']]},
-   {n:'Wreckers',at:[2.7,-5.4],face:-20,lv:9,m:[['wisp','water'],['crab','water'],['slime','water']]}]},
+   {n:'Campfire crew',at:[-3,-3.6],face:80,nap:'high',lv:8,lead:1,m:[['crab','fire'],['slime','water'],['wisp','water']]},
+   {n:'Wreckers',at:[2.7,-5.4],face:-20,lv:9,lead:0,m:[['wisp','water'],['crab','water'],['slime','water']]}]},
  t2:{r:12.5,cost:4,goal:'Free Oona, the bell diver',who:'oona',tower:1,pools:[[0,-1.6,3],[-3.3,-.4,2.1],[3.3,-.4,2.1],[5.6,.7,1.7],[-5.5,.9,1.7]],packs:[
-   {n:'Gate guards',at:[-.8,6.2],face:0,nap:'low',lv:9,m:[['crab','water'],['wisp','water'],['crab','water']]},
-   {n:'Campfire crew',at:[7,-6],face:-20,nap:'high',lv:9,m:[['crab','fire'],['slime','water'],['crab','fire'],['wisp','water']]},
+   {n:'Gate guards',at:[-.8,6.2],face:0,nap:'low',lv:9,lead:1,m:[['crab','water'],['wisp','water'],['crab','water']]},
+   {n:'Campfire crew',at:[7,-6],face:-20,nap:'high',lv:9,lead:1,m:[['crab','fire'],['slime','water'],['crab','fire'],['wisp','water']]},
    {n:'The captain',at:[-3.7,-4.6],face:30,lv:10,cap:'Captain Pinchworth',m:[['crab','water'],['wisp','water'],['slime','water']]}]},
  t4:{r:13,cost:4,goal:'Free Barnaby, the ship’s cook',who:'cook',tower:1,pools:[[6.4,4.2,2.9],[9.4,3.6,2],[-6.5,-2.8,2.9],[-9.3,-2.8,1.9]],packs:[
    {n:'Gate guards',at:[-3.4,7.4],face:60,nap:'low',lv:10,m:[['crab','water'],['specter','water'],['crab','water']]},
-   {n:'Campfire crew',at:[1.4,.8],face:80,nap:'high',lv:10,m:[['wisp','water'],['slime','water'],['wisp','water'],['crab','fire']]},
+   {n:'Campfire crew',at:[1.4,.8],face:80,nap:'high',lv:10,lead:0,m:[['wisp','water'],['slime','water'],['wisp','water'],['crab','fire']]},
    {n:'The captain',at:[-.6,-7],face:-40,lv:10,cap:'Old Mother Tangle',m:[['specter','water'],['slime','water'],['wisp','water']]}]},
  t7:{r:14,cost:6,goal:'Free the captain and take his key',who:'ivo',tower:1,pools:Array.from({length:12},(_,i)=>[Math.sin(i*Math.PI/6)*5.9,-2.4+Math.cos(i*Math.PI/6)*5.9,1.65]),packs:[
-   {n:'Gate guards',at:[-1.8,8],face:0,nap:'low',lv:10,m:[['crab','water'],['drake','water'],['crab','water']]},
-   {n:'Campfire crew',at:[9.3,-4.2],face:15,nap:'high',lv:9,m:[['slime','water'],['crab','fire'],['wisp','water'],['slime','water']]},
-   {n:'Storm callers',at:[-10.2,-1.6],face:60,lv:11,m:[['specter','water'],['wisp','water'],['drake','water']]},
+   {n:'Gate guards',at:[-1.8,8],face:0,nap:'low',lv:10,lead:0,m:[['crab','water'],['drake','water'],['crab','water']]},
+   {n:'Campfire crew',at:[9.3,-4.2],face:15,nap:'high',lv:9,lead:0,m:[['slime','water'],['crab','fire'],['wisp','water'],['slime','water']]},
+   {n:'Storm callers',at:[-10.2,-1.6],face:60,lv:11,lead:0,m:[['specter','water'],['wisp','water'],['drake','water']]},
    {n:'The captain',at:[0,-1.2],face:0,lv:11,cap:'Stormcaller Ness',m:[['drake','water'],['specter','water'],['wisp','water']]}]}});
 
 /* ---------- the Abyss Grotto ----------
@@ -66,24 +66,24 @@ RL_MAZE.t6={n:'Abyss Grotto',todo:z=>{const n=(z.rope?1:0)+(z.clap?1:0);return z
     gate:{n:'Gate keepers',lv:12,m:[['specter','water'],['drake','water'],['crab','water']]},warden:{n:'The Choirmaster',lv:13,boss:1,m:[['specter','water'],['wisp','water'],['slime','water']]}},
   act(p,z,act,arg,done){const hurt=v=>{for(const h of p.team)z.hp[h]=Math.max(.1,(z.hp[h]==null?1:z.hp[h])-v)},quiet=msg=>{rlSave(ui.sId);rl3dPush();return{ok:true,msg}},mark=v=>['one','two','three'][v];
     if(act==='verse'){z['v'+arg]=1;return{...quiet('“'+RL_MAZE.t6.notes(z)[arg]+'”'),ms:7000}}
-    if(act==='swept'){z.swept=(z.swept||0)+1;rlSave(ui.sId);return{ok:true,msg:z.swept===1?'The current takes you! Look at the foam before you step in. It shows which way each stretch runs.':z.swept===12?'Dot whispers: “Start at the door you want to reach, and work backward.”':''}}
+    if(act==='swept'){z.swept=(z.swept||0)+1;rlSave(ui.sId);return{ok:true,msg:z.swept===1?'The current takes you! Look at the foam before you step in. It shows which way each stretch runs.':z.swept===12?rlDotSays('Start at the door you want to reach, and work backward.',1):''}}
     if(act==='still'){if(z.still)return{ok:false};z.still=1;return done('You push the old sluice shut. Behind you, the currents fall still.')}
     if(act==='pearl'){if(z.calm)return{ok:false};const[l,r]=z.pan;
       if(z.log.length>1){if(arg===z.heavy){z.calm=1;z.pan=[[],[]];z.tilt=0;return done('The pearl sings in your hand. The bars rise, and far away two wheels break free of their rust.')}
-        z.heavy=Math.floor(Math.random()*9);z.log=[];z.tilt=0;z.wrong=(z.wrong||0)+1;hurt(.08);return done('It stays silent. A cold wave runs through the room, and the pearls change places. '+(z.wrong>1?'Dot whispers: “Weigh three against three. Whatever happens, only three are left.”':'You can weigh twice again.'))}
+        z.heavy=Math.floor(Math.random()*9);z.log=[];z.tilt=0;z.wrong=(z.wrong||0)+1;hurt(.08);return done('It stays silent. A cold wave runs through the room, and the pearls change places. '+(z.wrong>1?rlDotSays('Weigh three against three. Whatever happens, only three are left.',1):'You can weigh twice again.'))}
       for(const q of z.pan)if(q.includes(arg)){q.splice(q.indexOf(arg),1);z.tilt=0;return quiet('')}
       z.tilt=0;(l.length<=r.length?l:r).push(arg);return quiet('')}
     if(act==='weigh'){if(z.calm||z.log.length>1)return{ok:false,msg:z.calm?'':'The scale has weighed twice. Now choose a pearl.'};const[l,r]=z.pan;if(!l.length||l.length!==r.length)return{ok:false,msg:'Put the same number of pearls on both sides.'};
       z.tilt=l.includes(z.heavy)?-1:r.includes(z.heavy)?1:0;z.log.push([l,r,z.tilt]);z.pan=[[],[]];return quiet((z.tilt<0?'The left side sinks.':z.tilt>0?'The right side sinks.':'Both sides stay level.')+(z.log.length>1?' The scale locks. Now take the heavy pearl.':' You can weigh once more.'))}
     if(act==='wheel'){if(!z.calm)return{ok:false,msg:'The wheel is stuck fast. Something has to sing it loose.'};const v=z.tide+arg;if(v<0||v>2)return{ok:false,msg:v<0?'The sea is as low as it goes.':'The sea is as high as it goes.'};z.tide=v;z.turns=(z.turns||0)+1;
-      return quiet('The sea '+(arg>0?'rises':'sinks')+' to mark '+mark(v)+'.'+(z.turns===14&&!z.rope?' Dot whispers: “The drain wheel can only go down. So come to it with the sea up.”':''))}
+      return quiet('The sea '+(arg>0?'rises':'sinks')+' to mark '+mark(v)+'.'+(z.turns===14&&!z.rope?' '+rlDotSays('The drain wheel can only go down. So come to it with the sea up.',1):''))}
     if(act==='rope'||act==='clap'){if(z[act]||!z.k[act])return{ok:false};z[act]=1;return done((act==='rope'?'You found the bell rope, thick as your arm. ':'You found the clapper of the deep bell. ')+(z.rope&&z.clap?'Now you have everything the bell needs.':act==='rope'?'The bell still needs its clapper.':'The bell still needs its rope.'))}
     if(act==='ring'||act==='lock'){if(z.open)return{ok:false};if(!z.rope||!z.clap)return{ok:false,msg:act==='lock'?'No keyhole. The bars have ears carved into them. They are waiting to hear something.':z.rope||z.clap?'It still needs its '+(z.rope?'clapper':'rope')+'.':'A bell as big as a boat, with no clapper and no rope.'};
       if(act==='lock')return{ok:false,msg:'The bars are listening. Hang the clapper and the rope, and ring the bell.'};z.open=1;return done('The deep bell rings, and the whole sea seems to hold still. The bars lift.')}
     if(act==='crack'){if(z.crack)return{ok:false};z.crack=1;return done('Behind the bubbles there is air. A secret room!')}
     if(act==='loot'&&(arg==='nook'||arg==='under'||arg==='chest')){const k='loot_'+arg,t=z.tier||0,first=z.tier==null;if(z[k])return{ok:false};z[k]=1;
       const rw=arg==='chest'?{gold:1800*(t+1),find:['t',3]}:arg==='nook'?{gems:first?50:10,tomes:2}:{core:['t',1],gems:first?40:10};
-      rlScene({card:1,t:arg==='chest'?'Treasure room':arg==='nook'?'Behind the foundry':'Under the boats',s:arg==='nook'?'Cast into a small cracked bell: “For the one who was left out.”':arg==='under'?'A passenger list. The last name is only a hole in the paper.':'',got:rlReward(p,rw)});rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}}
+      rlScene({card:1,t:arg==='chest'?'Treasure room':arg==='nook'?'Behind the foundry':'Under the boats',d:arg==='nook'?'Cast into a small cracked bell: “For the one who was left out.”':arg==='under'?'A passenger list. The last name is only a hole in the paper.':'',got:rlReward(p,rw)});rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}}
     return null}};
 
 /* ---------- the main quest ---------- */
@@ -96,7 +96,7 @@ RL_MAIN.push(
  {id:'storm',node:'t7',n:'What Was in His Boot',d:'Captain Ivo is held on Stormcaller Reef, on a rock the sea closes in. Free him and get the key.',rw:{xp:130,gems:70,tomes:2},flag:'key3',item:'Key to the Abyss Grotto',scene:'storm'},
  {id:'grotto',node:'t6',n:'Into the Abyss Grotto',d:'The deep bell hangs in the Abyss Grotto without its clapper and its rope. Make it ring, and the Leviathan has to listen.',rw:{xp:150,gems:80,core:['t',1],find:['t',7]},flag:'bell',item:'The Deep Hand Bell',scene:'grotto'},
  {id:'levi',node:'t8',n:'The Third Chapter',d:'The Leviathan has forgotten that he used to bring ships home. Save your strongest skills for when he comes up.',rw:{xp:160,gems:200,gold:8000,core:['t',2]},pick:'t3',flag:'ch3',item:'Lost chapter 3: The Leviathan Who Brought Them Home',scene:'levi'});
-RL_STORYITEMS.push(['key3','Key to the Abyss Grotto'],['bell','The Deep Hand Bell'],['ch3','Lost chapter 3 of 7']);
+RL_STORYITEMS.push(['key3','Key to the Abyss Grotto','Opens the labyrinth in the Abyss Grotto.'],['bell','The Deep Hand Bell','Calls the Leviathan up from the deep.'],['ch3','Lost chapter 3 of 7','A torn page from the missing book.']);
 Object.assign(RL_PICKS,{t1:{r:'rare',o:[[9,'cr','saltworn'],[7,'hp','saltworn'],[11,'spd','saltworn']]},t2:{r:'rare',o:[[1,'spd','saltworn'],[0,'cr','saltworn'],[5,'hpP','saltworn']]},t3:{r:'rare',o:[[10,'hpP','saltworn'],[6,'atk','saltworn'],[8,'def','saltworn']]},
   shell:{r:'rare',o:[[3,'cr','saltworn'],[3,'atkP','saltworn'],[3,'hpP','saltworn']]},bells:{r:'rare',o:[[11,'spd','saltworn'],[2,'res','saltworn'],[4,'acc','saltworn']]}});
 
@@ -110,12 +110,14 @@ const RL_BELLS=[['red','#c8423a',[-8,6]],['green','#3f9a5a',[8,7]],['white','#e8
 const rlOff=(id,[x,z])=>[RL_N[id].x+x/.18,RL_N[id].y+z/.18];
 const rlBellNew=()=>RL_BELLS.map(b=>[Math.random(),b[0]]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]);
 const rlBellRhyme=([a,b,c,d])=>`The ${d} bell comes last, when the boats are in. The ${b} bell answers the ${a} one, never the other way round. The ${c} bell keeps quiet until the ${b} one has rung.`;
+// the same in a few words, for the corner of a phone
+const rlBellShort=([a,b,c,d])=>`${d} last, ${b} after ${a}, ${c} after ${b}`;
 Object.assign(RL_SIDE,{
  lost:{n:'The Last Passenger',d:['Silas, the old ferryman, is looking at the water in Saltwind Docks. Ask him what he lost.','Find what the tide took. Things shine in the sand only when the tide is out.'],at:'t1',rw:{xp:70,gems:50},pick:'shell',open:(p,st)=>!!st.flags.met_nerys},
  bells:{n:'Bell Weather',d:['The four harbour bells near the Sunken Bell ring in the wrong order, and boats get lost in the fog. Ask Nerys.','Ring the four bells near the Sunken Bell in the right order.'],at:'t3',rw:{xp:70,gold:3000,tomes:1},pick:'bells',open:(p,st)=>!!p.clr.t2&&!!st.flags.met_nerys}});
 // the clue so far, so nobody has to remember it: in the journal, and in the corner while the quest is followed (realm-lesson.js)
 function rlTideClues(p){const st=rlSt(p),L=st.side.lost,B=st.side.bells;
-  RL_SIDE.lost.d[1]='Things shine in the sand only when the tide is out. '+(L&&L.s?(RL_LOST[L.n||0]||['','','You have all five. Bring them to Silas.'])[2]:'');RL_SIDE.bells.d[1]='Ring the four bells near the Sunken Bell in the right order. '+(B&&B.o?rlBellRhyme(B.o):'')}
+  RL_SIDE.lost.d[1]='Things shine in the sand only when the tide is out. '+(L&&L.s?(RL_LOST[L.n||0]||['','','You have all five. Bring them to Silas.'])[2]:'');RL_SIDE.bells.d[1]='Ring the four bells near the Sunken Bell in the right order'+(B&&B.o?`: ${rlBellShort(B.o)}. ${(B.r||[]).length} of 4 rung.`:'.')}
 const _rlQuestViewT=rlQuestView;
 rlQuestView=function(s,p){rlTideClues(p);return _rlQuestViewT(s,p)};
 RL_SPOTS.push((p,st,add)=>{if(!rlRegOpen(p,'t'))return;const M=rlMainNow(st),N=k=>({who:rlFolk(k),label:RL_CAST[k].n}),L=st.side.lost||{},B=st.side.bells||{};
@@ -139,7 +141,7 @@ RL_TOUCH.silas=(p,st)=>{const L=st.side.lost||(st.side.lost={});
 RL_LOST.forEach(([,what],i)=>RL_TOUCH['lost'+i]=(p,st)=>{const L=st.side.lost;if(!L||!L.s||L.n!==i)return{ok:false};L.n++;rlSave(ui.sId);rl3dPush();const q=RL_LOST[L.n];return{ok:false,ms:7000,msg:`You found ${what}. ${q?q[2]:'That is all five. Bring them to Silas.'}`}});
 RL_BELLS.forEach(([k])=>RL_TOUCH['bell-'+k]=(p,st)=>{const B=st.side.bells;if(!B||!B.s||B.done||B.r.includes(k))return{ok:false};B.r.push(k);let msg='The '+k+' bell rings out over the water.';
   if(B.r.length===4){if(B.r.every((x,i)=>x===B.o[i])){B.done=1;rlScene('bells');rlSidePay(p,'bells');rlSceneShow()}
-    else{B.r=[];B.o=rlBellNew();msg='Wrong order. Fog rolls in, and the bells mix up their voices. The rhyme has changed: '+rlBellRhyme(B.o)}}
+    else{B.r=[];B.o=rlBellNew();msg=`Wrong order. Fog rolls in, and the rhyme has changed: ${rlBellShort(B.o)}.`}}
   rlSave(ui.sId);rl3dPush();return{ok:false,msg,ms:B.r.length?2600:9000}});
 
 /* ---------- the Leviathan ----------

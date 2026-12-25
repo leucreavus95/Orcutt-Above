@@ -8,10 +8,12 @@
 
 /* ---------- which element ---------- */
 // champions whose power is not simply their element's: a hammer of lightning, a bell, a shovel
-const FXK_HERO={ram:'dust',mole:'dust',beav:'dust',ice:'frost',thun:'volt',lynx:'volt',bell:'sound',crab:'water',turtle:'water',moth:'dusk',tree:'gust',glass:'gold',fox:'fire',wick:'fire',phx:'fire',crane:'gust',tort:'dust',bug:'dust',bas:'dusk',shroom:'gust',herb:'gust',stag:'gust',lance:'gust',med:'gold'};
+const FXK_HERO={ram:'dust',mole:'dust',beav:'dust',ice:'frost',thun:'volt',lynx:'volt',bell:'sound',crab:'water',turtle:'water',moth:'dusk',tree:'gust',glass:'gold',fox:'fire',wick:'fire',phx:'fire',crane:'gust',tort:'dust',bug:'dust',bas:'dusk',shroom:'gust',herb:'gust',stag:'gust',lance:'gust',med:'gold',pan:'dust',sal:'fire',raven:'dusk',star:'dusk'};
 const FXK_EL={fire:'fire',water:'water',wind:'gust',light:'gold',dark:'dusk'};
 // the Gilded Arbiter is of the light, but his power is a wraith's
-const fxKind=u=>u.name==='The Gilded Arbiter'?'dusk':u.kind==='hero'?FXK_HERO[u.id]||FXK_EL[u.el]||'gold':u.id==='golem'||u.id==='papergolem'?'dust':u.el==='water'&&typeof rlFoeReg==='function'&&rlFoeReg('water')==='s'?'frost':FXK_EL[u.el]||'gold';
+// what a heavy step throws up: snow in the ice land, dust everywhere else
+const fxGround=()=>typeof rlFoeReg==='function'&&rlFoeReg('water')==='s'?'frost':'dust';
+const fxKind=u=>u.name==='The Gilded Arbiter'?'dusk':u.kind==='hero'?FXK_HERO[u.id]||FXK_EL[u.el]||'gold':u.id==='golem'?fxGround():u.id==='papergolem'?u.el==='dark'?'dusk':'gold':u.el==='water'&&typeof rlFoeReg==='function'&&rlFoeReg('water')==='s'?'frost':FXK_EL[u.el]||'gold';
 // skills ask for a ring by color; this finds the element that color belongs to
 const FXK_COL={fire:'#ff8a3a',volt:'#8fd8ff',sound:'#3c8d8c',dust:'#d8c090',gold:'#ffe27a',dusk:'#b98aff',frost:'#dcf2ff',gust:'#9fe8b0',toxic:'#8fd048',water:'#3da5ff'},FXK_SEEN={'#ffb414':'gold','#fff0cf':'dust','#9fe6ff':'volt','#7fd0ff':'volt','#3b78cf':'volt','#8fd8f2':'water','#ffffff':'gold','#d9be7c':'gold','#f4ede0':'sound','#6fe6ee':'water','#7fdcf0':'water'};
 const fxHex=h=>{const n=parseInt(h.slice(1),16);return[n>>16,n>>8&255,n&255]};
@@ -29,8 +31,8 @@ function fxWave(kind,p,r,m,{life=.6,delay=0,back=false,a=1}={}){r=Math.min(r,2.1
 
 /* ---------- before a skill ---------- */
 // power runs in over the floor to the fighter's feet, stands around them for a moment, and lets go.
-// It goes on by itself; the skill does not wait for it. A third skill gathers more
-function fxCast(u,si,st=0){const q=fxSpot(u.uid);if(!q)return;const k=fxKind(u),big=si===2,m=q.m*(1+.06*st)*(big?1.18:1),hold=big?.95:.6,el=document.getElementById('rlu-'+u.uid);
+// It goes on by itself; the skill does not wait for it. A third skill gathers more, except Ignis's and Corvin's: by then his own fire has carried the one off, and the other is a flock of ravens
+function fxCast(u,si,st=0){const q=fxSpot(u.uid);if(!q)return;const k=fxKind(u),big=si===2&&u.id!=='sal'&&u.id!=='raven',m=q.m*(1+.06*st)*(big?1.18:1),hold=big?.95:.6,el=document.getElementById('rlu-'+u.uid);
   // the aura of whose turn it is makes room for it
   if(el){el.classList.add('casting');setTimeout(()=>el.classList.remove('casting'),(hold+.15)*1000/vSp())}
   fxWave(k,q,big?1.35:1.05,m,{life:.36,back:true});
@@ -68,5 +70,6 @@ function fxNews(e,next,last){if(STILL||!window.RlFig3d)return false;const q=fxSp
 .rlb-u.turn .rlb-ring{border:0;box-shadow:none;animation:rlAura 1s steps(16) infinite}
 .rlb-u.casting .rlb-ring{opacity:0}
 .rlb-u.targetable .rlb-ring{border:0;box-shadow:none;background-image:url(${fx3Src('aura-target')})!important;animation:rlAura 1.1s steps(16) infinite}
+.rlb-u.targetable:not(.e) .rlb-ring{background-image:url(${fx3Src('aura-heal')})!important}
 @keyframes rlAura{from{background-position:0 0}to{background-position:106.6667% 0}}
 `+['fire','water','gust','gold','dusk','dust','frost','volt','sound'].map(k=>`.rlb-u.turn[data-fx=${k}] .rlb-ring{background-image:url(${fx3Src('aura-'+k)})}`).join('\n');document.head.appendChild(st)})();

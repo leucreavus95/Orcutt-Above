@@ -25,42 +25,56 @@
   .msg{position:fixed;bottom:122px;left:50%;transform:translateX(-50%);width:max-content;max-width:min(520px,88vw);padding:10px 16px;border-radius:12px;background:rgba(14,22,36,.86);font-weight:600;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none}
   .msg.on,.hood.on{opacity:1}
   .hood{position:fixed;top:21%;left:50%;transform:translateX(-50%);font:800 clamp(26px,4vw,42px) Georgia,serif;white-space:nowrap;text-shadow:0 2px 12px #000,0 0 3px #000;opacity:0;transition:opacity .6s;pointer-events:none}
-  #use{display:none;position:fixed;left:50%;bottom:64px;transform:translateX(-50%);background:#ffd23f;color:#1c1604;font-size:16px;padding:0 20px;min-height:46px;white-space:nowrap}
-  #use.on{display:block}@media(max-width:1100px){#use{bottom:110px}.msg{bottom:168px}}body.touch #use{bottom:28%}
+  .uses{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);display:flex;gap:8px;justify-content:center;flex-wrap:wrap;width:max-content;max-width:calc(100vw - 16px);pointer-events:none}
+  .uses button{display:none;pointer-events:auto;background:#ffd23f;color:#1c1604;font-size:16px;padding:0 20px;min-height:46px;white-space:nowrap}#see{background:#34506f;color:#fff}
+  .uses .on{display:block}@media(max-width:1100px){.uses{bottom:110px}.msg{bottom:168px}}body.touch .uses{bottom:28%}
   .foot{position:fixed;left:12px;bottom:12px;right:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;pointer-events:none}.foot>*{pointer-events:auto}
   .keys{font-weight:600;font-size:13px;text-shadow:0 1px 4px #000,0 0 2px #000;pointer-events:none}
   .touch .keys,.touch .rkey{display:none}
   .stick{position:fixed;left:26px;bottom:76px;width:120px;height:120px;border-radius:50%;border:2px solid rgba(255,255,255,.6);background:rgba(255,255,255,.14);display:none;touch-action:none}
   .touch .stick{display:block}.stick i{position:absolute;left:34px;top:34px;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.7)}
   .load{position:fixed;inset:0;z-index:6;display:grid;align-content:center;justify-items:center;gap:14px;place-items:center;background:#123049;font-weight:700;font-size:18px;transition:opacity .5s}.load.off{opacity:0;pointer-events:none}
-  @media(max-height:500px) and (min-width:560px){.lns{grid-template-columns:1fr 1fr}.hd{padding-top:10px}}   /* a phone held sideways */
+  /* a phone held sideways: the student stands in the middle, so the buttons lie at the lower edge and messages right above them */
+  @media(max-height:500px) and (min-width:560px){.lns{grid-template-columns:1fr 1fr}.hd{padding-top:10px}body.touch .uses{bottom:12px}body.touch:not(.deco) .msg{bottom:70px}}
+  /* an upright phone: the buttons stay above the walking circle however low the screen is, and messages stand to its right */
+  @media(max-width:600px) and (min-height:481px){body.touch .uses{bottom:max(28%,206px)}body.touch .uses button{padding:0 16px}body.touch:not(.deco) .msg{left:158px;right:10px;bottom:76px;transform:none;width:auto;max-width:none;padding:9px 12px;font-size:14px;line-height:1.35;text-align:left}}
   @media(max-width:600px){.mini{width:96px;height:96px}.panel{font-size:13px}}
+  @media(max-width:380px){body.touch .uses button{padding:0 9px;font-size:14px}}   /* two buttons side by side, or they would cover the student */
+  /* on a phone the box keeps to the gold and the plot, or it would cover the houses. The favorites are in the window of My plot too */
+  .fav{display:block}@media(max-height:500px),(max-width:600px){.fav,.day{display:none}}
+  /* no internet: stays below the small map until the line is back */
+  .noline{position:fixed;right:12px;top:170px;display:flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:16px;background:#8f1d2c;font-weight:700;font-size:13px}.noline[hidden]{display:none}.noline svg{width:18px;height:18px}
+  .deco .noline{top:30px}@media(max-width:600px){.noline{top:134px;width:32px;padding:0;justify-content:center}.noline span{display:none}}
 </style></head><body>
 <div class="mini"><canvas id="mini" width="252" height="252" style="width:100%;height:100%;border-radius:50%"></canvas></div>
 <div class="panel"><b id="who">Shared island test</b><p id="info">Classmates here are simulated.</p>
   <div class="row"><button id="myplot">My plot</button><button id="leave" hidden>Leave</button></div><details class="test" id="test" open><summary>For testing only</summary><div class="row"><button id="skip">Skip a week</button><button id="brk" aria-pressed="false">School break</button><button id="rich">+50,000 gold</button></div>Classmates<div class="row" id="counts"></div></details></div>
-<div class="hood" id="hood"></div><div class="msg" id="msg" role="status"></div><button id="use"></button><div id="win"><div class="box" id="box" role="dialog" aria-modal="true"></div></div>
+<div class="noline" id="noline" role="status" aria-label="No internet connection" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 4l16 16M8.8 12.6a5.5 5.5 0 0 1 1.7-1M15.6 13a5.5 5.5 0 0 0-1.3-1M5.4 9.4a10 10 0 0 1 2.6-1.8M18.6 9.4a10 10 0 0 0-6.9-2.5"/><circle cx="12" cy="17" r="1.1" fill="currentColor"/></svg><span>No internet</span></div>
+<div class="hood" id="hood"></div><div class="msg" id="msg" role="status"></div><div class="uses"><button id="use"></button><button id="see"></button></div><div id="win"><div class="box" id="box" role="dialog" aria-modal="true"></div></div>
 <div class="stick" id="stick"><i></i></div>
 <div class="foot"><span id="emotes"></span><button id="ride" hidden>Ride<span class="rkey"> (R)</span></button><button id="outfit">Change outfit</button><span class="keys">WASD walk · Shift run · Q E turn · F use · B emotes</span></div>
 <div class="load" id="load">Building the island…</div>
+<script>try{if(parent!==window&&parent.rlLineOn)parent.rlLineOn(window)}catch(e){}</script>   <!-- realm-line.js: files that a lost connection cost are asked for again -->
 <script type="module">
+window.__up=1;   // the code is all here (rlFrame in realm-line.js)
+import('./realm-press.js?v=202612252332').catch(()=>{});   // buttons that go down and light up
 try{if(parent!==window&&parent.steadyOn)parent.steadyOn(window)}catch(e){}   // steady.js: a steady 30 pictures a second on a slow computer
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {MeshoptDecoder} from './three-meshopt.js';
-import * as I from './realm-island.js?v=202612241022';
-import * as P from './realm-plots.js?v=202612241022';
-import {makeRide} from './realm-ride.js?v=202612241022';
-import {gaitOf,gaitRate,gaitTo,gaitClip} from './student-gait.js?v=202612241022';
-import {makeStudent} from './student3d.js?v=202612241022';
-import {campMats} from './realm-campart.js?v=202612241022';
-import {makeEmoter,makePicker} from './realm-emotes.js?v=202612241022';
-import {makeCrowd,nameTag} from './realm-crowd.js?v=202612241022';
-import {makeFriends} from './realm-friends.js?v=202612241022';
-import {makeFurnish} from './realm-furnish.js?v=202612241022';
-import {makeRounds} from './realm-rounds.js?v=202612241022';
-import {keptStep} from './realm-light.js?v=202612241022';
-import {makeSim,NAMES} from './island-sim.js?v=202612241022';
+import * as I from './realm-island.js?v=202612252332';
+import * as P from './realm-plots.js?v=202612252332';
+import {makeRide,loadMount,makeMount} from './realm-ride.js?v=202612252332';
+import {gaitOf,gaitRate,gaitTo,gaitClip,turnTo,leanTo,facing,makeFaceTurn,turnedTo,TURN,RIDE} from './student-gait.js?v=202612252332';
+import {makeStudent,ahead as fetchLook} from './student3d.js?v=202612252332';
+import {campMats} from './realm-campart.js?v=202612252332';
+import {EMOTES,makeEmoter,makePicker,makeSteps} from './realm-emotes.js?v=202612252332';
+import {makeCrowd,nameTag} from './realm-crowd.js?v=202612252332';
+import {makeFriends} from './realm-friends.js?v=202612252332';
+import {makeFurnish} from './realm-furnish.js?v=202612252332';
+import {makeRounds} from './realm-rounds.js?v=202612252332';
+import {keptStep,numbered,fours} from './realm-light.js?v=202612252332';
+import {makeSim,NAMES} from './island-sim.js?v=202612252332';
 const $=id=>document.getElementById(id),clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,sstep=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
 function seed(str){let h=2166136261;for(const ch of str){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return()=>{h+=0x6D2B79F5;let t=h;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 if('ontouchstart'in window||navigator.maxTouchPoints>0)document.body.classList.add('touch');
@@ -68,8 +82,9 @@ if(innerWidth<700)$('test').open=false;
 /* Opened from the Realm, the page belongs to a real student: their gold, home and look come from the site (realm-home.js), and
    every step is saved there. Opened on its own, it is the test island, with pretend gold and simulated classmates */
 const comic=(()=>{try{return parent!==window&&parent.RlComic&&parent.RlComic.get('island')||null}catch(e){return null}})();   // the comic loading screen (comic.js) over this page
+const again=f=>{try{if(parent!==window&&parent.rlAgain)return parent.rlAgain(f,window)}catch(e){}return f()};try{parent!==window&&parent.rlLinePics&&parent.rlLinePics(THREE,window)}catch(e){}
 let real=null;try{real=parent!==window&&parent.__rlHome||null}catch(e){}
-if(real){$('test').remove();$('outfit').remove();$('leave').hidden=false;if(comic)comic.set(.3);if(!await real.ready()){if(comic)comic.drop();$('load').textContent='The island can’t be reached right now.';const b=document.createElement('button');b.textContent='Back to the Realm';b.onclick=()=>real.leave();$('load').append(b);await new Promise(()=>{})}}
+if(real){$('test').remove();$('outfit').remove();$('leave').hidden=false;if(comic)comic.set(.3);if(!await real.ready()){window.__up=2;if(comic)comic.drop();$('load').textContent='The island can’t be reached right now.';const b=document.createElement('button');b.textContent='Back to the Realm';b.onclick=()=>real.leave();$('load').append(b);await new Promise(()=>{})}}
 const D0=real&&real.data();
 
 /* ---------- scene ---------- */
@@ -132,23 +147,30 @@ else{const free=Object.fromEntries(Object.keys(I.KINDS).map(k=>[k,I.PLOTS.filter
   let n=0;for(const[k,c,houses,empty]of[['small',16,['bld-g-shop','bld-g-smithy','bld-g-healer','bld-g-bakery'],4],['medium',9,['bld-g-inn','bld-g-healer','bld-g-smithy'],2],['large',5,['bld-g-hall','bld-g-inn'],1]])
     for(let i=0;i<c;i++){const p=take(k);owner.set(p.id,NAMES[n++]);if(i>=empty)built.push({p,k:houses[i%houses.length]})}}
 
+/* ---------- what surely stands here is asked for first, so it comes while the land is built. The rest of the look: models, below ---------- */
+const opened={},open3d=k=>opened[k]??=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('models/realm/'+k+'.glb').then(g=>{g.scene.updateMatrixWorld(true);return g.scene});
+if(D0)fetchLook(D0.look);   // the student's clothes come along with their body
+for(const k of[...built.map(b=>b.k),...['tree','pine','birch','blossom','palm'].flatMap(k=>[k,k+'-far'])])open3d(k).catch(()=>{});
+
 /* ---------- ground ---------- */
 const HALF=128,PN=512,patch=new Uint8Array(PN*PN*4),PATCH=new THREE.DataTexture(patch,PN,PN);PATCH.magFilter=PATCH.minFilter=THREE.LinearFilter;
-const {worldSound}=await import('./realm-sound.js?v=202612241022');
-const {HOUSES,STOREY,windowsOf,houseSolids,shapeSolids,buildRoom,makeDoors,inRoom,floorAt,freeView,toGround,farDoor}=await import('./realm-village.js?v=202612241022');
+const {worldSound}=await again(()=>import('./realm-sound.js?v=202612252332'));
+const {HOUSES,STOREY,windowsOf,houseSolids,shapeSolids,buildRoom,makeDoors,inRoom,floorAt,freeView,toGround,farDoor}=await again(()=>import('./realm-village.js?v=202612252332'));
 const segD=(x,z,ax,az,bx,bz)=>{const dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1);return Math.hypot(x-ax-dx*t,z-az-dz*t)};
 function measure(b){const H=HOUSES[b.k],p=b.p,s=b.s=H.s*(H.s>1&&H.s*H.out[0]*2>11.4?11.4/(H.s*H.out[0]*2):1);b.lz=-p.d/2+H.out[1]*s+1;b.door=I.plotAt(p,H.door[0]*s,b.lz+H.d*s);b.front=I.plotAt(p,H.door[0]*s,p.d/2+3.2)}
 built.forEach(measure);
 // paints the ground between two corners: streets, square, shore, plots and the stone walks to the doors, which end where the street begins
 function paintGround(x0,z0,x1,z1){const at=v=>clamp(Math.floor((v+HALF)/HALF/2*PN),0,PN-1),i0=at(x0),i1=at(x1),j0=at(z0),j1=at(z1);
-  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const x=(i+.5)/PN*HALF*2-HALF,z=(j+.5)/PN*HALF*2-HALF,k=(j*PN+i)*4,g=I.roadGap(x,z),sq=I.squareGap(x,z);
-    patch[k]=sq<0?0:clamp(.62-g/1.4,0,1)*255;patch[k+1]=clamp(-sq/2+.5,0,1)*255;patch[k+2]=clamp(I.inland(x,z)/12+.2,0,1)*255;
-    let lot=0;for(const p of I.PLOTS){if(Math.abs(p.x-x)+Math.abs(p.z-z)>34)continue;const d=I.plotGap(p,x,z);if(d<.6)lot=Math.max(lot,clamp(-d/.9+.45,0,1)*(owner.has(p.id)?.5:1))}patch[k+3]=lot*255}
+  // in squares of 16 points. FAR: a point is no farther than this from the middle of its square, so what lies beyond that is left out for all of it
+  const Q=16,U=HALF*2/PN,FAR=Q*U*.75;
+  for(let J=j0;J<=j1;J+=Q)for(let K=i0;K<=i1;K+=Q){const X=(K+Q/2)*U-HALF,Z=(J+Q/2)*U-HALF,ways=I.streetsNear(X,Z,FAR+1),lots=I.PLOTS.filter(p=>I.plotGap(p,X,Z)<FAR+.6),mid=I.inland(X,Z),land=mid>FAR+18?255:mid<-FAR-11?0:-1;   // the shore's waves: 4.1 m each way at most
+    for(let j=J;j<=Math.min(j1,J+Q-1);j++)for(let i=K;i<=Math.min(i1,K+Q-1);i++){const x=(i+.5)*U-HALF,z=(j+.5)*U-HALF,k=(j*PN+i)*4,g=I.roadGap(x,z,ways),sq=I.squareGap(x,z);
+      patch[k]=sq<0?0:clamp(.62-g/1.4,0,1)*255;patch[k+1]=clamp(-sq/2+.5,0,1)*255;patch[k+2]=land<0?clamp(I.inland(x,z)/12+.2,0,1)*255:land;
+      let lot=0;for(const p of lots){const d=I.plotGap(p,x,z);if(d<.6)lot=Math.max(lot,clamp(-d/.9+.45,0,1)*(owner.has(p.id)?.5:1))}patch[k+3]=lot*255}}
   for(const b of built){const[ax,az]=b.door,[bx,bz]=b.front;for(let j=Math.max(j0,at(Math.min(az,bz)-2));j<=Math.min(j1,at(Math.max(az,bz)+2));j++)for(let i=Math.max(i0,at(Math.min(ax,bx)-2));i<=Math.min(i1,at(Math.max(ax,bx)+2));i++){const x=(i+.5)/PN*HALF*2-HALF,z=(j+.5)/PN*HALF*2-HALF,k=(j*PN+i)*4+1,v=clamp(1.15-segD(x,z,ax,az,bx,bz)/1.5,0,1)*clamp((I.roadGap(x,z)+.35)/.5,0,1)*255;if(v>patch[k])patch[k]=v}}
   PATCH.needsUpdate=true}
-paintGround(-HALF,-HALF,HALF,HALF);
 const plain=new THREE.DataArrayTexture(new Uint8Array(36).fill(147),1,1,9);plain.needsUpdate=true;const GU={uTiles:{value:plain},uPatch:{value:PATCH}};
-const waits=[new Promise(ok=>{const im=new Image();im.onerror=ok;im.onload=()=>{const n=9,c=document.createElement('canvas');c.width=512;c.height=512*n;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);const t=new THREE.DataArrayTexture(new Uint8Array(x.getImageData(0,0,512,512*n).data.buffer),512,512,n);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;GU.uTiles.value=t;ok()};im.src='models/realm/ground.webp'})];
+const waits=[new Promise(ok=>{const im=new Image();im.onerror=()=>{im.onerror=ok;fetch('models/realm/ground.webp').then(r=>{if(!r.ok)throw 0;im.src='models/realm/ground.webp'}).catch(ok)};im.onload=()=>{const n=9,c=document.createElement('canvas');c.width=512;c.height=512*n;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);const t=new THREE.DataArrayTexture(new Uint8Array(x.getImageData(0,0,512,512*n).data.buffer),512,512,n);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;GU.uTiles.value=t;ok()};im.src='models/realm/ground.webp'})];
 const gMat=new THREE.MeshLambertMaterial({color:'#fff'});gMat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,GU);sh.vertexShader='varying vec3 vGP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvGP=position;');
   sh.fragmentShader=`uniform mediump sampler2DArray uTiles;uniform sampler2D uPatch;varying vec3 vGP;
   vec3 tileAt(vec2 p,float k){vec3 t=texture(uTiles,vec3(p,k)).rgb;return t*t*3.;}
@@ -160,14 +182,50 @@ const gMat=new THREE.MeshLambertMaterial({color:'#fff'});gMat.onBeforeCompile=sh
     float road=smoothstep(.36,.56,q.r+(n2.y-.5)*.25);c*=1.-.25*smoothstep(.12,.5,q.r)*(1.-road);c=mix(c,vec3(.50,.40,.26)*tileAt(p*.2+.13,6.),road*.95);
     float sq=smoothstep(.4,.56,q.g+(n2.z-.5)*.2);c=mix(c,vec3(.50,.46,.39)*tileAt(p*.23,5.),sq);return c;}
   `+sh.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb=groundAt();')};
+/* ---------- the look of the houses ---------- */
+const houseMats={};
+// what a model keeps inside its own walls may not show through the door: anything on the far side of the room, seen from the
+// camera (vHF < 0), and in the larger buildings the model's own floor. Its own doorstep may not stick out in front of the arch
+function roomCut(k){const H=HOUSES[k],[w,d,z]=H.room,[cw,ch,cz]=H.clear||[.2,.7,0],n=v=>v.toFixed(4),x='abs(vHP.x)',y=`abs(vHP.z-(${n(z)}))`;
+  return`if(vHF<0.&&vHP.y<${n(Math.max(2.9/H.s,H.door[2]+.35/H.s))}&&${x}<${n(w)}&&${y}<${n(d)})discard;`
+    +(H.round?`if(vHP.y<${n(.3/H.s)}&&vHP.z>.02&&vHP.z<${n(z+d)}&&dx<${n(H.door[1]+.4/H.s)})discard;`:'')
+    +(H.floors?`if(vHP.y<.4&&${x}<${n(w-.03)}&&${y}<${n(d-.03)})discard;`:'')
+    +`if(vHP.y<${n(ch/H.s)}&&vHP.z>${n(H.d+cz/H.s)}&&dx<${n(H.door[1]+cw/H.s)})discard;`}
+// the same opening for a back door, in the houses that have one
+function backCut(k){const B=HOUSES[k].back;if(!B)return'';const n=v=>v.toFixed(4),w=n(B[1]+.05),h=n(B[2]+.05),r=n(Math.min(B[1]+.05,(B[2]+.05)*.45));
+  return`{float bx=abs(vHP.x+(${n(B[0])})),bu=max(0.,vHP.y-(${h}-${r}));if(vHP.z<-.02&&bx<${w}&&vHP.y<${h}&&bx/${w}*bx/${w}+bu*bu/(${r}*${r})<1.)discard;}`}
+// own: a look for one house alone, so it can fade while others of its kind stay
+function houseMat(k,parts,tint,own){const id=k+(tint||'');if(houseMats[id]&&!own)return houseMats[id];const[x,w,h]=HOUSES[k].door.map(v=>v.toFixed(4)),r=Math.min(HOUSES[k].door[1],HOUSES[k].door[2]*.45).toFixed(4);
+  const m=new THREE.MeshLambertMaterial({map:parts.map,vertexColors:!parts.map,color:tint||'#fff',side:HOUSES[k].floors?THREE.DoubleSide:THREE.FrontSide});m.userData.gone={value:0};
+  // all numbers of this house go beside the program, so houses share one, as in realm3d.html (numbered in realm-light.js)
+  const N=[],cut=numbered(`{float dx=abs(vHP.x-(${x})),up=max(0.,vHP.y-(${h}-${r}));if(vHP.z>.02&&dx<${w}&&vHP.y<${h}&&dx/${w}*dx/${w}+up*up/(${r}*${r})<1.)discard;${backCut(k)}${roomCut(k)}
+     if(uGone>0.&&fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584))))<uGone)discard;}`,'uHN',N),nums=fours(N);m.userData.key='house'+cut;
+  m.onBeforeCompile=sh=>{sh.uniforms.uGone=m.userData.gone;sh.uniforms.uHN={value:nums};sh.uniforms.uDeep={value:HOUSES[k].room[2]};
+    sh.vertexShader='uniform float uDeep;varying vec3 vHP;varying float vHF;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\nvHP=position;{vec4 o=modelMatrix*vec4(0.,0.,uDeep,1.);vHF=dot((modelMatrix*vec4(position,1.)).xz-o.xz,cameraPosition.xz-o.xz);}`);
+    sh.fragmentShader=`uniform float uGone;uniform vec4 uHN[${nums.length}];varying vec3 vHP;varying float vHF;\n`+sh.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n    '+cut)};
+  seeThrough(m,NEAR_HOUSE);return own?m:houseMats[id]=m}
+
+/* ---------- drawing programs ----------
+   The graphics card makes one for each kind of material, about a tenth of a second each on a Chromebook. Asked for here, before the land is built and
+   the models are there, it makes them on the side; the first picture waits until all are done (below), not once for each. soon: kinds that come later,
+   in a room and with classmates, asked for after the first picture's own. A kind that is missing here still works, it only takes longer */
+const seaMat=new THREE.MeshPhongMaterial({color:'#2f86bd',transparent:true,opacity:.84,shininess:80,specular:'#bfe6ff'});
+const kinds=(()=>{const g=new THREE.BufferGeometry();for(const[k,n]of[['position',3],['normal',3],['uv',2],['color',3]])g.setAttribute(k,new THREE.BufferAttribute(new Float32Array(n*3),n));
+  const pic=new THREE.DataTexture(new Uint8Array(4).fill(255),1,1);pic.colorSpace=THREE.SRGBColorSpace;pic.needsUpdate=true;
+  const L=o=>new THREE.MeshLambertMaterial(o),B=o=>new THREE.MeshBasicMaterial(o),one=m=>new THREE.Mesh(g,m),many=m=>new THREE.InstancedMesh(g,m,1),worn=m=>new THREE.SkinnedMesh(g,m),kept=[];
+  return list=>{const all=new THREE.Group();all.add(...list({L,B,pic,one,many,worn}));kept.push(all);renderer.compile(all,camera,scene)}})();
+kinds(({L,B,pic,one,many})=>[one(gMat),one(seaMat),one(mat('#fff')),many(mat('#fff')),one(L({map:pic,emissive:'#fff',emissiveMap:pic})),many(seeThrough(L({map:pic}))),many(B({map:pic,transparent:true})),
+  ...[...new Set(built.map(b=>b.k))].map(k=>one(houseMat(k,{map:pic},'',true)))]);
+const soon=({L,B,pic,one,worn})=>[one(L({map:pic})),one(seeThrough(L({map:pic}))),one(seeThrough(L({vertexColors:true}))),one(B({vertexColors:true})),worn(L({vertexColors:true})),one(L({map:pic,transparent:true})),one(B({map:pic,transparent:true}))];
+paintGround(-HALF,-HALF,HALF,HALF);
 {const n=128,g=new THREE.PlaneGeometry(HALF*2,HALF*2,n,n).rotateX(-Math.PI/2),p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,I.heightAt(p.getX(i),p.getZ(i)));g.computeVertexNormals();
   // drawn in 16 pieces, so only the ground in view is drawn
   const ix=g.index.array,v=new THREE.Vector3(),S=n/4;for(let b=0;b<4;b++)for(let a=0;a<4;a++){const t=new THREE.BufferGeometry(),part=[];for(const k of['position','normal'])t.setAttribute(k,g.attributes[k]);for(let j=0;j<S;j++)for(let k=0;k<S*6;k++)part.push(ix[((b*S+j)*n+a*S)*6+k]);t.setIndex(part);const box=new THREE.Box3();for(const i of part)box.expandByPoint(v.fromBufferAttribute(p,i));t.boundingBox=box;t.boundingSphere=box.getBoundingSphere(new THREE.Sphere());const m=new THREE.Mesh(t,gMat);m.receiveShadow=true;scene.add(m)}}
-const sea=new THREE.Mesh(new THREE.PlaneGeometry(900,900).rotateX(-Math.PI/2),new THREE.MeshPhongMaterial({color:'#2f86bd',transparent:true,opacity:.84,shininess:80,specular:'#bfe6ff'}));sea.position.y=-.12;scene.add(sea);
+const sea=new THREE.Mesh(new THREE.PlaneGeometry(900,900).rotateX(-Math.PI/2),seaMat);sea.position.y=-.12;scene.add(sea);
 
 /* ---------- models ---------- */
 // a model's shape and look: the file's first part, or the part with that name
-const files={},opened={},open3d=k=>opened[k]??=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('models/realm/'+k+'.glb').then(g=>{g.scene.updateMatrixWorld(true);return g.scene}),model=(k,name)=>files[k+'/'+(name||'')]??=open3d(k).then(g=>{let out=null;g.traverse(o=>{if(!o.isMesh||out||name&&o.name!==name)return;const geo=new THREE.BufferGeometry();for(const k of['position','normal','uv','color']){const a=o.geometry.attributes[k];if(!a)continue;const w=a.itemSize,f=new Float32Array(a.count*w);for(let i=0;i<a.count;i++)for(let j=0;j<w;j++)f[i*w+j]=a.getComponent(i,j);geo.setAttribute(k,new THREE.BufferAttribute(f,w))}if(o.geometry.index)geo.setIndex(o.geometry.index);geo.applyMatrix4(o.matrixWorld);out={geo,mat:seeThrough(new THREE.MeshLambertMaterial({map:o.material.map,vertexColors:!o.material.map}))}});return out});
+const files={},model=(k,name)=>files[k+'/'+(name||'')]??=open3d(k).then(g=>{let out=null;g.traverse(o=>{if(!o.isMesh||out||name&&o.name!==name)return;const geo=new THREE.BufferGeometry();for(const k of['position','normal','uv','color']){const a=o.geometry.attributes[k];if(!a)continue;const w=a.itemSize,f=new Float32Array(a.count*w);for(let i=0;i<a.count;i++)for(let j=0;j<w;j++)f[i*w+j]=a.getComponent(i,j);geo.setAttribute(k,new THREE.BufferAttribute(f,w))}if(o.geometry.index)geo.setIndex(o.geometry.index);geo.applyMatrix4(o.matrixWorld);out={geo,mat:seeThrough(new THREE.MeshLambertMaterial({map:o.material.map,vertexColors:!o.material.map}))}});return out});
 const O=new THREE.Object3D(),TREE={tree:[4.6,.6],pine:[5.6,.5],birch:[5.2,.5],blossom:[4.6,.55],palm:[5.4,.5]};
 const boxG=new THREE.BoxGeometry(1,1,1);
 function boxes(color,list,cast){const m=new THREE.InstancedMesh(boxG,mat(color),list.length);list.forEach(([x,y,z,w,h,d,r],i)=>{O.position.set(x,y,z);O.rotation.set(0,r||0,0);O.scale.set(w,h,d);O.updateMatrix();m.setMatrixAt(i,O.matrix)});m.castShadow=!!cast;m.receiveShadow=true;m.computeBoundingSphere();scene.add(m);return m}
@@ -203,25 +261,6 @@ function paintSign(i){const p=SIGNS[i],x0=i%8*256,y0=(i/8|0)*160,o=p===SH?'Store
 {const D=I.DOCK,pl=[],ps=[];for(let z=D.z0;z<D.z1;z+=.62)pl.push([D.x,.88,z,4.9,.14,.54]);for(let z=D.z0+1;z<=D.z1;z+=5)for(const s of[-1,1])ps.push([D.x+s*2.55,.3,z,.3,2.8,.3]);boxes('#a77b4c',pl,true);boxes('#6f4c30',ps,true)}
 
 /* ---------- houses you can walk into: the doorway, rooms, stairs and walls work as in realm3d.html ---------- */
-const houseMats={};
-// what a model keeps inside its own walls may not show through the door: anything on the far side of the room, seen from the
-// camera (vHF < 0), and in the larger buildings the model's own floor. Its own doorstep may not stick out in front of the arch
-function roomCut(k){const H=HOUSES[k],[w,d,z]=H.room,[cw,ch,cz]=H.clear||[.2,.7,0],n=v=>v.toFixed(4),x='abs(vHP.x)',y=`abs(vHP.z-(${n(z)}))`;
-  return`if(vHF<0.&&vHP.y<${n(Math.max(2.9/H.s,H.door[2]+.35/H.s))}&&${x}<${n(w)}&&${y}<${n(d)})discard;`
-    +(H.round?`if(vHP.y<${n(.3/H.s)}&&vHP.z>.02&&vHP.z<${n(z+d)}&&dx<${n(H.door[1]+.4/H.s)})discard;`:'')
-    +(H.floors?`if(vHP.y<.4&&${x}<${n(w-.03)}&&${y}<${n(d-.03)})discard;`:'')
-    +`if(vHP.y<${n(ch/H.s)}&&vHP.z>${n(H.d+cz/H.s)}&&dx<${n(H.door[1]+cw/H.s)})discard;`}
-// the same opening for a back door, in the houses that have one
-function backCut(k){const B=HOUSES[k].back;if(!B)return'';const n=v=>v.toFixed(4),w=n(B[1]+.05),h=n(B[2]+.05),r=n(Math.min(B[1]+.05,(B[2]+.05)*.45));
-  return`{float bx=abs(vHP.x+(${n(B[0])})),bu=max(0.,vHP.y-(${h}-${r}));if(vHP.z<-.02&&bx<${w}&&vHP.y<${h}&&bx/${w}*bx/${w}+bu*bu/(${r}*${r})<1.)discard;}`}
-// own: a look for one house alone, so it can fade while others of its kind stay
-function houseMat(k,parts,tint,own){const id=k+(tint||'');if(houseMats[id]&&!own)return houseMats[id];const[x,w,h]=HOUSES[k].door.map(v=>v.toFixed(4)),r=Math.min(HOUSES[k].door[1],HOUSES[k].door[2]*.45).toFixed(4);
-  const m=new THREE.MeshLambertMaterial({map:parts.map,vertexColors:!parts.map,color:tint||'#fff',side:HOUSES[k].floors?THREE.DoubleSide:THREE.FrontSide});m.userData.key='house'+k;m.userData.gone={value:0};
-  m.onBeforeCompile=sh=>{sh.uniforms.uGone=m.userData.gone;sh.vertexShader='varying vec3 vHP;varying float vHF;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\nvHP=position;{vec4 o=modelMatrix*vec4(0.,0.,${HOUSES[k].room[2].toFixed(4)},1.);vHF=dot((modelMatrix*vec4(position,1.)).xz-o.xz,cameraPosition.xz-o.xz);}`);
-    sh.fragmentShader='uniform float uGone;varying vec3 vHP;varying float vHF;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
-    {float dx=abs(vHP.x-(${x})),up=max(0.,vHP.y-(${h}-${r}));if(vHP.z>.02&&dx<${w}&&vHP.y<${h}&&dx/${w}*dx/${w}+up*up/(${r}*${r})<1.)discard;${backCut(k)}${roomCut(k)}
-     if(uGone>0.&&fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584))))<uGone)discard;}`)};
-  seeThrough(m,NEAR_HOUSE);return own?m:houseMats[id]=m}
 const campMat=campMats({THREE,seeThrough,tiled:c=>new THREE.MeshLambertMaterial({color:c,vertexColors:true})}),KIT={THREE,mat,campMat,roomMat:mat};
 let indoors=null;
 // only doors are heard here, as loud as the student has set it on the website
@@ -246,7 +285,7 @@ function stepHomes(dt=0){let now=null,made=0;for(const b of built){if(!b.doors)c
     const inside=inRoom(b.q,me.x,me.z,b===indoors?.5:-.1);if(inside)now=b;doors.step(b,dt,inside);if(b.room){b.room.visible=b.open>0&&(inside||!inRoom(b.q,camera.position.x,camera.position.z,.6));if(b.open)furnish.dress(b,b.items||'')}}
   if(now!==indoors){if(indoors)showFloor(indoors,0);indoors=now}
   clearView(dt);
-  me.fl=indoors?floorAt(indoors.q,me.x,me.z,me.fl):0;if(indoors)showFloor(indoors,Math.floor((me.fl+1.2)/STOREY))}
+  me.fl=indoors?floorAt(indoors.q,me.x,me.z,me.fl):0;if(indoors)showFloor(indoors,Math.floor((me.fl+.15)/STOREY))}   // the floor above comes on the last step, as in realm3d.html
 /* The camera never looks out of the inside of a house (as in realm3d.html). A house a few steps behind the student stops the camera in front of it.
    One right behind them, such as their own when they leave it, fades away while it stands in the view. Beside a wall the camera moves a step out from under the roof. */
 const CAM=11,CAM_MIN=5,camOff=[0,0],camNow=[CAM,0,0];let camRoom=CAM,aside=null;   // camNow: the same, eased, so the camera glides there
@@ -276,13 +315,15 @@ function besideRoof(q){const H=HOUSES[q.k],c=Math.cos(q.rot),s=Math.sin(q.rot),l
   const k=Math.abs(m[0])-w[0]>Math.abs(m[1])-w[1]?0:1,g=Math.sign(m[k]),at=loc(me.x+Math.sin(camYaw)*camRoom,me.z+Math.cos(camYaw)*camRoom),n=clamp(a[k]-at[k]*g,0,2.8)*g;
   camOff[0]+=k?n*s:n*c;camOff[1]+=k?n*c:-n*s}
 // shows a plot as it is now: its owner's sign, lawn or bare earth, and the house (null for none)
-function showPlot(p,k,items=''){const i=built.findIndex(b=>b.p===p);if(i>=0&&built[i].k!==k){const b=built[i];built.splice(i,1);if(b.h)scene.remove(b.h);(b.solids||[]).forEach(dropSolid);furnish.clear(b);if(indoors===b){indoors=null;me.fl=0}}
+function showPlot(p,k,items=''){const was=indoors&&indoors.p===p,who=owner.get(p.id),i=built.findIndex(b=>b.p===p);if(i>=0&&built[i].k!==k){const b=built[i];built.splice(i,1);if(b.h)scene.remove(b.h);(b.solids||[]).forEach(dropSolid);furnish.clear(b);if(indoors===b){indoors=null;me.fl=0}}
   if(k&&!built.some(b=>b.p===p)){const b={p,k,items};measure(b);built.push(b);stand(b);
-    if(I.plotGap(p,me.x,me.z)<.5)[me.x,me.z]=p.gate}   // a house needs its ground: anyone standing there steps out to the sign
+    if(I.plotGap(p,me.x,me.z)<.5){[me.x,me.z]=p.gate;if(who!=='You')say(was?`${who} put up another house, so you are outside now.`:`${who} put up a house here, so you stepped aside.`)}}   // a house needs its ground: anyone standing there steps out to the sign
+  else if(was&&who!=='You'&&!indoors)say('This house was moved away, so you are outside now.');
   paintSign(I.PLOTS.indexOf(p));const r=Math.max(p.w,p.d)/2+4;paintGround(p.x-r,p.z-r,p.x+r,p.z+r);miniBase()}
 
 /* ---------- trees: the full one close by, a light one farther off ---------- */
-const trees={};{const r=seed('island-trees'),spots=[],put=(k,x,z,s)=>{if(spots.some(q=>Math.hypot(q[0]-x,q[1]-z)<3.4))return;spots.push([x,z]);(trees[k]??=[]).push([x,I.heightAt(x,z)-.06,z,s,r()*6.3]);addSolid({x,z,r:TREE[k][1]*.75*s})};
+const trees={};{const r=seed('island-trees'),spots=[],put=(k,x,z,s)=>{if(spots.some(q=>Math.hypot(q[0]-x,q[1]-z)<3.4))return;spots.push([x,z]);const turn=r()*6.3;if(Math.hypot(x-SH.sign[0],z-SH.sign[1])<3.5)return;   // its leaves would hang over the storehouse's sign
+    (trees[k]??=[]).push([x,I.heightAt(x,z)-.06,z,s,turn]);addSolid({x,z,r:TREE[k][1]*.75*s})};
   put('blossom',0,0,2.1);for(const x of[-1,1])for(const z of[-1,1])for(const[a,b]of[[15,12.2],[8.5,12.6],[15.2,6.5]])put('blossom',a*x,b*z,.85);
   const free=(x,z,gap)=>I.inland(x,z)>2.2&&I.roadGap(x,z)>gap&&!SIGNS.some(p=>I.plotGap(p,x,z)<1)&&!(Math.abs(x)<4&&z>74);
   // each neighborhood has its own tree along its streets
@@ -305,16 +346,22 @@ const me={x:0,z:98,y:0,fl:0,vx:0,vz:0,yaw:Math.PI,g:new THREE.Group(),gait:'idle
 const mine=await makeStudent();mine.root.scale.setScalar(1.65);me.g.add(mine.root);const setLook=()=>mine.set(real?D0.look:lookFor('you'+me.n));
 me.tag=nameTag('You',true);me.tag.position.y=1.98;me.g.add(me.tag);mine.clips.idle.play();let cur=mine.clips.idle;waits.push(setLook());
 me.up=()=>me.y-I.footAt(me.x,me.z);
-const ride=makeRide({scene,me,heightAt:I.footAt,tall:1.65,body:()=>mine.root,may:()=>!indoors&&!furnish.on,never:()=>!!indoors,say:t=>say(t),told:k=>real&&real.ride&&real.ride(k)});
+const ride=makeRide({scene,me,heightAt:I.footAt,tall:1.65,body:()=>mine.root,room:(x,z)=>{const q=pushOut(x,z,BODY,me.fl);return I.walkable(x,z)&&!!q&&Math.hypot(q[0]-x,q[1]-z)<.05},shift(dx,dz){const x=me.x+dx,z=me.z+dz;if(I.walkable(x,z)&&pushOut(x,z,BODY,me.fl)){me.x=x;me.z=z}},may:()=>!indoors&&!furnish.on,never:()=>!!indoors,say:t=>say(t),told:k=>real&&real.ride&&real.ride(k)});
+const feet=makeSteps(mine.root);mine.root.rotation.order='YXZ';
 const emo=makeEmoter(mine.root),moves=()=>Math.hypot(me.vx,me.vz)>.5||ride.up>.05;
-function emote(e){const m=moves();if(!emo.play(e,m)&&m)return;if(friends)friends.emote(e,me);else sim.waved(e)}
-const picker=makePicker({at:$('emotes'),may:()=>!furnish.on&&!$('win').classList.contains('on'),riding:()=>ride.up>.05,say:t=>say(t),play:emote});
+// picked while they still climb down from their mount: it begins when they stand
+let nextEmote=null;const faceTurn=makeFaceTurn();   // before an emote they turn to a classmate close by, or alone to the camera
+function emote(e){if(ride.state==='off'&&!EMOTES[e].arms){nextEmote=e;return}nextEmote=null;const to=(friends&&friends.face(me))??camYaw;if(moves()||turnedTo(me,to)){faceTurn.stop();playEmote(e)}else faceTurn.start(to,e)}
+function playEmote(e){const m=moves();if(!emo.play(e,m)&&m)return;if(friends)friends.emote(e,me);else sim.waved(e)}
+const picker=makePicker({at:$('emotes'),may:()=>!furnish.on&&!$('win').classList.contains('on'),riding:()=>ride.up>.05&&ride.state!=='off',say:t=>say(t),play:emote});
 const keys={},K={up:['KeyW','ArrowUp'],down:['KeyS','ArrowDown'],left:['KeyA','ArrowLeft'],right:['KeyD','ArrowRight']},down=a=>K[a].some(c=>keys[c]);let camYaw=0,drag=null;
-addEventListener('keydown',e=>{if(/^(Arrow|Space)/.test(e.code))e.preventDefault();if(e.repeat)return;if($('win').classList.contains('on')){if(e.code==='Escape'||e.code==='KeyF'){e.preventDefault();shut()}return}if(furnish.key(e.code)){e.preventDefault();return}keys[e.code]=true;if(furnish.on)return;if(picker.key(e.code)){e.preventDefault();return}if(e.code==='Escape'&&mate.shown!=null)mate.shut();if(e.code==='KeyF')use();if(e.code==='KeyR')ride.toggle()});addEventListener('keyup',e=>{keys[e.code]=false});addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
+addEventListener('keydown',e=>{if(/^(Arrow|Space)/.test(e.code))e.preventDefault();if(e.repeat)return;if($('win').classList.contains('on')){if(e.code==='Escape'||e.code==='KeyF'){e.preventDefault();shut()}return}if(furnish.key(e.code)){e.preventDefault();return}keys[e.code]=true;if(furnish.on)return;if(picker.key(e.code)){e.preventDefault();return}if(e.code==='Escape'&&mate.shown!=null)mate.shut();if(e.code==='KeyF')use();if(e.code==='KeyC'&&guest)mate.card(guest);if(e.code==='KeyR')ride.toggle()});addEventListener('keyup',e=>{keys[e.code]=false});addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 renderer.domElement.addEventListener('pointerdown',e=>{document.activeElement?.blur?.();if(!furnish.down(e))drag={id:e.pointerId,x:e.clientX}});addEventListener('pointermove',e=>{if(drag&&e.pointerId===drag.id){camYaw-=(e.clientX-drag.x)*.006;drag.x=e.clientX}});for(const t of['pointerup','pointercancel'])addEventListener(t,e=>{if(drag&&e.pointerId===drag.id)drag=null});
 const stick={x:0,y:0,id:null},SE=$('stick');SE.onpointerdown=e=>{stick.id=e.pointerId;SE.setPointerCapture(e.pointerId);SE.onpointermove(e)};SE.onpointermove=e=>{if(e.pointerId!==stick.id)return;const r=SE.getBoundingClientRect();let x=(e.clientX-r.left-60)/50,y=(e.clientY-r.top-60)/50;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}stick.x=x;stick.y=y;SE.firstElementChild.style.transform=`translate(${x*42}px,${y*42}px)`};SE.onpointerup=SE.onpointercancel=()=>{stick.id=null;stick.x=stick.y=0;SE.firstElementChild.style.transform=''};
-$('ride').onclick=()=>ride.toggle();ride.own(real?D0.mount:'wolf');$('ride').hidden=!ride.has;$('outfit')&&($('outfit').onclick=()=>{me.n++;setLook()});
-let msgT=0;function say(t){$('msg').textContent=t;$('msg').classList.add('on');clearTimeout(msgT);msgT=setTimeout(()=>$('msg').classList.remove('on'),4200)}
+$('ride').onclick=()=>ride.toggle();ride.own(real?D0.mount:'wolf');const rideShown=()=>{const no=!ride.has||!!indoors;if($('ride').hidden!==no)$('ride').hidden=no};rideShown();$('outfit')&&($('outfit').onclick=()=>{me.n++;setLook()});   // nobody rides in a house
+if(real&&real.line){const line=()=>{const off=real.line(),was=!$('noline').hidden;if(off===was)return;$('noline').hidden=!off;if(saving)return;if(!off&&netNote){note='';netNote=false}if(!off)furnish.lineBack();if(page)draw()};setInterval(line,1000)}
+// while the loading picture lies over the page, what there is to say waits for it to go
+let msgT=0,seen=!comic,later='';function say(t){if(!seen){later=t;return}$('msg').textContent=t;$('msg').classList.add('on');clearTimeout(msgT);msgT=setTimeout(()=>$('msg').classList.remove('on'),Math.max(4200,t.length*60))}
 
 /* ---------- plots, upkeep and the storehouse. The rules are in realm-plots.js; on the test island the gold, the calendar and the classmates' payments are pretend ---------- */
 let purse={gold:100000,mat:{},store:{greenwood:150,fiber:80,hide:4,copper:6,goo:5},clr:{g8:1}},res=D0?D0.res:{},home=P.newHome(),breaks=[],ahead=0,saving=false;if(D0)({home,breaks}=D0),purse={gold:D0.gold,mat:D0.mat,store:D0.store,clr:D0.clr};const today=()=>Date.now()+ahead,plotOf=id=>I.PLOTS.find(p=>p.id===id)||null,myPlot=()=>plotOf(home.plot);
@@ -323,37 +370,38 @@ const day=t=>new Date(t).toLocaleDateString('en-US',{weekday:'short',month:'shor
 const mates=new Map((real?[]:[...owner.keys()]).map((id,i)=>[id,{...P.newHome(),plot:id,until:Date.now()+P.WEEK*.9,pays:i!==4&&i!==19}]));
 function collect(){const now=today(),free=[];for(const[id,h]of mates){const p=plotOf(id);if(h.pays)while(P.upkeep(h,now,breaks).late)h.until+=P.WEEK;if(P.sweep(h,now,breaks)){free.push(I.address(p));mates.delete(id);owner.delete(id);showPlot(p,null)}}
   const id=P.sweep(home,now,breaks);if(id){owner.delete(id);showPlot(plotOf(id),null)}return{free,mine:id}}
+const NOLINE='No internet connection. This works again when it’s back.',cut=()=>!!(real&&real.line&&real.line());let netNote=false;   // netNote: the note is about the connection, and goes when it is back
 let near=null,page='',note='',weeks=1,sure='',from=0,stamping=!!(D0&&D0.stamps);
 function shut(){$('win').classList.remove('on');page=''}
 function open(what){page=what;if(!saving)note='';weeks=home.plot?Math.max(1,P.upkeep(home,today(),breaks).owed):1;for(const k in keys)keys[k]=false;draw();$('win').classList.add('on');$('box').querySelector('button')?.focus()}
 const ln=(n,v)=>`<div><span>${n}</span><b>${v}</b></div>`,lns=(...L)=>`<div class="lns">${L.join('')}</div>`;   // rows, as in the Realm's windows
-const head=(t,s)=>`<div class="hd"><div class="top"><div><small class="kick">${s}</small><h2>${t}</h2></div><button data-do="shut">Close</button></div><div class="note" role="status">${note}</div></div>`;
+const head=(t,s)=>`<div class="hd"><div class="top"><div><small class="kick">${s}</small><h2>${t}</h2></div><button data-do="shut">Close</button></div><div class="note" role="status">${!saving&&cut()?NOLINE:note}</div></div>`;
 const house=(k,p,kept)=>{const H=P.HOMES[k],big=P.tooBig(k,p);return`<button data-do="${kept?'back':'build'}" data-k="${k}" ${big||!kept&&purse.gold<H.gold?'disabled':''}><img src="models/realm/${k}.webp" alt="" loading="lazy"><span>${H.n}<small>${big?`Needs a ${Math.max(H.floors,H.size||0)>2?'large':'medium'} plot`:kept?'Put it on this plot':`${gold(H.gold)} gold, ${H.floors===1?'1 floor':H.floors+' floors'}`}</small></span></button>`},shop=(L,p)=>[...new Set(Object.values(P.HOMES).map(h=>h.land))].map(l=>[l,L.filter(k=>P.HOMES[k].land===l)]).filter(([,l])=>l.length).map(([l,ks])=>`<h4>${l} style</h4><div class="homes">${ks.map(k=>house(k,p)).join('')}</div>`).join('');
 function draw(){const p=myPlot(),now=today();let h='';
   if(page==='buy'){const q=near;if(!q)return shut();
     if(!saving&&owner.has(q.id)&&q.id!==home.plot){note='';h=head(I.address(q),q.n+', sold')+'<p>A classmate has this plot now.</p>'}   // somebody was faster while this window was open
     else h=head(I.address(q),`${q.n}, for sale`)+lns(ln('Price',gold(q.gold)+' gold'),ln('Upkeep each week',gold(q.tax)+' gold'),ln('Floors',q.fits===1?1:'Up to '+q.fits),ln('Your gold',gold(purse.gold)))+`${p?`<p class="warn">You give up ${I.address(p)} and get ${gold(P.moveBack(p))} gold back.${home.house?' Your house and furniture go into storage.':''}</p>`:'<p>First week of upkeep included.</p>'}<button class="go" data-do="buy" ${purse.gold<q.gold-P.moveBack(p)?'disabled':''}>${purse.gold<q.gold-P.moveBack(p)?'Not enough gold':p?'Buy and move here':'Buy this plot'}</button>`}
   else if(page==='store')h=head('Storehouse','Free and safe')+(home.store.length?`<div class="homes">${home.store.map(k=>p?house(k,p,1):`<button disabled><img src="models/realm/${k}.webp" alt=""><span>${P.HOMES[k].n}<small>Needs a plot</small></span></button>`).join('')}</div>`:'<p>Empty.</p>');
-  else if(!p)h=head('My plot','No plot yet')+`<p>Walk to a For Sale sign and press F.</p>${home.store.length?lns(ln('In storage',home.store.map(k=>P.HOMES[k].n).join(', '))):''}`;
+  else if(!p)h=head('My plot','No plot yet')+`<p>Walk to a For Sale sign and ${document.body.classList.contains('touch')?'tap the yellow button':'press F'}.</p>${home.store.length||fav()?lns(home.store.length?ln('In storage',home.store.map(k=>P.HOMES[k].n).join(', ')):'',fav()?ln('Favorite this week','★ '+fav()):''):''}`;
   // before a new house is paid for: gold for a house never comes back
   else if(page==='sure'){const H=P.HOMES[sure];h=head('Are you sure?','Buy a house')+`<div class="pick"><img src="models/realm/${sure}.webp" alt=""><b>${H.n}</b></div>`+lns(ln('Price',gold(H.gold)+' gold'),ln('Gold left',gold(Math.max(0,purse.gold-H.gold))))
     +(home.house?`<p>Your ${P.HOMES[home.house].n.toLowerCase()}${home.put?' and its furniture go':' goes'} into storage.</p>`:'')+`<div class="row"><button class="go" data-do="yes" ${purse.gold<H.gold?'disabled':''}>Yes, buy it</button><button data-do="no">No, go back</button></div>`}
   else{const u=P.upkeep(home,now,breaks),max=P.canPay(home,now,breaks);weeks=clamp(weeks,1,Math.max(1,max));const cost=weeks*p.tax;
     const st=nice.get(p.id);
     h=head(I.address(p),p.n)+(onBreak()||!u.late?'':`<p class="warn">You owe ${wk(u.owed)}. Pay by ${day(u.vacant)} or lose the plot. Your things go into storage.</p>`)
-    +lns(ln('Upkeep',onBreak()?'Paused, school break':u.late?wk(u.owed)+' owed':'Paid until '+day(u.ends)),ln('Each week',gold(p.tax)+' gold'),st&&st.n?ln('Stamps this week','★ '+st.n+(st.best?' · Favorite house!':'')):'',ln('Your gold',gold(purse.gold)))
+    +lns(ln('Upkeep',onBreak()?'Paused, school break':u.late?wk(u.owed)+' owed':'Paid until '+day(u.ends)),ln('Each week',gold(p.tax)+' gold'),st&&st.n?ln('Stamps this week','★ '+st.n+(st.best?' · Favorite house!':'')):'',ln('Your gold',gold(purse.gold)),fav()?ln('Favorite this week','★ '+fav()):'')
     +`<h3>Pay upkeep</h3>${max?`<div class="row" style="align-items:center"><button data-do="less" aria-label="One week less" ${weeks<2?'disabled':''}>−</button><b>${wk(weeks)}</b><button data-do="more" aria-label="One week more" ${weeks>=max?'disabled':''}>+</button><button class="go" data-do="pay" ${purse.gold<cost?'disabled':''}>Pay ${gold(cost)} gold</button></div>`:`<p>Paid ${P.AHEAD} weeks ahead, the most you can.</p>`}
     <h3>${home.house?P.HOMES[home.house].n:'Put up a house'}</h3>${home.house?'<p>Go inside to decorate.</p>':''}${home.store.length?`<h4>From storage, free</h4><div class="homes">${home.store.map(k=>house(k,p,1)).join('')}</div>`:''}${home.house?`<h4>Swap your house</h4><p>The old one ${home.put?'and its furniture go':'goes'} into storage.</p>`:''}${shop(Object.keys(P.HOMES).filter(k=>k!==home.house&&!home.store.includes(k)),p)}`}
-  $('box').innerHTML=h}
+  $('box').innerHTML=h;if(cut())for(const b of $('box').querySelectorAll('[data-do=buy],[data-do=build],[data-do=yes],[data-do=back],[data-do=pay]'))b.disabled=true}
 // to another page of the window, scrolled to where it should begin
 function turn(to,y=0){page=to;note='';draw();$('box').scrollTop=y}
 // one step: the site saves it on the real island, the test island just does it. here(): the pretend version, '' or why not. done: what to say
 async function act(kind,arg,here,done){if(saving)return;if(!real){note=here()||done;return}
-  saving=true;note='Saving…';draw();const bad=await real.step(kind,arg);saving=false;note=bad||done;pull(real.data());if(page==='buy'&&!bad){page='mine';weeks=1}if(page)draw();else say(note);info()}
+  if(cut()){if(page)draw();return}saving=true;netNote=false;note='Saving…';draw();const bad=await real.step(kind,arg);saving=false;note=bad||done;netNote=/connection/.test(bad);pull(real.data());if(page==='buy'&&!bad){page='mine';weeks=1}if(page)draw();else say(note);info()}
 /* ---------- furniture (realm-furnish.js) ---------- */
-const furnish=makeFurnish({THREE,P,HOUSES,STOREY,windowsOf,model,camera,canvas:renderer.domElement,addSolid,dropSolid,me,mine,scene,push:(x,z,up)=>pushOut(x,z,BODY,up),here:()=>indoors,mates:()=>[...crowd.all.values()].filter(o=>o.ready),wallet:()=>purse,cuts(){renderer.localClippingEnabled=true},res:k=>res[k]||{n:(P.ANY[k]?'Any ':'')+(P.ANY[k]?k:k[0].toUpperCase()+k.slice(1)),from:'From the Realm',icon:''},boss:k=>D0?D0.boss[k]:'the '+k[0]+' boss',home:()=>home,real:!!real,
-  async step(kind,k){if(!real)return kind==='plan'?P.buyPlan(purse,home,k):kind==='make'?P.build(purse,home,k):(home.want=home.want===k?undefined:k,'');saving=true;const bad=await real.step(kind,k);saving=false;pull(real.data());info();return bad},
-  async save(t){const b=indoors;let bad='';if(real){saving=true;bad=await real.step('place',t);saving=false;if(!bad&&b)b.items=t;pull(real.data())}else bad=P.arrange(home,t);if(!bad&&b)b.items=t;return bad}});
+const furnish=makeFurnish({THREE,P,HOUSES,STOREY,windowsOf,model,camera,canvas:renderer.domElement,addSolid,dropSolid,me,mine,scene,push:(x,z,up)=>pushOut(x,z,BODY,up),here:()=>indoors,mates:()=>[...crowd.all.values()].filter(o=>o.ready),wallet:()=>purse,cuts(){renderer.localClippingEnabled=true},yaw:()=>camYaw,look(v){camYaw=v},res:k=>res[k]||{n:(P.ANY[k]?'Any ':'')+(P.ANY[k]?k:k[0].toUpperCase()+k.slice(1)),from:'From the Realm',icon:''},boss:k=>D0?D0.boss[k]:'the '+k[0]+' boss',home:()=>home,real:!!real,
+  async step(kind,k){if(!real)return kind==='plan'?P.buyPlan(purse,home,k):kind==='make'?P.build(purse,home,k):(home.want=home.want===k?undefined:k,'');if(cut())return NOLINE;saving=true;const bad=await real.step(kind,k);saving=false;pull(real.data());info();return bad},
+  async save(t){const b=indoors;let bad='';if(real&&cut())return'No internet connection. Tap Done again when it’s back.';if(real){saving=true;bad=await real.step('place',t);saving=false;if(!bad&&b)b.items=t;pull(real.data())}else bad=P.arrange(home,t);if(!bad&&b)b.items=t;return bad}});
 const DO={shut,less(){weeks--},more(){weeks++},
   buy(){const q=near,was=myPlot();return act('buy',q.id,()=>{const why=P.buyPlot(purse,home,q,today(),breaks,was);if(why)return why;if(was){owner.delete(was.id);showPlot(was,null)}owner.set(q.id,'You');showPlot(q,null);page='mine';weeks=1},`${I.address(q)} is yours!`)},
   async pay(){const n=weeks;await act('pay',n,()=>P.payUpkeep(purse,home,myPlot(),n,today(),breaks),`You paid ${wk(n)} of upkeep.`);weeks=1},
@@ -365,7 +413,7 @@ const DO={shut,less(){weeks--},more(){weeks++},
 function pull(d){purse={gold:d.gold,mat:d.mat,store:d.store,clr:d.clr};home=d.home;breaks=d.breaks;const now=new Map(d.plots.map(q=>[q.id,[q.mine?'You':q.name,P.HOMES[q.house]?q.house:null,q.items]]));
   for(const p of I.PLOTS){const[who,k,items]=now.get(p.id)||[],b=built.find(b=>b.p===p);if(who===owner.get(p.id)&&(k||null)===(b?b.k:null)){if(b&&!(furnish.on&&b===indoors))b.items=items||'';continue}if(who)owner.set(p.id,who);else owner.delete(p.id);showPlot(p,k||null,items)}
   stamping=!!d.stamps;stampsFrom(d.plots.map(q=>({id:q.id,n:q.nice,given:q.given,best:q.best})));if(d.news)say(d.news)}
-if(real)window.__islUpdate=d=>{if(saving)return;pull(d);if(page)draw();if(furnish.on)furnish.draw();info()};
+if(real)window.__islUpdate=d=>{if(JSON.stringify(d.look)!==JSON.stringify(D0.look)){D0.look=d.look;setLook().catch(e=>console.warn('Student look',e))}if(saving)return;pull(d);if(page)draw();if(furnish.on)furnish.draw();info()};
 $('win').onclick=e=>{if(e.target===$('win'))return shut();const b=e.target.closest('button[data-do]');if(!b||b.disabled)return;if(saving&&b.dataset.do!=='shut')return;const w=DO[b.dataset.do](b.dataset.k);if(page&&page!=='sure')draw();info();w?.then?.(()=>{if(page)draw();info()})};
 function use(){if(furnish.on)return;if(near===ROOMY)furnish.open(indoors,Math.round(me.fl/STOREY));else if(near===DOOR)doors.ask(DOOR.b);else if(near===FERRY)real.leave();else if(near===STAMP)stampIt(STAMP.p);else if(near&&near.mate)mate.card(near.mate);else if(near)open(near===SH?'store':owner.get(near.id)==='You'?'mine':'buy')}
 // gives this house a stamp for the week, or takes it back
@@ -377,25 +425,28 @@ let stampBusy=false;async function stampIt(p){if(stampBusy)return;const was=(nic
 function stampsFrom(L){const top=Math.max(0,...L.map(q=>q.n||0)),now=new Map(L.filter(q=>q.n||q.given).map(q=>[q.id,{n:q.n||0,given:!!q.given,best:q.best??(top>0&&q.n===top)}]));
   I.PLOTS.forEach((p,i)=>{const a=nice.get(p.id),b=now.get(p.id);if((a?a.n+'|'+a.best+a.given:'')===(b?b.n+'|'+b.best+b.given:''))return;if(b)nice.set(p.id,b);else nice.delete(p.id);paintSign(i)});me.offer=''}
 if(D0)stampsFrom(D0.plots.map(q=>({id:q.id,n:q.nice,given:q.given,best:q.best})));
-$('use').onclick=use;$('leave').onclick=()=>real.leave();$('myplot').onclick=()=>open('mine');
+$('use').onclick=use;$('see').onclick=()=>{if(guest)mate.card(guest)};$('leave').onclick=()=>real.leave();$('myplot').onclick=()=>open('mine');
 if(!real)$('skip').onclick=()=>{ahead+=P.WEEK;const c=collect(),u=P.upkeep(home,today(),breaks);info();
   say(`${day(today())}. `+(c.mine?`Two weeks went unpaid, so ${I.address(plotOf(c.mine))} is for sale again. Your things are in the storehouse.`:onBreak()?'School break, so no upkeep was due.':home.plot&&u.late?`You owe ${wk(u.owed)} of upkeep.`:home.plot?`Your upkeep is paid until ${day(u.ends)}.`:'')+(c.free.length?` ${c.free.join(' and ')} ${c.free.length>1?'are':'is'} for sale again.`:''))};
 if(!real)$('brk').onclick=()=>{if(onBreak())breaks.at(-1)[1]=today();else breaks.push([today(),null]);$('brk').setAttribute('aria-pressed',!!onBreak());info();say(onBreak()?'School break is on. Nobody’s upkeep runs.':'School is back. Upkeep runs again.')};
 if(!real)$('rich').onclick=()=>{purse.gold+=50000;info()};
-let fpsNow='';const fav=()=>{const L=I.PLOTS.filter(p=>(nice.get(p.id)||{}).best);return L.length?`<br>★ Favorite this week: ${L.slice(0,2).map(p=>owner.get(p.id)==='You'?'your house':`${owner.get(p.id)}, ${I.address(p)}`).join(' and ')}`:''};
+let fpsNow='';const fav=()=>{const L=I.PLOTS.filter(p=>(nice.get(p.id)||{}).best);return L.length?L.slice(0,2).map(p=>owner.get(p.id)==='You'?'your house':`${owner.get(p.id)}, ${I.address(p)}`).join(' and '):''};
 function info(){const p=myPlot(),u=p&&P.upkeep(home,today(),breaks);$('who').textContent=`${gold(purse.gold)} gold`;
-  $('info').innerHTML=`${day(today())}${onBreak()?', school break':''}<br>${p?`${I.address(p)}: ${onBreak()?'upkeep paused':u.late?`<b>you owe ${wk(u.owed)}</b>`:'paid until '+day(u.ends)}`:'You have no plot yet'}${fav()}${real?'':'<br>'+fpsNow}`}
+  $('info').innerHTML=`<span class="day">${day(today())}${onBreak()?', school break':''}<br></span>${p?`${I.address(p)}: ${onBreak()?'upkeep paused':u.late?`<b>you owe ${wk(u.owed)}</b>`:'paid until '+day(u.ends)}`:'You have no plot yet'}${fav()?`<span class="fav">★ Favorite this week: ${fav()}</span>`:''}${real?'':'<br>'+fpsNow}`}
 const FERRY={n:'Ferry',gate:[I.DOCK.x,I.DOCK.z1-2]};   // at the end of the landing, the way back to the Realm
 const ROOMY={n:'Room'},STAMP={n:'Stamp',p:null},DOOR={n:'Door',b:null};   // the student's own house, while they are inside and not on the stairs
 // whose house can be stamped from here: at its sign, or inside it
 const stampAt=()=>{if(real&&!stamping)return null;const ok=p=>p&&p.id!==home.plot&&owner.has(p.id)&&built.some(b=>b.p===p)?p:null;if(indoors)return ok(indoors.p);let m=2.6,b=null;for(const p of I.PLOTS){const d=Math.hypot(p.gate[0]-me.x,p.gate[1]-me.z);if(d<m&&ok(p)){m=d;b=p}}return b};
 // the storehouse opens at its sign and anywhere inside. At its door F opens the door
-function offer(){let b=null,m=2.6;const shut=c=>{if(!b&&!indoors&&(DOOR.b=doors.at(built,c)))b=DOOR};shut(true);if(!b)if(indoors&&indoors.p.id===home.plot&&indoors.k===home.house&&Math.abs(me.fl/STOREY-Math.round(me.fl/STOREY))<.02)b=ROOMY;if(!b&&indoors&&indoors.p===SH)b=SH;if(!indoors&&!b)for(const p of SIGNS){if(p!==SH&&owner.has(p.id)&&p.id!==home.plot)continue;const d=Math.hypot(p.gate[0]-me.x,p.gate[1]-me.z);if(d<m){m=d;b=p}}if(real&&!b&&Math.hypot(FERRY.gate[0]-me.x,FERRY.gate[1]-me.z)<3)b=FERRY;shut(false);if(!b){const p=stampAt();if(p){b=STAMP;STAMP.p=p}}me.tag.visible=!b&&!indoors;const o=b&&!(b===STAMP&&indoors)?null:mate.near();if(o)b=mate.at(o);   // it would stand in front of the sign
-  const t=b?(b===SH?'Open the storehouse':b===ROOMY?'Decorate':b===DOOR?'Open the door':b===FERRY?'Take the ferry back':b===STAMP?(nice.get(b.p.id)||{}).given?'Take back your stamp':'Stamp it: nice house!':b.mate?(mate.shown===b.mate.id?'Close the card':'See '+b.mate.name.split(' ')[0]+'’s card'):b.id===home.plot?'Your plot':'Look at this '+b.n.toLowerCase()):'';if(b!==near&&page==='buy')return;
-  if(b!==near||t!==me.offer){near=b;me.offer=t;$('use').classList.toggle('on',!!b);if(b)$('use').textContent=t+(document.body.classList.contains('touch')?'':'  (F)')}}
+let guest=null,guestT='';   // a classmate next to the student in a house. Decorate or the stamp keeps the first button, so their card gets one of its own
+function offer(){let b=null,m=2.6;const shut=c=>{if(!b&&!indoors&&(DOOR.b=doors.at(built,c)))b=DOOR};shut(true);if(!b)if(indoors&&indoors.p.id===home.plot&&indoors.k===home.house&&Math.abs(me.fl/STOREY-Math.round(me.fl/STOREY))<.02)b=ROOMY;if(!b&&indoors&&indoors.p===SH)b=SH;if(!indoors&&!b)for(const p of SIGNS){if(p!==SH&&owner.has(p.id)&&p.id!==home.plot)continue;const d=Math.hypot(p.gate[0]-me.x,p.gate[1]-me.z);if(d<m){m=d;b=p}}if(real&&!b&&Math.hypot(FERRY.gate[0]-me.x,FERRY.gate[1]-me.z)<3)b=FERRY;shut(false);if(!b){const p=stampAt();if(p){b=STAMP;STAMP.p=p}}me.tag.visible=!b&&!indoors;const o=b?null:mate.near();if(o)b=mate.at(o);   // it would stand in front of the sign
+  const t=b?(b===SH?'Open the storehouse':b===ROOMY?'Decorate':b===DOOR?'Open the door':b===FERRY?'Take the ferry back':b===STAMP?(nice.get(b.p.id)||{}).given?'Take back your stamp':'Stamp it: nice house!':b.mate?(mate.shown===b.mate.id?'Close the card':'See '+b.mate.name.split(' ')[0]+'’s card'):b.id===home.plot?'Your plot':'Look at this '+b.n.toLowerCase()):'';const seeT=t=>t+(document.body.classList.contains('touch')?'':'  (C)');guest=(b===ROOMY||b===STAMP&&indoors)&&!furnish.on?mate.near():null;const gt=guest?seeT(mate.shown===guest.id?'Close the card':'See '+guest.name.split(' ')[0]+'’s card'):'';if(gt!==guestT){guestT=gt;$('see').textContent=gt;$('see').classList.toggle('on',!!gt&&!(mate.shown===guest.id&&document.body.classList.contains('touch')))}
+  // by touch, an open card is closed with its own X
+  const shown=t&&!(t==='Close the card'&&document.body.classList.contains('touch'));if(b!==near&&page==='buy')return;
+  if(b!==near||t!==me.offer){near=b;me.offer=t;$('use').classList.toggle('on',!!shown);if(b)$('use').textContent=t+(document.body.classList.contains('touch')?'':'  (F)')}}
 
 /* ---------- the class ---------- */
-const friends=real&&real.live?makeFriends({scene,camera,heightAt:I.footAt,live:real.live,place:()=>'i',look:D0.look}):null,crowd=friends?friends.crowd:makeCrowd({scene,heightAt:I.footAt,camera}),sim=makeSim({news:crowd.news,plots:I.PLOTS,me});let want=0;
+const friends=real&&real.live?makeFriends({scene,camera,heightAt:I.footAt,live:real.live,place:()=>'i',look:D0.look,room:(x,z)=>{const q=pushOut(x,z,.26,me.fl);return!!q&&Math.hypot(q[0]-x,q[1]-z)<.08&&I.walkable(x,z)}}):null,crowd=friends?friends.crowd:makeCrowd({scene,heightAt:I.footAt,camera}),sim=makeSim({news:crowd.news,plots:I.PLOTS,me});let want=0;
 // a classmate next to the student. On the test island their cards come with the page, if it has any
 const mate=(()=>{const at=new Map();let shown=null;const demo=o=>{const f=window.__mateDemo;shown=o&&f?o.id:null;if(f)f(o,()=>{shown=null})};
   return{at:o=>{let b=at.get(o.id);if(!b||b.mate!==o)at.set(o.id,b={n:'',mate:o});return b},get shown(){return friends?friends.shown:shown},
@@ -424,23 +475,29 @@ function step(dt,now){
   const deco=furnish.on;let ix=deco?0:(down('right')?1:0)-(down('left')?1:0)+stick.x,iz=deco?0:(down('up')?1:0)-(down('down')?1:0)-stick.y;const il=Math.hypot(ix,iz);if(il>1){ix/=il;iz/=il}
   if(keys.KeyQ)camYaw+=dt*1.8;if(keys.KeyE)camYaw-=dt*1.8;
   const run=keys.ShiftLeft||keys.ShiftRight||Math.hypot(stick.x,stick.y)>.95,sp=ride.on?ride.pace[run?'gallop':'trot']:run?7:4.55,fx=-Math.sin(camYaw),fz=-Math.cos(camYaw),k=1-Math.pow(.0005,dt);
-  me.vx=lerp(me.vx,(fx*iz-fz*ix)*sp,k);me.vz=lerp(me.vz,(fz*iz+fx*ix)*sp,k);const ox=me.x,oz=me.z,nx=ox+me.vx*dt,nz=oz+me.vz*dt;
+  // as in the 3D world: whoever wants to go the other way turns first, and whoever sits gets up first
+  const wx=fx*iz-fz*ix,wz=fz*iz+fx*ix,ahead=il>.1?(wx*Math.sin(me.yaw)+wz*Math.cos(me.yaw))/Math.max(.1,Math.hypot(wx,wz)):1,go=sp*facing(ahead)*(ride.busy?.25:1)*(1-emo.sunk);me.vx=lerp(me.vx,wx*go,k);me.vz=lerp(me.vz,wz*go,k);const ox=me.x,oz=me.z,nx=ox+me.vx*dt,nz=oz+me.vz*dt;
   if(I.walkable(nx,nz)){me.x=nx;me.z=nz}else if(I.walkable(nx,oz)){me.x=nx;me.vz=0}else if(I.walkable(ox,nz)){me.z=nz;me.vx=0}else me.vx=me.vz=0;
   const q=pushOut(me.x,me.z,BODY,me.fl);if(q&&(q[0]!==me.x||q[1]!==me.z)&&I.walkable(q[0],q[1])){me.x=q[0];me.z=q[1];if(dt>0&&Math.hypot(me.x-ox,me.z-oz)<Math.hypot(me.vx,me.vz)*dt){me.vx=(me.x-ox)/dt;me.vz=(me.z-oz)/dt}}else if(!q&&pushOut(ox,oz,BODY,me.fl)){me.x=ox;me.z=oz;me.vx=me.vz=0}stepHomes(dt);const spd=dt?Math.hypot(me.x-ox,me.z-oz)/dt:0;
-  if(Math.hypot(me.vx,me.vz)>.4){const w=Math.atan2(me.vx,me.vz)-me.yaw;me.yaw+=Math.atan2(Math.sin(w),Math.cos(w))*Math.min(1,dt*10)}
-  me.y=lerp(me.y,indoors?indoors.y+me.fl+.045:I.footAt(me.x,me.z),Math.min(1,dt*14));me.g.position.set(me.x,me.y,me.z);mine.root.rotation.y=me.yaw;
+  turnTo(me,il>.1?Math.atan2(wx,wz):faceTurn.want,dt,ride.up>.3?RIDE:TURN);leanTo(me,spd,dt);
+  me.y=lerp(me.y,indoors?indoors.y+me.fl+.045:I.footAt(me.x,me.z),Math.min(1,dt*14));me.g.position.set(me.x,me.y,me.z);mine.root.rotation.set(ride.up>.05?0:me.tip,me.yaw,me.bank);
   emo.before();ride.before();const g=ride.up>.3?'idle':gaitOf(me.gait,spd,mine.clips);if(g!==me.gait&&(me.gt||0)<now){me.gait=g;me.gt=now+.25;cur=gaitTo(cur,gaitClip(g,mine.clips),.22)}
-  cur.timeScale=gaitRate(me.gait,spd);furnish.body(dt,()=>mine.mixer.update(dt));
-  ride.step(dt);if(furnish.on)emo.stop();if(emo.on&&emo.t<.7&&!moves()){const w=camYaw-me.yaw;me.yaw+=Math.atan2(Math.sin(w),Math.cos(w))*Math.min(1,dt*9)}const held=emo.held;emo.step(dt,moves());if(held&&!emo.on&&friends)friends.emote('stop',me);me.tag.position.y=1.98+ride.up*.77;
+  cur.timeScale=gaitRate(me.gait,spd);feet.off();furnish.body(dt,()=>mine.mixer.update(dt));
+  feet.pose(dt,{stop:(il<.1||ahead<.4)&&(spd>.05||Math.abs(me.tr)>.5||me.gait!=='idle'),rest:me.gait==='idle'&&spd<.05&&Math.abs(me.tr)<.1,vx:me.vx,vz:me.vz,ground:(x,z)=>indoors?me.y:I.footAt(x,z),skip:ride.up>.05||deco||!!emo.on,tall:1.65});
+  rideShown();ride.step(dt);if(nextEmote&&ride.state!=='off')emote(nextEmote);if(furnish.on){emo.stop();faceTurn.stop()}{const e=faceTurn.step(me,dt,moves()||il>.1);if(e)playEmote(e)}const held=emo.held,gone=emo.gone;if(friends)emo.front=friends.ahead;emo.step(dt,moves()||il>.1);if(friends&&!gone&&(emo.gone||held&&!emo.on))friends.emote('stop',me);me.tag.position.y=1.98+ride.up*.77-emo.sunk*.56;
   const tall=camera.aspect<1,cx=me.x+Math.sin(camYaw)*camNow[0]+camNow[1],cz=me.z+Math.cos(camYaw)*camNow[0]+camNow[2],e=1-Math.pow(.002,dt);if(!deco){camera.position.lerp(T3.set(cx,Math.max(me.y+(indoors?(tall?9:7):6.2),I.heightAt(cx,cz)+2),cz),e);camera.lookAt(me.x,me.y+1.4,me.z)}
   if(deco){furnish.view(camYaw,DP,DL);if(deco!==me.deco)camera.position.copy(DP);else camera.position.lerp(DP,1-Math.pow(.002,dt));camera.lookAt(DL)}me.deco=deco;
   camera.updateMatrixWorld();if(deco)SEE.value.set(0,0,-.01);else SEE.value.set(me.x,me.y+.9,me.z).applyMatrix4(camera.matrixWorldInverse);
   sun.position.set(me.x+30,60,me.z+20);sun.target.position.set(me.x,me.y,me.z);sea.position.x=me.x;sea.position.z=me.z;
   {const h=I.hoodAt(me.x,me.z),n=h?h.n:I.squareGap(me.x,me.z)<0?'Town square':'';if(n&&n!==me.hood&&(I.roadGap(me.x,me.z)>-2||!h)){me.hood=n;$('hood').textContent=n;$('hood').classList.add('on');clearTimeout(me.ht);me.ht=setTimeout(()=>$('hood').classList.remove('on'),2400)}}
-  if(friends)friends.step(dt,now,me,me.fl,built.filter(b=>b.mine).map(b=>b.id).join());else{sim.step(now,dt);crowd.step(dt,now,me)}swap();offer()}
+  me.rides=ride.up>.05||ride.state==='come';if(friends)friends.step(dt,now,me,me.fl,built.filter(b=>b.mine).map(b=>b.id).join(),!!indoors);else{sim.step(now,dt);crowd.step(dt,now,me)}swap();offer()}
 function frame(n){requestAnimationFrame(frame);const dt=Math.min(.05,(n-last)/1000);last=n;step(dt,n/1000);if(rounds)rounds.step(n,true);renderer.render(scene,camera);
   if(n-miniT>200){miniT=n;drawMini()}
   if(++fpsN&&n-fpsT>1500){const fps=fpsN/((n-fpsT)/1000);fpsN=0;fpsT=n;fpsNow=Math.round(fps)+' frames a second on this device';info();if(fps<28&&PR>.75){PR=Math.max(.75,PR-.25);renderer.setPixelRatio(PR);resize()}}}
-camera.position.set(0,8,110);if(comic){let n=0;comic.set(.5);waits.forEach(w=>Promise.resolve(w).then(()=>comic.set(.5+.48*++n/waits.length)))}await Promise.all(waits);swap();if(comic)comic.done();$('load').classList.add('off');setCount(real?0:30);info();if(D0&&D0.news)say(D0.news);requestAnimationFrame(n=>{last=n;frame(n)});
+camera.position.set(0,8,110);if(comic){let n=0;comic.set(.5);waits.forEach(w=>Promise.resolve(w).then(()=>comic.set(.5+.48*++n/(waits.length+1))))}await Promise.all(waits);swap();stepHomes();
+// nothing is drawn before every program is there, 9 s at most: the page would stand still for each
+await Promise.race([renderer.compileAsync(scene,camera),new Promise(ok=>setTimeout(ok,9000))]);kinds(soon);window.__up=2;(comic?comic.done():Promise.resolve()).then(()=>{seen=true;if(later)say(later)});$('load').classList.add('off');setCount(real?0:30);info();if(D0&&D0.news)say(D0.news);requestAnimationFrame(n=>{last=n;frame(n)});
+// the student's own mount is made ready while they look around, solid and half gone (it fades in and out), one step at a time, or the page would stand still when it first comes
+if(ride.has)setTimeout(async()=>{const f=await loadMount(ride.has);if(!f)return;const m=makeMount(ride.has,f),rest=()=>new Promise(ok=>setTimeout(ok,120));await rest();for(const a of[1,.5]){m.fade(a);const L=[];m.g.traverse(o=>o.isMesh&&L.push(o));for(const o of L){kinds(({worn})=>[worn(o.material)]);await rest()}}},1500);
 window.__isl={ride,furnish,STOREY,me,get purse(){return purse},get home(){return home},real,mates,breaks,use,showPlot,SEE,I,P,THREE,scene,camera,renderer,crowd,sim,step,setCount,owner,built,trees,lookFor,emote,grid,pushOut,mine,stepHomes,HOUSES,get indoors(){return indoors},get yaw(){return camYaw},set yaw(v){camYaw=v}};
 </script></body></html>

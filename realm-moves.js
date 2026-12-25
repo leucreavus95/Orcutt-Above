@@ -80,9 +80,14 @@ export function rig(group,height,{grip=[.0095,-.055,.005],bend=10}={}){
     const x=(l1*l1-l2*l2+L*L)/(2*L),h=Math.sqrt(Math.max(0,l1*l1-x*x)),n=pole.clone().addScaledVector(u,-pole.dot(u)).normalize(),e=s.clone().addScaledVector(u,x).addScaledVector(n,h);
     turnTo(a,b,e);turnTo(b,c,s.clone().addScaledVector(u,L))};
   const spin=(bone,axis,ang)=>{const w=bone.getWorldQuaternion(Qt()).premultiply(Qt().setFromAxisAngle(axis,ang));bone.quaternion.copy(bone.parent.getWorldQuaternion(Qt()).invert().multiply(w));bone.updateWorldMatrix(false,true)};
-  const SWIVEL=1,PALM=.04;   // from the wrist to the middle of the fist
+  const SWIVEL=1,PALM=.04,SEAT=.42;   // from the wrist to the middle of the fist
   return{bones:B,gap:0,gaps:{},wrist:{},off:{},twist:{},clear:{},roll:{},swing:{},fold:{},
     fist(k){const e=p(B[k+'ForeArm']),h=p(B[k+'Hand']);return h.addScaledVector(h.clone().sub(e).normalize(),PALM*height*group.scale.x)},
+    // both hands cupped in front, w: how much of it, up: how far somebody sits on a mount, where the hands go up with the hips
+    cup(w,up=0){if(w<=0)return;let y=0,z=0;if(up>0){const h=group.worldToLocal(p(B.Hips));y=(h.y/height-SEAT)*up;z=h.z/height*up}
+      this.pose({arms:true,left:V(.06,.57+y,.3+z),right:V(-.06,.57+y,.3+z)},w)},
+    // puts what they hold that way over both fists, wherever a step, a lean or the saddle has them. yaw: where the student looks
+    over(g,yaw){const a=this.fist('Left').add(this.fist('Right')).multiplyScalar(.5);g.position.set(a.x+Math.sin(yaw)*.05,a.y+.03,a.z+Math.cos(yaw)*.05)},
     before(){for(const[b,q,o]of kept){b.quaternion.copy(q);b.position.copy(o)}},          // undo last frame's changes, so they never pile up
     after(){for(const k of kept){k[1].copy(k[0].quaternion);k[2].copy(k[0].position)}},   // remember the plain walk / stand pose
     // s: a sample of a move. w: how much of it to use. tool: moved into the hands. give: the body sinking on after a hit

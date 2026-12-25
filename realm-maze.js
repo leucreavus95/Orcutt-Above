@@ -6,14 +6,14 @@
    about each one is in its own file (realm-mazegale.js, realm-mazeforge.js, realm-mazetide.js, realm-mazevault.js, realm-mazenight.js, realm-mazefrost.js, realm-mazewing.js). What is open, beaten or found is
    kept in realm-story.js; this file shows it and reports back.
    ================================================================ */
-import {makeFire} from './realm-fire.js?v=202612241022';
-import {GALE} from './realm-mazegale.js?v=202612241022';
-import {FORGE} from './realm-mazeforge.js?v=202612241022';
-import {GROTTO} from './realm-mazetide.js?v=202612241022';
-import {VAULT} from './realm-mazevault.js?v=202612241022';
-import {NIGHT} from './realm-mazenight.js?v=202612241022';
-import {GLACIER} from './realm-mazefrost.js?v=202612241022';
-import {WING} from './realm-mazewing.js?v=202612241022';
+import {makeFire,wicks} from './realm-fire.js?v=202612252332';
+import {GALE} from './realm-mazegale.js?v=202612252332';
+import {FORGE} from './realm-mazeforge.js?v=202612252332';
+import {GROTTO} from './realm-mazetide.js?v=202612252332';
+import {VAULT} from './realm-mazevault.js?v=202612252332';
+import {NIGHT} from './realm-mazenight.js?v=202612252332';
+import {GLACIER} from './realm-mazefrost.js?v=202612252332';
+import {WING} from './realm-mazewing.js?v=202612252332';
 const T=2,N=8,WALL=2.75;   // tile size, tiles in a room's plan, wall height
 
 /* One labyrinth. DEF (realm-mazegale.js, realm-mazeforge.js) says where it stands (X0), its rooms, how it looks and what is
@@ -104,7 +104,16 @@ function oneMaze(world,makePack,DEF){
     const post={rough:block(.9,2.65,.9,0,1.325,0,.05),cut:join([cell(block(.96,.52,.96,0,2.82,0,.05),128,384,256,128),cell(block(1.22,.28,1.22,0,3.2,0,.06),0,384,128,128),cell(new THREE.ConeGeometry(.8,.3,4).rotateY(Math.PI/4).translate(0,3.47,0),384,384,128,128)])};
     return{post,frame:join(L),bars:join(B),stone:A.seeThrough(new THREE.MeshLambertMaterial({map:tex,color:new THREE.Color(...(LOOK.cut||[1.75,1.72,1.8]))})),iron:A.seeThrough(iron)}})();
 
-  const K={A,Z,THREE,G,T,N,X0,WALL,tile,mid,wx,wz,seg,smin,list,geo,grid,bank,mat,say,me,B,scene,floorAt:(x,z)=>floorAt(x,z),walk,hud:()=>hud(),act:(a,b)=>act(a,b),touch:(...a)=>touch(...a)},H=DEF.setup(K);
+  // a round spot of light that fades out to nothing, as a picture
+  let softTex=null;const soft=()=>{if(softTex)return softTex;const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),q=x.createRadialGradient(64,64,0,64,64,64);for(const[t,a]of[[0,1],[.18,.72],[.4,.3],[.7,.07],[1,0]])q.addColorStop(t,`rgba(255,255,255,${a})`);x.fillStyle=q;x.fillRect(0,0,128,128);return softTex=new THREE.CanvasTexture(c)};
+  // a five-pointed star that lies on the floor, r wide, its ridges raised a little so that it catches the light
+  const star=r=>{const p=[0,r*.16,0],i=[];for(let k=0;k<10;k++){const a=k*Math.PI/5+Math.PI,q=k%2?r*.45:r*1.12;p.push(Math.sin(a)*q,0,Math.cos(a)*q);i.push(0,1+k,1+(k+1)%10)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(i);const f=g.toNonIndexed();f.computeVertexNormals();return new THREE.Mesh(f,new THREE.MeshLambertMaterial({color:'#ffc23a',emissive:'#a86008'}))};
+  // an old book standing on its foot, its back to +z: boards, pages, a rounded back with two raised bands and a label
+  const book=()=>{const q=new THREE.Group(),m=(c,e)=>new THREE.MeshLambertMaterial({color:c,emissive:e}),skin=m('#e2cd9c','#4a3c22'),gold=m('#d9a23a','#4a3008'),b=(w,h,d,k,x,y,z)=>q.add(G(new THREE.BoxGeometry(w,h,d),k,x,y,z)),bow=(r,h,k,y)=>q.add(G(new THREE.CylinderGeometry(r,r,h,12,1,false,-Math.PI/2,Math.PI).scale(1,1,.5),k,0,y,.1));
+    for(const s of[-1,1])b(.014,.42,.23,skin,s*.053,0,-.015);b(.092,.39,.21,m('#f3ead2','#3c3628'),0,0,-.02);bow(.06,.42,skin,0);for(const y of[-.13,.13])bow(.066,.022,gold,y);bow(.063,.1,m('#8a2f2a','#2a0c0a'),.03);return q};
+  // the odd book of a secret shelf: it stands in the empty gap of the third row, leans on its neighbour and sticks out a little
+  const oddBook=()=>{const q=book();q.scale.set(.74,.74,.58);q.position.set(.115,.833,.095);q.rotation.z=.17;return q};
+  const K={soft,star,oddBook,wicks,A,Z,THREE,G,T,N,X0,WALL,tile,mid,wx,wz,seg,smin,list,geo,grid,bank,mat,say,me,B,scene,floorAt:(x,z)=>floorAt(x,z),walk,hud:()=>hud(),act:(a,b)=>act(a,b),touch:(...a)=>touch(...a)},H=DEF.setup(K);
   function build(id){const M=Z.M=A.data().story.mazes[id],g=Z.g=new THREE.Group();scene.add(g);Z.id=id;
     const R=A.seed('maze'+id);
     for(const k in M.rooms){[M.rooms[k].x,M.rooms[k].y]=LAY[k];MAPS[k].forEach((row,y)=>[...row].forEach((c,x)=>{if(H.plan)H.plan(k,c,x,y)}))}
@@ -124,12 +133,12 @@ function oneMaze(world,makePack,DEF){
     const xs=Z.shapes.map(q=>q.x0),B0x=Math.min(...xs)-2,B1x=Math.max(...Z.shapes.map(q=>q.x1))+2,B0z=Math.min(...Z.shapes.map(q=>q.z0))-2,B1z=Math.max(...Z.shapes.map(q=>q.z1))+2,THICK=2.3;
     // everything that follows the outline; made again when the false wall falls
     Z.raise=open=>{if(Z.shell){g.remove(Z.shell);Z.shell.traverse(q=>q.geometry&&q.geometry.dispose());Z.wallSolids.forEach(A.dropSolid)}const S=Z.shell=new THREE.Group();g.add(S);Z.wallSolids=[];Z.shellOpen=open;
-      const f=floorAt=field(open),F=grid(f,B0x,B0z,B1x,B1z,.5),W=list(),L=list(),fl=list();
-      for(const ring of F.rings(0)){const Q=even(ring,f,.55,1);sweep(W,Q,[[0,0,1,0,0],[0,WALL,1,0,0]],1,2.6);sweep(L,Q,HEDGE,2.2,1,f);
+      const f=floorAt=field(open),F=grid(f,B0x,B0z,B1x,B1z,.5),W=list(),L=list(),fl=list(),FOOT=LOOK.base?LOOK.base-.05:0;
+      for(const ring of F.rings(0)){const Q=even(ring,f,.55,1);sweep(W,Q,[[0,H.carve?FOOT:0,1,0,0],[0,WALL,1,0,0]],1,2.6);sweep(L,Q,HEDGE,2.2,1,f);   // where the floor is cut away, the wall goes on down
         // round blocks just inside the wall, as deep as the wall is there
         for(const[x,z,a,b]of Q){let d=.2;while(d<1.1&&Math.abs(f(x+a*(d+.1),z+b*(d+.1))-d-.1)<.07)d+=.1;Z.wallSolids.push(A.solidC(x+a*d,z+b*d,d))}}
       // outside, a wall goes down to the ground below: the sides of pits and pools stay behind it
-      const FOOT=LOOK.base?LOOK.base-.05:0;for(const ring of F.rings(THICK)){const Q=even(ring,f,.9,-1);sweep(W,Q,[[0,FOOT,1,0,0],[0,WALL,1,0,0]],1,2.6);sweep(L,Q,HEDGE,2.2,1,f)}
+      for(const ring of F.rings(THICK)){const Q=even(ring,f,.9,-1);sweep(W,Q,[[0,FOOT,1,0,0],[0,WALL,1,0,0]],1,2.6);sweep(L,Q,HEDGE,2.2,1,f)}
       F.fill(L,WALL+.41,.42,THICK-.42,1.05,2.2);F.fill(L,WALL+.34,.14,THICK-.14,1.03,2.2);   // the second sheet, just under the first, closes the gaps in sharp corners
       (H.carve?grid((x,z)=>Math.max(f(x,z)-.4,H.carve(x,z)),B0x,B0z,B1x,B1z,.5):F).fill(fl,0,-1e3,H.carve?0:.4,0,1);
       for(const[l,m]of[[W,wallM],[L,leaf],[fl,floor]])for(const c of chunks(l)){const q=G(geo(c),m,0,0,0);q.castShadow=m!==floor;S.add(q)}};
@@ -186,8 +195,13 @@ function oneMaze(world,makePack,DEF){
     // chests and loose gold
     for(const k of['chest',SECRET.wall,SECRET.roof]){const[x,z]=DEF.chestAt&&DEF.chestAt[k]?tile(M.rooms[k],...DEF.chestAt[k]):mid(M.rooms[k]),c=A.chestModel(1.3);c.position.y=0;put('c_'+k,c,x,z,.7)}
     DEF.gold.map(([k,r,i,j])=>[k,M.rooms[r],i,j]).forEach(([k,r,i,j])=>{const f=new THREE.Group();if(DEF.real)f.add(real('maze-goldpile',{shape:b=>b.rotateY(i*2+j)}));else for(let n=0;n<7;n++)f.add(G(new THREE.CylinderGeometry(.16,.16,.06,10),new THREE.MeshLambertMaterial({color:'#ffc83a',emissive:'#6a4a00'}),(n%3-1)*.24,.05+(n/3|0)*.07,((n*7)%3-1)*.22));put(k,f,wx(r.x+i),wz(r.y+j))});
-    // the way out
-    {const[x]=mid(M.rooms.in),z=wz(-1),e=new THREE.Mesh(new THREE.PlaneGeometry(3.8,2.8),new THREE.MeshBasicMaterial({color:'#dff6ff',transparent:true,opacity:.75}));e.position.y=1.4;put('out',e,x,z);e.rotation.y=Math.PI}
+    // the way out: a stone doorway with daylight in it that drifts slowly, and falls onto the floor in front
+    {const[x]=mid(M.rooms.in),z=wz(-1),e=new THREE.Group(),f=G(gate.frame,gate.stone,0,0,-.35),day=new THREE.ShaderMaterial({uniforms:{t:{value:0}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+        fragmentShader:`varying vec2 v;uniform float t;void main(){float x=v.x-.5,s=.5+.5*sin(x*17.+v.y*2.6+t*.5)*sin(x*7.-v.y*1.3-t*.31),m=exp(-x*x*16.-pow(max(0.,v.y-.12),2.)*2.6);
+          vec3 c=mix(mix(vec3(.62,.80,.86),vec3(.30,.56,.82),v.y),vec3(1.,.90,.62),clamp(m*(.85+.3*s),0.,1.));c+=vec3(.10,.09,.06)*s*(1.-.6*v.y);c*=.62+.38*smoothstep(0.,.16,.5-abs(x))*smoothstep(0.,.12,1.-v.y);gl_FragColor=vec4(c,1.);
+          #include <colorspace_fragment>
+        }`}),sheet=new THREE.Mesh(new THREE.PlaneGeometry(3.4,3.1),day),fall=new THREE.Mesh(new THREE.PlaneGeometry(4.6,6).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:soft(),color:'#ffe9b8',transparent:true,opacity:.5,depthWrite:false,blending:THREE.AdditiveBlending}));
+      sheet.position.set(0,1.55,-.3);sheet.rotation.y=Math.PI;fall.position.set(0,.03,-1.2);e.add(f,sheet,fall);e.userData.go=now=>{day.uniforms.t.value=now/1000%4096};put('out',e,x,z);for(const q of[-1,1])A.solidB(x+q*1.98,z-.35,.76,.9,0)}
     // packs
     for(const k in M.packs){const q=M.packs[k],r=M.rooms[k],[x,z]=mid(r),o2={m:q.m,lead:q.lead,x,z,yaw:0,reg:id[0],boss:q.boss,sleep:q.sleep};
       if(DEF.pack)DEF.pack(k,o2);Z.packs[k]=makePack(o2)}
@@ -214,13 +228,15 @@ function oneMaze(world,makePack,DEF){
     hud()}
 
   /* ---------- on the screen: the team's health and a way out ---------- */
-  const box=document.createElement('div');box.className='mz';document.querySelector('.hud').appendChild(box);
-  if(!document.getElementById('mzcss')){const css=document.createElement('style');css.id='mzcss';css.textContent='.mz{position:absolute;left:12px;top:56px;display:none;flex-direction:column;gap:6px;font:700 12px system-ui,sans-serif;text-shadow:0 1px 3px #000}.mz.on{display:flex}.mz div{width:150px}.mz u{display:block;height:9px;margin-top:2px;border-radius:5px;background:rgba(10,16,30,.75);border:1px solid rgba(255,255,255,.4);overflow:hidden;text-decoration:none}.mz u i{display:block;height:100%;background:#6fd36a}.mz u i.low{background:#e0604c}.mz p{margin:0;max-width:210px;font-weight:600;line-height:1.35}.mz p.v{background:rgba(12,16,28,.78);border-radius:8px;padding:6px 9px;max-width:200px}@media(max-height:480px){.mz{gap:3px}.mz div{white-space:nowrap}}@media(max-width:480px){.mz div{width:96px}.mz p.v{max-width:150px;font-size:11px}}.mz button{pointer-events:auto;align-self:flex-start;font:700 13px system-ui,sans-serif;color:#fff;background:rgba(12,16,28,.8);border:1px solid rgba(255,255,255,.4);border-radius:10px;padding:8px 12px;cursor:pointer}@media(max-height:460px){.mz{top:46px}.mz div{width:110px}}';document.head.appendChild(css)}
-  function hud(){box.innerHTML='';for(const[n,v]of Z.M.hp){const d=document.createElement('div'),u=document.createElement('u'),i=document.createElement('i');d.textContent=n;i.style.width=Math.round(v*100)+'%';if(v<.35)i.className='low';u.appendChild(i);d.appendChild(u);box.appendChild(d)}
+  const box=document.createElement('div');box.className='mz';document.getElementById('stick').after(box);   // above the walking zone, or its buttons don't get the taps
+  if(!document.getElementById('mzcss')){const css=document.createElement('style');css.id='mzcss';css.textContent='.mz{position:fixed;pointer-events:none;left:12px;top:56px;display:none;flex-direction:column;gap:6px;font:700 12px system-ui,sans-serif;text-shadow:0 1px 3px #000}.mz.on{display:flex}.mz div{width:150px}.mz u{display:block;height:9px;margin-top:2px;border-radius:5px;background:rgba(10,16,30,.75);border:1px solid rgba(255,255,255,.4);overflow:hidden;text-decoration:none}.mz u i{display:block;height:100%;background:#6fd36a}.mz u i.low{background:#e0604c}.mz p{margin:0;max-width:210px;font-weight:600;line-height:1.35;background:rgba(12,16,28,.78);border-radius:8px;padding:3px 9px}.mz p.v{background:rgba(12,16,28,.78);border-radius:8px;padding:6px 9px;max-width:200px}@media(max-height:480px){.mz{gap:3px}.mz div{white-space:nowrap}}@media(max-width:480px){.mz div{width:96px}.mz p{max-width:150px;font-size:11px}}.mz button{pointer-events:auto;align-self:flex-start;font:700 13px system-ui,sans-serif;color:#fff;background:rgba(12,16,28,.8);border:1px solid rgba(255,255,255,.4);border-radius:10px;padding:8px 12px;cursor:pointer}.mz section{display:flex;flex-direction:column;gap:6px}@media(max-height:460px){.mz{top:46px}.mz div{width:110px}}@media(max-height:480px) and (orientation:landscape){.mz.see,.mz.open{top:54px}.mz>button:first-of-type{order:1}.mz>.note{order:2;margin:-37px 0 0 70px}.mz>p,.mz>section{order:3}.mz.see>div,.mz.see>p:not(.v),.mz.open>div,.mz.open>p{display:none}.mz section{position:static;gap:3px;width:min(260px,calc(50vw - 50px))}.mz section p.v{max-width:none}}@media(orientation:portrait){.mz.see{flex-direction:row;align-items:center}.mz.see>*{display:none}.mz.see>button:first-of-type,.mz.see>p.v:first-of-type{display:block}.mz.see>p.v{max-width:none}}';document.head.appendChild(css)}
+  // H.board(room, state): true while the student is at a puzzle that has to be seen whole. On an upright phone only Leave and the goal stay then, on a sideways one the notes' button, too.
+  // Sideways that button (note) stands beside Leave, off the walking circle, and the opened notes (open) take the place of the team's bars, clear of the student in the middle
+  function hud(){box.innerHTML='';box.classList.remove('open');if(H.board)box.classList.toggle('see',!!H.board(Z.room,Z.M.st));for(const[n,v]of Z.M.hp){const d=document.createElement('div'),u=document.createElement('u'),i=document.createElement('i');d.textContent=n;i.style.width=Math.round(v*100)+'%';if(v<.35)i.className='low';u.appendChild(i);d.appendChild(u);box.appendChild(d)}
     const b=document.createElement('button');b.textContent='Leave';b.onclick=()=>leave();box.appendChild(b);
     if(Z.M.todo){const q=document.createElement('p');q.className='v';q.textContent=Z.M.todo;box.appendChild(q)}
     const s=Z.M.st,t=document.createElement('p');t.textContent='Secret rooms '+((s.crack?1:0)+(s.seen[SECRET.roof]?1:0))+' of 2';box.appendChild(t);
-    const V=Z.M.verses.filter((v,i)=>s['v'+i]);if(H.hud)H.hud(s,box);if(V.length&&DEF.noteName){const n=document.createElement('button');n.textContent=Z.notes?'Hide '+DEF.noteName.toLowerCase():DEF.noteName+' '+V.length+' of '+Z.M.verses.length;n.onclick=()=>{Z.notes=!Z.notes;hud()};box.appendChild(n);if(Z.notes)for(const v of V){const q=document.createElement('p');q.className='v';q.textContent='“'+v+'”';box.appendChild(q)}}}
+    const V=Z.M.verses.filter((v,i)=>s['v'+i]);if(H.hud)H.hud(s,box);if(V.length&&DEF.noteName){const n=document.createElement('button');n.textContent=Z.notes?'Hide '+DEF.noteName.toLowerCase():DEF.noteName+' '+V.length+' of '+Z.M.verses.length;n.className='note';n.onclick=()=>{Z.notes=!Z.notes;hud()};box.appendChild(n);if(Z.notes){box.classList.add('open');const w=document.createElement('section');box.appendChild(w);for(const v of V){const q=document.createElement('p');q.className='v';q.textContent='“'+v+'”';w.appendChild(q)}}}}
 
   const sky=scene.background.clone(),fog=[scene.fog.color.clone(),scene.fog.near,scene.fog.far];
   function enter(id,at){if(!Z.g)build(id);Z.on=id;Z.g.visible=true;sync();box.classList.add('on');A.outside(false);
@@ -244,7 +260,7 @@ function oneMaze(world,makePack,DEF){
     for(const n in Z.doors){const d=Z.doors[n];d.y=(d.y||0)+((d.o?(d.up?2.5:-3.4):0)-(d.y||0))*Math.min(1,dt*2.5);d.g.position.y=d.y;if(d.tags)for(const q of d.tags)q.visible=d.y<1.35}   // the discs slip into the lintel and stay there
     Z.doors.crack.g.visible=!!s.crack&&Z.doors.crack.y>-3.3;Z.roof.visible=!s.seen[SECRET.roof]&&!Z.loftWay(me.x,me.z);Z.props['c_'+SECRET.wall].visible=!!s.crack;Z.props['c_'+SECRET.roof].visible=!Z.roof.visible;
     const P=Z.props;if(P.fire.userData.lit)P.fire.userData.lit(!!s.fire,now);else{P.fire.userData.f.scale.y=1+Math.sin(now*.02)*.2;P.fire.userData.f.material.color.set(s.fire?'#ffb04a':'#8a6a5a')}
-    if(H.step)H.step(dt,now,k,s,quiet,P);
+    P.out.userData.go(now);if(H.step)H.step(dt,now,k,s,quiet,P);
     if(quiet||Z.wait)offer('',null);else{const q=Object.values(Z.packs).find(q=>!q.gone&&q.waits);if(q)offer('Start the fight',q.start);else spots(k)}   // right after a battle a pack waits for the student
     if(!quiet&&!Z.wait){
       for(const n in Z.packs){const q=Z.packs[n];if(q.gone)continue;const rm=M.rooms[n],[cx,cz]=mid(rm),hit=q.step(dt,now,speed,(x,z)=>Math.abs(x-cx)<N*T/2+4&&Math.abs(z-cz)<N*T/2+4);
@@ -262,7 +278,7 @@ function oneMaze(world,makePack,DEF){
     for(const[a,b,k]of Z.M.links){const A1=s.seen[a],B1=s.seen[b];if(!(A1||B1)||(k==='crack'&&!s.crack)||(b===SECRET.roof&&!s.seen[b]))continue;const[u,v]=mid(R[a]),L=Z.paths[a+b]||[[u,v],mid(R[b])],n=Math.ceil(L.length/2),P=A1&&B1?L:A1?L.slice(0,n+1):L.slice(n-1);x.beginPath();P.forEach(([c,d],i)=>i?x.lineTo(px(c),py(d)):x.moveTo(px(c),py(d)));x.stroke()}
     for(const k in R)if(s.seen[k]){const[a,b]=mid(R[k]),[,,kind,w,h]=LAY[k];x.fillStyle=Z.M.packs[k]&&!s.k[k]?'#c2553e':k==='fire'?'#ffb04a':'#9fb8ae';x.beginPath();if((DEF.box||{})[k]){const[l,r,t]=DEF.box[k];x.rect(px(a)-l*T*q,py(b)-t*T*q,(l+r)*T*q,2*t*T*q)}else if(kind==='soft')x.rect(px(a)-w*T*q,py(b)-h*T*q,2*w*T*q,2*h*T*q);else x.ellipse(px(a),py(b),(w||4)*T*q,(h||w||4)*T*q,0,0,7);x.fill()}
     x.fillStyle='#fff';x.strokeStyle='#000';x.lineWidth=3;x.beginPath();x.arc(px(me.x),py(me.z),8,0,7);x.stroke();x.fill()}
-  return{Z,enter,leave,free,step,walk,clear:(x,z)=>floorAt(x,z)<0,mini,update(){if(Z.g)sync()},get on(){return!!Z.on},high:(x,z)=>H.high?H.high(x,z):0,get top(){return!!Z.on&&(DEF.above||[]).includes(Z.room)},get far(){return Z.on&&H.far?H.far():0},   // far: how many metres the camera rises above that
+  return{Z,enter,leave,free,step,walk,clear:(x,z)=>floorAt(x,z)<0,mini,update(){if(Z.g)sync()},get on(){return!!Z.on},high:(x,z)=>H.high?H.high(x,z):0,get top(){return!!Z.on&&(DEF.above||[]).includes(Z.room)},get far(){return!Z.on?0:(H.far?H.far():0)+(this.aim?Math.max(0,Math.min(18,13.7*innerHeight/innerWidth-14.7)):0)},get aim(){return Z.on&&H.aim?H.aim():null},   // far: how many metres the camera rises above that. aim: the spot it looks at instead of the student, for a puzzle that fills an upright phone, and then it rises until about 14 m of floor fit from side to side
     mid,roomAt}}
 
 /* all labyrinths behind one door: whatever is asked goes to the one the student is in */
@@ -271,4 +287,4 @@ export function makeMaze(A,makePack){A.want=A.want||{x:0,z:0};const all={},defs=
   return{has:id=>!!all[id],   // is it built?
     enter(id,at){if(cur&&cur!==all[id]){cur.leave();for(const k in all)if(k!==id){all[k].free();delete all[k]}}cur=get(id);cur.enter(id,at)},leave(){if(cur)cur.leave()},step(...a){if(cur)cur.step(...a)},update(){for(const k in all)all[k].update()},
     walk:(x,z)=>!!cur&&cur.walk(x,z),clear:(x,z)=>!cur||cur.clear(x,z),   // no wall or pillar there. Lava and water are clear
-    high:(x,z)=>cur?cur.high(x,z):0,mini:(...a)=>cur&&cur.mini(...a),mid:r=>cur.mid(r),roomAt:(x,z)=>cur.roomAt(x,z),get Z(){return cur&&cur.Z},get on(){return!!cur&&cur.on},get top(){return!!cur&&cur.top},get far(){return cur?cur.far:0}}}
+    high:(x,z)=>cur?cur.high(x,z):0,mini:(...a)=>cur&&cur.mini(...a),mid:r=>cur.mid(r),roomAt:(x,z)=>cur.roomAt(x,z),get Z(){return cur&&cur.Z},get on(){return!!cur&&cur.on},get top(){return!!cur&&cur.top},get far(){return cur?cur.far:0},get aim(){return cur?cur.aim:null}}}

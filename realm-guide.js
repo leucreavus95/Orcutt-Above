@@ -39,7 +39,9 @@ function rlGuidePiece(p,g){const R=rlUI(),M=R.modal,id=rlOwner(p,g.i)||p.team[0]
 function rlGuideCall(p){const q=rlCallQ(p),R=rlUI();if(!q||RLPULL.el)return null;const k=rlCallStep(p,q);
   if(!k)return R.v==='world'?null:{q:'.rlm-h [data-a="rlMenuX"]',t:'Back to Odette',k:'Escape'};
   if(k==='call')return rlGuideTo('summon')||{q:'#rlm-body [data-a="rlSummon"][data-v="1"]',t:'Call a champion'};
-  return rlGuideTo('heroes')||(R.hero&&R.hero!==q.id?{q:'[data-a="rlHeroBack"]',t:'Back to all champions',k:'Escape'}:!R.hero?{q:`#rlm-body [data-a="rlHero"][data-v="${q.id}"]`,t:'Pick '+RL_H[q.id].n}
+  const id=rlCallWho(p,q);
+  if(R.modal&&R.modal.t==='room')return{q:'.rl-room',t:'Choose who makes room',many:true};
+  return rlGuideTo('heroes')||(R.hero&&R.hero!==id?{q:'[data-a="rlHeroBack"]',t:'Back to all champions',k:'Escape'}:!R.hero?{q:`#rlm-body [data-a="rlHero"][data-v="${id}"]`,t:'Pick '+RL_H[id].n}
     :k==='team'?{q:`#rlm-body [data-a="rlTeamToggle"][data-v="${q.id}"]`,t:'Add to your team'}:{q:'#rlm-body [data-a="rlTome"]',t:'Use an Experience Tome'})}
 // A Better Edge: to the piece, Upgrade, and out again when Bram has something to say
 function rlGuideEdge(p){const q=rlEdgeQ(p),R=rlUI();if(!q||rlSt(p).follow!=='edge')return null;
@@ -60,15 +62,18 @@ function rlGuideCraft(p){const q=rlCraftQ(p),R=rlUI(),M=R.modal;if(!q||rlSt(p).f
 
 /* ---------- the lock ---------- */
 const rlGuideKeyName=k=>k==='Escape'?'Esc':rlKeyName(k);
-// may anything be locked now? Not in a talk, a fight, a race, at work, or while a piece is being made
+// may anything be locked now? Not in a talk, a fight, a race, at work, or while a piece is being made,
+// nor beside a place's card. The place alone (node) says nothing: a village's square is a place too, but has no card
 function rlGuideFree(){if(!rlSceneOk()||RLSC.on||RLSC.q.length&&!rlUI().modal||document.hidden||!document.getElementById('rl-hud'))return false;
   const F=rlForge();if(F&&F.on&&!rlUI().modal)return false;if(typeof RLCO!=='undefined'&&(RLCO.lob||RLCO.inv))return false;
   if(rlUI().v!=='world'||rlUI().modal)return true;
-  try{const W=RL3.f.contentWindow.__rl3;return!!W&&!W.gather.work&&!(W.roam&&W.roam.on)&&!(W.race&&W.race.on)&&!rlUI().node}catch(e){return false}}
+  try{const W=RL3.f.contentWindow.__rl3;return!!W&&!W.gather.work&&!(W.roam&&W.roam.on)&&!(W.race&&W.race.on)&&!RL3.panelKey}catch(e){return false}}
 function rlGuideFind(){const p=rlGuideFree()&&P_();if(!p||!p.started||rlTut(p))return null;
   let G=null;for(const f of RL_GUIDES)if(G=f(p))break;if(!G)return null;
-  const b=document.querySelector(G.q),a=b&&(G.many?b.querySelector('button:not([disabled])'):b);if(!a||a.disabled)return null;   // a: the button that has to be in sight
-  const key=G.q+'|'+p.gold+'|'+JSON.stringify(rlSt(p).side.edge||0);if(key!==RLGD.key){RLGD.key=key;RLGD.n=0;G.fresh=true}
+  return rlGuideSee(G,p,JSON.stringify(rlSt(p).side.edge||0))}
+// is its button really there, and can it be pressed? Then with where it is on the screen. step: what else tells one step from the next
+function rlGuideSee(G,p,step){const b=document.querySelector(G.q),a=b&&(G.many?b.querySelector('button:not([disabled])'):b);if(!a||a.disabled)return null;   // a: the button that has to be in sight
+  const key=G.q+'|'+p.gold+'|'+step;if(key!==RLGD.key){RLGD.key=key;RLGD.n=0;G.fresh=true}
   if(RLGD.off===key)return null;
   const seen=()=>{const r=a.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,t=r.width&&x>0&&y>0&&x<innerWidth&&y<innerHeight&&document.elementFromPoint(x,y);return!!t&&(t===a||a.contains(t))&&r.bottom<=innerHeight+1&&r.top>=-1};
   if(!seen()){a.scrollIntoView({block:'center',inline:'nearest'});if(!seen())return null}

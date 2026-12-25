@@ -53,13 +53,13 @@ function thin(g,cb,sizes=SIZES){
   const id=++jobN;jobs.set(id,cb);worker.postMessage({id,index:new Uint32Array(g.index.array),at,ex,sizes})}
 const kinds=new Map(),foes=[],round1=new WeakMap();   // round1: the circle around an enemy of each kind. It asks for every point of the skin, so it is measured once and not for each of them
 // the shape itself and, once they are ready, its lighter copies
-export function copies(g,sizes,ready){const K=[g];g.addEventListener('dispose',()=>{for(let i=1;i<K.length;i++)K[i].dispose()});thin(g,out=>out.forEach((ix,i)=>{const q=new THREE.BufferGeometry();for(const k in g.attributes)q.setAttribute(k,g.attributes[k]);q.setIndex(new THREE.BufferAttribute(ix instanceof Uint32Array&&g.attributes.position.count<65536?new Uint16Array(ix):ix,1));q.boundingSphere=g.boundingSphere;K[i+1]=q;if(ready)ready(q)}),sizes);return K}
+export function copies(g,sizes,ready){const K=[g];g.addEventListener('dispose',()=>{for(let i=1;i<K.length;i++)K[i].dispose()});inTurn(()=>thin(g,out=>out.forEach((ix,i)=>{const q=new THREE.BufferGeometry();for(const k in g.attributes)q.setAttribute(k,g.attributes[k]);q.setIndex(new THREE.BufferAttribute(ix instanceof Uint32Array&&g.attributes.position.count<65536?new Uint16Array(ix):ix,1));q.boundingSphere=g.boundingSphere;K[i+1]=q;if(ready)ready(q)}),sizes));return K}
 // a still thing, such as the walls of a camp: one lighter copy, used when its group is further than `from` away
 export function thinStill(m,from=48){const g=m.geometry;if(!g.index||g.index.count<3600)return;let K=kinds.get(g);if(!K)kinds.set(g,K=copies(g,[[Math.round(g.index.count/3*.3),.05]]));foes.push({m,K,from})}
 // root: an enemy's model, just made. Its meshes share their geometry with every other enemy of the kind
 export function thinFoes(root){root.traverse(m=>{if(!m.isSkinnedMesh)return;
     // out of the picture it costs nothing. The circle around it leaves room for its widest move
-    let s=round1.get(m.geometry);if(!s){m.geometry.computeBoundingSphere();m.computeBoundingSphere();round1.set(m.geometry,s=m.boundingSphere.clone());s.radius*=2}m.boundingSphere=s.clone();m.frustumCulled=true;
+    let s=round1.get(m.geometry);if(!s){m.geometry.computeBoundingSphere();s=new THREE.Sphere();const P=m.geometry.attributes.position;for(let i=0;i<P.count;i+=4)s.expandByPoint(m.getVertexPosition(i,at));s.radius*=2.05;round1.set(m.geometry,s)}m.boundingSphere=s.clone();m.frustumCulled=true;
     const g=m.geometry;if(!g.index||g.index.count<15000)return;let K=kinds.get(g);
     if(!K)kinds.set(g,K=copies(g));
     foes.push({m,K})})}
@@ -268,7 +268,7 @@ export function want(t){const S=t&&t.image&&pack(t);if(S&&!S.full&&!S.card.has(t
 export const unpacking=()=>making+line.length;
 // lets go of unpacked pictures, a few at a time. walking: false on the map, where nobody checks what is near. Then only what the graphics card has goes
 export function packPictures(now,walking){clock=now;let n=0;for(const S of kept){if(!S.full||S.busy||now-S.since<HOLD/4||!S.card.size&&!(walking&&now-S.near>HOLD*2))continue;
-    S.busy=true;const done=()=>{S.busy=false;if(S.card.size||now-S.near>HOLD){const b=S.s.data;S.s.data=S.small;S.full=false;b.close()}};
+    S.busy=true;const done=()=>{S.busy=false;if(S.card.size||now-S.near>HOLD){const b=S.s.data;S.s.data=S.small;S.full=false;inTurn(()=>b.close())}};   // letting go of a large one can take 5 ms
     if(S.small)done();else stand(S).then(b=>{S.small=b;done()},()=>{S.busy=false});
     if(++n>=(walking?3:12))break}}
 
@@ -336,10 +336,13 @@ export function letGo(t){const E=entries.get(t);for(const q of E?E.t:[t]){q.disp
 /* How finely a shape is painted, in pictures per metre of its own space, where it is painted most coarsely: all but a 50th of its skin is finer. */
 const dabs=new WeakMap();   // parts painted with one single point of the picture: those points. realm-half.js looks whether they keep their color
 const A=new THREE.Vector3(),B2=new THREE.Vector3(),C=new THREE.Vector3();
+// two numbers for each point as one plain list, which is read much faster (all points of a shape are looked at)
+function plainPairs(U){if(!U.isInterleavedBufferAttribute&&!U.normalized&&U.itemSize===2)return U.array;const n=U.count,f=new Float64Array(n*2),D=U.data||U,A=D.array,w=D.stride||U.itemSize,o=U.offset||0,k=U.normalized?A instanceof Uint16Array?65535:A instanceof Uint8Array?255:A instanceof Int16Array?32767:A instanceof Int8Array?127:0:1;
+  for(let i=0;i<n;i++)if(k){f[i*2]=Math.max(A[i*w+o]/k,-1);f[i*2+1]=Math.max(A[i*w+o+1]/k,-1)}else{f[i*2]=U.getX(i);f[i*2+1]=U.getY(i)}return f}
 function fine(m){const g=m.geometry,P=g.attributes.position,U=g.attributes.uv;if(!U)return 0;let v=grain.get(P);if(v!==undefined)return v;
-  const ix=g.index,n=(ix?ix.count:P.count)/3|0,step=Math.max(1,n/3000|0),L=[],D=new Map();let all=0;const p=(i,q)=>m.isSkinnedMesh?m.getVertexPosition(i,q):q.fromBufferAttribute(P,i);
-  const dab=(a,b,c)=>{const u=U.getX(a),v=U.getY(a);return Math.max(Math.abs(u-U.getX(b)),Math.abs(u-U.getX(c)),Math.abs(v-U.getY(b)),Math.abs(v-U.getY(c)))<3e-4&&[u,v]};
-  for(let i=0;i<n;i++){const a=ix?ix.getX(i*3):i*3,b=ix?ix.getX(i*3+1):i*3+1,c=ix?ix.getX(i*3+2):i*3+2,q=dab(a,b,c);if(q)D.set((q[0]*8192|0)+'_'+(q[1]*8192|0),q);if(q||i%step)continue;p(a,A);p(b,B2).sub(A);p(c,C).sub(A);
+  const ix=g.index,n=(ix?ix.count:P.count)/3|0,step=Math.max(1,n/(rough?1500:3000)|0),X=ix&&ix.array,F=plainPairs(U),L=[],D=new Map();let all=0;const p=(i,q)=>m.isSkinnedMesh?m.getVertexPosition(i,q):q.fromBufferAttribute(P,i);
+  const flat=(p,q)=>{const d=p-q;return d<3e-4&&d>-3e-4},dab=(a,b,c)=>{const u=F[a*2],v=F[a*2+1];return flat(u,F[b*2])&&flat(u,F[c*2])&&flat(v,F[b*2+1])&&flat(v,F[c*2+1])&&[u,v]};
+  for(let i=0;i<n;i++){const a=X?X[i*3]:i*3,b=X?X[i*3+1]:i*3+1,c=X?X[i*3+2]:i*3+2,q=dab(a,b,c);if(q)D.set((q[0]*8192|0)+'_'+(q[1]*8192|0),q);if(q||i%step)continue;p(a,A);p(b,B2).sub(A);p(c,C).sub(A);
     const x1=B2.length();if(!x1)continue;const x2=B2.dot(C)/x1,y2=Math.sqrt(Math.max(0,C.lengthSq()-x2*x2)),area=x1*y2/2;if(!(area>0))continue;
     const u1=U.getX(b)-U.getX(a),v1=U.getY(b)-U.getY(a),u2=U.getX(c)-U.getX(a),v2=U.getY(c)-U.getY(a),ux=u1/x1,vx=v1/x1,uy=(u2-ux*x2)/y2,vy=(v2-vx*x2)/y2;
     L.push([Math.sqrt((ux*ux+vx*vx+uy*uy+vy*vy)/2),area]);all+=area}
@@ -421,15 +424,17 @@ export function nearFirst(renderer){renderer.setOpaqueSort((a,b)=>a.groupOrder-b
    The first time a kind of material is drawn, the graphics card needs a program for it, and three.js waits until it is made: the picture stood still
    for a moment whenever a new kind of house or monster came into view. Now such a thing is left out of the picture until its program is ready,
    which the graphics card sees to on the side (KHR_parallel_shader_compile). Without that, all is as before.
-   now(): true while a loading picture is up; then nothing is left out. Things one can see through are never left out. */
-export function softStart(renderer,scene,camera,lights,now){const draw=renderer.renderBufferDirect,mine=new WeakMap(),known=new Set(),wait=new Map(),
+   now(): true where nothing may be left out. On a slow computer that is only while the land is built: under a loading picture the page goes on with its
+   work meanwhile, and the picture waits until nothing is missing (waiting). Things one can see through, and those with a shader of their own, are left out only there: under().
+   A thing with userData.sure has its program already (realm-warm.js). */
+export function softStart(renderer,scene,camera,lights,now,under=()=>false){const draw=renderer.renderBufferDirect,mine=new WeakMap(),known=new Set(),wait=new Map(),
   MAPS=['map','emissiveMap','normalMap','roughnessMap','metalnessMap','alphaMap','specularColorMap','specularIntensityMap'],
   room=o=>({isScene:true,fog:null,environment:null,traverseVisible:f=>lights.forEach(f),...o}),day=room(),night=room(),sheet=()=>lights.find(l=>l.shadow).shadow.map;
   // what decides which program it gets, as far as this world uses it
-  const kind=(m,o,g,b)=>[m.type,b,m.side,m.flatShading,m.vertexColors&&(g.attributes.color||0).itemSize,m.alphaTest>0,MAPS.map(k=>m[k]?1:0).join(''),m.customProgramCacheKey()].join();
+  const kind=(m,o,g,b)=>[m.type,m.isShaderMaterial?m.id:0,b,m.transparent,m.side,m.flatShading,m.vertexColors&&(g.attributes.color||0).itemSize,m.alphaTest>0,MAPS.map(k=>m[k]?1:0).join(''),m.customProgramCacheKey()].join();
   renderer.renderBufferDirect=function(cam,sc,g,m,o,group){
-    if(!m.transparent&&!m.isShaderMaterial){const b=(o.isSkinnedMesh?1:0)|(o.isInstancedMesh?2:0)|(o.instanceColor?4:0)|(o.receiveShadow?8:0)|m.side<<4|(m.map?64:0)|(m.alphaMap?128:0)|(m.alphaTest>0?256:0);let K=mine.get(m);if(!K||K.v!==m.version)mine.set(m,K={v:m.version});
-      if(!K[b]){const k=kind(m,o,g,b);if(now())known.add(k);
+    if(!m.transparent&&!m.isShaderMaterial||under()){const b=(o.isSkinnedMesh?1:0)|(o.isInstancedMesh?2:0)|(o.instanceColor?4:0)|(o.receiveShadow?8:0)|m.side<<4|(m.map?64:0)|(m.alphaMap?128:0)|(m.alphaTest>0?256:0);let K=mine.get(m);if(!K||K.v!==m.version)mine.set(m,K={v:m.version});
+      if(!K[b]){const k=kind(m,o,g,b);if(now()){if(sc&&!sc.fog)return draw.call(this,cam,sc,g,m,o,group);known.add(k)}else if(o.userData.sure)known.add(k);   // without haze, for the small map, it is another program
         if(known.has(k))K[b]=1;else{if(!wait.has(k))wait.set(k,{m,o,sc,at:performance.now(),as:{side:m.side,map:m.map,alphaMap:m.alphaMap,alphaTest:m.alphaTest}});return}}}
     sent.add(g);draw.call(this,cam,sc,g,m,o,group)};
   // after the picture: ask for the programs that were missing, and see which are ready
@@ -439,7 +444,7 @@ export function softStart(renderer,scene,camera,lights,now){const draw=renderer.
         const back={};for(const q in w.as){back[q]=w.m[q];w.m[q]=w.as[q]}const one=Object.create(w.o,{material:{value:w.m}}),to=w.sc?day:night;day.fog=scene.fog;
         // a shadow's program is made for the shadow map, not for the screen
         if(to===night)renderer.setRenderTarget(sheet());renderer.compile({traverse:f=>f(one),traverseVisible(){}},camera,to);w.p=renderer.properties.get(w.m).currentProgram;if(to===night)renderer.setRenderTarget(null);Object.assign(w.m,back)}catch(e){w.p={isReady:()=>true}}
-      if(w.p.isReady()||performance.now()-w.at>3000){known.add(k);wait.delete(k)}}}}}
+      if(w.p.isReady()||performance.now()-w.at>(under()?9000:3000)){known.add(k);wait.delete(k)}}}}}
 
 /* ---------- a slow computer ----------
    Step 1, for every computer that doesn't reach 60 pictures a second (Albert, Dec 23): circles for shadows, no grass tufts, less in the air, fewer

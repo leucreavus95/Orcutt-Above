@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Lunch Match</title>
+<link rel="stylesheet" href="./puzzle-kit.css?v=202612252332">
+<style>
+#todo{position:fixed;right:14px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;z-index:2;pointer-events:none}#todo[hidden]{display:none}
+#todo div{display:flex;align-items:center;gap:10px;background:rgba(20,30,58,.86);color:#fff;border-radius:14px;padding:7px 16px 7px 10px;font:26px Anton,Impact,sans-serif;min-width:92px}#todo svg{width:40px;height:40px;flex:none}#todo b{font-weight:400}#todo span{font-size:17px;opacity:.85}#todo .swaps{background:#fff;color:#1b2440}#todo .low b{color:#d92b2b}#todo .ok b{color:#7dffa8}
+@media (max-height:430px){#todo{gap:5px}#todo div{padding:3px 12px 3px 7px;font-size:20px;min-width:76px}#todo svg{width:30px;height:30px}#todo span{font-size:14px}}
+@media (max-aspect-ratio:1/1){#todo{top:72px;left:0;right:0;transform:none;flex-direction:row;justify-content:center;gap:6px}#todo div{padding:4px 10px 4px 6px;font-size:21px;min-width:0;gap:6px}#todo svg{width:30px;height:30px}#todo span{font-size:14px}#hint{top:auto;bottom:14px}}
+@media (min-aspect-ratio:1/1){#hint{top:auto;bottom:14px;left:auto;right:14px;transform:none;max-width:min(23vw,17em)}}
+</style>
+</head><body><script type="module" src="./swap3d.js?v=202612252332"></script></body></html>
