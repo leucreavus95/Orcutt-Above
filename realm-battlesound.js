@@ -91,6 +91,17 @@ const RL_SFX_FILE={
   'charge:tree.2':{f:'fern-bend',g:.38,at:.6},'shot:tree.2':{f:'fern-toss',g:.48,next:.65},'next:tree.2':{f:'fern-pop',g:.67},'hit:tree.2':{f:'fern-seeds',g:.95},
   // Chime taps his head, and the great bell comes down and strikes
   'charge:bell.3':{f:'chim-air',g:.38,at:.53,fit:2.3},'shot:bell.3':{f:'chim-tap',g:.43,next:.69},'next:bell.3':{f:'chim-great',g:1.07},'hit:bell.3':{},
+  // Brenna's holy light for the team: a choir swells; for the fallen it opens wide
+  'charge:med.2':{f:'bren-glow',g:.61,at:1.21},'shot:med.2':{f:'bren-choir',g:1.07},
+  'charge:med.3':{f:'bren-gather',g:.61,at:1.22},'shot:med.3':{f:'bren-dawn',g:1.07},
+  // Pip squeezes his cap, a cloud comes out; he throws his cap up, it comes down, and mushrooms burst out of the ground
+  'charge:shroom.2':{f:'pip-squeeze',g:.38,at:.89},'shot:shroom.2':{f:'pip-puff',g:.67},'hit:shroom.2':{f:'pip-spores',g:.95},
+  'charge:shroom.3':{f:'pip-cap',g:.43,at:.72},'shot:shroom.3':{next:.57},'next:shroom.3':{f:'pip-burst',g:1.07},'hit:shroom.3':{},
+  // Digby digs, throws, and the clod breaks; he digs himself in and breaks out under them
+  'charge:mole.2':{f:'dig-scoop',g:.38,at:.68},'shot:mole.2':{f:'dig-throw',g:.60},'hit:mole.2':{f:'dig-clod',g:.95},
+  'charge:mole.3':{f:'dig-sink',g:.38,at:.52},'shot:mole.3':{f:'dig-down',g:.67},'hit:mole.3':{f:'dig-break',g:.95},
+  // Burl lifts a log, bats it away, and it lands
+  'charge:beav.2':{f:'burl-lift',g:.58,at:.98},'shot:beav.2':{f:'burl-bat',g:.67},'hit:beav.2':{f:'burl-log',g:.95},
   // Milo: straw, the thrust, and home on his fork; a wide swing full of hay; the bale is put down, thrown, and bursts
   'start:lance.1':{f:'milo-straw',g:.38,len:.55},'swing:lance.1':{f:'milo-thrust',g:.85,at:.305},'hit:lance.1':{},
   'way:lance.fork-in':{f:'milo-fork',g:.38},'way:lance.fork-fly':{f:'milo-fly',g:.24,fit:1},'way:lance.straw-land':{f:'milo-land',g:.43},
