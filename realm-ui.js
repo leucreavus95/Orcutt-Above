@@ -259,6 +259,7 @@ function rl3dSync(){
 
 /* ---------- heroes ---------- */
 function rlHeroCard(p,id,o){const h=RL_H[id],m=p.heroes[id];const inTeam=p.team.indexOf(id);
+  if(!m&&!o&&rlAdOn())return`<button class="rl-hcard r${h.r} unowned ad" data-a="rlAdGet" data-v="${id}"><div class="rl-pframe r${h.r}">${rlHeroSVG(id,{motes:false})}</div><div class="rl-hc-name"><b>${esc(h.n)}</b></div><div class="rl-hc-sub">${rlStars(h.r)}<b>Get</b></div></button>`;
   return`<button class="rl-hcard r${h.r}${m?'':' unowned'}${o&&o.sel?' sel':''}${inTeam>=0&&m?' onteam':''}" data-a="${o&&o.act||'rlHero'}" data-v="${id}" ${m?'':'disabled'}${m&&!o?` data-drag="hero" data-id="${id}"`:''}><div class="rl-pframe r${h.r}">${m?rlHeroSVG(id,{motes:false}):`<div class="rl-sil">${rlHeroSVG(id,{motes:false})}</div>`}</div>${inTeam>=0&&m?`<span class="rl-tslot">${inTeam===0?'Leader':'Team'}</span>`:''}<div class="rl-hc-name">${rlElChip(h.el)}<b>${m?esc(crName(id,m.st)):'???'}</b></div><div class="rl-hc-sub">${m?`${rlStars(h.r)}<span class="num">Lv ${m.lv}</span>`:`${rlStars(h.r,'dim')}`}</div></button>`}
 function rlHeroes(s,p){
   const R=rlUI(),owned=Object.keys(p.heroes);
@@ -270,7 +271,7 @@ function rlHeroes(s,p){
   const lead=p.team[0]&&RL_H[p.team[0]].ld;
   return`<div class="rl-heroes"><div class="rl-sec"><div class="spread"><div><h2>Your team</h2><p class="muted">Power ${rlNum(pw)} · ${rlByHand()?'Hold and drag':'Drag'} to change${lead?' · '+esc(rlLeadText(RL_H[p.team[0]])):''}</p></div></div><div class="rl-team">${[0,1,2,3].map(team).join('')}</div></div>
   <div class="rl-sec"><div class="spread"><div><h2>Collection</h2><p class="muted">${owned.length}/${RL_HEROES.length}</p></div><div class="row">${[].map(e=>`<button class="pill" data-a="rlHf" data-v="${e}" aria-pressed="${R.hf===e}">${e==='all'?'All':rlElChip(e)+RL_EL[e].n}</button>`).join('')}</div></div>
-  <div class="rl-grid">${list.map(h=>rlHeroCard(p,h.id)).join('')}</div></div></div>`;
+  ${rlAdOn()?rlAdHeroes(p):''}<div class="rl-grid">${list.map(h=>rlHeroCard(p,h.id)).join('')}</div></div></div>`;
 }
 /* team slots: p.slots keeps the 4 slots (with gaps); p.team is the packed list battles use */
 function rlSlots(p){
@@ -325,13 +326,13 @@ function rlHeroDetail(s,p,id){
   const spare=i=>!m.g[i]&&p.gear.some(g=>RL_SLOTS[i].fit.includes(g.s)&&!rlOwner(p,g.i));
   const place=i=>{const g=p.gear.find(x=>x.i===m.g[i]),nm=RL_SLOTS[i].at||RL_SLOTS[i].n,tip=g?`${nm}: ${rlGearName(g)} +${g.lv}, ${RL_STAT[g.m].n} +${rlGearVal(g)}${RL_STAT[g.m].p?'%':''}`:`${nm}: empty${spare(i)?', you have a piece that fits':''}`;return`<button class="rl-gplace" data-a="rlGearSlot" data-v="${i}" title="${esc(tip)}" aria-label="${esc(tip)}">${rlGearTile(g,i)}${spare(i)?'<i class="rl-gdot"></i>':''}</button>`};
   const worn=[...RL_BSETS,...RL_FSETS].filter(k=>st.cnt[k]);
-  return`<div class="rl-sec"><button class="btn sm" data-a="rlHeroBack">← All champions</button></div>
+  return`<div class="rl-sec"><button class="btn sm" data-a="rlHeroBack">← All champions</button></div>${rlAdOn()?rlAdHero(p,id):''}
   <div class="rl-hd"><div class="rl-hd-art"><div class="showcase"><div class="float"><div class="rl-pframe big r${h.r} live">${rlHeroSVG(id)}</div></div></div></div>
   <div class="panel rl-gpanel"><div class="spread"><h3>Gear</h3>${rlBestFor(p,id)?`<button class="btn sm pri" data-a="rlBest" data-v="${id}">Equip best</button>`:''}</div><div class="rl-gplaces">${RL_BATTLE.map(place).join('')}</div><div class="rl-gline"><span>Trinkets</span></div><div class="rl-gplaces">${RL_TRINKET.map(place).join('')}</div>
    <h4 class="rl-gtot">Total stats</h4><div class="rl-stats">${rlStatRows(st,base)}</div></div>
   <div class="stack rl-hd-main"><div class="panel stack"><div class="row" style="justify-content:space-between"><div><h2 class="rl-hname">${esc(crName(id,m.st))}</h2><p class="muted">${rlRarTag(h.r)} ${RL_ROLE[h.role]} · ${rlStars(h.r)}</p></div><div style="text-align:right"><p class="muted">Power</p><p class="big num">${rlNum(rlPower(st))}</p></div></div>
     <div><div class="row" style="justify-content:space-between;margin-bottom:6px"><span class="lv">Level ${m.lv} / ${mx}</span><span class="muted num">${m.lv>=mx?'Max level':`${m.xp} / ${need} XP`}</span></div><div class="bar"><i style="width:${m.lv>=mx?100:m.xp/need*100}%"></i></div></div>${crEvoPath(id,m.st)}
-    <div class="row"><button class="btn" data-a="rlTome" ${p.tomes&&m.lv<mx?'':'disabled'}>${RL_ICON.tomes} Use Experience Tome (${p.tomes})</button>${rlSktReady(p,id)?`<button class="btn" data-a="rlSktSee">${RL_ICON['sk'+Math.min(5,h.r)]} Use Skill Tome (${rlSktHave(p,Math.min(5,h.r))})</button>`:''}<button class="btn ${inTeam?'danger':'pri'}" data-a="rlTeamToggle" data-v="${id}">${inTeam?'Remove from team':'Add to team'}</button>${inTeam&&p.team[0]!==id?`<button class="btn" data-a="rlLead" data-v="${id}">Make leader</button>`:''}</div></div>
+    <div class="row"><button class="btn" data-a="rlTome" ${(p.tomes||rlAdOn())&&m.lv<mx?'':'disabled'}>${RL_ICON.tomes} Use Experience Tome (${p.tomes})</button>${rlSktReady(p,id)?`<button class="btn" data-a="rlSktSee">${RL_ICON['sk'+Math.min(5,h.r)]} Use Skill Tome (${rlSktHave(p,Math.min(5,h.r))})</button>`:''}<button class="btn ${inTeam?'danger':'pri'}" data-a="rlTeamToggle" data-v="${id}">${inTeam?'Remove from team':'Add to team'}</button>${inTeam&&p.team[0]!==id?`<button class="btn" data-a="rlLead" data-v="${id}">Make leader</button>`:''}</div></div>
    <div class="panel stack"><h3>Set bonuses</h3>${worn.length?`<div class="rl-sets">${worn.map(k=>rlSetBonus(k,st.cnt[k])).join('')}</div>`:'<p class="muted">Wear 2, 4 or 6 pieces of one set.</p>'}${st.sets.some(k=>RL_TSETS.includes(k))?`<p class="muted">Trinket sets: ${st.sets.filter(k=>RL_TSETS.includes(k)).map(k=>`<b style="color:${RL_SETS[k].c}">${RL_SETS[k].n}</b> (${RL_SETS[k].d})`).join(', ')}</p>`:''}</div>
    <div class="panel"><div class="spread" style="margin-bottom:8px"><h3>Skills</h3>${rlSktRow(p,id)}</div><div class="stack" style="gap:10px">${rlStageSk(id,m.st).map((k,i)=>`<div class="rl-skill${!k.pas?' ic':''}">${k.pas?'':rlSkIcon(id,m.lv,i)}<div class="row" style="justify-content:space-between"><b>${esc(k.n)}</b><span class="muted">${k.pas?'Passive':k.cd?`Cooldown ${k.cd}`:'Basic'}</span></div>${k.pas?'':rlSktStars(p,id,i,rlSkFx(k,true))}<p class="muted">${esc(rlSkillText(h,{...k,add:null},m.sk[i],st))}</p>${rlAddLine(id,m.st,i)}</div>`).join('')}${h.plating?`<div class="rl-skill lead"><b>Scale Plating</b><p class="muted">${esc(rlPlatingText(h))}</p></div>`:''}${h.ambush?`<div class="rl-skill lead"><b>Shadowstrike</b><p class="muted">${esc(rlAmbushText(h))}</p></div>`:''}${h.rebirth?`<div class="rl-skill lead"><b>Rebirth</b><p class="muted">${esc(rlRebirthText(h))}</p></div>`:''}${h.ld?`<div class="rl-skill lead"><b>Leader skill</b><p class="muted">${esc(rlLeadText(h))}</p></div>`:''}</div></div></div></div>`;
 }
@@ -362,7 +363,7 @@ function rlUpFind(p,n,m){const way=(k,w,t)=>rlCanSeek(p,k)?`<button class="btn s
   return gold||stone?`<div class="rl-upfind">${gold}${stone}</div>`:''}
 function rlGearDetail(p,g,forHero){
   const S=RL_SETS[g.set],own=rlOwner(p,g.i),v=forHero&&own!==forHero?rlGain(p,forHero,g,rlUI().modal&&rlUI().modal.slot):null;   // v: how much stronger the champion gets
-  return`<div class="panel stack rl-gdet ${g.r}"><div class="row" style="justify-content:space-between"><span class="rar ${g.r}">${g.r}</span><span class="muted">${RL_SLOTS[g.s].n}</span><button class="rl-gx" data-a="rlGShut" aria-label="Close">✕</button></div><h3>${rlGearName(g)} ${rlLvTag(g)}</h3>
+  return`<div class="panel stack rl-gdet ${g.r}"><div class="row" style="justify-content:space-between"><span class="rar ${g.r}">${g.r}</span><span class="muted">${RL_SLOTS[g.s].n}</span><button class="rl-gx" data-a="rlGShut" aria-label="Close">✕</button></div><h3>${rlGearName(g)} ${rlLvTag(g)}</h3>${rlAdOn()?rlAdGear(g):''}
    <p class="rl-main">${RL_STAT[g.m].n} <b>+${rlGearVal(g)}${RL_STAT[g.m].p?'%':''}</b>${v==null?'':` <span class="rl-gain num ${v>0?'good':v<0?'bad':''}">${v>0?'▲ +'+rlNum(v):v<0?'▼ '+rlNum(-v):'Same'} power</span>`}</p>${g.sub.map(q=>`<p class="rl-sub">${RL_STAT[q[0]].n} +${q[1]}${RL_STAT[q[0]].p?'%':''}</p>`).join('')}${rlUpBox(p,g)}
    ${S.find?rlSetBonus(g.set)+``:S.reg?rlSetBonus(g.set)+`<p class="muted rl-for">Good for: ${S.for}</p>`:`<p class="muted"><b style="color:${S.c}">${S.n} set (${S.pcs}):</b> ${S.d}</p>`}
    <div class="row">${forHero?(own===forHero?`<button class="btn" data-a="rlUnequip" data-v="${g.i}">Unequip</button>`:`<button class="btn${v<0?'':' pri'}" data-a="rlEquipG" data-v="${g.i}">Equip${own?` (take from ${esc(RL_H[own].n)})`:''}</button>`):`<button class="btn" data-a="rlWhoOpen" data-v="${g.i}">${own?'Move':'Give'}</button>`}</div>${own&&!forHero?`<p class="muted">Worn by ${esc(RL_H[own].n)}.</p>`:''}</div>`;
@@ -520,7 +521,7 @@ const REALM_ACTIONS={
   rlTeamToggle(d){const p=P_(),s=rlSlots(p).slice(),i=s.indexOf(d.v);if(i>=0)s[i]=null;else{const j=s.indexOf(null);if(j<0){toast('Your team is full. Remove someone first.');return}s[j]=d.v}rlSetSlots(p,s)},
   rlLead(d){const p=P_(),s=rlSlots(p).slice(),i=s.indexOf(d.v);if(i>0){s[i]=s[0];s[0]=d.v;rlSetSlots(p,s)}},
   rlSlotOut(d){const p=P_(),s=rlSlots(p).slice();s[+d.v]=null;rlSetSlots(p,s)},
-  rlTome(){const p=P_(),id=rlUI().hero;if(!p.tomes)return;p.tomes--;const{xp,ups}=rlUseTome(p,id);rlSave(ui.sId);const h=p.heroes[id];rlUI().flash=ups?`${crName(id,h.st)} reached level ${h.lv}!`:`${crName(id,h.st)} gained ${rlNum(xp)} XP`;render()},
+  rlTome(){const p=P_(),id=rlUI().hero;if(rlAdOn());else if(!p.tomes)return;else p.tomes--;const{xp,ups}=rlUseTome(p,id);rlSave(ui.sId);const h=p.heroes[id];rlUI().flash=ups?`${crName(id,h.st)} reached level ${h.lv}!`:`${crName(id,h.st)} gained ${rlNum(xp)} XP`;render()},
   rlGearSlot(d){const R=rlUI();R.modal={t:'gear',slot:+d.v};R.upd=null;const p=P_(),h=p.heroes[R.hero];R.gsel=h.g[+d.v]||null;render()},
   rlModalX(){rlUI().modal=null;render()},
   rlModalClose(d,el,ev){if(ev.target===el){rlUI().modal=null;render()}},
