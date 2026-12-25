@@ -135,7 +135,7 @@ RL_WHO.forEach(([k,n,clue],i)=>RL_TOUCH[k]=(p,st)=>{const Q=st.side.names;if(!Q|
   if(Q.t[i]){rlScene({talk:[[k,RL_WHOSAYS[i][3]]]});rlSceneShow();return{ok:true}}
   const left=Math.ceil(((Q.w||{})[i]-Date.now())/1000);if(left>0){rlScene({talk:[[k,RL_WHOSAYS[i][1]]]});rlSceneShow();return{ok:true,msg:`You can try another name in ${left} seconds.`}}
   if(Q.s<2){rlScene({talk:[[k,clue],['dot','We don’t know any of their names yet, Keeper. We need to find Nessa’s guest book in the Forgotten Crypt first.']]});rlSceneShow();return{ok:true}}
-  rlScene({talk:[[k,clue],['dot','Who do you think this guest is, Keeper?']],opts:RL_GUESTS.map((name,j)=>[name,()=>{
+  rlScene({quiz:1,talk:[[k,clue],['dot','Who do you think this guest is, Keeper?']],opts:RL_GUESTS.map((name,j)=>[name,()=>{
     if(j===n){Q.t[i]=1;rlScene({talk:[[k,RL_WHOSAYS[i][2]],...(Q.t.every(Boolean)?[['dot','That’s the last match! We finished!']]:[])]})}
     else{(Q.w||(Q.w={}))[i]=Date.now()+20000;rlScene({talk:[[k,RL_WHOSAYS[i][0]],['dot','Psst. When they squirm like that, I think we guessed wrong.']]})}
     rlSave(ui.sId);rl3dPush();rlSceneShow()}])});rlSceneShow();return{ok:true}});
