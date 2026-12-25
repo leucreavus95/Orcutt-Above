@@ -9,13 +9,13 @@
    a workbench here, which opens the crafting screen; the scene
    that plays there is in realm-forge.js.
    ============================================================ */
-import {inTurn} from './realm-light.js?v=202612250048';
+import {inTurn} from './realm-light.js?v=202612250134';
 import * as THREE from './three.module.min.js';
-import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612250048';
-import {makeForge} from './realm-forge.js?v=202612250048';
-import {signPost} from './realm-village.js?v=202612250048';
-import {readRooms} from './realm-rooms.js?v=202612250048';
-import {makeCook} from './realm-cook.js?v=202612250048';
+import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612250134';
+import {makeForge} from './realm-forge.js?v=202612250134';
+import {signPost} from './realm-village.js?v=202612250134';
+import {readRooms} from './realm-rooms.js?v=202612250134';
+import {makeCook} from './realm-cook.js?v=202612250134';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),UP=V(0,1,0);
 export const TALL=1.65;            // how tall the student stands
 const BACK=30*60*1000;             // how long things stay cut down
@@ -81,7 +81,7 @@ export function makeGather(A){
   const add=(list,job)=>{for(const o of list){const t={id:o.id,job,o,x:o.x,z:o.z,reg:o.reg,kind:o.kind||o.ore,s:o.s,rot:o.rot,y:o.y-(job==='chop'||o.plain?.08:job==='mine'?.2:0),r:job==='pick'?.5:KIND[o.kind||o.ore].w*o.s/KIND[o.kind||o.ore].s,max:job==='pick'?3:o.plain?2:4};t.hp=t.max;things.push(t);byId.set(t.id,t)}};
   add(A.TREES,'chop');add(A.ORES,'mine');add(A.BUSHES,'pick');
   const matOf=t=>t.job==='mine'?t.o.ore:mats().reg[t.reg][t.job==='chop'?'wood':'plant'];
-  const cutAt=t=>.55*clamp(t.s/4,.8,1.15)+(t.sunk||0);    // how high above its foot a tree is cut. sunk: how deep the foot is in a slope
+  const deep=t=>t.o.sunk||0,cutAt=t=>.55*clamp(t.s/4,.8,1.15)+deep(t);    // how high above its foot a tree is cut. sunk: how deep the foot is in the ground
   // what is cut down now: id -> when. The site keeps the same list with the student's progress.
   const down=new Map(Object.entries((mats()||{}).cut||{}));
   for(const[id,at]of down){if(!byId.has(id)||Date.now()-at>BACK)down.delete(id);else if(byId.get(id).job!=='pick')setProp(id,false)}
@@ -142,7 +142,7 @@ export function makeGather(A){
   const LOW=.38;   // a mined rock leaves this much of its foot, measured from where the model starts
   function stumpOn(t,geo,parts){if(stumps.has(t.id))return;const m=shadow(new THREE.Mesh(geo,matCut(t,parts,true)));m.position.set(t.x,t.y,t.z);m.rotation.y=t.rot;m.scale.setScalar(t.s);scene.add(m);stumps.set(t.id,m)}
   function stumpOff(id){const m=stumps.get(id);if(!m)return;stumps.delete(id);if(m===1)return;scene.remove(m);m.geometry.dispose()}
-  const footOf=t=>(t.job==='chop'?cutAt(t)+.08:LOW)/t.s;
+  const footOf=t=>(t.job==='chop'?cutAt(t)+.08:LOW+deep(t))/t.s;
   function stumpLoad(t){stumps.set(t.id,1);prop(fileOf(t),parts=>inTurn(()=>{if(stumps.get(t.id)!==1)return;stumps.delete(t.id);if(!parts||!down.has(t.id))return;stumpOn(t,cut(partOf(parts),UP,footOf(t),true)[1],parts)}))}
   function regrow(t){down.delete(t.id);t.hp=t.max;stumpOff(t.id);if(t.job==='pick'){const b=plants.get(t.id);if(b)for(let i=0;i<13;i++)fruitSet(b,i,true)}else setProp(t.id,true)}
   function fell(t,W,by=me){// the hinge is the far edge of the trunk; the tree stops where its crown meets the ground
@@ -209,7 +209,7 @@ export function makeGather(A){
   const nameOf=t=>t.o&&t.o.plain?(t.kind==='crystal'?'crystal':'rock'):mats().names[matOf(t)];   // an ordinary rock: two hits, or one clean one, and it gives only as it breaks: 1 of the region's metal, 2 for a clean hit. A crystal breaks the same way and gives 3 to 5 shards (Albert, Dec 22, 2026): 3 or 4, and 4 or 5 for a clean hit
   // the side of the model that faces the student along bearing a, for finding where the tool lands
   const hitM=new THREE.MeshBasicMaterial({side:THREE.DoubleSide});
-  function target(t,W,a){const k=1/t.s,b=a-t.rot,chop=t.job==='chop',c=chop?W.trunk:{x:0,z:0},y=chop?cutAt(t):.9;
+  function target(t,W,a){const k=1/t.s,b=a-t.rot,chop=t.job==='chop',c=chop?W.trunk:{x:0,z:0},y=chop?cutAt(t):.9+deep(t);
     const m=new THREE.Mesh(facing(W.geo,c.x,c.z,Math.sin(b),Math.cos(b),chop?W.trunk.r*1.4:.6*k,(y-(chop?.5:1))*k,(y+1)*k),hitM);m.position.set(t.x,t.y,t.z);m.rotation.y=t.rot;m.scale.setScalar(t.s);m.updateMatrixWorld(true);return m}
   // a trunk hidden deep in branches (the pines) is stood in for by a plain post of the same width
   function post(t,W){const m=new THREE.Mesh(new THREE.CylinderGeometry(W.rad*.95,W.rad*.95,2.4,14),hitM);m.position.set(W.mid.x,t.y+cutAt(t)+.3,W.mid.z);m.updateMatrixWorld(true);return m}
@@ -226,7 +226,7 @@ export function makeGather(A){
       if(t.job==='pick'){const d=.5*W.s+.36,p={x:t.x+Math.sin(a)*d,z:t.z+Math.cos(a)*d,yaw:a+Math.PI,d};if(clear(p))return p;continue}
       const p0d=W.rad*(t.job==='chop'?.6:1)+(t.job==='chop'?1.02:.83);let d=p0d,best=null;const p0=stand(t,W,a,d);if(!clear(p0))continue;
       // where no good landing is found (a steep slope, thick branches), the swing simply ends at the near side
-      if(!plain){const s=Math.sin(a)*W.rad*.8,c=Math.cos(a)*W.rad*.8;plain={...p0,a,d,stop:AIM[t.job],e:0,plain:1,point:V(W.mid.x+s,t.y+(t.job==='chop'?cutAt(t):.9),W.mid.z+c)}}
+      if(!plain){const s=Math.sin(a)*W.rad*.8,c=Math.cos(a)*W.rad*.8;plain={...p0,a,d,stop:AIM[t.job],e:0,plain:1,point:V(W.mid.x+s,t.y+(t.job==='chop'?cutAt(t):.9+deep(t)),W.mid.z+c)}}
       if(quick){if(t.job==='chop')t.lift=clamp((t.y+.08+cutAt(t)-heightAt(p0.x,p0.z))/TALL-.39,-.16,.16);return plain}   // a villager's swing isn't measured: that takes 20 to 70 ms
       if(tries++>2)break;if(W.hit)W.hit.geometry.dispose();W.hit=W.post?post(t,W):target(t,W,a);
       for(let k=0;k<9;k++){if(k===3&&!best.point&&t.job==='chop'&&!W.post){W.post=1;W.hit.geometry.dispose();W.hit=post(t,W);d=p0d;best=null;k=0}

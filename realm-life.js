@@ -2,7 +2,7 @@
    student comes close, and butterflies over the grass. It only reads the houses (realm-village.js), so a new house
    works without a word here: it gets lit windows by itself, and smoke once its chimney is in CHIMNEY. */
 
-import {WIN} from './realm-village.js?v=202612250048';
+import {WIN} from './realm-village.js?v=202612250134';
 
 // where the smoke leaves each house, in the model's own measure, after houseGeo has turned it: [x, y, z, how wide]
 export const CHIMNEY={
@@ -22,13 +22,17 @@ const LIT={g:.4,e:.95,t:.35,l:.4,d:1.25,s:.8,a:.6};
 // paint as yellow as a window: only what is below this height can be one
 const EAVES={'bld-g-home':3.2,'house-g2':.27,'house-l1':.56,'house-a2':.62,'bld-e-home':3,'bld-l-library':7,'bld-l-smithy':3.8,'bld-l-shop':3.6,'bld-l-bakery':4,'bld-l-home':3,'bld-a-library':6.4,'bld-a-inn':6.4,'bld-a-shop':4.2,'bld-a-bakery':4.6,'bld-d-bakery':3.4},SANDY={'house-a2':1,'house-a1':1,'bld-e-inn':1,'bld-e-bakery':1,'bld-e-healer':1,'bld-e-shop':1,'bld-e-home':1,'bld-t-library':1,'bld-t-inn':1,'bld-t-shop':1,'bld-t-bakery':1,'bld-t-healer':1,'bld-t-home':1,'bld-l-library':1,'bld-l-inn':1,'bld-l-healer':1,'bld-l-home':1,'bld-d-bakery':1,'bld-s-inn':1,'bld-s-home':1,'bld-s-bakery':1,'bld-a-library':1,'bld-a-shop':1,'bld-a-bakery':1,'bld-a-home':1};   // SANDY: pale walls close to the color of a window
 // walls painted partly in the very color of a window (sun on plaster, pale stones, a painted band): only the windows themselves, as WIN has them, are lit
-const PATCHY=['bld-e-shop','bld-e-inn','bld-e-bakery','bld-t-bakery','bld-t-library','bld-a-bakery'];
+const PATCHY=['bld-e-shop','bld-e-inn','bld-e-bakery','bld-t-bakery','bld-t-library','bld-a-bakery','bld-a-inn','bld-a-shop','bld-s-bakery','bld-s-shop'];
+// glass painted nearly white in the middle, which stayed dark as a smudge. Only with PATCHY: outside the windows such pale paint is plaster or icing
+const PALE=['bld-a-inn','bld-a-shop','bld-s-bakery','bld-s-shop','bld-t-library'];
+// windows up in a gable, which no room behind them has, so they are not in WIN
+const GABLE={'bld-s-shop':['.05,5.25,1.6,1.5','1.43,5.1,1.1,1.1','.05,5.3,1.6,1.5','-1.45,5.1,1.1,1.1'],'bld-s-bakery':['0,4.95,1.7,1.6','','0,4.95,1.8,1.6','']};
 const inWindow=k=>!PATCHY.includes(k)?'':WIN[k].split('|').map((s,i)=>{const u=['vHP.x','-vHP.z','-vHP.x','vHP.z'][i],on=`(abs(n.x)>abs(n.z)?${['0','step(0.,vHP.x)','0','step(vHP.x,0.)'][i]}:${['step(0.,vHP.z)','0','step(vHP.z,0.)','0'][i]})`.replace(/([?:])0(?=[:)])/g,'$10.');
-  return s.split(' ').filter(Boolean).map(q=>{const[x,y,w,h]=q.split(',').map(parseFloat),f=v=>v.toFixed(3);return`g=max(g,${on}*smoothstep(.08,-.08,max(abs(${u}-(${f(x)}))-${f(w/2)},abs(vHP.y-${f(y)})-${f(h/2)})));`}).join('')}).join('');
+  return(s+' '+(GABLE[k]?GABLE[k][i]:'')).split(' ').filter(Boolean).map(q=>{const[x,y,w,h]=q.split(',').map(parseFloat),f=v=>v.toFixed(3);return`g=max(g,${on}*smoothstep(.08,-.08,max(abs(${u}-(${f(x)}))-${f(w/2)},abs(vHP.y-${f(y)})-${f(h/2)})));`}).join('')}).join('');
 const land=k=>k.replace(/^bld-/,'').replace(/^house-/,'')[0];
 
 // lights the windows of a house. Goes inside the house paint, which already hands over vHP (the spot on the model)
-export function lightWindows(k){const lit=inWindow(k),v=(LIT[land(k)]||.4).toFixed(2),top=(EAVES[k]||99).toFixed(3),[r0,r1,b0,b1]=SANDY[k]?['.72','.88','.3','.18']:['.42','.62','.62','.38'];
+export function lightWindows(k){const lit=inWindow(k),v=(LIT[land(k)]||.4).toFixed(2),top=(EAVES[k]||99).toFixed(3),[r0,r1,b0,b1]=PALE.includes(k)?['.42','.62','.88','.66']:SANDY[k]?['.72','.88','.3','.18']:['.42','.62','.62','.38'];
   return`#include <emissivemap_fragment>
     #ifdef USE_MAP
     {vec3 c=sampledDiffuseColor.rgb,n=normalize(cross(dFdx(vHP),dFdy(vHP)));
