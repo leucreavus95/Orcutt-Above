@@ -105,7 +105,7 @@ import {placeCamps,makeCamps} from './realm-camps.js?v=202612252337';
 import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,farDoor,toGround,makeDoors,inRoom,floorAt,freeView,STOREY,signModel} from './realm-village.js?v=202612252337';
 import {makeRooms} from './realm-rooms.js?v=202612252337';
 import {makePieces,deckAt,DOCKS,MARKS,SIZE} from './realm-pieces.js?v=202612252337';
-import {makeGlades} from './realm-glade.js?v=202612252337';
+import {makeGlades,EDGE} from './realm-glade.js?v=202612252337';
 import {makeFinds} from './realm-finds.js?v=202612252337';
 import {ahead as wearAhead} from './student3d.js?v=202612252337';
 import {makeWarm} from './realm-warm.js?v=202612252337';
@@ -919,7 +919,9 @@ function buildDecor(){
     if(den(o.x,o.z,12.5)){let at=null;for(let d=1.5;d<12&&!at;d+=.5)for(let i=0;i<16&&!at;i++){const x=o.x+Math.sin(i*Math.PI/8)*d,z=o.z+Math.cos(i*Math.PI/8)*d;if(regAt(...M2(x,z))===o.reg&&sampleLand(...M2(x,z))>=.7&&roadDist(x,z)>=3.4&&!bossWay(x,z)&&!camps.clear(x,z)&&!inVillage(x,z)&&!den(x,z,13)&&standsFree(x,z,1.1)&&!BUSHES.some(b=>b!==o&&Math.hypot(b.x-x,b.z-z)<2.4))at=[x,z]}
       if(at){const q=GATHER.get(o.id),up=heightAt(...at)-heightAt(o.x,o.z);[o.x,o.z]=[q.x,q.z]=[q.t[0],q.t[2]]=at;o.y+=up;q.y+=up;q.t[1]+=up}}
     const d=clamp(o.y-.1-edge(o,.5),0,.45);if(d>.03)sink(o,d)}
-  GLADE.length=0;for(const k in P)for(const t of P[k])if(t.glade)GLADE.push({t,k,x:t[0],z:t[2],y:t[1],h:(TREES[k]?TREES[k].s:1)*t[3],reg:regAt(...M2(t[0],t[2]))});
+  // trees just past the edge make room too: from there they stood between the camera and the boss
+  const TALL_TREE=(k,t)=>!!TREES[k]&&TREES[k].s*t[3]>2;
+  GLADE.length=0;for(const k in P)for(const t of P[k])if(t.glade||TALL_TREE(k,t)&&MEADOWS.some(m=>Math.hypot(t[0]-m[0],t[2]-m[1])<(m[3]||m[2])+EDGE))GLADE.push({t,k,x:t[0],z:t[2],y:t[1],h:(TREES[k]?TREES[k].s:1)*t[3],reg:regAt(...M2(t[0],t[2]))});
   const G={
     trunk:[new THREE.CylinderGeometry(.18,.26,2.2,6).translate(0,1.1,0),mat('#6a4a2e'),1],
     canopy:[new THREE.IcosahedronGeometry(1.35,0),mat('#3f8a3a',{flatShading:true}),1],

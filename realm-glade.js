@@ -10,11 +10,12 @@
    ================================================================ */
 const {hypot}=Math;
 export const BACK=[2*60e3,5*60e3],SOON=[20e3,60e3];   // how long after a fight, and after a boss that only passed by (ms)
+export const EDGE=7;   // trees up to this far past a meadow's edge make room as well (m)
 const ROOM=6,BESIDE=20,FEET=5;   // a meadow is clear while the boss is this near to its edge, a lane while it is this near. FEET: nothing grows so near to the student
 export function makeGlades(A){
   const lands=new Map();
   for(const q of A.list){const reg=q.reg,b=A.bosses[reg];if(!b)continue;let L=lands.get(reg);if(!L)lands.set(reg,L={b,last:null,S:null,heard:0,groups:b.stops.map(s=>({at:s.at,list:[]})),lane:[]});
-    const g=L.groups.find(g=>hypot(g.at[0]-q.x,g.at[1]-q.z)<(g.at[3]||g.at[2])+1.5);q.dice=A.seed('glade'+Math.round(q.x*10)+'_'+Math.round(q.z*10))();q.back=0;(g?g.list:L.lane).push(q)}
+    const g=L.groups.find(g=>hypot(g.at[0]-q.x,g.at[1]-q.z)<(g.at[3]||g.at[2])+EDGE);q.dice=A.seed('glade'+Math.round(q.x*10)+'_'+Math.round(q.z*10))();q.back=0;(g?g.list:L.lane).push(q)}
   const wait=(q,w)=>w[0]+(w[1]-w[0])*q.dice;
   /* where a land's boss is now, or, after a fight, where that was and for how long it has been over.
      R.visit: the one boss that is out, {r: its land}, or null. A page without it has a boss in every land all the time.
