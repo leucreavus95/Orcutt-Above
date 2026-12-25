@@ -340,7 +340,7 @@ export const fig={
   // single 3D pieces of a captain's skill (renbattle/fx/captains.js): `what` for those it is for. False when they can't be shown now
   thing(uid,foes,what,...a){const F=full&&byUid(uid),T=foes.map(byUid).filter(q=>q&&q.see);return!!(F&&!F.dead&&(T.length||!foes.length)&&LFX.cast(F,0,T,[],null,['captains',what,a]))},
   // a boss's own way home after a blow (renbattle/fx/bosses.js), or with land: an ordinary monster's (monsters.js), in the colors of that land. Null: he runs, as everybody does
-  wayHome(uid,what,land){const F=full&&byUid(uid);return F&&!F.dead?LFX.cast(F,0,[],[F],null,[land?'monsters':'bosses',what,[land],1]):null},
+  wayHome(uid,what,land){const F=full&&byUid(uid);return F&&!F.dead?LFX.cast(F,0,[],land?[F,...[...figs.values()].filter(G=>G!==F&&G.side===F.side&&!G.dead&&G.see&&G.unit.isConnected)]:[F],null,[land?'monsters':'bosses',what,[land],1]):null},
   live(uid,k,foes,team,given,wait){const F=byUid(uid),of=l=>l.map(t=>byUid(t)||A3.thing(t)).filter(q=>q&&q.see),L=F&&!F.dead?LFX.cast(F,k,of(foes),of(team),given):null;if(L){L.strike=()=>{L.struck=1;strike(F,k,F.tripo[MOVE[k]].beat)};if(!wait)L.strike()}return L},
   idle(uid,fade=0){const F=byUid(uid);if(F&&!F.dead){F.move='';F.rate=1;F.api.play('idle',{fade})}},
   // the blow begun with move(): waits until the figure itself is there. On a slow computer the picture runs behind the clock, and the hit would come before his teeth do
