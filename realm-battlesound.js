@@ -36,7 +36,7 @@ const RL_SFX_FILE={
   'swing:turtle.1':{f:'wave-rush',at:.39,g:.6},'hit:turtle.1':{f:'wave-hit',g:.95},   // Kai's fist: the water rushes in, and breaks over the enemy
   'way:surf-up':{f:'wave-lift',g:.48,for:'turtle'},'way:surf-ride':{f:'wave-ride',g:.38,for:'turtle',fit:1},'way:surf-end':{f:'wave-land',at:.03,g:.6,for:'turtle'},   // his wave home
   'charge:moth.1':{f:'nyx-dark',at:.62,g:.27},'shot:moth.1':{f:'nyx-blade',g:.48},'hit:moth.1':{f:'nyx-cut',g:.95},   // Nyx: the dark gathers, her blade swings, the cut lands
-  'swing:golem.1':{f:'golem-arm',at:.38,g:.48},'hit:golem.1':{f:'golem-fist',g:1.1},   // the golem's Slam: a heavy arm, then stone
+  'swing:m_golem.1':{f:'golem-arm',at:.38,g:.48},'hit:m_golem.1':{f:'golem-fist',g:1.1},   // the golem's Slam: a heavy arm, then stone
   // Nyx: three wing blades with a cut for each; a rumble before the moon falls
   'charge:moth.2':{f:'nyx-gather',g:.48,at:.56},'shot:moth.2':{f:'nyx-wings',g:.43,again:[.12,.24]},'hit:moth.2':{f:'nyx-shred',g:.95},
   'charge:moth.3':{f:'nyx-rumble',g:.38,at:1.17},'shot:moth.3':{f:'dark-bolt',g:3.2},
@@ -240,12 +240,15 @@ function makeBattleSound(ctx,rand=Math.random){
     // Ignis: the bag bursts empty in one roar, the fire carries him, and he lands on both feet
     'blast-off':(p,t,l,g)=>{thud(p,t,.8*g,92);puff(p,1,'lowpass',900,240,.7,t,l,1.1*g,.03);puff(p,0,'bandpass',700,1900,.7,t,l*.9,.12*g,.04);bits(p,7,t+.06,l*.8,1200,3200,.06*g,.025)},
     'blast-down':(p,t,l,g)=>{thud(p,t,1.05*g,86);puff(p,1,'lowpass',420,120,.7,t+.03,.4,.6*g,.02);bits(p,4,t+.05,.25,900,2200,.06*g,.03)},
+    // Aster: the ring stands up and the night in it draws the air in, then lets it go as he steps out onto both feet
+    'rift-open':(p,t,l,g)=>{thud(p,t+.24,.45*g,104);puff(p,1,'lowpass',160,620,.8,t+.18,l-.18,.8*g,(l-.18)*.8);puff(p,0,'bandpass',500,2100,1.2,t+.2,l-.2,.10*g,(l-.2)*.85)},
+    'rift-shut':(p,t,l,g)=>{puff(p,1,'lowpass',620,150,.8,t,l,.8*g,.03);puff(p,0,'bandpass',2000,600,1.1,t,l*.8,.09*g,.03);thud(p,t+l,.8*g,92)},
     // Corvin: many small wings at once, beating out of step, and the last flaps as they come together again
     'flock-off':(p,t,l,g)=>{puff(p,0,'bandpass',420,1100,.8,t,l,.16*g,.08);for(let i=0;i<l*26;i++){const u=t+i/26+R(0,.03),k=1-.6*(u-t)/l;puff(p,1,'bandpass',R(380,620),R(220,320),1.1,u,R(.05,.08),.34*g*k,.012)}},
     'flock-in':(p,t,l,g)=>{for(let i=0;i<8;i++)puff(p,1,'bandpass',R(420,600),R(200,300),1.1,t+i*l*.09+R(0,.02),.07,.4*g*(1-i*.08),.012);thud(p,t+.02,.35*g,96)},
   };
   // measured: he lands as loud as a small blow, sets out softer, and what carries him stays under both
-  const WAY_LOUD={'paper-home':1,'bubble-up':2.54,'bubble-ride':1.86,'bubble-pop':1.05,'log-up':0.67,'log-roll':0.17,'log-off':1.14,'slab-up':0.62,'slab-ride':0.13,'slab-end':0.77,'dig-in':1.04,'dig-run':0.17,'dig-out':0.81,'surf-up':0.58,'surf-ride':0.18,'surf-end':1.12,'ice-road':2.02,'ice-skate':2.14,'ice-stop':1.55,'fox-up':0.48,'fox-run':0.17,'fox-out':0.73,'fork-in':1.76,'fork-fly':1.64,'straw-land':0.83,'lamp-up':0.81,'lamp-ride':0.92,'lamp-land':0.9,'leap-off':0.7,'leap-fly':1.55,'leap-down':0.65,'venom-in':1.1,'venom-swim':0.37,'venom-out':1.14,'haul-off':0.98,'haul-down':0.64,'blast-off':0.7,'blast-down':0.8,'flock-off':1,'flock-in':1};
+  const WAY_LOUD={'paper-home':1,'bubble-up':2.54,'bubble-ride':1.86,'bubble-pop':1.05,'log-up':0.67,'log-roll':0.17,'log-off':1.14,'slab-up':0.62,'slab-ride':0.13,'slab-end':0.77,'dig-in':1.04,'dig-run':0.17,'dig-out':0.81,'surf-up':0.58,'surf-ride':0.18,'surf-end':1.12,'ice-road':2.02,'ice-skate':2.14,'ice-stop':1.55,'fox-up':0.48,'fox-run':0.17,'fox-out':0.73,'fork-in':1.76,'fork-fly':1.64,'straw-land':0.83,'lamp-up':0.81,'lamp-ride':0.92,'lamp-land':0.9,'leap-off':0.7,'leap-fly':1.55,'leap-down':0.65,'venom-in':1.1,'venom-swim':0.37,'venom-out':1.14,'haul-off':0.98,'haul-down':0.64,'blast-off':0.7,'blast-down':0.8,'flock-off':1,'flock-in':1,'rift-open':1,'rift-shut':1};
   const S={
     way:(p,t,o)=>{if(WAY[o.kind])WAY[o.kind](p,t,o.len,o.g*WAY_LOUD[o.kind])},   // some have only a recording
     charge:(p,t,o)=>CHARGE[o.kind](p,t,o.len,o.g),
@@ -278,18 +281,23 @@ function makeBattleSound(ctx,rand=Math.random){
   function real(p,t,q,o){const s=ctx.createBufferSource(),v=ctx.createGain();s.buffer=me.buf[q.f];v.gain.value=(q.g||1)*(o.g||1);s.connect(v);v.connect(p);const late=q.at?t+(o.len||0)*(q.of||1)-q.at:t,skip=Math.max(0,t-late),L=(o.len||0)*(q.fit||0);
     if(skip>.01){v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime((q.g||1)*(o.g||1),t+.02)}   // it starts in the middle: no click
     s.start(Math.max(t,late),skip);if(L&&L+.1<s.buffer.duration){v.gain.setValueAtTime((q.g||1)*(o.g||1),t+Math.max(.03,L*.8));v.gain.linearRampToValueAtTime(0,t+L+.1);s.stop(t+L+.12)}}
+  // one sound out of a longer recording: from second `from` on, `len` seconds of it, `t` seconds from now. rate: how fast it plays, max: it fades out after so many seconds
+  me.part=(f,from,len,{t=0,g=1,rate=1,pan=0,max=99}={})=>{const b=me.buf[f];if(!b)return null;const s=ctx.createBufferSource(),v=ctx.createGain(),p=ctx.createStereoPanner(),at=ctx.currentTime+.005+t,l=len/rate;s.buffer=b;s.playbackRate.value=rate;v.gain.value=g;p.pan.value=pan;s.connect(v);v.connect(p);p.connect(mix);s.start(at,from,len);
+    if(l>max){v.gain.setValueAtTime(g,at+max*.6);v.gain.linearRampToValueAtTime(0,at+max);s.stop(at+max+.02)}return{s,at}};
   return Object.assign(me,{ctx,out,names:Object.keys(S),kinds:Object.keys(LAND),
     volume(v){out.gain.setTargetAtTime(v*v*RL_SFX_GAIN,ctx.currentTime,.02)},
     play(n,o={},t=ctx.currentTime+.005){const p=ctx.createStereoPanner();p.pan.value=o.pan||0;p.connect(mix);const q=rlSfxFile(n,o);if(q&&me.buf[q.f])return real(p,t,q,o);if(S[n]&&!(q&&!q.f))S[n](p,t,{...o,g:(o.g||1)*(LOUD[n]||1)})}});
 }
 
 /* ---------- in a battle ---------- */
-const RLBS={S:null,got:{},nap:0,last:{},n:0,since:0,el:null,by:null};
-// fetches the recordings this battle can need: the ones for everybody, and those of the champions and magic on the field
-function rlSfxLoad(){const s=RLBS.S,b=rlUI().b;if(!s||!b||!b.B||RLBS.of===b)return;RLBS.of=b;const ai=rlAiSounds();if(ai!==RLBS.ai){RLBS.ai=ai;RLBS.got={};s.buf={}}   // another student: other files
-  const all=b.B.all(),has=new Set(all.flatMap(u=>[u.id,rlSfxKind(u)])),ver=((document.querySelector('script[src*="realm-battlesound"]')||{}).src||'').split('?')[1]||'';
-  for(const[k,q]of Object.entries(RL_SFX_FILE)){if(!q||!q.f)continue;const w=q.for||(k.split(':')[1]||'').split('.')[0];if(RLBS.got[q.f]||w&&!has.has(w))continue;RLBS.got[q.f]=1;
-    const to=s.buf;rlSfxBytes(q.f,ver).then(a=>s.ctx.decodeAudioData(a)).then(d=>{to[q.f]=d}).catch(()=>{RLBS.got[q.f]=0})}}
+const RLBS={S:null,got:{},nap:0,last:{},n:0,since:0,el:null,by:null,line:null,lines:{}};
+// fetches the recordings this battle can need: the ones for everybody, and those of the champions, enemies and magic in it, also of its later waves
+function rlSfxLoad(){const s=RLBS.S,b=rlUI().b;if(!s||!b||!b.B)return;const all=[...b.B.all(),...(b.B.waves||[]).flat().map(d=>({...d,side:1}))],ai=rlAiSounds(),of=ai+all.map(u=>rlSfxKey(u)+u.el).join();if(RLBS.of===of)return;RLBS.of=of;
+  if(ai!==RLBS.ai){RLBS.ai=ai;RLBS.got={};s.buf={}}   // another student: other files
+  const has=new Set(all.flatMap(u=>[rlSfxWho(u),rlSfxKind(u)])),ver=((document.querySelector('script[src*="realm-battlesound"]')||{}).src||'').split('?')[1]||'';
+  const get=f=>{if(RLBS.got[f])return;RLBS.got[f]=1;const to=s.buf;rlSfxBytes(f,ver).then(a=>s.ctx.decodeAudioData(a)).then(d=>{to[f]=d}).catch(()=>{RLBS.got[f]=0})};
+  for(const[k,q]of Object.entries(RL_SFX_FILE)){if(!q||!q.f)continue;const w=q.for||(k.split(':')[1]||'').split('.')[0];if(!w||has.has(w))get(q.f)}
+  for(const u of all){const k=rlSfxKey(u);if(RL_MOVES[k])get('move-'+k);if(RL_FEET[k])get('step-'+RL_FEET[k][0])}}
 // ready to play right now? Browsers only allow sound after the first key or tap, and by a battle there has always been one
 function rlSfxOn(){const v=typeof rlSoundNow==='function'?rlSoundNow():0;if(!v||document.hidden)return null;
   if(!RLBS.S){if(navigator.userActivation&&!navigator.userActivation.hasBeenActive)return null;const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;
@@ -305,36 +313,54 @@ const SFX_UNDER=new Set(['charge','shot','swing','hit','big','block','buff','deb
 // Albert: "casino sound effects" when a buff goes on. These signs are only seen now, unless a recording says otherwise; 'start', 'pre' and 'next' have no made sound
 const SFX_QUIET=new Set(['start','pre','next','heal','revive','buff','debuff','shield','stun','ready']);
 const rlSfxReal=(n,o)=>{const q=rlSfxFile(n,o);return !!(q&&RLBS.S&&RLBS.S.buf[q.f])};
-function rlSfx(n,o={},wait=0){if((SFX_QUIET.has(n)||RLBS.only&&SFX_UNDER.has(n))&&!rlSfxReal(n,o))return;const now=performance.now()+wait*1000,key=n+(o.kind||''),was=now-(RLBS.last[key]||-1e9);if(was<45)return;if(SFX_TEAM[n]&&was<SFX_TEAM[n]/vSp()){RLBS.last[key]=now;return}if(now-RLBS.since>70){RLBS.since=now;RLBS.n=0}if(RLBS.n>=4)return;
+function rlSfx(n,o={},wait=0){if(RLBS.line&&(SFX_UNDER.has(n)||n==='start'||n==='pre'||n==='next'))return;if((SFX_QUIET.has(n)||RLBS.only&&SFX_UNDER.has(n))&&!rlSfxReal(n,o))return;const now=performance.now()+wait*1000,key=n+(o.kind||''),was=now-(RLBS.last[key]||-1e9);if(was<45)return;if(SFX_TEAM[n]&&was<SFX_TEAM[n]/vSp()){RLBS.last[key]=now;return}if(now-RLBS.since>70){RLBS.since=now;RLBS.n=0}if(RLBS.n>=4)return;
   const s=rlSfxOn();if(!s)return;RLBS.last[key]=now;RLBS.n++;try{s.play(n,o,s.ctx.currentTime+.005+wait)}catch(e){}}
 // a light Drake still breathes fire (Albert), and a light Specter's claws are no holy light
 const rlSfxKind=u=>u.kind!=='hero'&&u.id==='drake'&&u.el==='light'?'fire':u.kind!=='hero'&&u.id==='specter'?'dark':SFX_KIND[u.kind==='hero'?u.id:'m:'+u.id]||(u.kind==='hero'?'light':u.el==='water'&&u.side&&typeof rlFoeReg==='function'&&rlFoeReg(u.el)==='s'?'ice':u.el);
+// whose recordings he plays in RL_SFX_FILE: a champion's by his id, a monster's by m_ and its own (a crab is a champion too)
+const rlSfxWho=u=>u.kind==='hero'?u.id:'m_'+u.id;
+
+/* ---------- recordings that follow a whole move (realm-movesound.js) ----------
+   Everything of it is set for its own moment as soon as the figure begins to move: the wind-up, the blow and the way home. Then no other sound of this skill plays. */
+const rlSfxKey=u=>u.kind==='hero'?u.id:u.boss&&RL_BOSSES[u.name]?'b-'+RL_BOSSES[u.name]:'e-'+(typeof rlMonArt==='function'?rlMonArt(u):u.id).replace(/^cap_/,'');
+// the recordings of skill n (1 to 4) of this fighter, once they have arrived
+function rlSfxLine(u,n){const k=rlSfxKey(u),M=RL_MOVES[k],L=M&&M[1][n];return L&&RLBS.S&&RLBS.S.buf['move-'+k]?{uid:u.uid,f:'move-'+k,P:M[0],L}:null}
+function rlSfxLinePlay(o,blow){const s=rlSfxOn(),sp=vSp(),pan=rlSfxPan(o.uid);o.on=[];if(!s)return;
+  for(const[i,t,g]of blow?[o.L.reduce((a,b)=>b[2]>a[2]?b:a)]:o.L){const[from,len]=o.P[i];o.on.push(s.part(o.f,from,len,{t:blow?0:t/sp,g,rate:.97+.06*Math.random(),pan,max:sp>1?Math.max(.45,len/sp):99}))}}
+// he falls in the middle of his move: what is still to come stays silent
+function rlSfxLineStop(uid){const o=RLBS.lines[uid];if(o&&o.on){const t=RLBS.S.ctx.currentTime;for(const x of o.on)if(x&&x.at>t)x.s.stop();o.on=[]}}
+// his feet while he runs for `time` seconds, his clip at `rate` (bhRun in realm-view.js)
+function rlSfxFeet(u,rate,time){const F=RL_FEET[rlSfxKey(u)],s=F&&rlSfxOn();if(!s||!s.buf['step-'+F[0]])return;const P=RL_STEPS[F[0]],T=F[3],n=T.length,gap=(T[n-1]-T[0])/(n-1),sp=vSp(),pan=rlSfxPan(u.uid);let j=Math.random()*6|0;
+  for(let i=0;i<40;i++){const t=(i<n?T[i]:T[n-1]+gap*(i-n+1))/rate;if(t>time-.02)break;const[from,len]=P[j++%P.length];s.part('step-'+F[0],from,len,{t:t/sp,g:F[2]*(.88+.24*Math.random()),rate:F[1]*(.96+.08*Math.random()),pan:pan+.08*(-1)**i})}}
 function rlSfxPan(uid){const p=typeof rlbPt==='function'&&rlbPt(uid);return p&&VFX.W?Math.max(-.6,Math.min(.6,(p.x/VFX.W-.5)*1.3)):0}
 const rlSfxUnit=uid=>{const b=rlUI().b;return b&&b.B.find(+uid)};
-function rlSfxMove(uid,k,lead){const u=rlSfxUnit(uid);if(!u||!u.sk[k])return;const s=u.sk[k],sp=vSp(),l=Math.max(.06,lead/sp),pan=rlSfxPan(uid),ring=document.querySelector(`#rlu-${CSS.escape(uid)} .rlb-ring`),foe=s.tg==='e1'||s.tg==='eA';
+function rlSfxMove(uid,k,lead){const u=rlSfxUnit(uid);if(!u||!u.sk[k])return;
+  const line=RLBS.lines[u.uid];if(line){if(!line.on)rlSfxLinePlay(line);return}
+  const s=u.sk[k],sp=vSp(),l=Math.max(.06,lead/sp),pan=rlSfxPan(uid),ring=document.querySelector(`#rlu-${CSS.escape(uid)} .rlb-ring`),foe=s.tg==='e1'||s.tg==='eA';
   // someone who ran up to the enemy swings; everyone else casts from where they stand
-  if(foe&&ring&&ring.style.visibility==='hidden'&&s.tg==='e1'){const o={len:l,pan,who:u.id,sk:k+1};RLBS.only=rlSfxReal('swing',o)||rlSfxReal('hit',o);const q=rlSfxReal('swing',o)?rlSfxFile('swing',o):{};rlSfx('pre',o);for(const a of[0,...(q.again||[])])rlSfx('swing',o,a/sp);return}   // his magic's recording never plays here, so it must not mute the blow
-  const kind=rlSfxKind(u);rlSfx('charge',{kind,who:u.id,sk:k+1,len:l,pan,g:foe?1:.7});if(foe||RL_SFX_FILE['shot:'+u.id+'.'+(k+1)]){
-    const o={kind,who:u.id,sk:k+1,pan,g:.8},f=rlSfxFile('shot',o)||{},q=rlSfxReal('shot',o)?f:{};if(!q.jumps)for(const a of[0,...(q.again||[])])rlSfx('shot',o,l+a/sp);if(f.next)rlSfx('next',o,l+f.next/sp)}}
+  if(foe&&ring&&ring.style.visibility==='hidden'&&s.tg==='e1'){const o={len:l,pan,who:rlSfxWho(u),sk:k+1};RLBS.only=rlSfxReal('swing',o)||rlSfxReal('hit',o);const q=rlSfxReal('swing',o)?rlSfxFile('swing',o):{};rlSfx('pre',o);for(const a of[0,...(q.again||[])])rlSfx('swing',o,a/sp);return}   // his magic's recording never plays here, so it must not mute the blow
+  const kind=rlSfxKind(u);rlSfx('charge',{kind,who:rlSfxWho(u),sk:k+1,len:l,pan,g:foe?1:.7});if(foe||RL_SFX_FILE['shot:'+rlSfxWho(u)+'.'+(k+1)]){
+    const o={kind,who:rlSfxWho(u),sk:k+1,pan,g:.8},f=rlSfxFile('shot',o)||{},q=rlSfxReal('shot',o)?f:{};if(!q.jumps)for(const a of[0,...(q.again||[])])rlSfx('shot',o,l+a/sp);if(f.next)rlSfx('next',o,l+f.next/sp)}}
 // a champion's own way home (realm-arenafx.js, renbattle/fx/): which moment of it (WAY above), and how many seconds it lasts
-function rlSfxWay(uid,kind,len=0){const u=rlSfxUnit(uid);rlSfx('way',{kind,who:u&&u.kind==='hero'?u.id:'',sk:kind,len:len/vSp(),pan:rlSfxPan(uid)})}
-function rlSfxShot(u,k){const o={kind:rlSfxKind(u),who:u.id,sk:k+1,pan:rlSfxPan(u.uid),g:.8};if(rlSfxReal('shot',o))rlSfx('shot',o)}
+function rlSfxWay(uid,kind,len=0){const u=rlSfxUnit(uid);if(u&&RLBS.lines[u.uid])return;rlSfx('way',{kind,who:u&&u.kind==='hero'?u.id:'',sk:kind,len:len/vSp(),pan:rlSfxPan(uid)})}
+function rlSfxShot(u,k){const o={kind:rlSfxKind(u),who:rlSfxWho(u),sk:k+1,pan:rlSfxPan(u.uid),g:.8};if(rlSfxReal('shot',o))rlSfx('shot',o)}
 const SFX_FX={shield:'shield',bulwark:'shield',guard:'shield',ward:'shield',rime:'shield',stun:'stun',daze:'stun',drowsy:'stun',taunt:'debuff'};
 const SFX_EV={heal:'heal',revive:'revive',reborn:'revive',held:'shield',ready:'ready',counter:'buff',again:'buff',skip:'stun',doze:'stun',miss:'miss',lost:'miss',resist:'block',guarded:'block',cleanse:'buff',strip:'debuff',rope:'debuff',bound:'debuff',tempo:'buff',wave:'wave'};
 const SFX_BURST={toxic:'dark',rift:'light',zap:'bolt',frozen:'ice',det:'fire',iced:'ice'};
 function rlSfxEvent(e,B){const pan=e.u?rlSfxPan(e.u):0;
-  if(e.k==='act'){const u=B.find(e.u),s=u.sk[e.s],foe=s.tg==='e1'||s.tg==='eA';RLBS.el=foe&&s.m>0?rlSfxKind(u):null;RLBS.who=u.id;RLBS.t=e.t;RLBS.sk=e.s+1;RLBS.hits=0;RLBS.melee=foe&&s.tg==='e1'&&e.s===0&&rlbMelee(u,e.s);
-    const o={kind:rlSfxKind(u),who:u.id,sk:e.s+1};rlSfxOn();RLBS.only=(RLBS.melee?['swing','hit']:foe?['charge','shot','hit']:['charge']).some(n=>rlSfxReal(n,o))||!foe&&s.fx.some(f=>{const n=/^heal/.test(f[0])?'heal':SFX_FX[f[0]];return n==='heal'||n==='shield'?rlSfxReal(n,o):false});
+  if(e.k==='act'){const u=B.find(e.u),s=u.sk[e.s],foe=s.tg==='e1'||s.tg==='eA';RLBS.el=foe&&s.m>0?rlSfxKind(u):null;RLBS.who=rlSfxWho(u);RLBS.t=e.t;RLBS.sk=e.s+1;RLBS.hits=0;RLBS.melee=foe&&s.tg==='e1'&&e.s===0&&rlbMelee(u,e.s);
+    const o={kind:rlSfxKind(u),who:rlSfxWho(u),sk:e.s+1};rlSfxOn();RLBS.only=(RLBS.melee?['swing','hit']:foe?['charge','shot','hit']:['charge']).some(n=>rlSfxReal(n,o))||!foe&&s.fx.some(f=>{const n=/^heal/.test(f[0])?'heal':SFX_FX[f[0]];return n==='heal'||n==='shield'?rlSfxReal(n,o):false});
+    const line=RLBS.line=RLBS.lines[e.u]=rlSfxLine(u,e.s+1);if(line)RLBS.only=true;
     if(!STILL&&rlSfxReal('start',o)){RLBS.only=true;const q=rlSfxFile('start',o);rlSfx('start',{...o,pan,len:q.len/vSp()},(q.late||0)/vSp())}
     if(e.s===(u.tale?3:2)&&!STILL)rlSfx('big',{g:u.side?.8:1});
     // a fighter without a 3D figure on the field, or a battle without movement: nothing will call rlSfxMove
-    if(STILL||!window.RlFig3d||!RlFig3d.has(e.u)){const w=e.s===2&&!STILL?.38/vSp():0,m={...o,pan,len:.2,g:.8};rlSfx(RLBS.melee?'swing':'shot',m,w);if(!RLBS.melee)rlSfx('next',m,w+.2)}return}
+    if(STILL||!window.RlFig3d||!RlFig3d.has(e.u)){if(line)return rlSfxLinePlay(line,true);const w=e.s===2&&!STILL?.38/vSp():0,m={...o,pan,len:.2,g:.8};rlSfx(RLBS.melee?'swing':'shot',m,w);if(!RLBS.melee)rlSfx('next',m,w+.2)}return}
   if(e.k==='hit'){if(e.dot){const u=B.find(e.u);return rlSfx('dot',{kind:u&&u.fx.some(f=>f.k==='poison')?'leaf':'fire',pan})}
     const o={kind:RLBS.el,who:RLBS.who,sk:RLBS.sk,crit:e.crit,weak:e.adv<0,pan,g:RLBS.melee?1:.9};if(!RLBS.hits++&&rlSfxReal('hit',o)&&rlSfxFile('hit',o).rest)return;
     return rlSfx('hit',o)}
   if(e.k==='fx'){if(e.f==='windup')return rlSfx('warn',{pan});if(e.f==='freeze')return rlSfx('hit',{kind:'ice',weak:1,pan,g:.7});return rlSfx(SFX_FX[e.f]||(RL_FX[e.f]&&RL_FX[e.f].buff?'buff':'debuff'),{pan})}
   if(e.k==='atb')return rlSfx(e.v>0?'buff':'debuff',{pan,g:.7});
-  if(e.k==='die'){const u=B.find(e.u);return rlSfx('die',{pan,own:u&&!u.side})}
+  if(e.k==='die'){const u=B.find(e.u);rlSfxLineStop(e.u);return rlSfx('die',{pan,own:u&&!u.side})}
   if(SFX_BURST[e.k])return rlSfx('hit',{kind:SFX_BURST[e.k],crit:e.k!=='iced',weak:e.k==='iced',pan});
   if(SFX_EV[e.k])rlSfx(SFX_EV[e.k],{pan},e.k==='wave'&&!STILL?.52/vSp():0)}
 function rlSfxEnd(won){rlSfx(won?'win':'lose',{},.15)}

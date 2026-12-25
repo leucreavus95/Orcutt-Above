@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Note Hop. What counts is decided in tiles-rules.js; this draws it.
    Tile i lies at z = -i * LEN. There is no separate music: every landing plays bass, drum and the next note, so the song always keeps time with the hops. Everything is made in code. */
-import {kit,failed,THREE,K,PI,TAU,V,clamp,mix,ease,J,near,noise,turnTo,LOOK,HOST,part,rod,ring,box,orb,bar,slab,flat,star,solid,shiny,soft,mesh} from './arcade-kit.js?v=202612252207';
-import {newGame,PLACES,PLACE,POWERS,EDGE} from './tiles-rules.js?v=202612252207';
+import {kit,failed,THREE,K,PI,TAU,V,clamp,mix,ease,J,near,noise,turnTo,LOOK,HOST,part,rod,ring,box,orb,bar,slab,flat,star,solid,shiny,soft,mesh} from './arcade-kit.js?v=202612252209';
+import {newGame,PLACES,PLACE,POWERS,EDGE} from './tiles-rules.js?v=202612252209';
 const col=c=>new THREE.Color(c),LEN=3.5,SIZE=1.6,HIGH=1.55,SEE=78;
 
 /* ---------- pictures for the bar on top ---------- */

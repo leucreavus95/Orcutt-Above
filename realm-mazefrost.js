@@ -19,6 +19,7 @@ const MAPS=Object.fromEntries(Object.keys(LAY).map(k=>[k,k==='guard'||k==='gate'
 const PILLAR=[[-3.2,5],[3.9,4.2,1],[2.5,.8],[-4.4,.4,1],[-1.7,-3],[4.4,-3.8,1]],CALM=2.2,WARN=.9,BLOW=1.5,DEEP=.5,SAFE=-6.5;
 const MAW=4.8;   // how far the beast's head is from the middle of the end wall
 /* The lake: 7 squares of 1.7 m across and 8 up. */
+const LOOKAT=[.3,3];   // on an upright phone the camera looks this far right of and below the middle of the lake, so that the buttons, the message and the walking circle lie beside it
 const CELL=1.7,W=7,H8=8,spot=([c,r])=>[(c-3)*CELL,(r-3.5)*CELL],START=[0,4];
 const FIRES={red:1,blue:2,green:4,cut:8},TINT={red:'#ff5a48',blue:'#4f7dff',green:'#3fd66a',cut:'#ffffff'},NAMES=['red','blue','green','cut'];
 export const slide=(map,p,d)=>{let[c,r]=p;for(;;){const a=c+d[0],b=r+d[1];if(a<0||b<0||a>=W||b>=H8||map[b][a]==='#')return{at:[c,r]};c=a;r=b;if(map[r][c]==='o')return{at:[c,r],hole:true}}};
@@ -118,7 +119,7 @@ export const GLACIER={X0:6000,LAY,NICHES,MAPS,look:{stone:'#a9c6da',floor:'#d2e6
         for(const q of Z.ices){const o=openWay(q);if(o&&q.solid){A.dropSolid(q.solid);q.solid=null}else if(!o&&!q.solid)q.solid=A.solidB(q.x,q.z,4.4,1,q.yaw);for(const[e,n]of q.gems)e.scale.setScalar(lit(n)?1.35:.8)}
         if(Z.pageWas!==s.page){Z.pageWas=s.page;freezeLake()}if(Z.thin)Z.thin.visible=!s.crack;{const l=Z.props.beam.userData.l;if(s.calm){l.position.set(MAW-2.7,1.12,.05);l.rotation.set(0,0,Math.PI/2);l.scale.set(.86,.7,.7)}else{l.position.set(0,0,0);l.rotation.set(0,1.25,0);l.scale.setScalar(1)}}if(s.calm)Z.pil.forEach((q,i)=>q.visible=!!B.left[i])},
       hud(s,box){if(s.page>1&&!s.open){const q=document.createElement('p');q.textContent='Burning: '+(['red','blue','green','white'].filter((n,i)=>s.lit&1<<i).join(', ')||'nothing');box.appendChild(q)}},
-      board:(k,s)=>k==='ink'&&s.page<2,far:()=>upright()&&Z.room==='ink'&&st().page<2?10:0,
+      board:(k,s)=>k==='ink'&&s.page<2,aim(){if(!upright()||Z.room!=='ink'||st().page>1)return null;const[a,b]=mid(Z.M.rooms.ink);return[a+LOOKAT[0],b+LOOKAT[1]]},
       enter(){hallReset();L.on=false;L.to=null;L.wait=0;L.n=0},
       into(k,s){K.hud();if(k==='hush'&&!s.calm)say('Something huge is asleep behind that wall. Every few seconds it breathes out. Get behind a pillar!',4200);if(k==='ink'&&s.page<2)say('Ice as smooth as glass. The purple ring is the way on, and you have to come to a stop on the star.',4400)},
       step(dt,now,k,s,quiet,p){
