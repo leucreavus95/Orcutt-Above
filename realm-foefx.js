@@ -269,7 +269,7 @@ async function levDive(u){const a=fxSpot(u.uid);if(!a)return false;const m=a.m;i
   await rlbDelay(820);const o=levAt(u,.22);kaiSplash(o,.7,m,8);fx3('ring',o,1.3*m,{life:1.1,floor:true});await rlbDelay(260);return true}
 // Rising Tide: a whirlpool opens under the team while he bursts straight up out of the water; his head brings the tide down and it spouts
 async function levRise(u,e){const T=foeAims(e),a=fxSpot(u.uid);if(!T.length||!a)return false;const m=a.m;if(RlFig3d.stance(u.uid)!=='under')await levDive(u);
-  RlFig3d.move(u.uid,2,1.3);RlFig3d.stance(u.uid,'pose');const o=levAt(u,.22);fxLater(.54,()=>{levSplash(o,2.1,m,20);for(const s of[-1,1])fx3('splash',{x:o.x+s*.6*m,y:o.y-.05*m},1*m,{life:.9,floor:true,d:s});rlbShake(true)});
+  RlFig3d.move(u.uid,2,1.3);RlFig3d.stance(u.uid,u.deep&&u.deep.open?'belly':'pose');const o=levAt(u,.22);fxLater(.54,()=>{levSplash(o,2.1,m,20);for(const s of[-1,1])fx3('splash',{x:o.x+s*.6*m,y:o.y-.05*m},1*m,{life:.9,floor:true,d:s});rlbShake(true)});
   // the water runs off him
   for(let t=.7;t<1.5;t+=.07)fxLater(t,()=>fxBit(rlRand(KAI_DROPS),{x:a.x+vR(-.35,.35)*m,y:a.y-vR(.6,1.6)*m},vR(.06,.12)*m,{vx:vR(-.4,.4)*m,vy:0,m,g:7,life:.8,floor:a.y}));
   await bossMaelstrom(u,T,bossGroup(T));return true}

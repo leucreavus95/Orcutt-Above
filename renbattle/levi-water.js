@@ -4,7 +4,7 @@ import * as THREE from '../three.module.min.js';
 
 const ss=(a,b,t)=>{t=Math.max(0,Math.min(1,(t-a)/(b-a)));return t*t*(3-2*t)},mix=(a,b,k)=>a+(b-a)*k;
 // [how far in front of him its middle is, how wide it is]
-const AT={dive:t=>[mix(.86,.22,ss(1.55,1.9,t)),mix(.62,.86,ss(1.1,1.75,t))*ss(.22,.62,t)],under:()=>[.22,.86],rise:t=>[.22,mix(.86,1.12,ss(.3,.7,t))*(1-ss(1.45,2.1,t))]};
+const AT={dive:t=>[mix(.86,.22,ss(1.55,1.9,t)),mix(.62,.86,ss(1.1,1.75,t))*ss(.22,.62,t)],under:()=>[.22,.86],belly:()=>[.12,.86],rise:t=>[.22,mix(.86,1.12,ss(.3,.7,t))*(1-ss(1.45,2.1,t))]};
 const VS='varying vec2 p;void main(){p=position.xz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
 const FS=`uniform float time,rough;varying vec2 p;
 float hash(vec2 q){return fract(sin(dot(q,vec2(41.3,289.1)))*43758.5);}
