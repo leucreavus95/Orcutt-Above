@@ -57,7 +57,7 @@ export const VAULT={X0:4000,real:{door:'maze-l-askdoor',tablet:'maze-l-tablet'},
       for(const[a,b,r]of SHADE){const dx=a-lx,dz=b-LAMPZ,d=Math.hypot(dx,dz),m=Math.atan2(dx,dz),w=Math.asin(Math.min(.95,r/d)),l=Math.sqrt(d*d-r*r),E=[-w,w].map(q=>{const s=Math.sin(m+q),c=Math.cos(m+q),f=(7-LAMPZ)/c;return[[lx+s*l,LAMPZ+c*l],[lx+s*f,7]]});poly(clipX(clipX([E[0][0],E[1][0],E[1][1],E[0][1]],1),-1))}
       for(const s of[-1,1])poly([[s*CALM,-5.9],[s*CALM,7],[s*9.95,7],[s*9.95,-5.9]]);while(n<p.count)p.setXYZ(n++,0,0,0);p.needsUpdate=true}
     // the twin: where it stands, counted like the student from the middle of its own half
-    const twin={on:false,x:0,z:0,bob:0,t:0,tip:0},HELP=75,upright=()=>innerWidth<innerHeight;   // HELP: seconds beside the twin until Dot gives a hint
+    const twin={on:false,x:0,z:0,bob:0,t:0,tip:0},HELP=Infinity,upright=()=>innerWidth<innerHeight;   // HELP: seconds beside the twin until Dot gives a hint
     const mine=()=>{const[a,b]=mid(Z.M.rooms.twin);return[me.x-a,me.z-b]};
     function follow(dx,dz){const free=(x,z)=>Math.abs(x)<=EDGE[0]&&Math.abs(z)<=EDGE[1]&&!ITS.some(q=>{const[a,b]=spot(q);return Math.hypot(Math.max(Math.abs(x-a)-CELL/2,0),Math.max(Math.abs(z-b)-CELL/2,0))<.42});
       const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.1));for(let i=0;i<n;i++){if(free(twin.x+dx/n,twin.z))twin.x+=dx/n;if(free(twin.x,twin.z+dz/n))twin.z+=dz/n}}
