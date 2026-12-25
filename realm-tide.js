@@ -83,7 +83,7 @@ RL_MAZE.t6={n:'Abyss Grotto',todo:z=>{const n=(z.rope?1:0)+(z.clap?1:0);return z
     if(act==='crack'){if(z.crack)return{ok:false};z.crack=1;return done('Behind the bubbles there is air. A secret room!')}
     if(act==='loot'&&(arg==='nook'||arg==='under'||arg==='chest')){const k='loot_'+arg,t=z.tier||0,first=z.tier==null;if(z[k])return{ok:false};z[k]=1;
       const rw=arg==='chest'?{gold:1800*(t+1),find:['t',3]}:arg==='nook'?{gems:first?50:10,tomes:2}:{core:['t',1],gems:first?40:10};
-      rlScene({card:1,t:arg==='chest'?'Treasure room':arg==='nook'?'Behind the foundry':'Under the boats',s:arg==='nook'?'Cast into a small cracked bell: “For the one who was left out.”':arg==='under'?'A passenger list. The last name is only a hole in the paper.':'',got:rlReward(p,rw)});rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}}
+      rlScene({card:1,t:arg==='chest'?'Treasure room':arg==='nook'?'Behind the foundry':'Under the boats',d:arg==='nook'?'Cast into a small cracked bell: “For the one who was left out.”':arg==='under'?'A passenger list. The last name is only a hole in the paper.':'',got:rlReward(p,rw)});rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}}
     return null}};
 
 /* ---------- the main quest ---------- */

@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Book Bridge. What happens in the game is decided in bridge-rules.js; this draws it. Shared parts: party-kit.js.
    Metres. The floors rise towards -z and the camera follows from behind. */
-import {party,THREE,V,K,clamp,mix,ease,PI,TAU,wrap,J,$,SIZE,noise,COLORS,part,join,rod,box,bar,ball,cube,paint,solid,canvas,texture,tone,hiss} from './party-kit.js?v=202612252054';
-import {newGame,HX,D,L,RISE,N,SD,POWERS,ROUNDS,HALLS,ANY,zc,yf} from './bridge-rules.js?v=202612252054';
+import {party,THREE,V,K,clamp,mix,ease,PI,TAU,wrap,J,$,SIZE,noise,COLORS,part,join,rod,box,bar,ball,cube,paint,solid,canvas,texture,tone,hiss} from './party-kit.js?v=202612252105';
+import {newGame,HX,D,L,RISE,N,SD,POWERS,ROUNDS,HALLS,ANY,zc,yf} from './bridge-rules.js?v=202612252105';
 let k,now=0;const NAMES=['You','Maya','Leo','Priya'],HUE=['#ff4d5e','#ff9f2e','#8f5cf0','#18b3c7'].map(c=>new THREE.Color(c)),LOOSE=new THREE.Color('#dfe6f2'),SLOPE=Math.atan2(RISE,L);
 
 /* ---------- floors of a library above the clouds ---------- */
