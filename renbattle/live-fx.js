@@ -79,6 +79,10 @@ export function cast(F,k,foes,team,given,free){const M=mods[free?free[0]:F.ch];i
     // the blow lands: from the `land`th on, the battle goes on (numbers, flinching)
     hitFoe(){if(++n>=(S.land||1))ok()},
     shake(p){if(p>=.1)rlbShake(true);else if(p>=.045)rlbShake(false)},
+    // a sound of his way home (WAY in realm-battlesound.js), which lasts len seconds
+    sound(kind,len){if(typeof rlSfxWay==='function')rlSfxWay(F.unit.id.slice(4),kind,len)},
+    // which land the battle is in (rlStageKind)
+    land:typeof VFX==='object'?VFX.kind:'',
     halo(p,size=1,life=.3,col=M.glow){const o=sprite(GLOW);o.material.color.set(col);add(o,f=>{const u=f.t/life;o.position.copy(at(p));o.scale.setScalar(size*(.5+.7*u));o.material.opacity=(1-u)**1.4;return u<1})},
     // hide him or show him again (his picture fades by itself), and put him somewhere else: x, z and the angle he looks, as on a page
     show(on){F.gone=!on},put(x,z,a){if(x==null){A.way=null;A.want=A.turn=bhHome(A.side);return}const p=[s*z*M_,-s*x*M_];A.way={p,q:p,t0:0,ms:1,put:1};A.want=A.turn=bhWrap(bhHome(A.side)-a);A.hold=performance.now()+3000},
@@ -106,7 +110,7 @@ export function cast(F,k,foes,team,given,free){const M=mods[free?free[0]:F.ch];i
     tick(dt){if(this.way){this.way.t+=dt;this.way.left-=dt}if(this.own){if(F.dead)this.free();else if(!this.started){this.started=1;if(S.own)fx.start(S.clip)}}
       else if(!this.closed){const on=live();if(on||this.struck)this.started=1;   // struck, but his move is already over: a slow computer missed it, and the battle must still go on
         if(on)while(this.fired<S.beats.length&&api.time()>=S.beats[this.fired])fx.beat(S.clip,this.fired++);
-        if(S.out&&!F.dead&&this.started&&(!on||api.time()>=S.out)){this.own=true;ok();fx.goHome()}
+        if(S.out&&!F.dead&&this.started&&(!on||api.time()>=S.out)){this.own=true;ok();if(typeof bhBack==='function')bhBack(F.unit.id.slice(4));fx.goHome()}
         else if(this.started&&!on||F.dead&&S.clip!=='down'){if(!(S.run&&S.run.fly)||F.dead)this.closed=1;F.gone=false;ok();over()}}
       if(fx.tick)fx.tick(dt)}};
   if(fx.onUse)fx.onUse(S.clip);casts.add(C);if(free){C.closed=1;fx[free[1]](...free[2])}return C}

@@ -6,6 +6,7 @@
    Where they start:
    - rlSfxEvent: rlbPlay (realm-battle.js) calls it for everything that happens in a turn, at the moment it is shown.
    - rlSfxMove: a 3D fighter starts a skill whose strike comes `lead` seconds later (strike in realm-fig3d.js).
+   - rlSfxWay: a champion goes back to his spot in his own way, at every moment of it that can be heard.
    - rlSfxEnd: the battle is over (rlbEnd in realm-ui.js).
 
    What a fighter's magic sounds like: SFX_KIND for champions (a new one gets a word there) and a few monsters; other monsters by their element.
@@ -91,7 +92,69 @@ function makeBattleSound(ctx,rand=Math.random){
     leaf(p,t,g){tone(p,'triangle',230,120,t,.13,.18*g,.002);for(let i=0;i<4;i++)puff(p,0,'bandpass',R(2000,4000),1500,.8,t+i*.045,.07,.06*g,.01)},
     bell(p,t,g){[[784*.75,.08,.8],[1623,.035,.45],[3170,.015,.25]].forEach(([f,v,l])=>tone(p,'sine',f,f,t,l,v*g,.001))},
   };
+  // a champion's own way home (rlSfxWay): how he sets out, what carries him for `len` seconds, and how he lands. They stay under the blows of the battle
+  const knock=(p,t,f,g)=>{tone(p,'triangle',f,f*.62,t,.10,.22*g,.002);puff(p,1,'lowpass',900,260,.8,t,.07,.5*g,.002)},
+    thud=(p,t,g,f=98)=>{tone(p,'sine',f,f*.42,t,.24,.36*g,.003);puff(p,1,'lowpass',440,110,.8,t,.22,.85*g,.003)},
+    // something that swells, stays and fades: noise k between f and f2, w: how fast it wavers, d: how much
+    ride=(p,k,type,f,f2,q,t,l,g,w=0,d=0)=>{const s=ctx.createBufferSource(),b=ctx.createBiquadFilter(),v=ctx.createGain(),up=Math.min(.22,l*.3);s.buffer=noise[k];s.loop=true;b.type=type;b.Q.value=q;b.frequency.setValueAtTime(f,t);b.frequency.linearRampToValueAtTime(f2,t+l*.5);b.frequency.linearRampToValueAtTime(f,t+l);
+      v.gain.setValueAtTime(.0001,t);v.gain.linearRampToValueAtTime(g,t+up);v.gain.setValueAtTime(g,t+l*.7);v.gain.linearRampToValueAtTime(.0001,t+l+.08);s.connect(b);b.connect(v);
+      if(w){const o=ctx.createOscillator(),m=ctx.createGain(),a=ctx.createGain();o.frequency.value=w;m.gain.value=d;a.gain.value=1-d;o.connect(m);m.connect(a.gain);v.connect(a);a.connect(p);o.start(t);o.stop(t+l+.1)}else v.connect(p);s.start(t,R(0,1.9));s.stop(t+l+.1)},
+    drip=(p,n,t,over,g)=>{for(let i=0;i<n;i++){const f=R(300,560);tone(p,'sine',f,f*R(1.5,1.9),t+over*(i+R(0,.7))/n,.07,.05*g,.012)}},
+    splash=(p,t,g)=>{puff(p,0,'lowpass',2600,520,.8,t,.42,.20*g,.008);puff(p,1,'lowpass',620,160,.8,t,.26,.6*g,.004);drip(p,4,t+.08,.3,g)},
+    rustle=(p,n,t,over,g)=>{for(let i=0;i<n;i++)puff(p,0,'bandpass',R(2200,4200),R(1600,3000),.9,t+over*i/n,R(.06,.12),.055*g,.02)};
+  const WAY={
+    // Brakk: a bubble closes, carries him and bursts
+    'bubble-up':(p,t,l,g)=>{puff(p,0,'lowpass',320,1300,1.2,t,.34,.09*g,.24);drip(p,4,t+.02,.28,g)},
+    'bubble-ride':(p,t,l,g)=>{ride(p,0,'lowpass',420,620,1.6,t,l,.075*g,5,.35);drip(p,3,t+l*.2,l*.6,.7*g)},
+    'bubble-pop':(p,t,l,g)=>{tone(p,'sine',620,170,t,.07,.24*g,.001);splash(p,t+.015,.9*g)},
+    // Burl: the log comes up, rolls and bumps over the floor, and he hops off
+    'log-up':(p,t,l,g)=>{thud(p,t,.8*g);knock(p,t+.05,240,g);bits(p,5,t+.04,.18,700,1900,.07*g)},
+    'log-roll':(p,t,l,g)=>{ride(p,1,'lowpass',210,300,.8,t,l,.62*g,9,.3);for(let a=.08,i=0;a<l-.05;a+=.15*R(.9,1.1),i++)knock(p,t+a,i%2?172:208,.34*g)},
+    'log-off':(p,t,l,g)=>{thud(p,t,.9*g);bits(p,4,t+.03,.16,700,1700,.05*g)},
+    // Crag: a slab breaks out, grinds over the floor and digs itself in
+    'slab-up':(p,t,l,g)=>{thud(p,t,1.1*g,86);bits(p,10,t+.01,.22,420,1700,.15*g,.045);puff(p,1,'bandpass',300,560,1.1,t+.04,.3,.5*g,.05)},
+    'slab-ride':(p,t,l,g)=>{ride(p,1,'lowpass',240,380,.8,t,l,.8*g,13,.25);ride(p,0,'bandpass',620,980,1.1,t,l,.055*g,17,.4);bits(p,8,t+.05,l*.85,500,1500,.07*g,.04)},
+    'slab-end':(p,t,l,g)=>{puff(p,1,'lowpass',520,110,.8,t,.34,.8*g,.02);bits(p,9,t,.26,380,1400,.13*g,.045);thud(p,t+.25,.75*g)},
+    // Digby: into the ground, a heap of earth on the run, and out again
+    'dig-in':(p,t,l,g)=>{thud(p,t,.7*g,110);puff(p,0,'bandpass',1300,520,.8,t,.16,.12*g,.004);bits(p,8,t+.04,.34,450,1500,.10*g,.04)},
+    'dig-run':(p,t,l,g)=>{ride(p,1,'lowpass',260,420,.9,t,l,.75*g,11,.45);bits(p,Math.max(4,Math.round(l*15)),t,l*.9,420,1300,.09*g,.045)},
+    'dig-out':(p,t,l,g)=>{puff(p,1,'lowpass',260,620,.8,t,.26,1*g,.03);bits(p,14,t,.42,420,1700,.13*g,.045);thud(p,t+l,.7*g)},
+    // Kai: a swell lifts him, rolls home and breaks
+    'surf-up':(p,t,l,g)=>{puff(p,0,'lowpass',380,1500,.9,t,.42,.13*g,.28);puff(p,1,'lowpass',180,420,.8,t,.4,.6*g,.22)},
+    'surf-ride':(p,t,l,g)=>{ride(p,0,'lowpass',900,1500,.8,t,l,.12*g,3.1,.25);ride(p,1,'lowpass',260,360,.8,t,l,.4*g);drip(p,4,t+l*.2,l*.7,.6*g)},
+    'surf-end':(p,t,l,g)=>{splash(p,t,g);puff(p,0,'highpass',2600,4200,.6,t+.12,.6,.03*g,.12)},
+    // Arlo: the floor freezes over, two strokes of his skates, and he brakes
+    'ice-road':(p,t,l,g)=>{bits(p,16,t,.62,1500,4600,.075*g,.035);puff(p,0,'bandpass',900,2400,.9,t,.5,.05*g,.2);thud(p,t,.35*g)},
+    'ice-skate':(p,t,l,g)=>{puff(p,0,'bandpass',1500,2700,1.5,t,.34,.13*g,.07);puff(p,1,'bandpass',520,820,1.4,t,.3,.25*g,.06)},
+    'ice-stop':(p,t,l,g)=>{puff(p,0,'bandpass',3300,1300,.8,t,.36,.17*g,.03);bits(p,9,t+.05,.34,1900,5000,.05*g,.035)},
+    // Ren: she goes up in her own fire, the fox races home, and she steps out of it
+    'fox-up':(p,t,l,g)=>{puff(p,0,'bandpass',420,1500,.7,t,.42,.13*g,.22);puff(p,1,'lowpass',220,620,.7,t,.42,.65*g,.2)},
+    'fox-run':(p,t,l,g)=>{ride(p,1,'lowpass',380,620,.8,t,l,.62*g,5.4,.3);ride(p,0,'bandpass',800,1300,.7,t,l,.055*g,5.4,.4);bits(p,Math.round(l*12),t,l,1300,3600,.06*g,.025)},
+    'fox-out':(p,t,l,g)=>{puff(p,1,'lowpass',820,170,.7,t,.42,.7*g,.02);puff(p,0,'bandpass',1500,460,.7,t,.4,.12*g,.02);thud(p,t+l,.4*g)},
+    // Milo: the fork goes in, he swings over on it, and lands in his straw
+    'fork-in':(p,t,l,g)=>{knock(p,t,196,.9*g);bits(p,4,t+.01,.1,900,2200,.07*g);tone(p,'triangle',147,220,t+.05,.3,.05*g,.12)},
+    'fork-fly':(p,t,l,g)=>{puff(p,0,'bandpass',420,1300,1.2,t,l,.13*g,l*.55);rustle(p,6,t+.05,l*.8,.8*g)},
+    'straw-land':(p,t,l,g)=>{thud(p,t,1*g);rustle(p,7,t,.3,1.4*g)},
+    // Brenna: her light swells, carries her, and sets her down
+    'lamp-up':(p,t,l,g)=>{for(const[f,a]of[[294,0],[440,.07],[587,.14]])tone(p,'sine',f,f,t+a,.75,.05*g,.16);puff(p,0,'bandpass',500,1300,.8,t,.4,.05*g,.2)},
+    'lamp-ride':(p,t,l,g)=>{tone(p,'sine',440,440,t,l+.2,.03*g,l*.4);tone(p,'sine',587,587,t,l+.2,.024*g,l*.5);ride(p,0,'bandpass',600,900,.9,t,l,.035*g,4,.3)},
+    'lamp-land':(p,t,l,g)=>{thud(p,t,.3*g);for(const[f,a]of[[880,0],[587,.06],[440,.12]])tone(p,'sine',f,f,t+a,.7,.035*g,.01)},
+    // Thorne: off both hooves, a long leap in rushing leaves, and down
+    'leap-off':(p,t,l,g)=>{thud(p,t,.7*g,120);knock(p,t+.05,150,.6*g);rustle(p,6,t,.28,1.3*g)},
+    'leap-fly':(p,t,l,g)=>{puff(p,0,'bandpass',360,1100,1.2,t,l,.16*g,l*.5);rustle(p,6,t+.1,l*.7,.7*g)},
+    'leap-down':(p,t,l,g)=>{thud(p,t,1.05*g,88);thud(p,t+.07,.7*g,104);rustle(p,7,t+.02,.36,1.3*g)},
+    // Vexis: head first into his venom, through it, and up again
+    'venom-in':(p,t,l,g)=>{puff(p,0,'lowpass',1700,360,1.1,t,.36,.18*g,.01);tone(p,'sine',210,74,t,.22,.2*g,.004);drip(p,3,t+.1,.25,.8*g)},
+    'venom-swim':(p,t,l,g)=>{ride(p,0,'lowpass',420,760,1.6,t,l,.10*g,7,.5);ride(p,1,'lowpass',170,240,1,t,l,.45*g,7,.3)},
+    'venom-out':(p,t,l,g)=>{splash(p,t,1.05*g);puff(p,0,'highpass',3000,4200,.7,t+.2,.4,.025*g,.1);thud(p,t+l,.6*g)},
+    // Brontos: the hammer tears him off his feet, and comes down
+    'haul-off':(p,t,l,g)=>{thud(p,t,.6*g);puff(p,0,'bandpass',300,1500,1.1,t,l,.20*g,l*.6);bits(p,8,t+.05,l*.9,2400,4800,.05*g,.018)},
+    'haul-down':(p,t,l,g)=>{thud(p,t,1.35*g,82);puff(p,0,'highpass',2600,1100,.6,t,.08,.16*g,.001);bits(p,7,t+.03,.34,2300,5000,.09*g,.018);puff(p,1,'lowpass',240,70,.7,t+.04,.6,.7*g,.02)},
+  };
+  // measured: he lands as loud as a small blow, sets out softer, and what carries him stays under both
+  const WAY_LOUD={'bubble-up':2.54,'bubble-ride':1.86,'bubble-pop':1.05,'log-up':0.67,'log-roll':0.17,'log-off':1.14,'slab-up':0.62,'slab-ride':0.13,'slab-end':0.77,'dig-in':1.04,'dig-run':0.17,'dig-out':0.81,'surf-up':0.58,'surf-ride':0.18,'surf-end':1.12,'ice-road':2.02,'ice-skate':2.14,'ice-stop':1.55,'fox-up':0.48,'fox-run':0.17,'fox-out':0.73,'fork-in':1.76,'fork-fly':1.64,'straw-land':0.83,'lamp-up':0.81,'lamp-ride':0.92,'lamp-land':0.9,'leap-off':0.7,'leap-fly':1.55,'leap-down':0.65,'venom-in':1.1,'venom-swim':0.37,'venom-out':1.14,'haul-off':0.98,'haul-down':0.64};
   const S={
+    way:(p,t,o)=>WAY[o.kind](p,t,o.len,o.g*WAY_LOUD[o.kind]),
     charge:(p,t,o)=>CHARGE[o.kind](p,t,o.len,o.g),
     shot:(p,t,o)=>SHOT[o.kind](p,t,o.g),
     // a weapon, claw or tail cutting the air, loudest just before it meets something
@@ -161,6 +224,8 @@ function rlSfxMove(uid,k,lead){const u=rlSfxUnit(uid);if(!u||!u.sk[k])return;con
   // someone who ran up to the enemy swings; everyone else casts from where they stand
   if(foe&&ring&&ring.style.visibility==='hidden'&&s.tg==='e1'){const o={len:l,pan,who:u.id,sk:k+1};RLBS.only=RLBS.only||rlSfxReal('swing',o);return rlSfx('swing',o)}
   const kind=rlSfxKind(u);rlSfx('charge',{kind,who:u.id,sk:k+1,len:l,pan,g:foe?1:.7});if(foe){const o={kind,who:u.id,sk:k+1,pan,g:.8};const q=rlSfxReal('shot',o)?rlSfxFile('shot',o):{};if(!q.jumps)for(const a of[0,...(q.again||[])])rlSfx('shot',o,l+a/sp)}}
+// a champion's own way home (realm-arenafx.js, renbattle/fx/): which moment of it (WAY above), and how many seconds it lasts
+function rlSfxWay(uid,kind,len=0){rlSfx('way',{kind,len:len/vSp(),pan:rlSfxPan(uid)})}
 function rlSfxShot(u,k){const o={kind:rlSfxKind(u),who:u.id,sk:k+1,pan:rlSfxPan(u.uid),g:.8};if(rlSfxReal('shot',o))rlSfx('shot',o)}
 const SFX_FX={shield:'shield',bulwark:'shield',guard:'shield',ward:'shield',rime:'shield',stun:'stun',daze:'stun',drowsy:'stun',taunt:'debuff'};
 const SFX_EV={heal:'heal',revive:'revive',reborn:'revive',held:'shield',ready:'ready',counter:'buff',again:'buff',skip:'stun',doze:'stun',miss:'miss',lost:'miss',resist:'block',guarded:'block',cleanse:'buff',strip:'debuff',rope:'debuff',bound:'debuff',tempo:'buff',wave:'wave'};

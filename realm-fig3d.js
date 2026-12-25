@@ -257,7 +257,8 @@ function draw(now){const box=full&&!dead&&A3.arena.place&&A3.wanted();if(!box)re
     // his health bar: over the middle of his body and head, on top of what he wears there. While he is folded up (F.squash) it stays where it was
     const[lx,ly,lk]=A3.onStage(F.see.p,1);let x=0,n=0,y=1e9;for(const b of F.mass){x+=A3.onStage(b.getWorldPosition(_p),1)[0];n++}x=n?x/n:lx;if(F.head)x=(x+A3.onStage(F.head.bone.getWorldPosition(_p),1)[0])/2;
     for(const[o,i]of F.crown){o.getVertexPosition(i,_p);y=Math.min(y,A3.onStage(_p.applyMatrix4(o.matrixWorld),1)[1])}if(F.api.firePos&&!F.dead)y=Math.min(y,A3.onStage(F.api.firePos(_p,.6),1)[1]);if(y>1e8)y=ly-lk*F.unitH;if(F.api.rest)y=Math.min(y,ly-lk*F.unitH*.22);   // never under the floor with him
-    const T=F.over3||(F.over3=[(x-lx)/lk,(y-ly)/lk]),q=F.squash?0:1-Math.exp(-dt*24);T[0]+=((x-lx)/lk-T[0])*q;T[1]+=((y-ly)/lk-T[1])*q;F.top3=[lx+T[0]*lk,ly+T[1]*lk]}
+    const T=F.over3||(F.over3=[(x-lx)/lk,(y-ly)/lk]),q=F.squash?0:F.gone||(F.back=(F.back||0)-dt*vSp())>0?1:1-Math.exp(-dt*24*vSp());if(F.gone)F.back=.6;   // just come out of the ground: it goes up with him, not after him
+   T[0]+=((x-lx)/lk-T[0])*q;T[1]+=((y-ly)/lk-T[1])*q;F.top3=[lx+T[0]*lk,ly+T[1]*lk]}
   ripen(list)}
 /* While the loading picture is up, one fighter after another gets ready what would hold the picture up in the middle of his first skills: what his effects
    need (LFX.ready; missing for some minutes after an update, while a browser still holds the older file), and how far forward he comes in his close attacks (lungeOf). Who joins a fight that is already going on learns the second when he needs it */
@@ -319,8 +320,8 @@ export const fig={
   get full(){return full},draw,over(el){const cv=full&&el.querySelector('.rl-artcv'),F=cv&&figs.get(cv);return F&&F.top3||null},
   // hide him or show him again, for the skills drawn in realm-arenafx.js
   hide(uid,on){const u=document.getElementById('rlu-'+uid),F=u&&figs.get(u.querySelector('.rl-artcv'));if(F)F.gone=on?1:0},
-  // is he out of sight right now (Digby under the floor, Vexis in his venom, Nyx among her moths)? Then his name and health bar go too
-  away(el){const cv=full&&el.querySelector('.rl-artcv'),F=cv&&figs.get(cv);return !!(F&&F.gone)},
+  // is he out of sight right now (Digby under the floor, Vexis in his venom, Nyx among her moths)? Then his name and health bar go too. 1: he is, 2: he is just coming out of it
+  away(el){const cv=full&&el.querySelector('.rl-artcv'),F=cv&&figs.get(cv);return F?F.gone?1:F.back>.45?2:0:0},
   has(uid){const u=document.getElementById('rlu-'+uid),cv=u&&u.querySelector('.rl-artcv');return !!(cv&&figs.has(cv)&&figs.get(cv).at)},
   // where the health bar goes: [x, y] in the 240-wide hero box
   tag(cv){const F=figs.get(cv);return F&&F.tag||null},

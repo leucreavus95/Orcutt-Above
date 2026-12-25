@@ -19,7 +19,7 @@ const GRING=new T.RingGeometry(.945,1,64,1).rotateX(-Math.PI/2);
 // drawn once behind the loading picture, not for the first time in the middle of a skill (LFX.ready)
 export const maps=[T_FLAME,T_SUN,T_WARM];
 export const ready=()=>[new T.Mesh(GBEAM,glass()),new T.Mesh(FLOOR,sunLight()),new T.Mesh(GRING,ringLight())];
-export default E=>{const{MATES,TG,stage,add,later,tipAt,butt,hitFoe,shake,halo,on,here,way,put,clip,home,HOME,HOMEZ}=E;
+export default E=>{const{MATES,TG,stage,add,later,tipAt,butt,hitFoe,shake,halo,on,here,way,put,clip,home,HOME,HOMEZ,sound}=E;
   function puff(p,n,s=.4,o={}){for(let i=0;i<n;i++){const q=sprite(T_DUST,false),v=(o.v||V(0,.5,0)).clone().add(V(rnd(o.sp??.4),rnd(.25),rnd(o.sp??.4))),L=(o.life||.8)*(.7+Math.random()*.6),R=o.r??.12;q.material.rotation=rnd(3);q.position.copy(at(p)).add(V(rnd(R),rnd(R),rnd(R)));q.scale.setScalar(.001);add(q,(f,dt)=>{v.multiplyScalar(1-1.5*dt);v.y+=(o.rise??.2)*dt;q.position.addScaledVector(v,dt);if(q.position.y<.06)q.position.y=.06;const k=f.t/L;q.scale.setScalar(s*(.4+.9*k));q.material.opacity=(1-k)**1.2*Math.min(1,k*8);return k<1})}}
   const dust=(p,n,s=.36,out=.7)=>{for(let i=0;i<n;i++){const a=i/n*6.283+rnd(.6);puff(p.clone().setY(.07),1,s,{v:V(Math.cos(a)*out*2,.15+Math.random()*.25,Math.sin(a)*out*2),sp:.2,life:.6,rise:.1})}};
   const lamp=()=>tipAt(-.24*K[stage-1]);
@@ -63,11 +63,11 @@ export default E=>{const{MATES,TG,stage,add,later,tipAt,butt,hitFoe,shake,halo,o
   function wayHome(dt){const z=float,b=z.t,t=z.t+=dt,past=x=>b<x&&t>=x,k=Math.max(0,Math.min(1,(t-.36)/1.10)),e=k<.3?k*k/.42:k>.7?1-(1-k)**2/.42:(k-.15)/.70,q=z.p.clone().addScaledVector(z.d,z.L*Math.min(1,e));
     put(q.x,q.z,z.a0+(z.a1-z.a0)*sstep(t,.16,.62)+(z.a2-z.a1)*sstep(t,.86,1.42));
     if(past(.12))lifted();
-    if(past(.24)){glowTo=2.8;halo(lamp,1.3,.5,0xffcf80);sparks(lamp,8,{speed:1.1,up:1})}
-    if(past(.36)){ring(z.p.clone(),1.15,.6);dust(z.p.clone(),6,.3,.5);for(let i=0;i<8;i++){const a=i/8*6.283;flame(z.p.clone().add(V(Math.cos(a)*.42,.08,Math.sin(a)*.42)),{life:1.0,size:.19,v:V(z.d.x*.5,.75,z.d.z*.5)})}}
+    if(past(.24)){sound('lamp-up');glowTo=2.8;halo(lamp,1.3,.5,0xffcf80);sparks(lamp,8,{speed:1.1,up:1})}
+    if(past(.36)){sound('lamp-ride',1.05);ring(z.p.clone(),1.15,.6);dust(z.p.clone(),6,.3,.5);for(let i=0;i<8;i++){const a=i/8*6.283;flame(z.p.clone().add(V(Math.cos(a)*.42,.08,Math.sin(a)*.42)),{life:1.0,size:.19,v:V(z.d.x*.5,.75,z.d.z*.5)})}}
     // little flames stay hanging in the air where she flew
     if(t>.44&&t<1.36){z.n+=dt;while(z.n>.055){z.n-=.055;const c=here().p;flame(c.add(V(rnd(.26),.30+Math.random()*.55,rnd(.26))),{life:.95,size:.15,v:V(rnd(.08),.22+Math.random()*.16,rnd(.08))})}}
-    if(past(1.46)){const c=z.to.clone();glowTo=1;dust(c,8,.32,.6);ring(c,1.35,.7);sunMark(c,1.15,{life:1.1,op:.45});shake(.03)}
+    if(past(1.46)){sound('lamp-land');const c=z.to.clone();glowTo=1;dust(c,8,.32,.6);ring(c,1.35,.7);sunMark(c,1.15,{life:1.1,op:.45});shake(.03)}
     if(t>=2.00){float=null;home()}}
   // ---- end of the way home
   return{beat,onUse,goHome,tick(dt){if(float)wayHome(dt)}}};
