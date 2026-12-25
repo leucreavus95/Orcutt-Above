@@ -15,6 +15,7 @@ const MAPS=Object.fromEntries(Object.keys(LAY).map(k=>[k,k==='guard'||k==='gate'
 const STEP=1.7,PAPER=6.8,LECTERN=[3.6,8],LOOK=2,tileAt=([c,r])=>[(c-3)*STEP,(r-3.5)*STEP];
 /* The floor that forgets: 3 rooms of 3.6 m each way, their middle 0.9 m left of the room's middle, so there is a way along the right side. */
 const ROOM=3.6,MIDX=-.9,roomMid=i=>[MIDX+(i%3-1)*ROOM,((i/3|0)-1)*ROOM];
+const NINEAT=[.2,3.4];   // where the camera looks on an upright phone, from the room's middle, so that all nine and the way beside them are in sight
 /* The store: 7 by 7 squares of 1.75 m. The puzzle's x runs away from the entrance, its y to the right. */
 const SQ=1.75,sqAt=(x,y)=>[(y-3)*SQ,(3-x)*SQ],RIM=3.5*SQ+.35,THICK=1,GO=.38,LEAN=.32;
 
@@ -70,10 +71,11 @@ export const WING={X0:7000,LAY,NICHES,MAPS,look:{stone:'#c9b391',floor:'#b98d5e'
         HELP.ring=over(new THREE.Mesh(new THREE.RingGeometry(.5,.72,28).rotateX(-Math.PI/2),flat('#ffd60a')));HELP.arrow=over(new THREE.Mesh(new THREE.ShapeGeometry(a).rotateX(-Math.PI/2),flat('#ffd60a')))},
       // the camera rises while the help is on, so that the ring is in sight from anywhere in the store
       beat(now,dt){HELP.up+=((HELP.at&&Z.room==='green'?innerWidth<innerHeight?14:5:0)-HELP.up)*Math.min(1,dt*3);if(HELP.at)HELP.arrow.scale.setScalar(1+Math.sin(now*.005)*.08)}};
+    const nineUp=()=>innerWidth<innerHeight&&Z.room==='ink'&&!st().page;
     // on an upright phone the team's bars lie over the left side, where the sentence, the nine rooms and the shelves are: until a room is done only Leave and the goal stay
     if(!document.getElementById('mzseecss')){const c=document.createElement('style');c.id='mzseecss';c.textContent='@media(orientation:portrait){.mz.see{flex-direction:row;align-items:center}.mz.see>*{display:none}.mz.see>button:first-of-type,.mz.see>p.v:first-of-type{display:block}.mz.see>p.v{max-width:none}}';document.head.appendChild(c)}
     return{open:s=>({page:!!s.page}),
-      far:()=>P.far+HELP.up,   // from the lectern the whole sentence can be seen
+      far:()=>P.far+HELP.up,aim(){if(!nineUp())return null;const[a,b]=mid(Z.M.rooms.ink);return[a+NINEAT[0],b+NINEAT[1]]},   // from the lectern the whole sentence can be seen
       lock(p,{real,d}){for(const q of[-1,1]){const b=real('maze-a-askdoor',{col:CASE[0],shape:b=>b.scale(.49,.45,.4)});b.position.set(q*.69,.95,0);(d.tags=d.tags||[]).push(b);p.add(b)}},
       build(M,g,{put,real,many}){const R=A.seed('wing');
         // bookcases along the walls, white patches where the floor was never written, and pages lying about

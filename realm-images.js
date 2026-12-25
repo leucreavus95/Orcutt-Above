@@ -60,13 +60,14 @@ const FX_SHAPE={
 const FX_DRAWN={};
 function fxShape(n,P){const D=FX_SHAPE[n];if(!D)return null;const k=n+P;if(!FX_DRAWN[k]){const c=FX_DRAWN[k]=document.createElement('canvas');c.width=D[0];c.height=D[1];D[2](c.getContext('2d'),P)}return FX_DRAWN[k]}
 // the picture of a champion's 3D model, standing (art/3d); stage counts from 0
-const rlPic3d=(id,s)=>`art/3d/${id}-${s+1}.webp?9`;
+const rlPic3d=(id,s)=>`art/3d/${id}-${s+1}.webp?10`;
 // a champion's card: a picture of his 3D model before the colors of his rarity. His face on small cards (straight on, eyes on one
 // line, heads one size) and the whole figure with full:true
+let rlCardNo=0;   // every card names its own background: with a shared name, the same champion's second card on a page (team and collection) went black
 function rlHeroSVG(id,opt){const h=RL_H[id];if(!h)return'';
-  const o=opt||{},E=rlBackdrop(h),st=o.st||crSt(id),s=crStage(st),u='ra'+id+s,
+  const o=opt||{},E=rlBackdrop(h),st=o.st||crSt(id),s=crStage(st),u='ra'+id+s+'n'+(++rlCardNo),
     // a champion who isn't in the game has no picture: his card stays empty
-    pic=RL_CARD3D.has(id)?`<image href="art/3d/${id}-${s+1}${o.full?'':'f'}.webp?9" x="0" y="0" width="200" height="220" preserveAspectRatio="xMidYMid slice"/>`:'';
+    pic=RL_CARD3D.has(id)?`<image href="art/3d/${id}-${s+1}${o.full?'':'f'}.webp?10" x="0" y="0" width="200" height="220" preserveAspectRatio="xMidYMid slice"/>`:'';
   const motes=o.motes===false?'':[[.1,.2,2.6,0],[.16,.7,2,1.2],[.86,.16,2.2,.6],[.08,.48,1.6,2],[.9,.66,1.8,1.6]].map(m=>`<circle class="rl-mote" cx="${m[0]*200}" cy="${m[1]*220}" r="${m[2]*1.3}" fill="${E.l}" style="animation-delay:-${m[3]}s"/>`).join('');
   return`<svg class="rl-port cr-port rl-art" viewBox="0 0 200 220" role="img" aria-label="${esc(crName(id,st))}"><defs><radialGradient id="${u}bg" cx=".5" cy=".45" r=".8"><stop offset="0" stop-color="${E.l}" stop-opacity=".6"/><stop offset=".45" stop-color="${E.c}" stop-opacity=".55"/><stop offset="1" stop-color="${E.d}"/></radialGradient></defs><rect class="crbg" width="200" height="220" fill="#0f0d14"/><rect class="crbg" width="200" height="220" fill="url(#${u}bg)"/>${motes}${pic}</svg>`}
 // his battle body: a canvas the motion loop below draws into
@@ -78,11 +79,11 @@ function rlHeroBody(id,st){const T=st||crSt(id),s=crStage(T);setTimeout(artLoop,
    tall: height in the 240-wide box, where a champion is 224. view: the picture's space around him [width, height, feet x, feet y],
    wide enough for his biggest move. */
 const RL_MON3D={treant:{tall:252,view:[800,630,390,466]},golem:{tall:236,view:[410,505,180,355]},slime:{tall:170,view:[390,460,200,288]},wolf:{tall:194,view:[460,460,310,302]},
-  drake:{tall:213,view:[500,450,292,284]},specter:{tall:218,view:[370,455,248,300]},wisp:{tall:215,view:[400,530,268,372]},owl:{tall:205,view:[345,480,198,328]},imp:{tall:205,view:[550,532,275,468]},leviathan:{tall:270,view:[1240,770,620,550]},frostfang:{tall:280,view:[830,480,415,330]},arbiter:{tall:290,view:[470,490,235,385]},wraith:{tall:290,view:[520,470,260,372]},crab:{tall:160,view:[504,346,252,262]},inkling:{tall:212,view:[560,470,280,330]},papergolem:{tall:236,view:[1000,560,500,400]}};
+  drake:{tall:213,view:[500,450,292,284]},specter:{tall:218,view:[370,455,248,300]},wisp:{tall:215,view:[400,530,268,372]},owl:{tall:205,view:[345,480,198,328]},imp:{tall:205,view:[550,532,275,468]},leviathan:{tall:270,view:[1240,770,620,550]},frostfang:{tall:280,view:[830,480,415,330]},arbiter:{tall:290,view:[470,490,235,385]},wraith:{tall:290,view:[520,470,260,372]},crab:{tall:160,view:[504,346,252,262]},inkling:{tall:212,view:[560,470,280,330]},papergolem:{tall:236,view:[1000,560,500,400]},dummy:{tall:205,view:[560,440,300,340]}};
 // the region a battle is in decides a monster's color; without a region (tower, arena) his element does
 function rlFoeReg(el){const b=rlUI().b,x=b&&b.ctx||{},r=x.reg||(x.kind==='tower'?'':String(x.node||x.camp||x.maze||'')[0]);return typeof RL_REG!=='undefined'&&RL_REG[r]?r:{fire:'e',water:'t',wind:'g',light:'l',dark:'d'}[el]||'g'}
 // how he waits: under water, or with his belly open (the group fight); with his verdict ready, lowered and open, or listening (the group fight); with the Blank Page ready, reading (the group fight), or hidden in the mist (the clips are named the same)
-const rlMonRest=u=>STILL?'pose':u.deep&&u.deep.under?'under':u.deep&&u.deep.open?'belly':u.judge?u.judge.due?'wind':u.judge.open?u.judge.co?'listen':'open':'pose':u.id==='wraith'&&u.wipe?u.wipe.due?'wind':u.wipe.read?'read':rlHas(u,'mist')?'mist':'pose':u.tale&&u.tale.read?'read':'pose';
+const rlMonRest=u=>STILL?'pose':u.deep&&u.deep.under?'under':u.deep&&u.deep.open?'belly':u.judge?u.judge.due?'wind':u.judge.open?u.judge.co?'listen':'open':'pose':u.id==='wraith'&&u.wipe?u.wipe.due?'wind':u.wipe.read?'read':rlHas(u,'mist')?'mist':'pose':u.tale&&u.tale.read?'read':u.id==='dummy'&&rlHas(u,'windup')?'wind':'pose';
 // the same, but a dark paper golem wears the dark color in every land
 const rlFoeSkin=u=>u.id==='papergolem'&&u.el==='dark'?'d':rlFoeReg(u.el);
 const isFoe=id=>id.startsWith('m:');

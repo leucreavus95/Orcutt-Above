@@ -65,6 +65,29 @@ addEventListener('click',e=>{if(!e.isTrusted||!here())return;const b=btn(e);if(!
     requestAnimationFrame(go)};
   requestAnimationFrame(()=>{go();if(calm)return;const w=top();if(w.e&&w.k!==was&&!w.e.querySelector('canvas,iframe'))w.e.animate([{opacity:.2,scale:.95},{opacity:1,scale:1.012,offset:.7},{opacity:1,scale:1}],{duration:190,easing:'ease-out'})})},true);
 
+/* ---------- the space bar (Albert, Dec 25, 2026: "space to skip all menu stuff") ----------
+   It presses the button on top of everything that carries data-space: Skip, Continue, Next. A new scene or result card only needs the
+   word on its button. Never on one that spends, sells, deletes or answers something. Without such a button in sight, space does what it always did. */
+const TYPES='input,textarea,select,[contenteditable],rl-pad',seen=b=>{const r=b.getBoundingClientRect();if(!r.width||b.disabled)return false;if(r.bottom<0||r.top>innerHeight)b.scrollIntoView({block:'nearest'});
+  const q=b.getBoundingClientRect(),t=document.elementFromPoint(q.left+q.width/2,q.top+q.height/2);return!!t&&b.contains(t)};
+const next=()=>[...document.querySelectorAll('[data-space]')].find(seen);
+window.rlSpaceHere=again=>{const b=here()&&next();if(!b)return false;if(again)return true;   // the key is held down: nothing more, so it can't run through everything
+  // a student who went to another button of the same card with Tab wants that one
+  const a=document.activeElement,card=b.closest('[role=dialog],.modal,.rlb-res')||b.parentNode;if(a&&a!==b&&a.matches('button:focus-visible')&&card.contains(a))return false;
+  const r=b.getBoundingClientRect();tap(b);light(r,getComputedStyle(b).borderRadius,r.width/2,r.height/2);b.click();return true};
+// the site's own cards lie over the worlds in their frames, so they go first; and nothing in a frame is pressed through a window over it
+const windows=()=>[...document.querySelectorAll('.modal,#rlm-win,.cmx,.rlb')].some(e=>e.offsetWidth);
+if(site)window.rlSpaceOver=again=>rlSpaceHere(again)?1:windows()?2:0;
+let took=false,last=-1e9;
+addEventListener('keydown',e=>{if(e.code!=='Space')return;const held=e.repeat&&took;took=false;if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||e.target.closest&&e.target.closest(TYPES))return;
+  let done=false;if(site){const o=rlSpaceOver(e.repeat);done=o===1;if(!o)for(const f of document.querySelectorAll('iframe')){if(!f.offsetWidth)continue;try{if(f.contentWindow.rlSpaceHere&&f.contentWindow.rlSpaceHere(e.repeat)){done=true;break}}catch(x){}}}
+  else{let o=0;try{o=parent.rlSpaceOver?parent.rlSpaceOver(e.repeat):0}catch(x){}done=o===1||!o&&rlSpaceHere(e.repeat)}
+  // somebody who taps quickly through the pages doesn't press the first answer, or buy, or jump, with the tap after the last one
+  const now=performance.now();if(done&&!e.repeat)last=now;
+  if(done||held||now-last<600){took=true;e.preventDefault();e.stopImmediatePropagation()}},true);
+// and letting go doesn't press the button that has the focus now
+addEventListener('keyup',e=>{if(e.code==='Space'&&took){took=false;e.preventDefault()}},true);
+
 /* ---------- bought, sold, collected ----------
    rlReceipt({word:'Bought!',icon:'<picture>',name:'10 Copper',gold:-400,from:5200}): a card in the middle of the screen, wherever the
    window is scrolled to, while the gold at its top counts to the new sum. It lets every touch through and leaves by itself.
