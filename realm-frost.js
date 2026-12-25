@@ -109,11 +109,11 @@ Object.assign(RL_PICKS,{s1:{r:'rare',o:[[11,'spd','trapper'],[9,'cr','trapper'],
    last one says about the way the next one walks tells which. The student gets cold out there and warms up at the fires of those who were found. */
 const RL_FROZEN=[
   {at:()=>[966,-92],n:'at the well',t:['Before the first snow falls,','bring the wood inside,','because after that','the door will freeze shut','and nobody can open it.'],end:'That was old Mats, last autumn. So that is why he was waving his arms.'},
-  {at:()=>rlOff('s5',[8,7]),n:'by the shrine',t:['The dragon is not angry.','He is only lonely,','so he collects our words','and sleeps on top of them,','the way other dragons sleep on gold.'],end:'Somebody knew. Somebody even said it, and nobody could hear it.'},
-  {at:()=>rlOff('s3',[-9,6]),n:'at the cache',t:['Dear Jory,','if you ever come back this way,','knock three times,','and then once more,','so that I know it is you.'],end:'Jory? Our Jory? We should tell Sanna.'}];
+  {at:()=>rlOff('s5',[-1.2,5.4]),n:'by the shrine',t:['The dragon is not angry.','He is only lonely,','so he collects our words','and sleeps on top of them,','the way other dragons sleep on gold.'],end:'Somebody knew. Somebody even said it, and nobody could hear it.'},
+  {at:()=>rlOff('s3',[-8.5,3.2]),n:'at the cache',t:['Dear Jory,','if you ever come back this way,','knock three times,','and then once more,','so that I know it is you.'],end:'Jory? Our Jory? We should tell Sanna.'}];
 const RL_PATROL=[['oda','stick'],['tove','drag'],['emil','small'],['rasmus','one']],RL_WALKS={stick:'a hole next to every step',drag:'a long line between the steps',small:'very small steps, close together',one:'one deep boot and one light one'};
-const RL_CLIMB=[   // where each climber waits, in map units, and where the wrong trail from the climber before ends; 0 starts beside Bruni's flag
-  {at:[856,-184],lie:[944,-264]},{at:[916,-244],lie:[812,-116]},{at:[972,-296],lie:[964,-240]},{at:[1044,-308],lie:[1032,-240]}],RL_FLAG=[940,-226];
+const RL_CLIMB=[   // where each climber waits, in map units, and where the wrong trail from the climber before ends; 0 starts beside Bruni's flag. All in the open, and off Stillwinter's ground and the race. side: which way the trail bends, so it stays out of the sea
+  {at:[960,-248],lie:[1048,-202]},{at:[984,-306],lie:[896,-228]},{at:[904,-274],lie:[1000,-258]},{at:[856,-246],lie:[896,-214],side:-1}],RL_FLAG=[998,-190];
 const RL_PATROLSAY=[null,
   [['oda','You found me! I sat down, and then I couldn’t think of a reason to get up. That is the cold, isn’t it?'],['oda','Tove went on ahead. She hurt her knee, so she pulls one leg behind her. There should be a line in the snow, all the way along.']],
   [['tove','Oda’s fire! I can see it from here now. I am staying right beside this one until I have knees again.'],['tove','Emil was with me until the big rock. You can’t miss his tracks. He has the smallest feet of all of us, and he never takes a long step.']],
@@ -133,7 +133,7 @@ RL_SPOTS.push((p,st,add)=>{if(!rlRegOpen(p,'s'))return;const M=rlMainNow(st),N=k
   if(rlSideOpen(p,'words')&&W.s)RL_FROZEN.forEach((q,i)=>{if(!W.t[i])add('ice'+i,q.at(),'words',{use:'Thaw the words'})});
   if(rlSideOpen(p,'patrol')&&C.s){const n=C.n||0;add('flag',RL_FLAG,'flag',{real:1});
     RL_PATROL.forEach(([k],i)=>{if(i<n)add('camp-'+k,RL_CLIMB[i].at,'hearth',{real:1});if(i<=n)add(k,RL_CLIMB[i].at.map((v,j)=>v+(j?8:0)),'npc',{...N(k),mark:i<n?'':i===3?'?':'talk',real:1})});
-    if(n<4){const a=n?RL_CLIMB[n-1].at:RL_FLAG,q=RL_CLIMB[n],side=n%2?1:-1,tr=(id,L,w)=>L.slice(1,-1).forEach((xy,i)=>add(id+n+'_'+i,xy,'track',{to:L[i+2],w,real:1}));
+    if(n<4){const a=n?RL_CLIMB[n-1].at:RL_FLAG,q=RL_CLIMB[n],side=q.side||(n%2?1:-1),tr=(id,L,w)=>L.slice(1,-1).forEach((xy,i)=>add(id+n+'_'+i,xy,'track',{to:L[i+2],w,real:1}));
       tr('tr',rlTrail(a,q.at,.12*side),RL_PATROL[n][1]);tr('lie',rlTrail(a,q.lie,-.12*side),['plain','small','drag','stick'][n])}}});
 RL_SAYS.sanna=(p,st)=>{return !p.clr.s0?'Did you see Halla on your way in? No? Then something is wrong at the pass.':p.clr.s8?'It is so loud here now! Isn’t it lovely?':rlSideOpen(p,'words')?'When the pieces fall out, look for the one that could start a sentence. The rest will follow.':rlNext(p).d};
 RL_TOUCH.sanna=(p,st)=>{const M=rlMainNow(st),W=st.side.words||(st.side.words={});

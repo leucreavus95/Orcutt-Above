@@ -376,7 +376,7 @@ export function makeCamps(A,spots){
     else if(s.kind==='flag'){T.r=0;real(g,'side-flag',{at:[0,-.04,0]});const c=new THREE.Group(),f=flame();c.position.set(-1.35,A.heightAt(x-1.35,z+1)-y,1);c.add(f);real(c,'campfire');f.position.y=.12;f.scale.setScalar(.8);g.add(c);T.solids.push(A.solidC(x,z,.7),A.solidC(x-1.35,z+1,.6))}
     else if(s.kind==='hearth'){T.r=0;real(g,'campfire',{s:1.1});const f=flame();f.position.y=.14;f.scale.setScalar(.9);g.add(f);T.solids.push(A.solidC(x,z,.65))}
     else if(s.kind==='mitten'){T.r=0;real(g,'side-mitten',{s:1.4,at:[0,-.03,0],yaw:.5});T.reach=2.4}
-    else if(s.kind==='sheet'){T.r=0;real(g,'side-pages',{s:1.15,yaw:(s.x*7)%3});T.reach=2}
+    else if(s.kind==='sheet'){T.r=0;real(g,'side-pages',{s:1.15,col:[2,2.1,2.3],yaw:(s.x*7)%3});T.reach=2}
     else if(s.kind==='lastline'){T.r=0;const col={light:'#c98a10',water:'#2f74c8',wind:'#2f9a44'}[s.el];real(g,'maze-a-tablet',{s:2.4,col:[1.1,1.1,1.1]});
       // seven lines, the way a hand writes them, and a gap at the bottom until the student has filled it
       const q=script(1.7,2.5,8,'#2c2838',col||'');q.position.set(0,2.35,.1);g.add(q);T.solids.push(A.solidB(x,z,2.7,1.5,0));T.reach=3}
