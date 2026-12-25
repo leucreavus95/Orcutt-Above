@@ -1,4 +1,4 @@
-/* The sound of the Realm's world. Every sound is made here, from noise and a few tones, except doors and gates: those are recordings (REC).
+/* The sound of the Realm's world. Every sound is made here, from noise and a few tones, except doors, gates and the student's bolt: those are recordings (REC).
    Each land has its own background (LAND), the sea and fires are heard when they are near, and steps fit the ground.
    There is no music. The sound fades out whenever the world is not in front of the student: a menu, a battle,
    another browser tab, or when the teacher has turned it off.
@@ -18,9 +18,9 @@ export const LAND={
 // what the ground of each land sounds like away from roads, squares and beaches
 export const GROUND={g:'grass',e:'stone',t:'grass',l:'stone',d:'grass',s:'snow',a:'stone'};
 
-/* Real recordings (freesound.org, all CC0), 40 KB together: the file in audio/sfx, how loud, and how much deeper. Until one has arrived, or if it can't be loaded,
+/* Real recordings (freesound.org, all CC0), 65 KB together: the file in audio/sfx, how loud, and how much deeper. Until one has arrived, or if it can't be loaded,
    there is no sound. The third number of hit() is how loud it is from where the student stands, 0 to 1 */
-export const REC={latch:['door-latch',.4],creak:['door-creak',.65],shut:['door-shut',.6],gate:['gate-creak',.7],gateshut:['door-shut',.8,.75]};
+export const REC={latch:['door-latch',.4],creak:['door-creak',.65],shut:['door-shut',.6],gate:['gate-creak',.7],gateshut:['door-shut',.8,.75],boltthrow:['bolt-throw',.8],bolthit:['bolt-hit',.95]};
 
 export function makeSound(ctx,rand=Math.random){
   const T=()=>ctx.currentTime,R=(a,b)=>a+rand()*(b-a);
