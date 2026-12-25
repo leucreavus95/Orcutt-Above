@@ -28,7 +28,7 @@
   /* there the yellow button stands under Stamina, between the wave button and the card. On a small phone that room is too narrow: it ends at the card, with Stamina and the message above it */
   @media(max-height:480px){body.touch.card .mzu{left:calc((100vw - 138px)/2);bottom:20px}}
   @media(max-height:480px) and (max-width:760px){body.touch.card .mzu{left:auto;right:364px;transform:none;bottom:66px;padding:6px 10px;white-space:normal;line-height:1.15;max-width:max(110px,calc(100vw - 534px))}}   /* two lines, or it lies on the walking circle */
-  @media(max-width:600px) and (min-height:481px){:is(.tide,.cold,.flm).hudbar{top:var(--rbtop,150px)}body.card :is(.tide,.cold,.flm).hudbar{top:calc(var(--rbtop,150px) + 332px)}}   /* upright: below the quest box, or below the card */
+  @media(max-width:600px) and (min-height:481px){:is(.tide,.cold,.flm).hudbar{top:var(--rbtop,150px)}body.card :is(.tide,.cold,.flm).hudbar{top:62px;left:calc(46vw + 42px);right:12px;width:auto;max-width:200px;transform:none}}   /* upright: below the quest box. With a card open, which starts there and fills the middle, right of the quest box */
   /* without a card they stand at the lower edge, under the button and between the wave button and the map: in the middle they lay over the student */
   @media(max-height:480px) and (max-width:900px){body.touch:not(.card):not(.roam) .msg{bottom:8px;left:calc(50vw + 14px);max-width:calc(100vw - 446px);max-height:72px;padding:6px 12px;font-size:14px;line-height:1.2}}
   @media(max-height:480px) and (max-width:760px){body.touch:not(.card):not(.roam) .msg{font-size:12.5px;line-height:1.15;padding:4px 8px}}
@@ -1294,8 +1294,13 @@ addEventListener('keydown',e=>{if(e.code==='KeyF'&&!e.repeat&&!e.ctrlKey&&!e.met
 /* ---------- messages ---------- */
 let msgT=0;function say(t,ms){const m=document.getElementById('msg');m.textContent=t;m.classList.add('on');clearTimeout(msgT);msgT=setTimeout(()=>m.classList.remove('on'),ms||2600)}
 let regT=0;function regionBanner(r){const R=D.regs[r],el=document.getElementById('reg');el.querySelector('b').textContent=R.n;el.querySelector('span').textContent=(R.open?'Level '+R.lv:'Locked');
-  // upright, it stands below the quest box and the bars, however many lines those have
-  el.style.setProperty('--low',(innerWidth<=760&&innerHeight>480?Math.max(0,...[...document.querySelectorAll('.next,.hudbar')].map(e=>e.getBoundingClientRect().bottom))+8:0)+'px');el.classList.add('on');clearTimeout(regT);regT=setTimeout(()=>el.classList.remove('on'),2600)}
+  regLow();el.classList.add('on');clearTimeout(regT);regT=setTimeout(()=>el.classList.remove('on'),2600)}
+// upright, it stands below the quest box and the bars, however many lines those have; sideways, where the quest box is beside it, below the bars. A bar can come while the name is up, so this is asked again until it goes
+function regLow(){const el=document.getElementById('reg'),low=innerHeight<=480;el.style.setProperty('--low',(low||innerWidth<=760?Math.max(0,...[...document.querySelectorAll(low?'.hudbar':'.next,.hudbar')].map(e=>e.getBoundingClientRect().bottom))+8:0)+'px')}
+// the name comes once the student has been in a land for a moment: along a jagged border it changed three times in a second
+let regSaid=null,regSince=0,regL=0;
+function regStep(now){if(me.reg===regSaid)regSince=0;else if(!regSince)regSince=now;else if(now-regSince>700){regSince=0;regSaid=me.reg;regionBanner(regSaid)}
+  if(now-regL>150&&document.getElementById('reg').classList.contains('on')){regL=now;regLow()}}
 
 /* ---------- minimap ---------- */
 const mini=document.getElementById('minic'),mx2=mini.getContext('2d'),MINI=document.createElement('canvas');
@@ -1579,7 +1584,7 @@ function step(dt,now){
   // villagers beside the workbench step out of the picture while the student crafts
   {const F=gather.forge,off=F.k>.12&&F.on;document.body.classList.toggle('forging',off);for(const id in places){const n=places[id].userData.npc;if(n)n.visible=!off}
     if(off)for(const T of camps.things.values())if(T.s.kind==='npc'&&Math.hypot(T.x-me.x,T.z-me.z)<8)T.g.visible=false}
-  const[mx,my]=M2(me.x,me.z),r=regAt(mx,my);if(!maze.on&&r&&r!==me.reg){me.reg=r;regionBanner(r)}
+  const[mx,my]=M2(me.x,me.z),r=regAt(mx,my);if(!maze.on){if(r)me.reg=r;if(me.reg)regStep(now)}
   // places: spot the ones nearby, open the one you're standing in
   if(propDirty){propDirty=false;farSwap()}
   // twice a second, but one after another: all in one picture made every 15th of them come late on a slow computer. After a jump all at once
