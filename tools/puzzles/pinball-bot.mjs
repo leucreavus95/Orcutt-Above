@@ -1,0 +1,7 @@
+/* Three kinds of players play Recess Pinball without a screen: node tools/puzzles/pinball-bot.mjs [games] */
+import{newGame,HINGE}from'../../pinball-rules.js';const N=+process.argv[2]||12;
+for(const[name,late,miss,aim]of[['first-timer',.1,.22,0],['middle',.05,.09,.4],['good',.025,.03,.9]]){const M=[],seen={};for(let g=0;g<N;g++){const G=newGame(),until=[0,0],skip=[0,0];let w=1;while(G.phase!=='over'){if(G.phase==='pick')G.choose(G.offer[0]);if((w-=1/60)<0){G.launch();w=.8}
+  for(let i=0;i<2;i++){const[hx,hy,s]=HINGE[i];if(G.t>until[i])G.flip(i,false);for(const b of G.balls){if(b.held||b.lane||G.fl[i].on||skip[i]>G.t)continue;const u=(b.x-hx)*s,t=late*(Math.random()*2-1),y=b.y+b.vy*(.03+t),lo=hy-.45*u+.62;if(u>.1&&u<1.95&&y<lo&&b.vy<1&&b.y>1.2){if(Math.random()<miss){skip[i]=G.t+.4;continue}
+    // a better player waits until the ball lies right for the shot
+    if(Math.random()<aim*.12&&u<.75&&Math.abs(b.vy)<4)continue;G.flip(i,true);until[i]=G.t+.16}}}
+  G.step();for(const e of G.events)seen[e.k]=(seen[e.k]||0)+1;G.events.length=0;for(const b of G.balls)if(!(b.x>-.5&&b.x<10.5&&b.y<15.6))throw Error('ball outside '+JSON.stringify(b))}M.push([G.score,G.done,G.t/60,G.shots])}const mid=i=>M.map(s=>s[i]).sort((a,b)=>a-b)[N>>1];console.log(name,'points',mid(0),'jobs',mid(1),'minutes',mid(2).toFixed(1),'shortest',Math.min(...M.map(m=>m[2])).toFixed(1),'launches',mid(3));console.log('  per game',Object.entries(seen).map(([k,v])=>k+' '+(v/N).toFixed(1)).join(', '))}

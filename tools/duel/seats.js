@@ -14,7 +14,7 @@ const {chromium}=require('playwright'),fs=require('fs');const dir=process.argv[2
    const app=firebase.initializeApp({apiKey:'x',projectId:'demo-oa',databaseURL:'http://localhost:9000?ns=demo-oa'},'seats');app.auth().useEmulator('http://localhost:9099',{disableWarnings:true});
    let u=await new Promise(r=>{const f=app.auth().onAuthStateChanged(v=>{f();r(v)})});if(!u)u=(await app.auth().signInAnonymously()).user;
    LIVE.on=true;LIVE.role=role;LIVE.auth=app.auth();LIVE.rt=app.database();const cid=state.students[0].classId,s=state.students.filter(x=>x.classId===cid)[i];
-   ui.mode='student';ui.sId=s.id;s.coins=100;ui.sTab='play';if(role==='student')LIVE.sess={cid,sid:s.id};window.__sid=s.id;render();
+   ui.mode='student';ui.sId=s.id;s.coins=100;ui.sTab='play';ui.arcSec='all';if(role==='student')LIVE.sess={cid,sid:s.id};window.__sid=s.id;render();
    if(role==='teacher')duelSync();else{DUEL.onChange=duelOnChange;duelStart()}},[i,role]);return p};
  const T=await b.newContext({viewport:{width:900,height:700}}),U=await b.newContext({viewport:{width:900,height:700}}),A=await open(T,0,'teacher'),B=await open(T,1,'teacher'),C=await open(U,2,'student'),P=[A,B,C];
  const uid=await Promise.all(P.map(p=>p.evaluate(()=>LIVE.auth.currentUser.uid)));ok('the two previews share one sign-in, the student has another',uid[0]===uid[1]&&uid[0]!==uid[2]);
