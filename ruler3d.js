@@ -173,7 +173,7 @@ function drawStudent(G,dt,t){const p=me,m=G.me,mode=title?'title':G.mode;joy=Mat
   else if(mode==='grow')act(p,'grow',.12,dt,q=>push(q,t,clamp(G.len/5)));
   else if(mode==='drop')act(p,'kick',.07,dt,q=>K.kick(q,clamp(1+G.T*4.6,0,3)));
   else if(mode==='walk'){const v=m.v/SIZE;p.ph=(p.ph+K.gait(Math.max(v,.05)).f*dt)%1;act(p,'run',.1,dt,q=>K.run(q,{v,ph:p.ph,t,turn:0,push:0}))}
-  else if(mode==='fall')act(p,'fall',.1,dt,q=>falling(q,t));
+  else if(mode==='fall')act(p,'fall',.22,dt,q=>falling(q,G.T));
   else if(mode==='bounce'){act(p,'hot',.1,dt,q=>hot(q,t));if(Math.random()<dt*34)puff(m.x+J(.2),m.y+.5,-.1+J(.2),.08+Math.random()*.1,.8)}
   else act(p,joy>0?'joy':'idle',.16,dt,q=>{joy>0?hooray(q,t):breathe(q,t);if(dip>0)K.blend(q,K.land(p.A),Math.sin(dip*PI*.5)*.8)})}
 
