@@ -204,8 +204,8 @@ function rl3dBridge(){
     near(id){const p=P_(),R=rlUI();if(!p)return;if(id&&rlNodeOpen(p,id)){if(!p.vis[id]){rlVisit(p,id);rl3dPush()}else p.pos=id;rlSave(ui.sId)}R.node=id||null;rl3dPanel()},
     wild(o){return rlLaunchWild(o)},
     chest(id,r){return rl3dChest(id,r)},
-    find:id=>rl3dFind(id),read(id){rlScene({card:1,t:RL_FINDS[id].t,d:id==='pz-g'?rlSongTold():'All five bowls must burn at the same moment. The wind here blows small fires out first.'});rlSceneShow()},
-    tip:id=>rlDotSays(id==='pz-g'?`Listen, Keeper. I think the ${rlSong()[0]} rings first.`:'The big bowls burn the longest. Light the biggest one first and the smallest one last!'),
+    find:id=>rl3dFind(id),read(id){rlScene({card:1,t:RL_FINDS[id].t,d:RL_FINDS[id].note()});rlSceneShow()},
+    tip:id=>rlDotSays(id==='pz-g'?`Listen, Keeper. I think the ${rlSong()[0]} rings first.`:id==='pz-t'?'Say it out loud while they sing. And if you wait a moment, I think the next one will shine for you.':'The big bowls burn the longest. Light the biggest one first and the smallest one last!'),
     lamps:o=>rlLampCamp(o),
     openHere:rlOpenHere,
     sound:()=>rlSoundNow(),
@@ -231,17 +231,27 @@ function rl3dChest(id,r){const p=P_();if(!p)return'';p.wch=p.wch||{};const w=p.w
   const all=got.map(g=>g.k==='gear'?`${g.g.r} ${rlGearName(g.g)}`:`${rlNum(g.v)} ${g.k}`).join(', '),f=rlHiddenFound(p,r);
   return'Hidden chest: '+all+(n?'':f<RL_HIDDEN?`. ${f} of ${RL_HIDDEN} found in ${RL_REG[r].n}`:`. You found all ${RL_HIDDEN} in ${RL_REG[r].n}!`)}
 const RL_HIDDEN=8,rlHiddenFound=(p,r)=>Object.keys(p.wch||{}).filter(k=>k.startsWith('h'+(r||''))).length;   // how many of a land's hidden chests (or of all) were found at least once
-/* What stands off the roads in the first two lands (realm-finds.js), paid once each. t: over the card, d: what Dot says.
+/* What stands off the roads in the first three lands (realm-finds.js), paid once each. t: over the card, d: what Dot says, note: what the stone beside it says,
+   key: one of the three keys to the captain's chest.
    p.finds[id]: 1 when found or solved */
 const RL_FINDS={
   'lm-g':{t:'The giant turtle',d:'It lay down for a nap so long ago that trees grew on its back. Shh, let it sleep. You can see all of Greenhollow from here!',rw:{gold:200,gems:5}},
   'lm-e':{t:'The dragon skull',d:'And this is only its head! Even the hot wind goes quiet around it. From here you can see all of Emberpeak.',rw:{gold:800,gems:10}},
-  'pz-g':{t:'The song of the wind',d:'You played it! I have not heard that song since before the ink ran out.',rw:{gold:800,gems:10}},
-  'pz-e':{t:'The five fires',d:'All five at once! You were faster than the wind.',rw:{gold:3200,gems:20}},
+  'pz-g':{t:'The song of the wind',d:'You played it! I have not heard that song since before the ink ran out.',note:()=>rlSongTold(),rw:{gold:800,gems:10}},
+  'pz-e':{t:'The five fires',d:'All five at once! You were faster than the wind.',note:()=>'All five bowls must burn at the same moment. The wind here blows small fires out first.',rw:{gold:3200,gems:20}},
   'sc-g':{t:'A boat on the shore',d:'The ashes are still warm. Somebody slept here last night, and walked off toward the trees.',rw:{gold:100,gems:5}},
-  'sc-e':{t:'An egg in the ashes',d:'It is warm, and something in it is knocking. Let’s leave it here. Its mother will be back soon.',rw:{gold:400,gems:5}}};
+  'sc-e':{t:'An egg in the ashes',d:'It is warm, and something in it is knocking. Let’s leave it here. Its mother will be back soon.',rw:{gold:400,gems:5}},
+  'lm-t':{t:'The great ship',d:'She sailed so far inland that nobody knows how. Look, you can see the whole coast from up here!',rw:{gold:800,gems:10}},
+  'pz-t':{t:'The singing shells',d:'Five shells, and you kept every one in your head! I lost count after two.',note:()=>'When the sea draws back, the shells sing. Touch them in the same order before the sea returns. They sing three times, and each song is longer.',rw:{gold:3600,gems:20}},
+  'k1-t':{t:'The forgotten catch',key:1,d:'Somebody hung these fish up to dry and never came back. And look what this one swallowed!',rw:{gold:300,gems:3}},
+  'k2-t':{t:'The giant shell',key:1,d:'You put your whole arm in there? I would have looked for a stick. No pearl, but this is better!',rw:{gold:300,gems:3}},
+  'k3-t':{t:'Under the flag',key:1,d:'Pirates always dig under a flag. It is like writing “look here” in the sand!',rw:{gold:300,gems:3}},
+  'ch-t':{t:'The captain’s chest',d:'Three keys, three far corners of the coast, and you found them all. The captain would shake your hand!',note:()=>rlKeysTold(),rw:{gold:3000,gems:20,find:['t']}}};
+const RL_KEYS={'k1-t':'where fish hang up to dry, on the northwest shore, behind the Tide Shrine','k2-t':'in the mouth of the giant shell, on the west shore','k3-t':'under the flag, among the palms between Coral Shallows and the Abyss Grotto'};
+const rlKeysTold=()=>{const F=P_().finds||{},L=Object.keys(RL_KEYS).filter(k=>!F[k]);return L.length?'Three keys for three locks. '+(L.length<3?'Still missing: ':'')+L.map((k,i)=>(i||L.length<3?'one ':'One ')+RL_KEYS[k]).join('; ')+'.':'You have all three keys. The chest is waiting.'};
 function rl3dFind(id){const p=P_(),F=RL_FINDS[id];if(!p||!F)return;p.finds=p.finds||{};if(p.finds[id])return;p.finds[id]=1;
-  rlScene({card:1,t:F.t,s:'',d:'Dot: “'+F.d+'”',got:rlReward(p,F.rw)});rlSave(ui.sId);rl3dPush();rlSceneShow()}
+  const n=Object.keys(RL_KEYS).filter(k=>p.finds[k]).length;
+  rlScene({card:1,t:F.t,s:'',d:'Dot: “'+F.d+'”'+(F.key?` You have ${n<3?n+' of the 3':'all three'} keys to the chest beside the great ship.`:''),got:rlReward(p,F.rw)});rlSave(ui.sId);rl3dPush();rlSceneShow()}
 // the order of Greenhollow's wind chimes: every student has their own. The stone tells it in three steps that fit one order only
 const rlSong=()=>{const r=rlSeed('song '+ui.sId),L=['sun','leaf','moon','star'];for(let i=4;i>1;){const k=r()*i--|0;[L[i],L[k]]=[L[k],L[i]]}return L};
 const rlSongTold=()=>{const[a,b,c,d]=rlSong();return`The ${d} rings last. The ${b} comes right after the ${a}. The ${c} waits for the ${b}.`};
