@@ -14,7 +14,7 @@ export const VER='?6',OWN={nyx:'?9',brontos:'?7',crag:'?7',digby:'?7',arlo:'?7',
 // more: clips that a skill plays one after another, and how long they are
 // grip, for each stage, seen from the right hand: tip and butt of the weapon and its direction (palm: the open hand, seen from the left hand; side: Kai's three prongs, the middle of Origa's pinwheel)
 const HERO={
-  kai:{K:1.42,clips:[['thrust',.58,1.5],['wave',2.12,3],['ward',.6,1.95]],more:{ride:2.4},down:2.4,grip:[
+  kai:{K:1.42,clips:[['thrust',.58,1.5],['wave',2.12,3,null,[.45,1.65]],['ward',.6,1.95]],more:{ride:2.4},down:2.4,grip:[
     {tip:[.057,.56,-.006],butt:[.036,-.436,.009],dir:[.0211,.9997,-.0151],side:[[.0352,.4989,-.0678],[.057,.56,-.006],[.1001,.5036,.0876]]},
     {tip:[.06,.56,.038],butt:[.06,-.436,.04],dir:[0,1,-.002],side:[[.0598,.501,-.0362],[.06,.56,.038],[.0576,.5015,.1189]]},
     {tip:[.065,.54,.041],butt:[.065,-.456,.043],dir:[0,1,-.002],side:[[.0168,.4853,-.0295],[.065,.54,.041],[.0982,.485,.1132]]}]},
@@ -116,6 +116,6 @@ async function make(name,moves,stage){
   return api}
 
 // what realm-fig3d.js asks for: how to make him, and the moments of his moves. They play at the speed they were made for (after)
-export function champion(name){const H=HERO[name],moves={hit:{end:.85},down:{end:H.down}};H.clips.forEach(([clip,beat,end,slow],i)=>{moves[MOVE[i]]={clip,beat,end,slow,after:1}});
+export function champion(name){const H=HERO[name],moves={hit:{end:.85},down:{end:H.down}};H.clips.forEach(([clip,beat,end,slow,round],i)=>{moves[MOVE[i]]={clip,beat,end,slow,round,after:1}});
   for(const n in H.more||{})moves[n]={clip:n,end:H.more[n]};
   return[stage=>make(name,moves,stage),moves]}

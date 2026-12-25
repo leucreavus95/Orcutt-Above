@@ -28,13 +28,17 @@ function rlSumFit(key,who,n=0){const u=document.getElementById('rlu-'+key),cv=u&
 addEventListener('resize',()=>{for(const k of['sumF','pull']){const u=document.getElementById('rlu-'+k);if(u)rlSumFit(k,u.dataset.who,9)}});
 
 /* ---------- the window ---------- */
+// the real chance of every rarity in percent: two in five of the 3★ summons give a common or uncommon champion (rlSummon)
+function rlSumOdds(R){const tot=(+R[3])+(+R[4])+(+R[5])||100,has=r=>RL_HEROES.some(h=>h.r===r),low=has(1)||has(2)?.4:0,one=!has(1)?0:has(2)?.6:1,
+  part={5:+R[5],4:+R[4],3:R[3]*(1-low),2:R[3]*low*(1-one),1:R[3]*low*one};
+  return[5,4,3,2,1].filter(r=>part[r]>0).map(r=>{const v=part[r]/tot*100;return[r,v<10?Math.round(v*10)/10:Math.round(v)]})}
 function rlSummonView(s,p){
-  const c=rlCfg(),f=RL_H[rlFeatured()],tot=(+c.rates[3])+(+c.rates[4])+(+c.rates[5])||100,cost=n=>n===10?c.summonCost*9:c.summonCost*n,left=Math.max(1,c.pity-p.pity),
+  const c=rlCfg(),f=RL_H[rlFeatured()],cost=n=>n===10?c.summonCost*9:c.summonCost*n,left=Math.max(1,c.pity-p.pity),
     buy=(n,say)=>`<button class="btn pri sm-buy" data-a="rlSummon" data-v="${n}" ${p.gems<cost(n)?'disabled':''}><span><b>Summon ×${n}</b>${say?`<small>${say}</small>`:''}</span><span class="num">${RL_ICON.gems}${rlNum(cost(n))}</span></button>`;
   return`<div class="sm-win"><div class="sm-stage">${rlSumHall('sumF',f.id,1,`<button class="sm-tap" data-a="rlSumMove" title="Tap to see a move" aria-label="${esc(f.n)}: see a move"></button>`)}
     <div class="sm-name"><p class="rl-kicker">Featured this week</p><h3>${esc(f.n)}</h3>${rlStars(f.r)}<p>${RL_ROLE[f.role]} · ${esc(rlLeadText(f))}</p></div></div>
-   <div class="sm-side"><span class="rl-pill sm-gems">${RL_ICON.gems}<b class="num">${rlNum(p.gems)}</b></span>${buy(1)}${buy(10,'4★ or better')}
-    <div class="rates">${[5,4,3].map(r=>`<div style="--c:${RL_RAR[r][1]}"><b class="num">${Math.round(c.rates[r]/tot*1000)/10}%</b><span class="rl-stars">${'★'.repeat(r)}</span></div>`).join('')}</div>
+   <div class="sm-side"><span class="rl-pill sm-gems">${RL_ICON.gems}<b class="num">${rlNum(p.gems)}</b></span>${buy(1)}${buy(10,'At least one 4★ or 5★')}
+    <div class="rates">${rlSumOdds(c.rates).map(([r,v])=>`<div style="--c:${RL_RAR[r][1]}"><b class="num">${v}%</b><span class="rl-stars">${'★'.repeat(r)}</span></div>`).join('')}</div>
     ${c.pity>0?`<div class="sm-pity"><div><span>5★ guaranteed</span><b class="num">${left===1?'next summon':`within ${left}`}</b></div><div class="bar"><i style="width:${Math.min(100,(c.pity-left)/c.pity*100)}%"></i></div></div>`:''}</div></div>`;
 }
 let rlSumK=0;
