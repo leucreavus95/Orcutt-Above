@@ -22,12 +22,12 @@ export const PIECES={
 const ROUND={round:.72,plant:.32,coat:.26,water:.38,globe:.36,stand:.3,cookpot:.4};   // these are round to walk against
 const SHINE={lantern:.8,'g-lamp':.7,'g-hearth':.35},LIGHT={lantern:[1.3,0],'g-lamp':[2,0],'g-hearth':[1.7,1],forge:[1.8,1.1],oven:[1.4,1.1],cookpot:[1.2,0]};   // LIGHT: how far it reaches, and how far in front
 export const readRooms=k=>(ROOMS[k]||'').split('|').map(f=>f.split(';').filter(Boolean).map(p=>{const[k,x,z,t,y]=p.split(',');return{k,x:x/100,z:z/100,t:t*Math.PI/180,y:(y||0)/100}}));
-/* A: {THREE, loader, want(picture): it is about to be used, skin(material): the look of things the camera sees through, addSolid} */
+/* A: {THREE, loader, want(picture): it is about to be used, skin(material, piece): the look of things the camera sees through, addSolid} */
 export function makeRooms(A){
   const{THREE}=A,files={},mats=new Map();let light=null;
   const file=f=>files[f]||(files[f]=A.loader.loadAsync('models/realm/'+f+'.glb').then(g=>{g.scene.updateMatrixWorld(true);const o={};g.scene.traverse(m=>{if(m.isMesh){o[m.name]=m;o.one=m}});return o}).catch(e=>{console.warn('Furniture',f,e);delete files[f];return null}));
   let whole=null;   // the forge as it is while somebody works at it: the camera stands right next to it then, and would see through it (realm-gather.js). The water barrel is low and always stays whole
-  const skin=(m,k)=>{if(!mats.has(k)){const map=m.material.map,s=SHINE[k];const own=new THREE.MeshLambertMaterial({map,...s&&{emissive:'#ffd9a0',emissiveMap:map,emissiveIntensity:s}});mats.set(k,k==='water'?own:A.skin(own));if(k==='forge')whole=own.clone()}return mats.get(k)};
+  const skin=(m,k)=>{if(!mats.has(k)){const map=m.material.map,s=SHINE[k];const own=new THREE.MeshLambertMaterial({map,...s&&{emissive:'#ffd9a0',emissiveMap:map,emissiveIntensity:s}});mats.set(k,k==='water'?own:A.skin(own,k));if(k==='forge')whole=own.clone()}return mats.get(k)};
   // the light on the floor under it, cut off where the room ends: x, z its middle, r how far it reaches
   const glow=(x,z,r,[w,d])=>{if(!light){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,32);g.addColorStop(0,'rgba(255,206,130,.42)');g.addColorStop(.5,'rgba(255,190,110,.15)');g.addColorStop(1,'rgba(255,180,100,0)');x.fillStyle=g;x.fillRect(0,0,64,64);light=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending})}
     const x0=Math.max(-w,x-r),x1=Math.min(w,x+r),z0=Math.max(-d,z-r),z1=Math.min(d,z+r),g=new THREE.PlaneGeometry(x1-x0,z1-z0).rotateX(-Math.PI/2).translate((x0+x1)/2,.03,(z0+z1)/2),p=g.attributes.position,u=g.attributes.uv;for(let i=0;i<4;i++)u.setXY(i,(p.getX(i)-x)/r/2+.5,(p.getZ(i)-z)/r/2+.5);return new THREE.Mesh(g,light)};

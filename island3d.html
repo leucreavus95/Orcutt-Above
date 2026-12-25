@@ -284,7 +284,7 @@ function stepHomes(dt=0){let now=null,made=0;for(const b of built){if(!b.doors)c
     const inside=inRoom(b.q,me.x,me.z,b===indoors?.5:-.1);if(inside)now=b;doors.step(b,dt,inside);if(b.room){b.room.visible=b.open>0&&(inside||!inRoom(b.q,camera.position.x,camera.position.z,.6));if(b.open)furnish.dress(b,b.items||'')}}
   if(now!==indoors){if(indoors)showFloor(indoors,0);indoors=now}
   clearView(dt);
-  me.fl=indoors?floorAt(indoors.q,me.x,me.z,me.fl):0;if(indoors)showFloor(indoors,Math.floor((me.fl+1.2)/STOREY))}
+  me.fl=indoors?floorAt(indoors.q,me.x,me.z,me.fl):0;if(indoors)showFloor(indoors,Math.floor((me.fl+.15)/STOREY))}   // the floor above comes on the last step, as in realm3d.html
 /* The camera never looks out of the inside of a house (as in realm3d.html). A house a few steps behind the student stops the camera in front of it.
    One right behind them, such as their own when they leave it, fades away while it stands in the view. Beside a wall the camera moves a step out from under the roof. */
 const CAM=11,CAM_MIN=5,camOff=[0,0],camNow=[CAM,0,0];let camRoom=CAM,aside=null;   // camNow: the same, eased, so the camera glides there
