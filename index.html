@@ -591,6 +591,9 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 }
 .arc-frame{margin:-4px -4px 2px;border-radius:12px;overflow:hidden;border:3px solid #2a2433;box-shadow:inset 0 0 0 2px rgba(255,255,255,.15),0 4px 0 #1a1622;aspect-ratio:320/140;background:#000}.arc-frame svg{display:block;width:100%;height:100%}.arc-card:hover .arc-frame{transform:translateY(-2px);transition:transform .15s}
 .arc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));grid-auto-rows:1fr;gap:16px}
+.arc-secs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.arc-secs button{border:1px solid var(--line);background:var(--surface);color:var(--text);padding:8px 16px;min-height:40px;border-radius:999px;font-weight:700;font-size:14px;line-height:1.2}
+.arc-secs button[aria-pressed="true"]{background:linear-gradient(180deg,#ffe45c,#ffc400);border-color:#ffd60a;color:var(--on-accent)}
 .arc-card{min-height:100%;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:12px}
 .arc-card .arc-frame{position:relative;width:100%;flex:none;margin:0}
 .arc-new{position:absolute;top:6px;left:6px;font:800 10px system-ui,sans-serif;letter-spacing:.06em;padding:3px 7px;border-radius:6px;background:#e23b4a;color:#fff;box-shadow:0 2px 0 rgba(0,0,0,.3)}
@@ -748,7 +751,7 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 }
 /* phones: the game's picture beside its name, the buttons under both */
 @media(max-width:700px),(max-height:460px){
-  .arc-grid{gap:12px}
+  .arc-grid{gap:12px}.arc-secs{gap:6px;margin-bottom:12px}.arc-secs button{padding:7px 12px;font-size:13px}
   .arc-card{display:grid;grid-template-columns:132px minmax(0,1fr);grid-template-rows:auto auto 1fr auto;gap:2px 12px;min-height:0;text-align:left;align-items:start}
   .arc-card .arc-frame{grid-row:1/4}
   .arc-card h3{margin:0}.arc-s{min-height:0}.arc-best{justify-content:flex-start;flex-wrap:wrap;gap:0 12px}
@@ -2694,9 +2697,9 @@ function sPlay(s){
   if(vdCfg().on&&ui.vids)return sVideos(s);
   if(a.on)chessLeftover(s);
   const card=g.on?rbCard():'',boss=card&&`<div class="shead"><h3>Boss fight</h3></div>${card}`;
-  const cards=(a.on?arcadeCards(s):'')+(vdCfg().on?videoCard(s):'');
+  const games=a.on?arcadePage(s):vdCfg().on?`<div class="arc-grid">${videoCard(s)}</div>`:'';
   const lim=a.on?(a.daily>0?`${arcLeft(s)} of ${a.daily} plays left today`:'One play is one life'):'';
-  return boss+(cards?`<div class="shead"><h3>${a.on?'Arcade':'Video break'}</h3><span class="muted">${lim}</span></div><div class="arc-grid">${cards}</div>`:'');
+  return boss+(games?`<div class="shead"><h3>${a.on?'Arcade':'Video break'}</h3><span class="muted">${lim}</span></div>${games}`:'');
 }
 ARC_ART.videos=`<rect width="320" height="140" fill="#1a1024"/><rect x="92" y="22" width="136" height="88" rx="12" fill="#2c1c3a" stroke="#ff6b6b" stroke-width="4"/><path d="M146 46l36 20-36 20z" fill="#ff6b6b"/><rect x="120" y="118" width="80" height="6" rx="3" fill="#4a3358"/>`;
 function videoCard(s){const c=vdCfg(),left=vdLeft(s);
@@ -2712,12 +2715,34 @@ function sArcade(s){
   if(ui.arc&&ui.arc.phase==='over'){const gm=ARCADE.find(g=>g.id===ui.arc.id);return`<div class="arena" style="text-align:center"><h3 class="muted">${esc(gm.name)}</h3><p class="big num reveal">${ui.arc.score}</p><p class="muted">${esc(gm.unit)}${ui.arc.info?' · '+esc(ui.arc.info):''}</p><p class="${ui.arc.nb?'good':'muted'}">${ui.arc.nb?'New personal best':'Your best: '+arcBest(s,gm.id)}</p>${arcButtons(s,gm,true)}<div class="row" style="justify-content:center"><button class="btn" data-a="arcQuit">Back to games</button></div>${lim?`<p class="muted">${lim}</p>`:''}</div>`}
   return'';
 }
-function arcadeCards(s){
-  const a=state.settings.arcade,games=ARCADE.filter(g=>!a.off[g.id]);
-  return`${games.map(g=>{const top=arcTop(g.id,s.classId,1)[0];return`<div class="panel arc-card"><div class="arc-frame">${arcArt(g.id)}${g.frame?`<span class="arc-new">3D${g.id==='heist3d'?' · 1 to 4 players':''}</span>`:''}${g.id==='pong'?'<span class="arc-new">Solo · 1v1</span>':''}<button class="arc-info" data-a="arcInfo" data-v="${g.id}" aria-label="About ${esc(g.name)} and class scores">i</button></div>
+// The sections of the arcade, one row of buttons and one section at a time. A new game goes into a line here; one that is in none shows up under All
+const ARC_SECS=[
+ ['friends','With friends','soccer3d chess heist3d pong'],
+ ['sports','Sports','hoops3d home3d touch3d golf3d volley3d dodge3d tether3d glide3d pool3d flag3d ping3d pins3d penalty3d puck3d tug3d field3d dunk3d dive3d'],
+ ['run','Run and jump','hall3d late3d cross3d hop3d swing3d climb3d trick3d museum3d wall3d steps3d dino3d spiral3d fizz3d boing3d ruler3d orbit3d flip3d gate3d cannon3d hills3d dash3d dash flap'],
+ ['race','Racing','kart3d drift3d rider3d skate3d sled3d snow3d skyline3d tube3d busrush3d route3d cup3d'],
+ ['party','Party','paint3d drop3d band3d duck3d splash3d bridge3d potato3d bubble3d chalk3d boxcar3d chair3d freeze3d foam3d'],
+ ['puzzle','Puzzles','cubes3d yarn3d march3d swap3d nibble3d snake pegs3d sprinkle3d jars3d bus3d gumball3d books3d roll3d supply3d combo3d'],
+ ['aim','Timing','stack3d pancake3d chop3d stomp3d candle3d pencil3d bottle3d sling3d pinball3d slice3d dutch3d tiles3d moon3d'],
+ ['shop','Shops','store3d snack3d lunch3d bake3d wash3d crayon3d bee3d sprout3d dig3d brick3d leaf3d claw3d pond3d snowball3d hole3d'],
+ ['brave','Adventure','horde3d desk3d mice3d camp3d lights3d abyss'],
+].map(([k,n,l])=>[k,n,l.split(' ')]);
+// what this student sees: their own games first, once they have played, most played in front
+function arcSecs(s){
+  const off=state.settings.arcade.off,plays=id=>((s.arc||{})[id]||{}).plays||0,all=[...new Set([...ARC_SECS.flatMap(x=>x[2]),...ARCADE.map(g=>g.id)])].filter(id=>!off[id]);
+  return[['mine','My games',all.filter(plays).sort((a,b)=>plays(b)-plays(a)).slice(0,12)],...ARC_SECS.map(([k,n,l])=>[k,n,l.filter(id=>!off[id])]),...(vdCfg().on?[['video','Video break',['videos']]]:[]),['all','All',all]].filter(x=>x[2].length);
+}
+function arcadePage(s){
+  const L=arcSecs(s);if(!L.length)return'';const now=L.find(x=>x[0]===ui.arcSec)||L[0];
+  return`<div class="arc-secs" role="group" aria-label="Kinds of games">${L.map(x=>`<button data-a="arcSec" data-v="${x[0]}" aria-pressed="${x===now}">${x[1]}</button>`).join('')}</div><div class="arc-grid">${now[2].map(id=>arcadeCard(s,id)).join('')}</div>`;
+}
+function arcadeCard(s,id){
+  if(id==='abyss')return abyssCard(s);if(id==='soccer3d')return rumbleCard(s);if(id==='chess')return chessCard(s);if(id==='videos')return videoCard(s);
+  const g=ARCADE.find(x=>x.id===id),top=arcTop(g.id,s.classId,1)[0];
+  return`<div class="panel arc-card"><div class="arc-frame">${arcArt(g.id)}${g.frame?`<span class="arc-new">3D${g.id==='heist3d'?' · 1 to 4 players':''}</span>`:''}${g.id==='pong'?'<span class="arc-new">Solo · 1v1</span>':''}<button class="arc-info" data-a="arcInfo" data-v="${g.id}" aria-label="About ${esc(g.name)} and class scores">i</button></div>
      <h3>${esc(g.name)}</h3><p class="muted arc-s">${esc(g.s||'')}</p>
      <p class="arc-best"><span>Best <b class="num">${arcBest(s,g.id)}</b></span>${g.id==='pong'?`<span>W–L <b class="num">${(s.duel||{}).w||0}</b>–<b class="num">${(s.duel||{}).l||0}</b></span>${rallyGo(s,g).n?`<span class="dot-on">${rallyGo(s,g).n} online</span>`:''}`:top&&arcBest(top,g.id)?`<span>Class <b class="num">${arcBest(top,g.id)}</b></span>`:''}${g.id==='heist3d'&&heistGo(s,g).n?`<span class="dot-on">${heistGo(s,g).n} online</span>`:''}</p>
-     ${g.id==='pong'?rallyGo(s,g).html:g.id==='heist3d'?heistGo(s,g).html:`<div class="arc-go">${arcButtons(s,g)}</div>`}</div>`}).join('')}${a.off.abyss?'':abyssCard(s)}${a.off.soccer3d?'':rumbleCard(s)}${a.off.chess?'':chessCard(s)}`;
+     ${g.id==='pong'?rallyGo(s,g).html:g.id==='heist3d'?heistGo(s,g).html:`<div class="arc-go">${arcButtons(s,g)}</div>`}</div>`;
 }
 function tArcade(){
   const a=state.settings.arcade;
@@ -3387,6 +3412,7 @@ const A={
     const mine=ui.drop;
     if(!still)setTimeout(()=>{mine.phase='done';if(ui.modal&&ui.modal.type==='drops'&&ui.drop===mine)renderModal();
       else if(ui.sId===s.id)toast(r.dupe?`You already had ${r.item.name}. ${d.dupe} coins back.`:`You got ${r.item.name}. It's in your Locker.`,null,5000)},950)},
+  arcSec(d){ui.arcSec=d.v;render()},
   arcInfo(d){ui.modal={type:'arcinfo',id:d.v};renderModal()},
   arcPlay(d){const s=S(ui.sId),a=state.settings.arcade,gm=ARCADE.find(x=>x.id===d.v);if(!s||!gm||a.off[gm.id]||s.coins<payCost(gm.id)||arcLeft(s)<=0||gm.frame&&netGone())return;
     arcStop();const paid=payCost(gm.id);s.coins-=paid;arcCount(s);s.arc=s.arc||{};const r=s.arc[gm.id]=s.arc[gm.id]||{best:0,plays:0};if(r.save)delete r.save;r.plays++;save();ui.arc={id:gm.id,phase:'play',m:d.m,paid};render()},
