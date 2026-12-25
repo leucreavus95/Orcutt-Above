@@ -31,7 +31,11 @@ export const SIZE={
   'pc-fence':{R:1.1,w:2.15,solid:[[0,0,2.2,.3]]},
   'pc-rowboat':{R:1.7,solid:[[0,0,1.6,3.2]]},
   'maze-tablet':{R:.8,solid:[[0,0,1,.8]]},stone:{R:.7,solid:[[0,0,.8,.7]]},'camp-haystack':{R:1.2,solid:[[0,0,1.5,1.5]]},'camp-hay':{R:2.3,solid:[[0,0,4.4,1.1]]},'camp-scarecrow':{R:.7,solid:[[0,0,.4,.4]]},'camp-scareblue':{R:.7,solid:[[0,0,.4,.4]]},
-  'camp-fallenlog':{R:2.4,solid:[[0,0,4.4,1.1]]},'camp-stumpbare':{R:.6,solid:[[0,0,.6,.6]]},'root-broken':{R:.6,solid:[[0,0,.5,.5]]}};
+  'camp-fallenlog':{R:2.4,solid:[[0,0,4.4,1.1]]},'camp-stumpbare':{R:.6,solid:[[0,0,.6,.6]]},'root-broken':{R:.6,solid:[[0,0,.5,.5]]},
+  'camp-dragonskull':{R:1.7,solid:[[0,0,2.4,2.6]]},'maze-e-coal':{R:1.2,solid:[[0,0,1.7,1.7]]},burnt:{R:.4,solid:[[0,0,.35,.35]]},'camp-upboat':{R:1.7,solid:[[0,0,1.7,3]]},'maze-t-coral':{R:.5,solid:[[0,0,.8,.8]]},'camp-mast':{R:3.1,solid:[[0,0,1,5.6]]},
+  'camp-netrack':{R:1.3,solid:[[0,0,2.4,.6]]},'camp-diver':{R:1,solid:[[0,0,1.4,1.4]]},column:{R:.3,solid:[[0,0,.36,.36]]},crystal:{R:.45,solid:[[0,0,.6,.6]]},'camp-choirbench':{R:1.4,solid:[[0,0,2.6,.9]]},'camp-grave':{R:.9,solid:[[0,0,1.4,.8]]},
+  mushroom:{R:.4,solid:[[0,0,.3,.3]]},'camp-hush':{R:.7,solid:[[0,0,.9,.9]]},'maze-s-snowrock':{R:.8,solid:[[0,0,1.2,1.2]]},'camp-snowman':{R:.9,solid:[[0,0,1.2,1.2]]},'camp-icespike':{R:.45,solid:[[0,0,.6,.6]]},
+  'camp-iceblocks':{R:.9,solid:[[0,0,1.5,1]]},'camp-ribboncairn':{R:.6,solid:[[0,0,.9,.9]]},'camp-bookheap':{R:.9,solid:[[0,0,1.1,1.4]]},'camp-lectern':{R:.7,solid:[[0,0,1,.8]]},'camp-globe':{R:.8,solid:[[0,0,1.1,1.1]]}};
 // [piece, x and z from the middle of the village, turn]. The well is the middle of the square, turned to the stall (STALL_AT in realm3d.html)
 export const DRESS={
   g0:[['pc-well',0,0,.24],['pc-flowerbed',2.55,-9.84,6.5],['pc-barrels',-14.26,-16.41,4.93],['pc-barrels',15.65,-3.2,-1.57],['pc-cart',2.54,-24.27,8.07],['pc-woodpile',31.91,-8.55,3.14],['pc-woodpile',15.65,0.66,-1.57]],
@@ -43,12 +47,19 @@ export const DRESS={
   a2:[['pc-well',0,0,0.91],['pc-flowerbed',-14.24,20.83,9.03],['pc-flowerbed',-0.83,-21.43,5.48],['pc-flowerbed',8.97,-31.93,4.99],['pc-barrels',4.64,11.34,9.33],['pc-barrels',8.4,-20.7,5.89],['pc-cart',5.31,16.42,7.76],['pc-woodpile',2.04,23.55,12.47],['pc-woodpile',10.58,-35.53,3.42]]};
 // one landmark in each land: [x, z, turn]
 export const MARKS={'g':[-135.5,136,-0.61],'e':[109.05,92.13,-0.61],'t':[-161.41,10,2.76],'l':[147.5,7,-.53],'d':[-169.69,-133.14,2.51],'s':[7.72,-142.14,-3.08],'a':[63.46,-16.63,0.37]};
-/* What stands at the edges of the three wide meadows of Greenhollow, where Boulderback stops and fights (stops in realm-roamrules.js): a ring of old stones,
-   a hay field and a fallen wood. Off his walk and off the roads, and never inside a meadow, because he needs that room: [piece, x, z, turn, size] */
+/* What stands at the edges of the meadows where the walking bosses stop and fight (stops in realm-roamrules.js). Greenhollow has a ring of old stones,
+   a hay field and a fallen wood. Off their walks, the roads and the races, and never inside a meadow, because a boss needs that room: [piece, x, z, turn, size] */
 const FIELDS=[
   ['maze-tablet',-77.2,102.6,5.06,2.1],['maze-tablet',-79.5,98.6,5.46,1.7],['maze-tablet',-95.6,93.4,6.43,1.8],['stone',-98.6,93.9,7.12,2.2],['maze-tablet',-101.1,95.1,6.89,2.3],['maze-tablet',-103.7,96.7,7.21,1.9],['maze-tablet',-105.3,99.4,7.20,2.2],['stone',-107.1,101.6,9.45,1.8],['maze-tablet',-107.0,103.7,7.57,1.8],['maze-tablet',-87.4,126.4,3.49,2],['stone',-83.8,125.7,4.58,2.3],
   ['camp-haystack',-126.6,124.6,3.76,1.25],['camp-haystack',-123.7,123.0,5.65,1],['camp-scarecrow',-119.8,119.8,3.94,1.1],['camp-hay',-149.5,112.4,8.20,1],['pc-cart',-147.2,116.8,9.28,1.15],['camp-haystack',-144.3,121.2,9.67,1.35],['camp-scareblue',-140.2,123.4,8.94,1.1],['camp-hay',-136.4,125.5,9.08,1],
-  ['camp-fallenlog',-30.5,132.1,5.00,1.2],['camp-stumpbare',-32.1,127.9,5.18,1.7],['camp-fallenlog',-35.1,123.4,5.39,1.35],['camp-stumpbare',-40.0,121.0,7.99,1.5],['stone',-57.5,135.2,8.94,2],['root-broken',-56.0,139.9,8.81,2.2],['stone',-52.0,145.5,11.81,2.4],['root-broken',-42.1,147.7,5.28,1.9]];
+  ['camp-fallenlog',-30.5,132.1,5.00,1.2],['camp-stumpbare',-32.1,127.9,5.18,1.7],['camp-fallenlog',-35.1,123.4,5.39,1.35],['camp-stumpbare',-40.0,121.0,7.99,1.5],['stone',-57.5,135.2,8.94,2],['root-broken',-56.0,139.9,8.81,2.2],['stone',-52.0,145.5,11.81,2.4],['root-broken',-42.1,147.7,5.28,1.9],
+  // the walking bosses' meadows in the other six lands, a few pieces each
+  ['camp-dragonskull',98.2,154.2,3.32,0.8],['maze-e-coal',111.6,131.4,5.90,1],['burnt',105.0,127.0,7.02,2.6],['maze-e-coal',94.7,155.6,10.99,0.8],['burnt',162.3,148.5,4.19,2.4],['maze-e-coal',143.5,131.4,7.39,1],['burnt',156.3,130.7,7.85,2.2],['camp-dragonskull',180.8,108.0,6.22,0.7],['maze-e-coal',167.5,112.5,8.07,1],['burnt',164.4,125.4,8.72,2.5],
+  ['camp-upboat',-167.7,-11.3,4.95,1],['maze-t-coral',-161.7,-18.4,4.28,2.2],['camp-mast',-181.2,-44.2,7.76,0.9],['maze-t-coral',-191.1,-39.1,9.07,2.6],['camp-netrack',-196.5,-26.0,7.85,1.1],['maze-t-coral',-142.8,-63.4,6.59,2.4],['camp-netrack',-149.7,-67.0,6.02,1.1],['camp-upboat',-160.7,-67.0,7.43,1],['maze-t-coral',-171.8,-54.3,10.59,2],['maze-t-coral',-78.5,-56.4,4.86,2.4],['camp-mast',-77.6,-63.4,6.20,0.9],['camp-diver',-98.3,-77.9,6.54,0.9],
+  ['column',156.6,-104.8,4.49,2.6],['column',158.3,-109.5,5.54,1.7],['camp-choirbench',154.3,-122.3,5.50,1],['crystal',139.0,-125.6,7.13,2],['column',130.9,-118.1,9.42,2.4],['column',121.2,-83.9,3.40,2.5],['crystal',126.0,-86.4,4.84,1.8],['camp-choirbench',130.3,-98.2,4.89,1],['column',105.9,-99.2,8.29,2],['crystal',98.8,-84.8,5.90,2],['column',83.9,-86.6,7.81,2.4],['camp-choirbench',79.2,-69.8,8.38,1],['column',82.0,-66.4,10.73,1.7],
+  ['camp-grave',-36.2,-120.2,4.64,1],['camp-grave',-47.9,-138.3,5.92,1.15],['mushroom',-52.0,-139.0,6.28,2],['camp-grave',-56.3,-138.9,6.69,0.9],['mushroom',-67.5,-117.4,9.20,2.6],['mushroom',-91.4,-86.4,6.01,2.6],['camp-hush',-89.0,-90.0,4.28,1.1],['camp-grave',-117.8,-106.6,7.34,1],['mushroom',-119.9,-92.7,8.62,2.2],['camp-grave',-71.1,-154.3,4.70,1],['mushroom',-91.3,-167.6,7.63,2.4],['camp-grave',-94.9,-165.7,6.99,1.1],['camp-grave',-97.9,-163.0,7.04,0.9],
+  ['maze-s-snowrock',63.8,-218.6,3.67,1.4],['camp-snowman',71.0,-225.0,4.28,0.85],['camp-icespike',72.4,-230.6,5.63,2.2],['camp-iceblocks',40.6,-239.2,7.72,1.1],['camp-ribboncairn',7.7,-246.3,7.07,1.6],['camp-icespike',4.9,-242.1,9.42,2.4],['maze-s-snowrock',3.6,-237.3,8.77,1.3],['camp-snowman',4.4,-231.0,8.20,0.85],
+  ['camp-bookheap',49.9,-54.1,4.95,1],['camp-lectern',50.3,-58.0,4.80,1],['column',37.0,-68.6,7.46,2.2],['camp-bookheap',26.0,-57.0,9.85,1.1],['camp-globe',-20.6,-9.0,4.19,1],['camp-bookheap',-19.2,-17.1,5.89,1.1],['column',-25.0,-25.4,6.16,2.4],['camp-bookheap',-41.4,-21.0,9.33,0.9],['column',-41.4,-9.0,9.88,1.8],['column',-30.9,-61.7,3.49,2.4],['camp-bookheap',-27.4,-64.0,5.04,1],['camp-lectern',-33.0,-84.6,6.11,1],['camp-bookheap',-38.1,-84.6,8.94,1.15],['column',-46.8,-69.8,9.12,1.7]];
 // how deep a landmark stands in the ground, where its foot isn't flat: the ship's keel, the lantern tree's roots, the corners of the leaning books
 const SUNK={t:1.1,d:.34,a:.55};
 /* The shrine of each land's boss, at the end of a short path that leaves the roads: a paved court, a gate at its front, fires or lamps along the way in,
@@ -116,7 +127,7 @@ export function makePieces(A){
       for(const e of[-1,1]){const x=gx+ux*1.5+uz*e*3.1,z=gz+uz*1.5-ux*e*3.1;if(roadDist(x,z)<1)continue;put('pc-banner',x,z,Math.atan2(ux,uz),{cloth:color});A.solidC(x,z,.45)}},
     // everything with a place of its own
     build(){for(const P of A.PADS){for(const[k,x,z,r]of DRESS[P.n.id]||[])put(k,P.x+x,P.z+z,r,{tint:k==='pc-flowerbed'?null:TINT[P.n.reg]})}
-      for(const[k,x,z,r,size]of FIELDS)put(k,x,z,r,{size,far:120});
+      for(const[k,x,z,r,size]of FIELDS)put(k,x,z,r,{size,far:90});
       for(const r in MARKS){if(!MARKS[r])continue;const[x,z,a]=MARKS[r];put('lm-'+r,x,z,a,{far:160,sink:SUNK[r]||.12,tilt:r==='t'?.07:0,glow:r==='e'?.3:r==='d'?.2:0})}
       DOCKS.forEach(([x,z,a],i)=>{const y=dockY(DOCKS[i]),g=new THREE.Group(),s=Math.sin(a),c=Math.cos(a);g.position.set(x,y-DECK.top,z);g.rotation.y=a;scene.add(g);all.push({g,x,z,far:120});
         later(x,z,()=>{const m=bit('pc-dock');m.position.z=2.6;g.add(m);const b=bit('pc-rowboat');b.position.set(2.5,DECK.top-y-.5,4.2);b.rotation.y=.12;g.add(b);g.userData.boat=b})})},

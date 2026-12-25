@@ -1188,12 +1188,12 @@ function tuftCell(i,j){const k=i+','+j;let t=tuftCells.get(k);if(t!==undefined)r
     const c=g==='l'||g==='a'?new THREE.Color(BARE[g]):regionColor(g,x,z,1,false),bl=BLOOM[g]&&r()<.09?new THREE.Color(BLOOM[g][r()*BLOOM[g].length|0]):null;c.multiplyScalar(.95+r()*.4);t={x,z,y:heightAt(x,z)-.04,a:r()*6.28,s:.75+r()*.75,c,bl,g}}
   tuftCells.set(k,t);return t}
 const tuftO=new THREE.Object3D();
-/* Wild flowers in Greenhollow's wide meadows, in drifts of one color, so the ground a boss needs for its fight isn't bare. They stand on every device, one draw call
+/* Wild flowers in the wide meadows of the green lands, in drifts of one color, so the ground a boss needs for its fight isn't bare. They stand on every device, one draw call
    for each meadow, and are seen from far away. Everyone walks through them. */
 const wildflowers=[];
-function buildFlowers(){for(const m of ROAMERS.g.stops.map(s=>s.at)){const r=seed('flowers'+m),L=[],R=m[2]+3,N=620;
+function buildFlowers(){for(const g of['g','t','l'])for(const m of ROAMERS[g].stops.map(s=>s.at)){const r=seed('flowers'+m),L=[],R=m[2]+3,N=g==='g'?620:300;
     for(let k=0;k<9000&&L.length<N;k++){const a=r()*6.283,d=Math.sqrt(r())*R,x=m[0]+Math.sin(a)*d,z=m[1]+Math.cos(a)*d,drift=vnoise(x*.21+9,z*.21+31),j=r(),c=r();
-      if(drift<.5+j*.12||roadDist(x,z)<2.4||brookDist(x,z)<2||!standsFree(x,z,.3))continue;const B=BLOOM.g;L.push([x,z,r()*6.283,1.25+r()*.8,B[(vnoise(x*.09+70,z*.09+5)*7+c*1.1|0)%B.length]])}
+      if(drift<.5+j*.12||roadDist(x,z)<2.4||regAt(...M2(x,z))!==g||brookDist(x,z)<2||!standsFree(x,z,.3))continue;const B=BLOOM[g];L.push([x,z,r()*6.283,1.25+r()*.8,B[(vnoise(x*.09+70,z*.09+5)*7+c*1.1|0)%B.length]])}
     const q=new THREE.InstancedMesh(blooms.geometry,sway(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),75),L.length||1);q.count=L.length;q.receiveShadow=true;
     L.forEach(([x,z,a,s,c],i)=>{tuftO.position.set(x,heightAt(x,z)-.03,z);tuftO.rotation.y=a;tuftO.scale.setScalar(s);tuftO.updateMatrix();q.setMatrixAt(i,tuftO.matrix);q.setColorAt(i,new THREE.Color(c))});
     q.computeBoundingSphere();scene.add(q);wildflowers.push({q,x:m[0],z:m[1],R})}}
