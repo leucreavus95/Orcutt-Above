@@ -6,15 +6,15 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {rigSheep,stepSheep} from './realm-sheep.js?v=202612251020';
-import {makeFire} from './realm-fire.js?v=202612251020';
-import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612251020';
-import {GATEWAY,offLeaf} from './realm-village.js?v=202612251020';
-import {fuse,inTurn,waitingTurns,turnUsed,turnDone} from './realm-light.js?v=202612251020';
-import {darkOf,hushModel} from './realm-dark.js?v=202612251020';
-import {coldOf,fireBowl} from './realm-cold.js?v=202612251020';
-import {goalsOf} from './realm-campgoals.js?v=202612251020';
-import {shelvesOf} from './realm-shelves.js?v=202612251020';
+import {rigSheep,stepSheep} from './realm-sheep.js?v=202612251111';
+import {makeFire} from './realm-fire.js?v=202612251111';
+import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612251111';
+import {GATEWAY,offLeaf} from './realm-village.js?v=202612251111';
+import {fuse,inTurn,waitingTurns,turnUsed,turnDone} from './realm-light.js?v=202612251111';
+import {darkOf,hushModel} from './realm-dark.js?v=202612251111';
+import {coldOf,fireBowl} from './realm-cold.js?v=202612251111';
+import {goalsOf} from './realm-campgoals.js?v=202612251111';
+import {shelvesOf} from './realm-shelves.js?v=202612251111';
 // what the gate doors are dyed with, by land
 const DOOR={g:'#ffffff',e:'#b08a80',t:'#cfe0dc',l:'#ffe2ac',d:'#a99cc8',s:'#cfe0f0',a:'#e8b890'};
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -43,7 +43,9 @@ export function makeCamps(A,spots){
   const bang=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.font='900 58px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineWidth=9;x.strokeStyle='#3a0a0a';x.strokeText('!',32,34);x.fillStyle='#ffd23a';x.fillText('!',32,34);return new THREE.CanvasTexture(c)})();
   const sign=(t,s,c,w)=>{const L=A.labelTex(t,s,c),q=A.shy(new THREE.Sprite(new THREE.SpriteMaterial({map:L.t,transparent:true,depthTest:false})));q.scale.set(w,w/L.a,1);q.renderOrder=5;return q},
     // a person's name and quest mark hang from the head and rise straight up the screen, so they stay in line above it from every side
-    overHead=(q,y)=>{q.position.y=HEAD;q.center.y=.5-(y-HEAD)/q.scale.y;return q},HEAD=1.6;
+    overHead=(q,y)=>{q.position.y=HEAD;q.center.y=.5-(y-HEAD)/q.scale.y;q.userData.size=[q.scale.x,q.scale.y];return q},HEAD=1.6,
+    // closer to the camera than the student is, name and mark keep their size on the screen: over somebody behind the student they lay big behind the buttons. 5.5 m where the camera comes close (as TAGFAR in realm-crowd.js)
+    tagAt=new THREE.Vector3(),tagSize=(q,tagFar)=>{const s=q&&q.userData.size;if(!s||!A.camera)return;const k=Math.min(1,Math.max(.06,A.camera.position.distanceTo(q.getWorldPosition(tagAt))/tagFar));q.scale.set(s[0]*k,s[1]*k,1)};
 
   // the sign over somebody's head: ! has a quest, ? takes one back, talk (a speech bubble) has something to say
   const MARKS={},markTex=k=>MARKS[k]||(MARKS[k]=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.lineJoin='round';x.strokeStyle='#2a1a08';
@@ -356,7 +358,7 @@ export function makeCamps(A,spots){
   // most places in the story are a short walk from a node; real: out in the open, at its true place on the map
   const whereIs=s=>(s.real?A.W2:A.spotAt)(s.x,s.y);
   function makeThing(s){const[x,z]=whereIs(s),y=A.heightAt(x,z),g=new THREE.Group(),T={s,x,z,g,solids:[],r:1.7};g.position.set(x,y,z);scene.add(g);
-    if(s.kind==='npc'){const F=A.person(s.who);g.add(F);if(s.who.mon)T.own=F;const L=overHead(sign(s.label,'','#ffd96a',2.6),2.6);g.add(L);T.r=2.3;const o=A.solidC(x,z,.4);o.soft=true;T.solids.push(o)}   // soft: not everybody has them there, so villagers don't plan around them, they step aside (realm-walkers.js)
+    if(s.kind==='npc'){const F=A.person(s.who);g.add(F);if(s.who.mon)T.own=F;const L=T.name=overHead(sign(s.label,'','#ffd96a',2.6),2.6);g.add(L);T.r=2.3;const o=A.solidC(x,z,.4);o.soft=true;T.solids.push(o)}   // soft: not everybody has them there, so villagers don't plan around them, they step aside (realm-walkers.js)
     else if(s.kind==='mon'){const c=A.figure(s.big?2:1.4);A.enemyModel(c,s.mon,s.big?2:1.4,'g');g.add(c);T.mon=c}
     else if(s.kind==='void'){const d=new THREE.Mesh(new THREE.CircleGeometry(3.6,30).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#ffffff'}));d.position.y=.12;g.add(d);T.puffs=[];for(let i=0;i<14;i++){const q=new THREE.Sprite(new THREE.SpriteMaterial({map:VOID,transparent:true,depthWrite:false,opacity:.9})),a=i/14*6.28;q.position.set(Math.sin(a)*2.9,1+Math.random(),Math.cos(a)*2.9);q.scale.setScalar(2.6+Math.random()*1.6);g.add(q);T.puffs.push(q)}T.r=4.7;T.solids.push(A.solidC(x,z,3.6))}
     else if(s.kind==='print'){const dir=s.to?Math.atan2(s.to[0]-s.x,s.to[1]-s.y):0;for(let i=0;i<4;i++){const p=new THREE.Mesh(new THREE.CircleGeometry(.2,10).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#f4ecd8',transparent:true,opacity:.85,depthWrite:false}));p.scale.set(.7,1,1.3);p.rotation.y=dir;const f=i*.75-.6,sd=i%2?.24:-.24;p.position.set(Math.sin(dir)*f+Math.cos(dir)*sd,.1,Math.cos(dir)*f-Math.sin(dir)*sd);p.position.y=A.heightAt(x+p.position.x,z+p.position.z)-y+.1;g.add(p)}}
@@ -409,8 +411,9 @@ export function makeCamps(A,spots){
   let next=null;
   // n.go: a kind of thing instead of a place (chop, mine, pick, bench, fire); the marker stands on the nearest one
   // back: every monster of the kind a step asks for was just beaten; the marker stands where the first one returns, and the line counts down to it
-  const line=()=>{const s=Math.ceil((next.back||0)/1000);return next.n.d+(s>0?` · back in ${s/60|0}:${String(s%60).padStart(2,'0')}`:'')};
-  function aimNext(){const n=next.n,q=n.go&&A.guide&&A.guide(n.go),k=camps.find(c=>A.NODE[c.id].x===n.x&&A.NODE[c.id].y===n.y),[x,z]=q||(k?A.doorAt(A.NODE[k.id]):whereIs(n));next.x=x;next.z=z;next.back=q&&q[2];if(!shown)box.querySelector('span').textContent=line();beam.position.set(x,A.heightAt(x,z)+20,z)}
+  // hard: the level of the monster it leads to, when that is too strong for the team and nothing easier will do
+  const line=()=>{const s=Math.ceil((next.back||0)/1000);return next.n.d+(s>0?` · back in ${s/60|0}:${String(s%60).padStart(2,'0')}`:'')+(next.hard?` · Careful: level ${next.hard}, your team is level ${A.data().story.lv}`:'')};
+  function aimNext(){const n=next.n,q=n.go&&A.guide&&A.guide(n.go),k=camps.find(c=>A.NODE[c.id].x===n.x&&A.NODE[c.id].y===n.y),[x,z]=q||(k?A.doorAt(A.NODE[k.id]):whereIs(n));next.x=x;next.z=z;next.back=q&&q[2];next.hard=q&&q[3];if(!shown)box.querySelector('span').textContent=line();beam.position.set(x,A.heightAt(x,z)+20,z)}
   // do: a step of gathering or crafting. Its line is short and says how much is missing, so it also shows on a phone
   function setNext(n){const fresh=next&&(next.n.n!==n.n||next.n.d!==n.d);next={n,t:0};aimNext();if(shown)return;box.classList.toggle('do',!!n.go);box.querySelector('b').textContent=n.n;if(fresh){box.classList.remove('new');void box.offsetWidth;box.classList.add('new')}}
 
@@ -438,7 +441,7 @@ export function makeCamps(A,spots){
     for(const T of things.values())if(T.s.kind==='flame'&&!T.s.on&&Math.hypot(T.x-me.x,T.z-me.z)<2.4)return['Take a flame',()=>{const r=B.touch('flame');if(r&&r.carry)C.p=1;return r}];
     for(const T of things.values())if(T.s.use&&!T.s.on&&Math.hypot(T.x-me.x,T.z-me.z)<T.reach)return[T.s.use,()=>B.touch(T.s.id)];
     for(const T of things.values()){if(T.s.use)continue;if(!T.bell&&!(T.glint&&T.glint.visible)||Math.hypot(T.x-me.x,T.z-me.z)>2.4)continue;
-      if(T.glint)return['Dig it out',()=>B.touch(T.s.id)];if(!T.s.on)return['Ring the '+T.s.name+' bell',()=>{T.swing=2.5;return B.touch(T.s.id)}]}
+      if(T.glint)return['Dig it out',()=>B.touch(T.s.id)];if(!T.s.on)return['Ring the '+T.s.name+' bell',()=>{T.swing=2.5;rung={k:T.s.name,till:Date.now()+3000};return B.touch(T.s.id)}]}
     // people come last, so nobody who stands beside a thing takes its key. Where two stand together, the one with a sign goes first
     let who=null,best=9;for(const T of things.values())if(T.who){const d=Math.hypot(T.who[0]-me.x,T.who[1]-me.z),v=d-({'!':6,'?':6,talk:3}[T.s.mark]||0);if(d<2.4&&d<work&&v<best){best=v;who=T.who}}
     if(!who)return gateHere(GATEWAY.r);
@@ -446,14 +449,14 @@ export function makeCamps(A,spots){
 
   /* ---------- a flame carried by hand (The Cold Forge) ----------
      The wind comes every 7 seconds, with a second of warning. Walking in it or running at any time shrinks the flame. */
-  const C={p:1,g:null};
+  const C={p:1,g:null},FLAME=p=>.17+p*.2;let rung=null;
   function carry(dt,now,speed,quiet){const T=[...things.values()].find(q=>q.s.kind==='flame'),on=!!(T&&T.s.on);if(!C.g){if(!on)return;C.g=flame();scene.add(C.g);C.box=document.createElement('div');C.box.className='flm hudbar';C.box.innerHTML='<b>Flame</b><u><i></i></u><span></span>';document.querySelector('.hud').appendChild(C.box);
       const st=document.createElement('style');st.textContent='.flm{position:absolute;left:50%;top:max(16%,62px);transform:translateX(-50%);width:190px;text-align:center;font:700 13px system-ui,sans-serif;text-shadow:0 1px 3px #000}.flm u{display:block;height:11px;margin:4px 0;border-radius:6px;background:rgba(10,16,30,.75);border:1px solid rgba(255,255,255,.5);overflow:hidden}.flm i{display:block;height:100%;background:linear-gradient(90deg,#ff7a1c,#ffd23a)}';document.head.appendChild(st);
       C.dust=[];for(let i=0;i<18;i++){const q=new THREE.Mesh(new THREE.BoxGeometry(1.5,.03,.03),new THREE.MeshBasicMaterial({color:'#f4e6d4',transparent:true,opacity:0,depthWrite:false}));q.userData={o:i/18,a:(i*37%18)/18,y:.4+(i%6)*.4};scene.add(q);C.dust.push(q)}}
     C.g.visible=on;C.box.style.display=on?'':'none';if(!on){C.dust.forEach(q=>q.visible=false);C.t=0;C.p=1;return}
     if(!quiet)C.t=(C.t||0)+dt;const u=C.t%7,blow=u>4.6,warn=u>3.6&&!blow;
     if(!quiet){if(speed>RUN)C.p-=dt*.3;if(blow&&speed>.6)C.p-=dt*.55;else if(speed<=RUN)C.p=Math.min(1,C.p+dt*.06)}
-    const y=A.heightAt(me.x,me.z)+me.jy;C.g.position.set(me.x+Math.sin(me.yaw)*.46,y+1.06,me.z+Math.cos(me.yaw)*.46);C.g.scale.setScalar(.22+C.p*.3);C.g.rotation.z=blow?-.5:0;
+    const y=A.heightAt(me.x,me.z)+me.jy;C.g.position.set(me.x+Math.sin(me.yaw)*.46,y+1.06,me.z+Math.cos(me.yaw)*.46);C.g.scale.setScalar(FLAME(C.p));C.g.rotation.z=blow?-.5:0;
     C.box.querySelector('i').style.width=Math.max(0,C.p*100)+'%';C.box.querySelector('span').textContent=blow?'Stand still!':warn?'The wind is coming':'Walk, don’t run';
     for(const q of C.dust){const w=q.userData;w.o=(w.o+dt*(blow?.9:.3))%1;q.visible=true;q.position.set(me.x+9-w.o*18,y+w.y,me.z-6+w.a*12);q.material.opacity=blow?.7:warn?.25:0}
     if(C.p<=0){C.p=1;const r=B.touch('flamelost');if(r&&r.msg)say(r.msg,4200)}}
@@ -500,7 +503,8 @@ export function makeCamps(A,spots){
         // a pack that gave chase fights wherever it catches the student. One that hasn't noticed can only be surprised from inside, never through the wall
         if(hit&&(inC||hit==='face')){const many=c.horn&&left.length>1,r=B.campFight(c.id,many?left:[i],many?'horn':P.blind?'dazzle':c.lamps&&!inLight(c,P)?'dark':c.heat&&c.warm<NUMB?'cold':hit);if(r&&r.ok){A.freeze();GO.drop();c.packs.forEach(q=>q.home());break}else{P.home();P.cd=4;if(r&&r.msg)say(r.msg)}}}
       if(c.horn&&!left.some(i=>/alert|chase/.test(c.packs[i].st)))c.horn=false;}   // everyone gave up
-    for(const[k,T]of things){const d=Math.hypot(T.x-me.x,T.z-me.z);T.g.visible=d<110;if(d>60){T.on=false;continue}
+    const tagFar=Math.max(5.5,A.camera?A.camera.position.distanceTo(tagAt.set(me.x,A.heightAt(me.x,me.z)+1.6,me.z)):0);
+    for(const[k,T]of things){const d=Math.hypot(T.x-me.x,T.z-me.z);T.g.visible=d<110;if(d>60){T.on=false;continue}tagSize(T.name,tagFar);tagSize(T.dot,tagFar);
       if(T.bell){T.swing=Math.max(0,(T.swing||0)-dt);T.bell.rotation.x=Math.sin(now*.009)*.5*Math.min(1,T.swing)}if(T.glint){T.glint.visible=seaLevel(tide.t)<.3;T.glint.rotation.y=now*.002;T.glint.scale.setScalar(.8+Math.sin(now*.006)*.25)}
       if(T.shine)T.shine.position.x=Math.sin(now*.0011)*.3;if(T.s.kind==='spire')T.swing=T.s.on?1:.35;if(T.puffs)T.puffs.forEach((q,i)=>{q.position.y=1.1+Math.sin(now*.0012+i)*.5});if(T.dot)T.dot.position.y+=Math.sin(now*.005)*.003;
       // Dot, who has a model of her own: like the villagers she turns to the student only while they talk
@@ -515,6 +519,9 @@ export function makeCamps(A,spots){
       if(!T.r||T.s.kind==='npc')continue;const on=d<T.r;if(on&&!T.on&&!quiet){T.on=true;const r=B.touch(T.s.id);if(r&&r.msg)say(r.msg,3200);if(r&&r.ok&&T.s.kind==='mon')A.freeze()}else if(!on)T.on=false}
   }
   return{camps,SH,use,step,shake,update,toGate,has:id=>camps.some(q=>q.id===id),inside,makePack,at,things,hide:v=>{beam.visible=!v;box.style.display=v?'none':''},
-    get heavy(){return GO.heavy},get lit(){return!!(C.g&&C.g.visible)},   // wild monsters keep away from a flame in the hand
+    // for the classmates (realm-matework.js): what this student carries, and the quest bell they just rang. rang: a classmate rang that one
+    get telling(){const L=[GO.telling];if(C.g&&C.g.visible)L.push('Cf-'+Math.round(FLAME(Math.ceil(C.p*4)/4)*100));if(rung){if(Date.now()<rung.till)L.push('B'+rung.k);else rung=null}return L.filter(Boolean).join()},
+    rang(k){for(const T of things.values())if(T.s.kind==='bell'&&T.s.name===k)T.swing=Math.max(T.swing||0,2.5)},
+    get heavy(){return GO.heavy},get lit(){return!!(C.g&&C.g.visible)},get flame(){return C.g&&C.g.visible?C.g:null},   // wild monsters keep away from a flame in the hand
     // nothing grows in a camp, on the way to a gate past Greenhollow, or where a story thing stands
     clear:(x,z)=>!!inside(x,z,2.6)||camps.some(c=>{const[u,v]=local(c,x,z);return Math.abs(u)<3.4&&v>0&&v<c.r+c.way})||(A.data().story.spots.concat([{x:520,y:1080}]).some(s=>{const[a,b]=whereIs(s);return Math.hypot(a-x,b-z)<(s.kind==='void'?5:s.x===520?6.5:2.5)}))}}
