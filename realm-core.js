@@ -306,13 +306,41 @@ const RL_HARD={
  'a7/0':4.8,'a7/1':2.81,'a7/2':2.88,'a7/3':4.67,
  'a9/store':5.18,'a9/guard':4.5,'a9/blue':2.76,'a9/cut':3.86,'a9/gate':3.75,'a9/warden':3.02,
  'a8':3.99};
+// Emberpeak and Tidecrest open together, and so do Lumen Spires and Hollowmere. The land a student does second has stronger monsters (rlUp), and a stronger
+// team walks in. RL_HARD holds Emberpeak and Lumen done first, Tidecrest and Hollowmere done second. This is the other way round.
+const RL_HARD_TURN={
+ 'e0/0':3.83,'e0/1':3.37,'e0/2':3.84,
+ 'e1/0':3.48,'e1/1':3.54,'e1/2':2.93,
+ 'e3/0':5.05,'e3/1':3.06,'e3/2':2.87,
+ 'e7/0':2.98,'e7/1':4.72,'e7/2':4.09,'e7/3':2.76,
+ 'e6/store':3.82,'e6/guard':4.53,'e6/cast':4.38,'e6/gate':4.11,'e6/warden':2.41,
+ 'e8':3.75,
+ 't0/0':5.17,'t0/1':5.53,'t0/2':5.03,
+ 't2/0':5.55,'t2/1':5.26,'t2/2':3.81,
+ 't4/0':5.35,'t4/1':4.41,'t4/2':3.56,
+ 't7/0':4.86,'t7/1':5.85,'t7/2':3.46,'t7/3':3.18,
+ 't6/store':5.75,'t6/guard':4.94,'t6/rope':4.90,'t6/clap':4.29,'t6/gate':3.77,'t6/warden':3.28,
+ 't8':3.64,
+ 'l0/0':4.40,'l0/1':5.76,'l0/2':3.86,
+ 'l1/0':5.34,'l1/1':3.42,'l1/2':4.40,
+ 'l4/0':4.24,'l4/1':4.36,'l4/2':3.20,
+ 'l7/0':5.93,'l7/1':3.56,'l7/2':4.02,'l7/3':3.05,
+ 'l6/store':4.91,'l6/guard':5.92,'l6/blue':3.67,'l6/cut':5.53,'l6/gate':3.96,'l6/warden':4.89,
+ 'l8':3.93,
+ 'd0/0':5.06,'d0/1':4.55,'d0/2':4.11,
+ 'd2/0':4.31,'d2/1':3.56,'d2/2':3.37,
+ 'd4/0':4.54,'d4/1':3.82,'d4/2':3.42,
+ 'd7/0':3.37,'d7/1':3.77,'d7/2':4.05,'d7/3':2.99,
+ 'd6/store':4.66,'d6/guard':4.53,'d6/blue':4.31,'d6/cut':4.38,'d6/gate':3.96,'d6/warden':3.17,
+ 'd8':3.48};
+const rlHardOf=(key,up)=>(('el'.includes(key[0])?up:'td'.includes(key[0])&&!up)&&RL_HARD_TURN[key])||RL_HARD[key];
 const RL_HARD_HP=.6;
 // a golem hits with its armour, so there the skill itself grows
 function rlHarden(units,s){if(!s||s===1)return units;for(const u of units){u.stats={...u.stats,hp:Math.round(u.stats.hp*Math.pow(s,RL_HARD_HP)),atk:rlR1(u.stats.atk*s)};u.sk=u.sk.map(k=>k.sc==='def'&&k.m?{...k,m:k.m*s}:k)}return units}
 // when the horn calls every pack at once, each one that comes is weaker, by how many there are
 const RL_HARD_HORN=[1,1,.68,.62,.57];
 const rlHorn=W=>{W.forEach(w=>rlHarden(w,RL_HARD_HORN[W.length]||.45));return W};
-const rlHardBoss=(id,enc)=>{enc.waves.forEach(w=>rlHarden(w,RL_HARD[id]));return enc};
+const rlHardBoss=(id,enc)=>{const p=typeof P_==='function'?P_():null,up=p?rlUp(p,id[0]):0;enc.waves.forEach(w=>rlHarden(w,rlHardOf(id,up)));return enc};
 // wandering monsters, by level: [level, strength], a straight line between two points
 const RL_HARD_WILD=[[1,2.4],[2,3.5],[4,2.8],[7,2.5],[8,2.75],[13,2.8],[14,3.2],[24,3.3],[25,3.6],[28,3.3],[32,3.5],[36,3.85],[41,3.35],[45,2.95]];
 function rlHardWild(lv){const T=RL_HARD_WILD;for(let i=1;i<T.length;i++)if(lv<T[i][0]){const[a,b]=[T[i-1],T[i]];return b[1]+(a[1]-b[1])*Math.max(0,b[0]-Math.max(lv,a[0]))/(b[0]-a[0])}return T[T.length-1][1]}

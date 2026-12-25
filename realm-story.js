@@ -138,7 +138,7 @@ const rlLead=q=>q.cap||q.boss?0:q.lead!=null?q.lead:q.m.reduce((b,m,i)=>RL_LEAD.
 const rlLeadMid=(q,U)=>{const o=[...U],[u]=o.splice(rlLead(q),1);o.splice(o.length>>1,0,u);return o};   // the leader in the middle, its pack on both sides
 // key: where its strength stands in RL_HARD
 function rlPackUnits(q,lvUp,key){const L=q.lv+(lvUp||0);
-  return rlHarden(q.m.map(([id,el],i)=>{const boss=q.boss&&!i,cap=q.cap&&i===0;const u=rlMonUnit(id,el,Math.max(1,boss||cap?L:L-(q.cap?1:q.boss?3:0)-(q.m.length>3?2:0)),{elite:cap,boss,name:boss?q.n:cap?q.cap:undefined});if(boss||cap)u.warns=1;if(cap||boss)u.stats={...u.stats,hp:Math.round(u.stats.hp*.8),atk:Math.round(u.stats.atk*(boss?.85:1))};return u}),RL_HARD[key])}
+  return rlHarden(q.m.map(([id,el],i)=>{const boss=q.boss&&!i,cap=q.cap&&i===0;const u=rlMonUnit(id,el,Math.max(1,boss||cap?L:L-(q.cap?1:q.boss?3:0)-(q.m.length>3?2:0)),{elite:cap,boss,name:boss?q.n:cap?q.cap:undefined});if(boss||cap)u.warns=1;if(cap||boss)u.stats={...u.stats,hp:Math.round(u.stats.hp*.8),atk:Math.round(u.stats.atk*(boss?.85:1))};return u}),rlHardOf(key,lvUp))}
 const rlTeamUnits=p=>p.team.filter(id=>p.heroes[id]).map(id=>rlHeroUnit(p,id));
 const RL_DARK_BAR=12;   // in the dark the monsters also start a little ahead: about 50% wins with every answer right. 8 changes nothing, 20 can't be won
 const RL_COLD_BAR=22;   // stiff with cold: the same 50%, from the head start alone (Slow on top could hardly be won)
