@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Splash Tug</title>
+<link rel="stylesheet" href="play-kit.css?v=202612251400">
+<style>#meter{left:50%;bottom:calc(9vh + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(52vw,520px);height:34px;border-radius:17px;background:#16203f;border:4px solid #fff;box-shadow:0 4px 14px rgba(16,24,52,.4);display:none;position:fixed;pointer-events:none}
+#zone{position:absolute;top:0;bottom:0;background:#4fd07a;border-radius:9px}#zone i{position:absolute;left:31%;width:38%;top:0;bottom:0;background:#ffd23a;border-radius:6px}
+#tick{position:absolute;top:-10px;bottom:-10px;width:8px;margin-left:-4px;border-radius:4px;background:#fff;box-shadow:0 0 0 3px #16203f}
+#hold{position:absolute;inset:0;display:grid;place-items:center;font:400 21px/1 Anton,Impact,sans-serif;color:#fff}#meter.red{background:#d8362c}#meter.held{background:#1f9d6b}#meter.red #zone,#meter.red #tick{display:none}
+.who{display:inline-block;width:min(20vw,150px);height:13px;border-radius:7px;background:#2f8be8;overflow:hidden}.who i{display:block;height:100%;background:#ff7a2f;border-right:3px solid #fff}
+@media (max-width:640px){#meter{width:82vw;bottom:calc(168px + env(safe-area-inset-bottom))}}@media (max-height:430px){#meter{height:28px;bottom:20px;width:46vw}}</style>
+</head>
+<body>
+<div id="view"></div>
+<div class="over" id="start"><h1>Splash Tug</h1><div class="foot"><p>Tug of war over a paddling pool! Pull on time, hold on when they heave, and make them splash.</p>
+<div class="how k"><span><kbd>Space</kbd>or click in the green to pull</span><span>Hold it down when the bar is red</span></div>
+<div class="how t"><span>Tap in the green to pull</span><span>Hold when the bar is red</span></div>
+<button class="btn" id="go" disabled>Loading</button><div id="load"><div id="bar"></div></div></div></div>
+<script type="module" src="./tug3d.js?v=202612251400"></script>
+</body></html>
