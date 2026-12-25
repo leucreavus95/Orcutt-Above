@@ -2,8 +2,8 @@
    One square of the board is 1 long and the top of the board is at y 0. White sits at +z, Black at -z. Everything except the students is made in code. */
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
-import {makeStudent} from './student3d.js?v=202612250834';
-import * as K from './rumble-pose.js?v=202612250834';
+import {makeStudent} from './student3d.js?v=202612250907';
+import * as K from './rumble-pose.js?v=202612250907';
 
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),PI=Math.PI,TAU=PI*2,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*(3-2*t)};
 export const TOP=-.5,FLOOR=-8.6;                            // the table and the floor
