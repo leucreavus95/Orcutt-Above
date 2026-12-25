@@ -2,7 +2,7 @@
    student comes close, and butterflies over the grass. It only reads the houses (realm-village.js), so a new house
    works without a word here: it gets lit windows by itself, and smoke once its chimney is in CHIMNEY. */
 
-import {WIN} from './realm-village.js?v=202612250430';
+import {WIN} from './realm-village.js?v=202612250521';
 
 // where the smoke leaves each house, in the model's own measure, after houseGeo has turned it: [x, y, z, how wide]
 export const CHIMNEY={

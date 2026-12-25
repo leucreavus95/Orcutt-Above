@@ -53,13 +53,13 @@ function thin(g,cb,sizes=SIZES){
   const id=++jobN;jobs.set(id,cb);worker.postMessage({id,index:new Uint32Array(g.index.array),at,ex,sizes})}
 const kinds=new Map(),foes=[],round1=new WeakMap();   // round1: the circle around an enemy of each kind. It asks for every point of the skin, so it is measured once and not for each of them
 // the shape itself and, once they are ready, its lighter copies
-export function copies(g,sizes,ready){const K=[g];g.addEventListener('dispose',()=>{for(let i=1;i<K.length;i++)K[i].dispose()});thin(g,out=>out.forEach((ix,i)=>{const q=new THREE.BufferGeometry();for(const k in g.attributes)q.setAttribute(k,g.attributes[k]);q.setIndex(new THREE.BufferAttribute(ix instanceof Uint32Array&&g.attributes.position.count<65536?new Uint16Array(ix):ix,1));q.boundingSphere=g.boundingSphere;K[i+1]=q;if(ready)ready(q)}),sizes);return K}
+export function copies(g,sizes,ready){const K=[g];g.addEventListener('dispose',()=>{for(let i=1;i<K.length;i++)K[i].dispose()});inTurn(()=>thin(g,out=>out.forEach((ix,i)=>{const q=new THREE.BufferGeometry();for(const k in g.attributes)q.setAttribute(k,g.attributes[k]);q.setIndex(new THREE.BufferAttribute(ix instanceof Uint32Array&&g.attributes.position.count<65536?new Uint16Array(ix):ix,1));q.boundingSphere=g.boundingSphere;K[i+1]=q;if(ready)ready(q)}),sizes));return K}
 // a still thing, such as the walls of a camp: one lighter copy, used when its group is further than `from` away
 export function thinStill(m,from=48){const g=m.geometry;if(!g.index||g.index.count<3600)return;let K=kinds.get(g);if(!K)kinds.set(g,K=copies(g,[[Math.round(g.index.count/3*.3),.05]]));foes.push({m,K,from})}
 // root: an enemy's model, just made. Its meshes share their geometry with every other enemy of the kind
 export function thinFoes(root){root.traverse(m=>{if(!m.isSkinnedMesh)return;
     // out of the picture it costs nothing. The circle around it leaves room for its widest move
-    let s=round1.get(m.geometry);if(!s){m.geometry.computeBoundingSphere();m.computeBoundingSphere();round1.set(m.geometry,s=m.boundingSphere.clone());s.radius*=2}m.boundingSphere=s.clone();m.frustumCulled=true;
+    let s=round1.get(m.geometry);if(!s){m.geometry.computeBoundingSphere();s=new THREE.Sphere();const P=m.geometry.attributes.position;for(let i=0;i<P.count;i+=4)s.expandByPoint(m.getVertexPosition(i,at));s.radius*=2.05;round1.set(m.geometry,s)}m.boundingSphere=s.clone();m.frustumCulled=true;
     const g=m.geometry;if(!g.index||g.index.count<15000)return;let K=kinds.get(g);
     if(!K)kinds.set(g,K=copies(g));
     foes.push({m,K})})}
@@ -268,7 +268,7 @@ export function want(t){const S=t&&t.image&&pack(t);if(S&&!S.full&&!S.card.has(t
 export const unpacking=()=>making+line.length;
 // lets go of unpacked pictures, a few at a time. walking: false on the map, where nobody checks what is near. Then only what the graphics card has goes
 export function packPictures(now,walking){clock=now;let n=0;for(const S of kept){if(!S.full||S.busy||now-S.since<HOLD/4||!S.card.size&&!(walking&&now-S.near>HOLD*2))continue;
-    S.busy=true;const done=()=>{S.busy=false;if(S.card.size||now-S.near>HOLD){const b=S.s.data;S.s.data=S.small;S.full=false;b.close()}};
+    S.busy=true;const done=()=>{S.busy=false;if(S.card.size||now-S.near>HOLD){const b=S.s.data;S.s.data=S.small;S.full=false;inTurn(()=>b.close())}};   // letting go of a large one can take 5 ms
     if(S.small)done();else stand(S).then(b=>{S.small=b;done()},()=>{S.busy=false});
     if(++n>=(walking?3:12))break}}
 
