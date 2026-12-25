@@ -60,7 +60,7 @@ export const GLACIER={X0:6000,LAY,NICHES,MAPS,look:{stone:'#a9c6da',floor:'#d2e6
     const hallReset=()=>{B.t=0;B.pv=null;B.left=PILLAR.map(()=>1);Z.pil&&Z.pil.forEach((q,i)=>{q.visible=true;q.scale.y=1;if(!B.drop[i]){const[x,z]=q.userData.at;B.drop[i]=A.solidC(x,z,.75)}})};
     const fall=i=>{if(!B.left[i])return;B.left[i]=0;if(B.drop[i]){A.dropSolid(B.drop[i]);B.drop[i]=null}};
     // the lake
-    const L={on:false,at:START,to:null,hole:false,wait:0,n:0},HELP=Infinity,upright=()=>innerWidth<innerHeight,board=()=>Z.M.lakes[Math.min(1,st().page)],rim=[],put0=()=>{const[a,b]=mid(Z.M.rooms.ink),[x,z]=spot(L.at);me.x=a+x;me.z=b+z;me.vx=me.vz=0};
+    const L={on:false,at:START,to:null,hole:false,wait:0,n:0},HELP=25,upright=()=>innerWidth<innerHeight,board=()=>Z.M.lakes[Math.min(1,st().page)],rim=[],put0=()=>{const[a,b]=mid(Z.M.rooms.ink),[x,z]=spot(L.at);me.x=a+x;me.z=b+z;me.vx=me.vz=0};
     function freezeLake(){rim.splice(0).forEach(A.dropSolid);const s=st(),done=s.page>1;if(!Z.cells)return;const[cx,cz]=mid(Z.M.rooms.ink),m=board();
       if(!done){for(const x of[-1,1])for(const[z,d]of x<0?[[-3.55,6.9],[4.5,5]]:[[0,14.4]])rim.push(A.solidB(cx+x*6.6,cz+z,1,d,0));for(const z of[-1,1])rim.push(A.solidB(cx,cz+z*7.4,14,1,0))}
       Z.bank.visible=!done;Z.sheet.material=done?snow:ice2;Z.cells.forEach((q,i)=>{const c=i%W,r=i/W|0,k=done?'.':m.map[r][c];q.rock.visible=k==='#';q.hole.visible=k==='o'});const[a,b]=spot(m.end);Z.star.position.set(a,.09,b);Z.star.visible=!done;Z.ring.visible=!done;L.on=false;L.to=null}
