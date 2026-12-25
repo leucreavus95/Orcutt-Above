@@ -143,7 +143,7 @@ function rlDuel(p){const s=S(ui.sId),T=rlTeamUnits(p),lv=rlTeamLv(p),pick=['atk'
   const gain=k=>T.reduce((a,u)=>a+u.stats[k]/rlBaseStats(u.id,p.heroes[u.id].lv,p.heroes[u.id].st)[k],0)/T.length,G={hp:gain('hp'),atk:gain('atk'),def:gain('def')};
   const foes=pick.slice(0,Math.max(1,T.length)).map(h=>{const b=rlBaseStats(h.id,lv,1);return{...rlHeroUnit(null,h.id,{...b,hp:Math.round(b.hp*G.hp*.95),atk:rlR1(b.atk*G.atk*.9),def:rlR1(b.def*G.def)}),lv}});
   rlStartBattle(s,p,{lv,kind:'battle',side:'duel',reg:'e',xpx:.8,title:'Jory’s champions',el:'fire',...(rlJoryAt(p,rlSt(p))==='a2'?{stage:'archive'}:{}),loseNote:'Jory shrugs. “Come back when you like.”'},T,[foes])}
-RL_ENDS.duel=(p,st,won)=>{if(!won)return;(st.side.duel||(st.side.duel={})).done=1;rlScene('duelwin');rlSidePay(p,'duel')};
+RL_ENDS.duel=(p,st,won)=>{if(!won){rlVoiceSay('jory','Come back when you like.');return}(st.side.duel||(st.side.duel={})).done=1;rlScene('duelwin');rlSidePay(p,'duel')};
 
 /* ---------- the Pyre Colossus ----------
    He pulls up a molten shell. If it still stands two of his turns later he brings the mountain down on the whole team; if it is

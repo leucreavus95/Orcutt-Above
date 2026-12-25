@@ -236,7 +236,8 @@ function rlNext(p){const st=rlSt(p),t=rlTut(p);
 /* ---------- people ----------
    Nobody stops the student: F starts every talk (Albert, Dec 23, 2026). The sign over a head says why to go there: ! a quest to start, ? one to turn in,
    and a speech bubble for anything else that is new. RL_SAYS[id]: what somebody says when no quest of theirs starts or ends. The bubble goes once that was heard. */
-const rlSays=(p,id,who)=>rlScene({talk:[[who||id,RL_SAYS[id](p,rlSt(p))]]});
+const RL_ALLSAVED='You saved every chapter we know of. ';   // its own line in the scene, so that it can be heard
+const rlSays=(p,id,who)=>{const t=RL_SAYS[id](p,rlSt(p)),w=who||id;rlScene({talk:t.startsWith(RL_ALLSAVED)?[[w,RL_ALLSAVED.trim()],[w,t.slice(RL_ALLSAVED.length)]]:[[w,t]]})};
 const rlMark=(ends,starts)=>ends?'?':starts?'!':'';
 const rlSaysKey=(p,id)=>{let h=7;for(const c of RL_SAYS[id](p,rlSt(p)).replace(/\d+/g,''))h=(h*31+c.charCodeAt(0))|0;return h};   // a count that changed is nothing new
 const rlHeard=(p,id)=>{const st=rlSt(p),h=st.heard||(st.heard={});if(!RL_SAYS[id])return;const k=rlSaysKey(p,id);if(h[id]!==k){h[id]=k;rlSave(ui.sId);rl3dPush()}};
@@ -277,7 +278,7 @@ function rlTouchDo(id){const s=S(ui.sId),p=P_(),st=rlSt(p),t=rlTut(p);if(rlUI().
   if(RL_TOUCH[id])return RL_TOUCH[id](p,st,s);
   if(/^sheep/.test(id)){const n=+id.slice(5);rlScene({talk:[['farmer','Is that the one? Watch how it eats, and look at its tail.']],opts:[['Yes, that is the wolf',()=>rlFoldFight(n===rlFoldWolf())],['No, let me look again',()=>{}]]});rlSceneShow();return{ok:true}}
   return{ok:false}}
-function rlOdette(p){const N=rlNext(p),st=rlSt(p);return st.main>=RL_MAIN.length?'You saved every chapter we know of. '+N.d:N.d}
+function rlOdette(p){const N=rlNext(p),st=rlSt(p);return st.main>=RL_MAIN.length?RL_ALLSAVED+N.d:N.d}
 function rlFoldFight(right){const s=S(ui.sId),p=P_(),w=rlMonUnit('wolf','fire',5,{elite:true,name:'Wolf in wool'}),m=()=>rlMonUnit('wolf','wind',4);
   rlStartBattle(s,p,{lv:5,kind:'elite',fold:1,reg:'g',title:right?'You found the wolf':'Wrong sheep! The wolf jumps first',el:'wind',loseNote:'The wolf hides among the sheep again.'},rlTeamUnits(p),[rlHarden([w,m()],RL_HARD.fold)],{first:right?'a':'e'})}
 
