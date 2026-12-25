@@ -3,8 +3,9 @@
    makeKit(o): o.newGame() gives G {phase:'play'|'pick'|'over', score, events, step()}; o.draw(G,dt,t) places everything; o.happened(e) turns events into effects. */
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
-import {makeStudent} from './student3d.js?v=202612251116';
-import * as P from './rumble-pose.js?v=202612251116';
+import {makeStudent} from './student3d.js?v=202612251118';
+import {early,programs,breath,fetchLooks,lighter,nextStep} from './arcade-fast.js?v=202612251118';
+import * as P from './rumble-pose.js?v=202612251118';
 export {THREE,P,mergeGeometries};
 
 export const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*(3-2*t)},TAU=Math.PI*2;
@@ -70,7 +71,8 @@ export function makeKit(o){
     const c=Math.min(-(a1-a0)/((r-l)*tx),-(b1-b0)/((t-b)*ty)),cx=(a0+l*tx*c+a1+r*tx*c)/2,cy=(b0+b*ty*c+b1+t*ty*c)/2;camera.position.set(0,0,0).addScaledVector(X,cx).addScaledVector(Y,cy).addScaledVector(Z,c);camera.up.set(0,1,0);camera.lookAt(pv.copy(camera.position).add(Z));if(shake>0&&!CALM)camera.position.addScaledVector(X,J(shake*.3)).addScaledVector(Y,J(shake*.3));camera.updateMatrixWorld()}
 
   /* ---------- the student: stands, looks on, cheers and is sorry ---------- */
-  async function student(size=1,look=wants){const st=await makeStudent();await st.set(look);st.root.scale.setScalar(size);scene.add(st.root);const A=P.newPose(),B=P.newPose();let glad=0,sorry=0;
+  let asked=false;   // the graphics card starts with the scene while the first student is on the way
+  async function student(size=1,look=wants){fetchLooks([look]);if(!asked){asked=true;early(R,scene,camera)}const st=await makeStudent();await st.set(look,breath);st.root.scale.setScalar(size);scene.add(st.root);const A=P.newPose(),B=P.newPose();let glad=0,sorry=0;
     return{st,root:st.root,P:A,glad:0,sorry:0,cheer(s=1.4){this.glad=Math.max(this.glad,s);this.sorry=0},sad(s=1.4){this.sorry=s;this.glad=0},
       // extra(P): a pose of the game's own, mixed in before the cheer
       act(dt,t,extra,head=[0,0]){this.glad=Math.max(0,this.glad-dt);this.sorry=Math.max(0,this.sorry-dt);glad=mix(glad,this.glad>0?1:0,1-Math.exp(-dt*9));sorry=mix(sorry,this.sorry>0?1:0,1-Math.exp(-dt*7));
@@ -132,10 +134,11 @@ export function makeKit(o){
 
   /* ---------- keeping up on slow computers: extra sharpness and shadows go first, but the picture never gets coarser than the screen's own size ---------- */
   const DPR=devicePixelRatio||1,TIER=[[Math.min(2,DPR),2048],[Math.min(1.5,DPR),1024],[Math.min(1.25,DPR),1024],[Math.min(1,DPR),512],[Math.min(1,DPR),0]];let tier=0,times=[],first=0,settled=false;
-  function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.castShadow!==s>0;R.setPixelRatio(p);sun.castShadow=s>0;if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize();if(lit&&G)for(let i=0;i<2;i++)R.render(scene,camera)}   // without shadows everything needs other shaders, and the student is missing from the first picture made with them
+  function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.castShadow!==s>0;R.setPixelRatio(p);sun.castShadow=s>0;if(lit)noShade.back();if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize();if(lit&&G)for(let i=0;i<2;i++)R.render(scene,camera)}   // without shadows everything needs other shaders, and the student is missing from the first picture made with them
   function resize(){R.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/Math.max(1,innerHeight);camera.updateProjectionMatrix();if(o.resize)o.resize()}addEventListener('resize',resize);
   // the middle one of 80 frames counts, so a short hitch changes nothing. If less detail does not make it faster (a 30 Hz screen, a battery saver), the sharp picture comes back
-  function pace(ms){if(settled||title||paused||ms>200)return;times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];if(mid<=23){first=0;return}first||=mid;if(tier<TIER.length-1)return quality(tier+1);settled=true;if(mid>first*.85)quality(0)}
+  const noShade=lighter(R,scene,camera,sun);   // the picture without shadows needs programs of its own: made before they are switched off
+  function pace(ms){if(settled||title||paused||ms>200)return;noShade.step();times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];if(mid<=23){first=0;return}first||=mid;if(tier<TIER.length-1){noShade.ask();const to=nextStep(TIER,tier);return to<TIER.length-1||noShade.done?quality(to):0}settled=true;if(mid>first*.85)quality(0)}
 
   /* ---------- running ---------- */
   let was=0,left=0,clock=0,hold=false,auto=null;
@@ -146,7 +149,7 @@ export function makeKit(o){
   // load(bar): makes everything; it returns what the start screen shows (a game in the middle, that nobody plays)
   async function start(load){try{mute(muted);const bar=v=>$('bar').style.width=v*100+'%';await document.fonts.load('40px Anton').catch(()=>{});bar(.1);G=await load(bar);bar(.95);quality(0);
       // everything is drawn once now, so nothing has to be prepared in the middle of a game
-      for(const f of flashes)f.s.visible=true;o.draw(G,.016,0);R.compile(scene,camera);R.render(scene,camera);bar(1);advance(.016);requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent='Start';$('load').hidden=true;$('go').focus()}
+      for(const f of flashes)f.s.visible=true;o.draw(G,.016,0);await programs(R,scene,camera);R.render(scene,camera);bar(1);advance(.016);requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent='Start';$('load').hidden=true;$('go').focus()}
     catch(e){console.error(e);$('load').hidden=true;$('go').textContent='Try again';$('go').disabled=false;$('go').onclick=()=>location.reload()}}
   const K={R,scene,camera,sun,lamp,mesh,many,fit,student,flash,burst,say,pop,sound,act,touch,keys,live,note,begin,start,onScreen,shake:v=>{shake=Math.max(shake,v)},get G(){return G},get title(){return title},get paused(){return paused},get best(){return best}};
   // for the tests in tools/puzzles: stop the clock and step it by hand

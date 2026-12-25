@@ -1,6 +1,6 @@
 /* The look, the sound and the controls of Bake Sale. What everything costs and bakes is decided in bake-rules.js; this draws it. Everything is made in code. */
-import {THREE,K,V,clamp,mix,ease,near,PI,TAU,J,any,seeded,FEET,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,moved,canvas,texture,matte,solid,shiny,wait,wave,myLook,classmate,arcade} from './grow-kit.js?v=202612251116';
-import {newGame,SHOP,KEYS,GOAL,DAY,HOT} from './bake-rules.js?v=202612251116';
+import {THREE,K,V,clamp,mix,ease,near,PI,TAU,J,any,seeded,FEET,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,moved,canvas,texture,matte,solid,shiny,wait,wave,myLook,classmate,arcade} from './grow-kit.js?v=202612251118';
+import {newGame,SHOP,KEYS,GOAL,DAY,HOT} from './bake-rules.js?v=202612251118';
 
 const fmt=n=>n<1e4?Math.floor(n).toLocaleString('en-US'):n<1e6?(n/1e3).toFixed(n<1e5?1:0)+'K':(n/1e6).toFixed(n<1e7?2:1)+'M';
 const A=await arcade({id:'bake3d',test:'BAKE',name:'Bake Sale',intro:'Tap the giant cookie, and spend your cookies on classmates, ovens, trucks and robots that bake for you. Can you bake ten million before the bell?',go:'Start baking',dark:'84,42,20',sky:'#bfe6f5',fog:[40,90],light:['#ffffff','#d9a877',1.8,'#fff0d2',2.3],shade:12,music:{speed:116,seed:12,calm:.28,chords:[[0,4,7,12],[9,12,16,21],[5,9,12,17],[7,11,14,19]]},
@@ -81,4 +81,4 @@ function event(e){const g=A.G;switch(e.k){
 
 try{A.pics({cookie:[smallG,solid,.25,.1,1.1],pin:[pinG.clone().rotateZ(.8),solid,.2,.1,1.1],pal:[join([part(ball,'#c98a5e',[0,.6,0],[0,0,0],[.27,.29,.27]),part(new THREE.SphereGeometry(.42,20,10,0,TAU,0,PI/2),'#e0483c',[0,0,0],[0,0,0],[1,.85,.7]),part(new THREE.SphereGeometry(.29,18,10,0,TAU,0,PI/2),'#4a2a16',[0,.64,-.03]),[-1,1].map(e=>part(ball,'#2a2030',[e*.09,.6,.255],[0,0,0],[.03,.04,.02]))]),solid,.3,.1,1.1],oven:[ovenG,solid,.45,.2,1.05],stand:[standG,solid,.45,.2,1.05],truck:[truckG,solid,.35,.2,1.05],robot:[robotG,shiny,.35,.1,1.05],rocket:[rocketG,solid,.3,.05,1.05],glove:[gloveG,solid,.3,.1,1.1]});
   for(const k of KEYS){const b=document.createElement('button');b.id='buy-'+k;b.type='button';b.innerHTML=`<img alt="" src="${A.PIC[k]}"><b></b><span></span><em></em><u></u>`;b.addEventListener('click',()=>buy(k));b.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter')e.preventDefault()});$('shop').append(b)}
-  A.bar(.35);me=await A.person(myLook());A.bar(.6);const r=seeded(71);for(let i=0;i<3;i++){pals.push(await A.person(classmate(r)));A.bar(.7+i*.08)}A.ready()}catch(e){A.failed(e)}
+  A.bar(.35);me=await A.person(myLook());A.bar(.6);const r=seeded(71);pals.push(...await Promise.all(Array.from({length:3},()=>A.person(classmate(r)))));A.bar(.86);A.ready()}catch(e){A.failed(e)}

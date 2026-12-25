@@ -3,9 +3,10 @@
    Games that use it: see grow-kit in bump.js. */
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
-import {makeStudent} from './student3d.js?v=202612251116';
-import {shadowShapes,lightStudent} from './student-light.js?v=202612251116';
-import * as K from './rumble-pose.js?v=202612251116';
+import {makeStudent} from './student3d.js?v=202612251118';
+import {early,programs,breath,fetchLooks,lighter,nextStep} from './arcade-fast.js?v=202612251118';
+import {shadowShapes,lightStudent} from './student-light.js?v=202612251118';
+import * as K from './rumble-pose.js?v=202612251118';
 export {THREE,K};
 export const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*(3-2*t)},PI=Math.PI,TAU=PI*2,near=(a,b,r,dt)=>a+(b-a)*(1-Math.exp(-dt*r)),J=n=>(Math.random()-.5)*n,any=a=>a[Math.floor(Math.random()*a.length)];
 export const turnTo=(a,b,r,dt)=>{let d=(b-a)%TAU;if(d>PI)d-=TAU;if(d<-PI)d+=TAU;return a+d*(1-Math.exp(-dt*r))};
@@ -102,7 +103,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 
   /* a student: go(dt,vx,vz) walks with feet that keep pace with the ground, then show(t) draws. arms: a pose for the upper body; act: a whole pose for a moment */
   const SIZE=o.size||1.65;A.SIZE=SIZE;
-  A.person=async(look,light=true)=>{const st=await makeStudent();await st.set(look);st.root.scale.setScalar(SIZE);st.root.visible=false;scene.add(st.root);if(light)lightStudent(st,shapes);
+  let asked=false;   // the graphics card starts with the scene while the first student is on the way
+  A.person=async(look,light=true)=>{fetchLooks([look]);if(!asked){asked=true;early(R,scene,camera)}const st=await makeStudent();await st.set(look,breath);st.root.scale.setScalar(SIZE);st.root.visible=false;scene.add(st.root);if(light)lightStudent(st,shapes);
     const p={st,root:st.root,P:K.newPose(),A:K.newPose(),B:K.newPose(),L:K.newPose(),F:K.newPose(),x:0,y:0,z:0,yaw:0,v:0,ph:0,s:Math.random()*9,arms:0,up:0,jump:0,kind:'',
       go(dt,vx,vz,r=13){const v=Math.hypot(vx,vz);p.x+=vx*dt;p.z+=vz*dt;p.v=near(p.v,v,18,dt);if(v>.05)p.yaw=turnTo(p.yaw,Math.atan2(vx,vz),r,dt);p.ph=(p.ph+K.gait(Math.max(.3,p.v/SIZE)).f*dt)%1},
       // kind names what the pose f(P,t) is for; from one kind to the next the old pose fades into the new one
@@ -174,10 +176,11 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
   /* keeping up on slow computers: extra sharpness and shadows go first, but the picture never gets coarser than the screen's own size */
   const DPR=devicePixelRatio||1,TIER=[[Math.min(2,DPR),1024],[Math.min(1.5,DPR),1024],[Math.min(1.25,DPR),512],[Math.min(1,DPR),512],[Math.min(1,DPR),0]];let tier=0,times=[],first=0,settled=false;
   const blobs=[];A.blob=(s=1)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(s,s).rotateX(-PI/2),new THREE.MeshBasicMaterial({map:blobT,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));m.visible=false;scene.add(m);blobs.push(m);return m};A.shaded=()=>sun.castShadow;
-  function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.castShadow!==s>0;R.setPixelRatio(p);sun.castShadow=s>0;if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize();if(lit&&G)for(let i=0;i<2;i++)R.render(scene,camera)}
+  function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.castShadow!==s>0;R.setPixelRatio(p);sun.castShadow=s>0;if(lit)noShade.back();if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize();if(lit&&G)for(let i=0;i<2;i++)R.render(scene,camera)}
   function resize(){R.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/Math.max(1,innerHeight);camera.updateProjectionMatrix();o.resize&&o.resize();pM.uniforms.h.value=innerHeight*R.getPixelRatio()/2/Math.tan(camera.fov*PI/360)}addEventListener('resize',resize);
   // the middle one of 80 frames counts, so a short hitch changes nothing. If less detail does not make it faster (a 30 Hz screen, a battery saver), the sharp picture comes back
-  function pace(ms){if(settled||title||paused||ms>200)return;times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];first||=mid;if(mid<=23){settled=tier>0;return}if(tier<TIER.length-1)return quality(tier+1);settled=true;if(mid>first*.85)quality(0)}
+  const noShade=lighter(R,scene,camera,sun);   // the picture without shadows needs programs of its own: made before they are switched off
+  function pace(ms){if(settled||title||paused||ms>200)return;noShade.step();times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];first||=mid;if(mid<=23){settled=tier>0;return}if(tier<TIER.length-1){noShade.ask();const to=nextStep(TIER,tier);return to<TIER.length-1||noShade.done?quality(to):0}settled=true;if(mid>first*.85)quality(0)}
 
   /* running */
   let was=0,left=0,clock=0,held=false,auto=null;const happened=e=>{o.event&&o.event(e);if(e.k==='over')finish()};
@@ -189,7 +192,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
   A.quality=quality;A.advance=advance;A.begin=begin;A.isTitle=()=>title;
   /* ready(): everything is built. All of it is drawn once now, so nothing has to be prepared in the middle of a game */
   A.bar=v=>{$('bar').style.width=v*100+'%'};
-  A.ready=()=>{mute(muted);if(matchMedia('(pointer:coarse)').matches)D.body.classList.add('touch');G=A.G=o.newGame();o.begin&&o.begin(G);quality(0);A.puff(0,0,0);A.crumb(0,0,0);const hid=[];scene.traverse(q=>{if(!q.visible&&!shapes.has(q)&&!q.isSkinnedMesh){hid.push(q);q.visible=true}});for(const m of[pP,cM])m.visible=true;R.compile(scene,camera);R.render(scene,camera);for(const q of hid)q.visible=false;puffs.length=crumbs.length=0;title=true;A.bar(1);resize();o.draw(.016,0);R.render(scene,camera);requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent=o.go||'Start';$('load').hidden=true;$('go').focus()};
+  A.ready=()=>ready().catch(A.failed);
+  const ready=async()=>{mute(muted);if(matchMedia('(pointer:coarse)').matches)D.body.classList.add('touch');G=A.G=o.newGame();o.begin&&o.begin(G);quality(0);A.puff(0,0,0);A.crumb(0,0,0);const hid=[];scene.traverse(q=>{if(!q.visible&&!shapes.has(q)&&!q.isSkinnedMesh){hid.push(q);q.visible=true}});for(const m of[pP,cM])m.visible=true;await programs(R,scene,camera);R.render(scene,camera);for(const q of hid)q.visible=false;puffs.length=crumbs.length=0;title=true;A.bar(1);resize();o.draw(.016,0);R.render(scene,camera);requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent=o.go||'Start';$('load').hidden=true;$('go').focus()};
   A.failed=e=>{console.error(e);$('load').hidden=true;$('go').textContent='Try again';$('go').disabled=false;$('go').onclick=()=>location.reload()};
   // for the tests: stop the clock and step it by hand
   if(TEST)window[o.test]={A,get G(){return G},set G(g){load(g)},THREE,begin,advance,quality:l=>{settled=true;quality(l)},R,scene,camera,newGame:o.newGame,hold:v=>{held=v},set auto(f){auto=f},get auto(){return auto},get tier(){return tier},pace,get title(){return title},set title(v){title=v},get clock(){return clock},set clock(v){clock=v}};

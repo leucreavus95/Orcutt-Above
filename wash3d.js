@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Wash Day. What the jet takes away and what gear costs is decided in wash-rules.js; this makes the shapes and draws them. Everything is made in code.
    Mud is a number at every corner of a shape (aDirt). The shapes are cut into small triangles so that the stripes you wash have clean edges. */
-import {THREE,K,V,clamp,mix,ease,near,turnTo,PI,TAU,J,any,seeded,FEET,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,moved,canvas,texture,matte,solid,shiny,wait,wave,myLook,classmate,arcade} from './grow-kit.js?v=202612251116';
-import {newGame,JOBS,SHOP,WIDE,DONE} from './wash-rules.js?v=202612251116';
+import {THREE,K,V,clamp,mix,ease,near,turnTo,PI,TAU,J,any,seeded,FEET,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,moved,canvas,texture,matte,solid,shiny,wait,wave,myLook,classmate,arcade} from './grow-kit.js?v=202612251118';
+import {newGame,JOBS,SHOP,WIDE,DONE} from './wash-rules.js?v=202612251118';
 
 /* ---------- the shapes ---------- */
 // cuts triangles until no side is longer than max
@@ -100,4 +100,4 @@ function shop(){A.cards('Water shop',sub(),cards(),k=>{if(A.G.buy(k)){A.sound('b
 for(const[k,f]of[['left',v=>goL=v],['right',v=>goR=v]]){const b=$(k);b.addEventListener('pointerdown',e=>{e.preventDefault();if(A.playing()){f(true);try{b.setPointerCapture(e.pointerId)}catch(x){}}});for(const n of['pointerup','pointercancel'])b.addEventListener(n,()=>f(false))}$('soap').addEventListener('pointerdown',e=>{e.preventDefault();if(A.playing())A.G.throw()});
 
 try{A.shapes=shapes();A.pics({nozzle:[join([part(cone(.34,.5,20).rotateX(PI),'#3fa9f5',[0,.35,0]),part(rod(.1,.1,.4,14),INK,[0,-.05,0]),[-.24,-.12,0,.12,.24].map(x=>part(tube([[x*.7,.6,0],[x*1.6,1.05,0]],.025,6,6),'#8fd6ff'))]),shiny,.2,.1,1.1],pump:[gunG.clone().rotateY(-1.1),shiny,.2,.2,1.1],soap:[ballG,solid,.3,.2,1.1],shoes:[join([-1,1].map(e=>[part(slab(.22,.14,.56,.08,.04),'#fff',[e*.17,.07,0]),part(slab(.2,.18,.4,.07,.04),'#e0483c',[e*.17,.2,-.05]),part(slab(.21,.05,.12,.02,.01),'#ffc62e',[e*.17,.24,.08])])),solid,.6,.4,1.1]});A.bar(.35);
-  me=await A.person(myLook());A.bar(.65);const r=seeded(91);for(let i=0;i<2;i++)pals.push(await A.person(classmate(r)));A.bar(.9);A.G=newGame(seeded(5),shapes(),2);A.ready()}catch(e){A.failed(e)}
+  me=await A.person(myLook());A.bar(.65);const r=seeded(91);pals.push(...await Promise.all(Array.from({length:2},()=>A.person(classmate(r)))));A.bar(.9);A.G=newGame(seeded(5),shapes(),2);A.ready()}catch(e){A.failed(e)}

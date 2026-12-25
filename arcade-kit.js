@@ -1,11 +1,12 @@
 /* What the small 3D arcade games by the Game Dev team share: the picture, shapes made of colored parts, the student, sound made in code,
    the words on the screen, pausing, keeping score and keeping up on slow computers. A game brings its own rules and its own look.
    Start with kit({...}); what it takes is written there. The page itself only needs <body> and the style sheet arcade-kit.css. */
-import {shadowShapes,lightStudent} from './student-light.js?v=202612251116';
+import {shadowShapes,lightStudent} from './student-light.js?v=202612251118';
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
-import {makeStudent} from './student3d.js?v=202612251116';
-import * as K from './rumble-pose.js?v=202612251116';
+import {makeStudent} from './student3d.js?v=202612251118';
+import {early,programs,breath,fetchLooks,lighter,nextStep} from './arcade-fast.js?v=202612251118';
+import * as K from './rumble-pose.js?v=202612251118';
 export {THREE,K};
 export const PI=Math.PI,TAU=PI*2,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*(3-2*t)},J=n=>(Math.random()-.5)*n,turnTo=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export const noise=n=>{const s=Math.sin(n*127.1+311.7)*43758.5453;return s-Math.floor(s)};          // the same number for the same place, every time
@@ -75,7 +76,8 @@ export async function kit(o){
   /* ---------- the student ----------
      at: where the feet are, and which way the figure faces. tip: turns around the hips. Put a pose in P with K.build or K.run, then call pose(dt, job); another job number is another kind of footing, and the feet glide over to it. */
   const ARMS=['Left','Right'].flatMap(s=>['Arm','ForeArm','Hand'].map(b=>s+b)),SIDES=['Left','Right'],FOOT=['x','y','z','pitch'];
-  async function student(look=MYLOOK||LOOK,size=1.8){const st=await makeStudent();await st.set(look);const at=new THREE.Group(),tip=new THREE.Group(),HIP=.43*size;at.add(tip);tip.position.y=HIP;tip.add(st.root);st.root.scale.setScalar(size);st.root.position.y=-HIP;scene.add(at);
+  let asked=false;   // the graphics card starts with the scene while the first student is on the way
+  async function student(look=MYLOOK||LOOK,size=1.8){fetchLooks([look]);if(!asked){asked=true;early(R,scene,camera)}const st=await makeStudent();await st.set(look,breath);const at=new THREE.Group(),tip=new THREE.Group(),HIP=.43*size;at.add(tip);tip.position.y=HIP;tip.add(st.root);st.root.scale.setScalar(size);st.root.position.y=-HIP;scene.add(at);
     const arms=Object.fromEntries(ARMS.map(b=>[b,new THREE.Quaternion()])),shown={},off={Left:{x:0,y:0,z:0,pitch:0},Right:{x:0,y:0,z:0,pitch:0}};let fresh=true,was=0;const p={st,at,tip,size,HIP,look,P:K.newPose(),A:K.newPose(),B:K.newPose(),ph:0,v:0,
       again(){fresh=true},
       // legs that keep pace with the ground: v in body heights a second
@@ -140,11 +142,12 @@ export async function kit(o){
 
   /* ---------- keeping up on slow computers: extra sharpness and shadows go first, but the picture never gets coarser than the screen's own size ---------- */
   const TIER=[[Math.min(2,TIER0),2048],[Math.min(1.5,TIER0),1024],[Math.min(1.25,TIER0),1024],[Math.min(1,TIER0),1024],[Math.min(1,TIER0),0]];let tier=0,times=[],first=0,settled=false;
-  function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.castShadow!==s>0;R.setPixelRatio(p);sun.castShadow=s>0;if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize();if(lit&&G)for(let i=0;i<2;i++)R.render(scene,camera)}   // without shadows everything needs other shaders, and the student is missing from the first picture made with them
+  function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.castShadow!==s>0;R.setPixelRatio(p);sun.castShadow=s>0;if(lit)noShade.back();if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize();if(lit&&G)for(let i=0;i<2;i++)R.render(scene,camera)}   // without shadows everything needs other shaders, and the student is missing from the first picture made with them
   function resize(){const w=innerWidth,h=Math.max(1,innerHeight);R.setSize(w,h,false);camera.aspect=w/h;if(o.resize)o.resize(w/h,w,h,title);camera.updateProjectionMatrix()}
   addEventListener('resize',resize);
   // the middle one of 80 frames counts, so a short hitch changes nothing. If less detail does not make it faster (a 30 Hz screen, a battery saver), the sharp picture comes back
-  function pace(ms){if(settled||title||paused||ms>200)return;times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];first||=mid;if(mid<=23){settled=tier>0;return}if(tier<TIER.length-1)return quality(tier+1);settled=true;if(mid>first*.85)quality(0)}
+  const noShade=lighter(R,scene,camera,sun);   // the picture without shadows needs programs of its own: made before they are switched off
+  function pace(ms){if(settled||title||paused||ms>200)return;noShade.step();times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];first||=mid;if(mid<=23){settled=tier>0;return}if(tier<TIER.length-1){noShade.ask();const to=nextStep(TIER,tier);return to<TIER.length-1||noShade.done?quality(to):0}settled=true;if(mid>first*.85)quality(0)}
 
   /* ---------- playing ---------- */
   let was=0,left=0,clock=0,hold=false,before=null;
@@ -161,6 +164,6 @@ export async function kit(o){
     get G(){return G},set G(g){wipe();G=g;hear()},get title(){return title},get paused(){return paused},get best(){return best},shake:s=>{shake=Math.max(shake,s)},fade:v=>{fadeIn=v},light(p){lightStudent(p.st,shapes)},
     begin,advance,pause,choose,newGame:o.newGame,hold:v=>{hold=v},quality:l=>{settled=true;quality(l)},set auto(f){input=f},get tier(){return tier},
     // when everything is made: draws it all once, so nothing has to be prepared in the middle of a game, and opens the start button
-    async open(students=[]){bar_(.8);mute(muted);if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');G=o.newGame(Math.random);G.start();G.events.length=0;quality(0);for(const a of all){a.put(0,-300,0,0,0,0,.01);a.done()}if(o.warm)o.warm();R.compile(scene,camera);R.render(scene,camera);bar_(1);if(o.wipe)o.wipe();advance(.016);requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent='Start';$('load').hidden=true;$('go').focus();setTimeout(()=>students.forEach(p=>lightStudent(p.st,shapes)),250);if(QS.has('test'))window[KEY.toUpperCase()]=Object.assign(T,o.test||{})}};
+    async open(students=[]){bar_(.8);mute(muted);if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');G=o.newGame(Math.random);G.start();G.events.length=0;quality(0);for(const a of all){a.put(0,-300,0,0,0,0,.01);a.done()}if(o.warm)o.warm();await programs(R,scene,camera);R.render(scene,camera);bar_(1);if(o.wipe)o.wipe();advance(.016);requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent='Start';$('load').hidden=true;$('go').focus();setTimeout(()=>students.forEach(p=>lightStudent(p.st,shapes)),250);if(QS.has('test'))window[KEY.toUpperCase()]=Object.assign(T,o.test||{})}};
   return T}
 export const failed=e=>{console.error(e);const g=$('go');if(!g)return;$('load').hidden=true;g.textContent='Try again';g.disabled=false;g.onclick=()=>location.reload()};
