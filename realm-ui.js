@@ -408,7 +408,7 @@ function rlStartBattle(s,p,ctx,allyDefs,waves,opt){
   const R=rlUI();const B=rlBattle(allyDefs,waves,opt);
   R.b={B,ctx,team:allyDefs.filter(d=>d.kind==='hero').map(d=>d.id),phase:'go',actor:null,pick:null,speed:rlSpeedNow(),auto:false,math:null,res:null,kills:[],mons:[],log:[]};
   R.b.asked0={...p.math};   // the questions so far, so the end knows how many this fight asked (rlFought)
-  fx3Battle(R.b);R.node=ctx.node||R.node;render();rlbStep();
+  fx3Battle(R.b);R.node=ctx.node||R.node;render();rlbStep();if(typeof rlSfxOn==='function')rlSfxOn();   // its recordings arrive before the first move
 }
 function rlMount(){
   rl3dSync();
