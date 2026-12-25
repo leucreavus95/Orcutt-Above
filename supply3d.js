@@ -2,10 +2,10 @@
    The game lies in the plane z=0, seen from the front through the clear side of a backpack. The student rides a paper airplane above it and lets things go. */
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
-import {makeStudent} from './student3d.js?v=202612251611';
-import {early,programs,breath,fetchLooks,lighter,nextStep} from './arcade-fast.js?v=202612251611';
-import * as K from './rumble-pose.js?v=202612251611';
-import {newGame,ITEMS,WIDE,LINE,DROP,TOP,GUM,GUMR,FULL,HOLD,wait} from './supply-rules.js?v=202612251611';
+import {makeStudent} from './student3d.js?v=202612251620';
+import {early,programs,breath,fetchLooks,lighter,nextStep} from './arcade-fast.js?v=202612251620';
+import * as K from './rumble-pose.js?v=202612251620';
+import {newGame,ITEMS,WIDE,LINE,DROP,TOP,GUM,GUMR,FULL,HOLD,wait} from './supply-rules.js?v=202612251620';
 
 const QS=new URLSearchParams(location.search),HOST=(()=>{try{return parent!==window&&parent.__horde||null}catch(e){return null}})();
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,TAU=Math.PI*2;

@@ -85,6 +85,8 @@ css.textContent+=`
 @media(max-height:480px){#rl-receipt>div{padding:10px 14px}#rl-receipt .p{height:62px;margin-bottom:4px}#rl-receipt .p>*{zoom:1.05}}`;
 let n=0,off=0;
 const YES='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#5fe0b0"/><path d="M6.8 12.4l3.6 3.6 6.9-7.6" fill="none" stroke="#10231c" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',NO='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#ff7a6b"/><path d="M8 8l8 8M16 8l-8 8" fill="none" stroke="#2b0f0c" stroke-width="2.8" stroke-linecap="round"/></svg>';
+// the next button takes it away at once, so it never lies over the question that comes then
+addEventListener('click',e=>{if(btn(e))document.getElementById('rl-receipt')?.remove()},true);
 window.rlReceipt=({word,icon='',name='',gold=0,from=null,bad=false})=>{const me=++n;clearTimeout(off);if(gold&&!bad)ring(gold>0?'get':'pay',.06);let box=document.getElementById('rl-receipt');if(!box){box=document.createElement('div');box.id='rl-receipt';document.body.append(box)}
   // the note in the window says the same to a screen reader
   box.innerHTML=`<div class="${bad?'bad':''}" aria-hidden="true">${icon?`<div class="p">${icon}</div>`:''}<div class="w">${bad?NO:YES}<span>${esc(word)}</span></div>${name?`<div class="n">${esc(name)}</div>`:''}${gold?`<div class="g${gold>0?' up':''}">${RL_ICON.gold} <span class="num">${gold>0?'+':'−'}${rlFull(Math.abs(gold))}</span></div>`:''}</div>`;
