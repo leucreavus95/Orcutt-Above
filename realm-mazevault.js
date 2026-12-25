@@ -57,7 +57,7 @@ export const VAULT={X0:4000,real:{door:'maze-l-askdoor',tablet:'maze-l-tablet'},
       for(const[a,b,r]of SHADE){const dx=a-lx,dz=b-LAMPZ,d=Math.hypot(dx,dz),m=Math.atan2(dx,dz),w=Math.asin(Math.min(.95,r/d)),l=Math.sqrt(d*d-r*r),E=[-w,w].map(q=>{const s=Math.sin(m+q),c=Math.cos(m+q),f=(7-LAMPZ)/c;return[[lx+s*l,LAMPZ+c*l],[lx+s*f,7]]});poly(clipX(clipX([E[0][0],E[1][0],E[1][1],E[0][1]],1),-1))}
       for(const s of[-1,1])poly([[s*CALM,-5.9],[s*CALM,7],[s*9.95,7],[s*9.95,-5.9]]);while(n<p.count)p.setXYZ(n++,0,0,0);p.needsUpdate=true}
     // the twin: where it stands, counted like the student from the middle of its own half
-    const twin={on:false,x:0,z:0,bob:0};
+    const twin={on:false,x:0,z:0,bob:0,t:0,tip:0},HELP=75,upright=()=>innerWidth<innerHeight;   // HELP: seconds beside the twin until Dot gives a hint
     const mine=()=>{const[a,b]=mid(Z.M.rooms.twin);return[me.x-a,me.z-b]};
     function follow(dx,dz){const free=(x,z)=>Math.abs(x)<=EDGE[0]&&Math.abs(z)<=EDGE[1]&&!ITS.some(q=>{const[a,b]=spot(q);return Math.hypot(Math.max(Math.abs(x-a)-CELL/2,0),Math.max(Math.abs(z-b)-CELL/2,0))<.42});
       const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.1));for(let i=0;i<n;i++){if(free(twin.x+dx/n,twin.z))twin.x+=dx/n;if(free(twin.x,twin.z+dz/n))twin.z+=dz/n}}
@@ -117,7 +117,8 @@ export const VAULT={X0:4000,real:{door:'maze-l-askdoor',tablet:'maze-l-tablet'},
       sync(s,P){P.glass.userData.m.visible=!s.glass;for(const n in LAMPS){const on=s.open||s.lamp&LAMPS[n],f=Z.flame[n];f.visible=n!=='blue'||!!s.glass&&(!!on||!!s.k.cut);f.material.emissiveIntensity=on?1:.06;f.material.opacity=on?.95:.4}dye();
         Z.plate.forEach((P2,i)=>P2.forEach(p=>{const now=!s.sun&&s.twin===i;p.visible=!s.sun&&i<=s.twin;p.material.color.set(now?'#ffd23a':'#6a5a3a');p.position.y=now?.07:.02}))},
       hud(s,box){const line=t=>{const q=document.createElement('p');q.textContent=t;box.appendChild(q)};if(s.sun&&!s.open)line('Light: '+(['none','red','green','yellow (red and green)','blue','magenta (red and blue)','cyan (green and blue)','white (all three)'][s.lamp]));if(s.glass&&!s.open&&!(s.lamp&4))line('You carry the blue glass')},
-      enter(){twin.on=false;Z.glare=0;Z.last=null},into(k,s){K.hud();if(k==='shade'&&!s.dim)say('The lamp sees everything that is not in the shade.',3000)},
+      board:(k,s)=>k==='twin'&&!s.sun||k==='shade'&&!s.dim,far:()=>!upright()?0:Z.room==='twin'&&!Z.M.st.sun?9:Z.room==='shade'&&!Z.M.st.dim?5:0,
+      enter(){twin.on=false;Z.glare=0;Z.last=null;twin.t=twin.tip=0},into(k,s){K.hud();if(k==='shade'&&!s.dim)say('The lamp sees everything that is not in the shade.',3000)},
       step(dt,now,k,s,quiet,P){
         for(const w of Z.ways){const on=shines(w.c);w.k+=((on?1:0)-w.k)*Math.min(1,dt*4);w.g.visible=w.k>.03;for(const p of w.g.children){const q=Math.max(0,Math.min(1,w.k*1.6-p.userData.i*.07));p.scale.set(q||.001,1,1);p.position.y=-.07+Math.sin(now*.002+p.userData.i)*.012}}
         for(const q of Z.gem)q.rotation.y=now*.0007;for(const m of Z.leak){m.visible=!s.crack;m.material.opacity=.35+.3*Math.sin(now*.003+m.position.x*3)}
@@ -127,7 +128,9 @@ export const VAULT={X0:4000,real:{door:'maze-l-askdoor',tablet:'maze-l-tablet'},
         if(k!=='twin'){if(twin.on)twin.on=false;Z.twinG.visible=false;Z.last=null;return}
         const[x,z]=mine(),out=Math.abs(x)>CELL*2.5+.15||Math.abs(z)>CELL*3.5+.1;Z.begin.visible=!twin.on&&!s.sun;Z.begin.material.color.set(Math.sin(now*.005)>0?'#9fe0ff':'#e8f8ff');
         if(out&&twin.on){twin.on=false;Z.last=null;if(!s.sun)say('Your twin fades. Step on the ring of light to call it back.',3000)}
-        else if(!twin.on&&!out&&(near(x,z,BEGIN)&&z<=EDGE[1]||s.sun)){twin.on=true;twin.x=x;twin.z=z;Z.last=[x,z];if(!s.sun&&!s.met){s.met=1;say('Somebody made of glass steps up to the pane, and moves when you move.',4000)}}
+        else if(!twin.on&&!out&&(near(x,z,BEGIN)&&z<=EDGE[1]||s.sun)){twin.on=true;twin.x=x;twin.z=z;Z.last=[x,z];if(!s.sun&&upright())A.turnCam(Math.PI/2);   // an upright phone is too narrow for both halves side by side, so they lie one behind the other
+          if(!s.sun&&!s.met){s.met=1;say('Somebody made of glass steps up to the pane, and moves when you move.',4000)}}
+        if(twin.on&&!s.sun&&!quiet&&(twin.t+=dt)>HELP*(twin.tip+1)){twin.tip++;say(twin.tip%2?'Dot whispers: “When a block stops your twin, you can walk on alone. Use that to line up!”':'Dot whispers: “Get your twin onto its plate first. Then hold it there with a block while you walk to yours.”',6500)}
         if(twin.on&&Z.last){const dx=x-Z.last[0],dz=z-Z.last[1];if(s.sun){twin.x=x;twin.z=z}else if(!quiet)follow(dx,dz);twin.bob+=Math.hypot(dx,dz)*4;const mv=Math.hypot(dx,dz)>.002;Z.limbs.forEach((l,i)=>l.rotation.x=mv?Math.sin(twin.bob)*(i%2?.6:-.6)*(i<2?1:-1):0)}Z.last=[x,z];
         Z.twinG.visible=twin.on;Z.twinG.position.set(FAR-twin.x,Math.abs(Math.sin(twin.bob))*.05,twin.z);Z.twinG.rotation.y=-me.yaw},
       doorSay(s,D){if(!s.sun)touch('dsun',D.sun.x,D.sun.z,2.6,()=>({msg:Z.room==='fire'?'The bars only open from the other side.':'Sunlight waits behind the bars. Two plates glow on the floor, one on each side of the glass.'}))}}}};
