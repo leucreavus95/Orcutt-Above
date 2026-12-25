@@ -84,6 +84,8 @@ function rlHmData(){const s=S(ui.sId),p=P_(),news=RLHM.news;RLHM.news='';
   const boss={};for(const F of Object.values(RLHM.mod.P.FURN))if(F.boss)boss[F.boss]=RL_N[F.boss].boss[2];
   return{name:s.name,mat:{...p.mat},store:{...p.store},clr:{...p.clr},boss,res,look:lookOf(s.equip),gold:p.gold,mount:p.mount||null,home:JSON.parse(JSON.stringify(p.home)),breaks:rlHmBreaks(),st:RLHM.st,stamps:RLHM.st2==='on',news,
     plots:RLHM.list.filter(d=>d.isle===rlHmIsle(s.classId)&&(d.sid===s.id||!rlHmLapsed(d))).map(d=>({id:d.plot,house:d.house,items:d.items,mine:d.sid===s.id,name:d.name||'A student',nice:T.n.get(d.sid)||0,given:T.mine.includes(d.sid),best:T.best.includes(d.sid)}))}}
+// new clothes from another device: the island hears of them too
+function rlHmLook(){const w=RLHM.f&&RLHM.f.contentWindow,k=JSON.stringify(lookOf(S(ui.sId).equip));if(w&&w.__islUpdate&&RLHM.look!==k){RLHM.look=k;rlHmPush()}}
 function rlHmPush(){try{const w=RLHM.f&&RLHM.f.contentWindow;if(w&&w.__islUpdate&&P_())w.__islUpdate(rlHmData())}catch(e){console.warn(e)}}
 async function rlHmGo(){const s=S(ui.sId),p=P_();if(!s||!p||RLHM.open)return;
   if(!rlHmMay()){toast('The ferry is not sailing right now.');return}
@@ -99,7 +101,7 @@ function rlHmMount(){if(RLHM.wrap)return;const sid=ui.sId;
   rlFrame(f,'island3d.html?v='+(typeof siteV==='function'?siteV():''),{id:'island',name:'The island',open:()=>RlComic.open('island',{label:'The housing island'}).set(.1),back:['Back to the Realm',rlHmLeave]})}
 // on the island, the Realm's own world is put away, so a small computer never draws both
 const _sRealmH=sRealm;sRealm=function(s){return RLHM.open&&!rlPaused()&&RLS.cache[s.id]?'<div class="loading" id="rl-home">You are on the housing island.</div>':_sRealmH(s)};
-const _rl3dSyncH=rl3dSync;rl3dSync=function(){if(RLHM.open){if(ui.mode==='student'&&ui.sTab==='realm'&&!rlPaused()&&rlHmMay()){if(RL3.stop)RL3.stop();rlHmStart(S(ui.sId));rlHmMount();return}
+const _rl3dSyncH=rl3dSync;rl3dSync=function(){if(RLHM.open){if(ui.mode==='student'&&ui.sTab==='realm'&&!rlPaused()&&rlHmMay()){if(RL3.stop)RL3.stop();rlHmStart(S(ui.sId));rlHmMount();rlHmLook();return}
     RLHM.open=false;const c=RlComic.get('island');if(c)c.drop();if(RLHM.wrap)RLHM.wrap.remove();RLHM.wrap=RLHM.f=null;window.__rlHome=null;if(ui.mode==='student'&&ui.sTab==='realm'&&!rlPaused())return void setTimeout(render,0)}
   _rl3dSyncH()};
 /* the furniture whose materials a student is after, counted at the edge of the screen in the Realm world. It takes the place of a gear piece */

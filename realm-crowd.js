@@ -95,6 +95,11 @@ export function makeCrowd({scene,heightAt,camera,late=.33,step:usual=.2,close=99
       o.blob=new THREE.Mesh(blobG,BLOB);o.blob.position.y=.04;g.add(o.blob);o.tag=nameTag(p.name);o.tag.position.y=1.98;g.add(o.tag);
       o.mx=new THREE.AnimationMixer(rig);o.clips={};for(const k of['idle','walk','run','sprint']){const c=gaitClip(k,st.clips);if(c)o.clips[k]=o.mx.clipAction(c.getClip())}o.cur=o.clips.idle;o.cur.play();o.mx.update(Math.random()*2);o.ready=true;
       await new Promise(r=>setTimeout(r,12))}).catch(e=>console.warn('Classmate',p.name,e));return o}
+  // someone puts on something else: they keep the old clothes until the new ones are made, and go on with what they do. key: names the look
+  function wear(o,look,key){if(o.key===key)return;o.key=key;
+    queue=queue.then(async()=>{const on=()=>all.get(o.id)===o&&o.ready&&o.key===key;if(!on())return;const b=await lightBody(look);if(!on())return shed(b);
+      if(o.own){const w=o.worn||{near:o.near.geometry,far:o.far.geometry};w.near.dispose();w.far.dispose();o.face.material.map.dispose()}shed(o.plain);
+      o.look=look;o.own=b.own;o.plain=o.worn=null;o.near.geometry=b.near;o.far.geometry=b.far;o.face.material.map=b.face;if(o.light){o.light=false;bare(o,true)}}).catch(e=>{if(o.key===key)o.key='';console.warn('Classmate',o.name,e)})}
   /* someone who rides (o.ride: the mount's name, or nothing): the same as on their own screen, with makeRide. It comes running, they sit up, it leans with the ground, and it fades away
      when they get off. here: they come into sight, so what they do now began long ago. o.mount: the one they sit on */
   function mounted(o,dt,here){const k=Object.hasOwn(MOUNTS,o.ride||'')?o.ride:null;if(!o.saddle&&!k)return;
@@ -105,7 +110,7 @@ export function makeCrowd({scene,heightAt,camera,late=.33,step:usual=.2,close=99
   // with a load on their back, what they wear there comes off: a second body without it, made the first time it is needed
   function bare(o,v){if(o.light===v)return;o.light=v;const put=()=>{const b=o.light&&o.plain||o.worn;if(b){o.near.geometry=b.near;o.far.geometry=b.far}};
     if(v&&!o.plain&&!o.worn&&o.look&&o.look.extra&&BACKWEAR.includes(o.look.extra.m)){o.worn={near:o.near.geometry,far:o.far.geometry};
-      lightBody({...o.look,extra:null}).then(b=>{if(all.get(o.id)===o){o.plain=b;put()}else shed(b)}).catch(e=>console.warn('Classmate',o.name,e))}else put()}
+      const l=o.look;lightBody({...l,extra:null}).then(b=>{if(all.get(o.id)===o&&o.look===l){o.plain=b;put()}else shed(b)}).catch(e=>console.warn('Classmate',o.name,e))}else put()}
   const shed=b=>{if(b&&b.own){b.near.dispose();b.far.dispose();b.face.dispose()}};
   function leave(id){const o=all.get(id);if(!o)return;all.delete(id);scene.remove(o.g);if(o.work)o.work.drop();if(o.saddle)o.saddle.off(true);if(o.ready){if(o.own){const b=o.worn||{near:o.near.geometry,far:o.far.geometry};b.near.dispose();b.far.dispose();o.face.material.map.dispose()}shed(o.plain);o.face.material.dispose();o.tag.material.map.dispose();o.tag.material.dispose();o.near.skeleton.dispose()}}
   /* news of someone: where they were at time t (seconds, on the clock of this page), u, how high above the ground, and w, which way they face.
@@ -174,4 +179,4 @@ export function makeCrowd({scene,heightAt,camera,late=.33,step:usual=.2,close=99
   // names: they are left out while the student is at work, where the camera is close
   // free(x, z): nothing stands there, so a mount that leaves can run that way
   // round: a circle lies under those close by, too, where nothing throws a detailed shadow
-  const api={all,join,leave,news,step,stats,ready:()=>queue,round:false,names:true,free:null,work:null};return api}
+  const api={all,join,leave,wear,news,step,stats,ready:()=>queue,round:false,names:true,free:null,work:null};return api}

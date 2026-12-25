@@ -411,7 +411,7 @@ const DO={shut,less(){weeks--},more(){weeks++},
 function pull(d){purse={gold:d.gold,mat:d.mat,store:d.store,clr:d.clr};home=d.home;breaks=d.breaks;const now=new Map(d.plots.map(q=>[q.id,[q.mine?'You':q.name,P.HOMES[q.house]?q.house:null,q.items]]));
   for(const p of I.PLOTS){const[who,k,items]=now.get(p.id)||[],b=built.find(b=>b.p===p);if(who===owner.get(p.id)&&(k||null)===(b?b.k:null)){if(b&&!(furnish.on&&b===indoors))b.items=items||'';continue}if(who)owner.set(p.id,who);else owner.delete(p.id);showPlot(p,k||null,items)}
   stamping=!!d.stamps;stampsFrom(d.plots.map(q=>({id:q.id,n:q.nice,given:q.given,best:q.best})));if(d.news)say(d.news)}
-if(real)window.__islUpdate=d=>{if(saving)return;pull(d);if(page)draw();if(furnish.on)furnish.draw();info()};
+if(real)window.__islUpdate=d=>{if(JSON.stringify(d.look)!==JSON.stringify(D0.look)){D0.look=d.look;setLook().catch(e=>console.warn('Student look',e))}if(saving)return;pull(d);if(page)draw();if(furnish.on)furnish.draw();info()};
 $('win').onclick=e=>{if(e.target===$('win'))return shut();const b=e.target.closest('button[data-do]');if(!b||b.disabled)return;if(saving&&b.dataset.do!=='shut')return;const w=DO[b.dataset.do](b.dataset.k);if(page&&page!=='sure')draw();info();w?.then?.(()=>{if(page)draw();info()})};
 function use(){if(furnish.on)return;if(near===ROOMY)furnish.open(indoors,Math.round(me.fl/STOREY));else if(near===DOOR)doors.ask(DOOR.b);else if(near===FERRY)real.leave();else if(near===STAMP)stampIt(STAMP.p);else if(near&&near.mate)mate.card(near.mate);else if(near)open(near===SH?'store':owner.get(near.id)==='You'?'mine':'buy')}
 // gives this house a stamp for the week, or takes it back

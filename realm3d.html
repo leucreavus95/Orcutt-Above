@@ -623,7 +623,9 @@ function attachModel(g,k,height,dress){
     modelAnim(g.userData.model,'pose',1)})}
 // Dresses the bare body as the student: their own hair, face and clothes from the Locker (student3d.js).
 function dressMe(o,done){o.visible=false;   // nobody sees the bare body while the clothes load
-  import('./student3d.js?v=202612251027').then(m=>m.dress(o)).then(d=>{me.dress=d;me.bare=false;return d.set(D.me.look)}).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true;done()})}
+  import('./student3d.js?v=202612251027').then(m=>m.dress(o)).then(d=>{me.dress=d;me.bare=false;return d.set(D.me.look)}).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true;done();if(o.parent)me.worn=me.dress})}
+// other clothes on the same body, so whoever sits, dances or rides goes on with it. Only a body that is still being made is made anew
+function changeMe(){if(me.worn&&me.worn===me.dress)me.worn.set(D.me.look).catch(e=>console.warn('Student look',e));else buildMe()}
 // put an enemy's model on its spot, recoloured for the region it lives in
 // see: he turns see-through while he stands between the camera and the student
 const foesDue=new Map();   // monsters whose model is still on its way
@@ -1204,7 +1206,7 @@ const PACE={walk:4.55,run:7};
 const me={x:0,z:0,vx:0,vz:0,jy:0,jv:0,fl:0,g:null,walk:0,reg:null};
 function buildMe(){
   // the student walks alone, as themselves (the team waits in the menus and the battles)
-  if(me.g)scene.remove(me.g);const g=me.g=me.bare=figure(1.7),done=()=>{if(me.bare===g)me.bare=null};   // me.bare: the student can't be seen yet, so a loading picture stays (hopStep)
+  if(me.g)scene.remove(me.g);me.worn=null;const g=me.g=me.bare=figure(1.7),done=()=>{if(me.bare===g)me.bare=null};   // me.bare: the student can't be seen yet, so a loading picture stays (hopStep)
   attachModel(g,'student-body',TALL*MODEL_H,o=>dressMe(o,done));loadModel('student-body',gl=>gl||done());me.lead=true;
   scene.add(me.g)}
 (function startPos(){let mx,my;if(D.me.wpos&&D.me.wpos.length===2){[mx,my]=D.me.wpos}else{const n=NODE[D.me.pos]||D.nodes[0];mx=n.x+30;my=n.y+20}
@@ -1395,7 +1397,7 @@ window.__rlUpdate=nd=>{
   if(openNow!==lastOpen){lastOpen=openNow;buildTerrain();buildLocks();buildWild();buildMini();syncHidden()}
   else if(D.seenKey!==before.seenKey)paintRoads();
   syncPlaces();syncHidden();camps.update();maze.update();map.refresh();command(D.cmd);
-  if(D.me.key!==before.me.key)buildMe();rideOwn();
+  if(D.me.key!==before.me.key)changeMe();rideOwn();
   if(D.lastWild){const w=wild.find(q=>q.key===D.lastWild.key);if(w&&!D.lastWild.won){w.cd=5;w.st='roam';knock(w)}}
 };
 // classmates, live (realm-friends.js)
