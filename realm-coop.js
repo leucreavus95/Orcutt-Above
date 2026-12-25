@@ -8,7 +8,8 @@
    Messages go through realm-live.js. Loaded after it.
    ================================================================ */
 const CO={skill:15,ask:30,   // seconds for a skill and for a question
-  back:60,   // seconds a broken line has to come back; the referee keeps the place in the fight for 30, and the end of a fight for longer
+  place:30,   // seconds the referee keeps the place of a broken line (HOLD in coop.js)
+  back:60,   // seconds a broken line has to come back; the end of a fight waits for it longer than the place in the fight
   c:['#ffc845','#4fd0ee','#cf97ff'],        // the student's own color, and the two friends'
   ink:['#b06a00','#0b7494','#7431c4'],      // the same as ink on paper
 };
@@ -107,28 +108,30 @@ function rlCoDen(){const n=RL_N[RLCO.b],w=RL3.f&&RL3.f.contentWindow;return w&&w
 // where a member is: at the den, how far away in the world (null in a labyrinth or on the island), in a battle
 function rlCoSpot(id){const a=id===RLLV.me?RLLV.pos&&['',...RLLV.pos]:(RLLV.all.get(id)||{}).at,D=rlCoDen();if(!a||!D||a[1]!=='w')return{here:false,far:null};
   const d=Math.hypot(a[2]-D[0],a[3]-D[1]),f=id!==RLLV.me&&!!a[6];return{here:d<=CO_NEAR&&!f,far:Math.max(10,Math.round(d/10)*10),f}}
+const rlCoBusy=o=>!!(o.at&&o.at[6]);   // a classmate who can't be invited, because they are in a battle
 const rlCoWay=q=>q.here?'Arrived ✓':q.f?'In a battle':q.far==null?'On the way':`${q.far} m away`;
 function rlCoStep(p){const L=RLCO.lob;if(!L||rlTut(p)||rlCoSpot(RLLV.me).here)return null;return{n:`Meet at ${rlCoPlace()}`,d:'Fight him together',at:RLCO.b,side:'co'}}
 setInterval(()=>{const L=RLCO.lob;if(!L)return;const me=rlCoSpot(RLLV.me).here,on=!rlUI().b&&!rlMenuOn();
   if(me!==L.me){if(L.me!=null)L.min=!me;L.me=me;rl3dPush()}
-  const k=JSON.stringify([L.P.map(rlCoSpot),on]);if(k!==L.key){L.key=k;rlCoDraw()}},500);
+  const k=JSON.stringify([L.P.map(rlCoSpot),on,[...RLLV.all.values()].filter(rlCoBusy).map(o=>o.id)]);if(k!==L.key){L.key=k;rlCoDraw()}},500);
 function rlCoLeave(){if(!RLCO.lob)return;RLCO.lob=null;clearTimeout(RLCO.late);rlLvSay({k:'co',s:'out'});rlCoDraw();rl3dPush()}
 function rlCoAnswer(yes){const v=RLCO.inv;if(!v)return;RLCO.inv=null;clearTimeout(v.t);if(yes&&!rlCoCan()){toast(rlNoTeam());yes=false}rlLvSay({k:'co',s:yes?'in':'no',id:v.id,...yes?{t:rlCoTeam()}:{}});rlCoDraw()}
 // over a talk, which covers the whole screen, a message stands at the top, clear of the words
 {const st=document.createElement('style');st.textContent='body:has(.rl-scene) #toast .toast{z-index:2147482000;left:50%;right:auto;top:14px;bottom:auto;transform:translateX(-50%);width:max-content;max-width:min(560px,calc(100vw - 28px))}';document.head.append(st)}
 /* An invitation that comes while a talk covers the screen waits until the talk is over, and a line says that it is there. After 45 seconds the answer is no.
    RLHOLD: what waits, by kind ('co' here, 'pv' in realm-pvp.js): {id, me, go, t} */
-const RLHOLD={},rlTalking=()=>typeof RLSC!=='undefined'&&!!RLSC.on;
-function rlHold(k,id,go,no){RLHOLD[k]={id,me:RLLV.me,go,t:setTimeout(()=>{delete RLHOLD[k];no()},45e3)}}
+const RLHOLD={},rlLoading=()=>typeof RlComic!=='undefined'&&RlComic.busy,rlTalking=()=>typeof RLSC!=='undefined'&&!!RLSC.on||rlLoading();   // the loading picture covers the screen too, but there is nothing to finish and no line to read
+function rlHold(k,id,go,no){RLHOLD[k]={id,me:RLLV.me,go,load:rlLoading(),t:setTimeout(()=>{delete RLHOLD[k];no()},45e3)}}
 function rlUnhold(k,id){const h=RLHOLD[k];if(!h||id!=null&&h.id!==id)return null;clearTimeout(h.t);delete RLHOLD[k];return h}
-setInterval(()=>{for(const k in RLHOLD)if(RLHOLD[k].me!==RLLV.me)rlUnhold(k);else if(!rlTalking()){const t=document.getElementById('toast');if(t)t.innerHTML='';rlUnhold(k).go()}},300);
+setInterval(()=>{for(const k in RLHOLD)if(RLHOLD[k].me!==RLLV.me)rlUnhold(k);else if(!rlTalking()){const t=document.getElementById('toast');if(t&&!RLHOLD[k].load)t.innerHTML='';rlUnhold(k).go()}},300);
 function rlCoGot(m){const L=RLCO.lob;
   if(m.s==='ask'){const no=()=>rlLvSay({k:'co',s:'no',id:m.id}),K=CO_B[m.b||'g8'],who=rlCoFirst(rlCoName(m.by));if(rlUI().b||L||RLCO.inv||RLHOLD.co||!rlCoCan()||rlPaused())return no();
     if(!K||!rlCoKnows(P_(),m.b||'g8')){if(K)toast(`${who} wants to fight ${K.n} with you. Beat him alone first.`,0,5000);return rlLvSay({k:'co',s:'no',id:m.id,w:1})}
-    if(rlTalking()){rlHold('co',m.id,()=>rlCoGot(m),no);return toast(`${who} invites you to fight ${K.n}. Finish reading first.`,0,5000)}RLCO.b=m.b||'g8';
+    if(rlTalking()){rlHold('co',m.id,()=>rlCoGot(m),no);RLHOLD.co.by=m.by;return rlLoading()?0:toast(`${who} invites you to fight ${K.n}. Finish reading first.`,0,5000)}RLCO.b=m.b||'g8';
     RLCO.inv={id:m.id,by:m.by,t:setTimeout(()=>rlCoAnswer(false),45e3)};if(typeof rlSfx==='function')rlSfx('warn');return rlCoDraw()}
-  if(m.s==='un'){rlUnhold('co',m.id);if(RLCO.inv&&RLCO.inv.id===m.id){clearTimeout(RLCO.inv.t);RLCO.inv=null;rlCoDraw()}return}   // the group is gone, or has begun without them
-  if(m.s==='lobby'){clearTimeout(RLCO.late);RLCO.b=m.b||'g8';RLCO.lob={...L||{no:{},min:!rlCoSpot(RLLV.me).here},wait:0,P:m.P,asked:m.asked};if(!L)rl3dPush();return rlCoDraw()}
+  if(m.s==='un'){const h=rlUnhold('co',m.id),v=RLCO.inv&&RLCO.inv.id===m.id?RLCO.inv:null;if(v){clearTimeout(v.t);RLCO.inv=null;rlCoDraw()}if(v||h)rlTell(`${rlCoFirst(rlCoName((v||h).by))}’s group ${m.go?'started the fight without you':'is no longer waiting for you'}`);return}   // the group is gone, or has begun without them
+  if(m.s==='lobby'){clearTimeout(RLCO.late);RLCO.b=m.b||'g8';const nm=L&&L.nm||{},lost=L&&!L.wait?L.P.filter(id=>!m.P.includes(id)):[];for(const id of m.P)nm[id]=rlCoName(id);if(lost.length)toast(`${rlCoList(lost.map(id=>rlCoFirst(nm[id])))} ${lost.length>1?'are':'is'} no longer in the group`,null,5000);
+    RLCO.lob={...L||{no:{},min:!rlCoSpot(RLLV.me).here},wait:0,P:m.P,asked:m.asked,nm};if(!L)rl3dPush();return rlCoDraw()}
   if(m.s==='far')return toast(`Everyone has to stand at ${rlCoPlace()} first`);
   if(m.s==='shut'||m.s==='late'){RLCO.lob=null;toast(m.s==='late'?'That fight has already started or is full':'The group waited too long and broke up');rl3dPush();return rlCoDraw()}
   if(m.s==='no'||m.s==='busy'){if(L){L.no[m.id]=m.w?'new':m.s;rlCoDraw()}return}
@@ -137,7 +140,7 @@ function rlCoGot(m){const L=RLCO.lob;
   if(m.nr){if(m.nr<=c.nr)return;c.nr=m.nr}   // after a broken line the referee tells again what this page missed
   if(m.s==='none')return rlCoEnd(c,{end:'lost'});
   const g=c.pals.find(q=>q.id===m.id);
-  if(m.s==='gap'){if(g){const b=rlUI().b;g.away=!!m.on;if(!b.math&&b.phase!=='pick'&&!b.res)rlbPanel()}return}
+  if(m.s==='gap'){if(g){const b=rlUI().b;g.away=!!m.on;g.back=performance.now()+CO.place*1000;if(!b.math&&b.phase!=='pick'&&!b.res)rlbPanel()}return}
   if(m.s==='hit'){c.heard=m.r;const q=rlUI().b.math;if(q&&!q.done)rlbAnswer(null)}   // the round is over: a question that is still open came too late
   if(m.s==='did'){c.did.add(m.id);if(g)g.no=m.no;rlCoMark();return rlCoNote()}
   if(m.s==='who'){if(g){rlCoClock(g);g.lost=m.w||0;rlCoMark()}c.who[m.id]=m.u;return rlCoSwap(m.id,m.u)}
@@ -161,7 +164,7 @@ function rlCoDraw(){const L=RLCO.lob,v=RLCO.inv,p=P_();let b=document.getElement
   ${pick?`<div class="co-pick" role="group" aria-label="Which boss">${M.map(k=>`<button type="button" data-co="boss" data-v="${k}" aria-pressed="${k===RLCO.b}" aria-label="${esc(CO_B[k].title)}"><span>${esc(CO_B[k].title)}</span><i>${esc(CO_B[k].N.replace(/^The /,''))}</i></button>`).join('')}</div>`:''}
   <p>${CK().rule}</p><p class="co-m">${rlCoChest(p)}</p>
   <div class="co-team">${[0,1,2].map(i=>{const o=L.P[i]&&who(L.P[i]);return`<div class="${o?'':'none'}" style="--pc:${CO.c[L.P[i]===me?0:L.P.indexOf(me)<i?i:i+1]||''}"><div class="pic">${o?rlMatePic(o.look):'<span>+</span>'}</div>${o?`<b>${esc(o.n)}</b><span class="co-at${at[L.P[i]].here?' ok':''}">${rlCoWay(at[L.P[i]])}</span>`:''}</div>`}).join('')}</div>
-  ${full?'':free.length?`<ul>${free.map(o=>`<li><b>${esc(o.n)}</b>${L.asked.includes(o.id)?'<span>Invited</span>':`${L.no[o.id]?`<span>${{busy:'In another fight',new:'Has to beat him alone first'}[L.no[o.id]]||'Not right now'}</span>`:''}<button type="button" class="btn sm" data-co="ask" data-v="${esc(o.id)}">Invite</button>`}</li>`).join('')}</ul>`:L.P.length<2?'<p class="co-m">No classmates online</p>':''}
+  ${full?'':free.length?`<ul>${free.map(o=>`<li><b>${esc(o.n)}</b>${L.asked.includes(o.id)?'<span>Invited</span>':`${rlCoBusy(o)||L.no[o.id]?`<span>${rlCoBusy(o)?'In a battle':{busy:'In another group',new:'Has to beat him alone first'}[L.no[o.id]]||'Not right now'}</span>`:''}<button type="button" class="btn sm" data-co="ask" data-v="${esc(o.id)}"${rlCoBusy(o)?' disabled':''}>Invite</button>`}</li>`).join('')}</ul>`:L.P.length<2?'<p class="co-m">No classmates online</p>':''}
   <footer>${!at[me].here?`<button type="button" class="btn pri" data-co="walk">Walk to ${esc(rlCoPlace())}</button>`:host?`<button type="button" class="btn pri" data-co="go"${L.P.length>1&&!late.length?'':' disabled'}>${late.length?`Waiting for ${esc(rlCoList(late.map(id=>rlCoFirst(rlCoName(id)))))}`:'Start the fight'}</button>`:`<p><b>${esc(who(L.P[0]).n)} starts the fight.</b></p>`}${L.P.length>1?'<button type="button" class="btn" data-co="out">Leave the group</button>':''}</footer>`}
 
 /* ---------- the battle ---------- */
@@ -190,11 +193,12 @@ function rlCoStart(P,nr){const s=S(ui.sId),p=P_(),me=RLLV.me,R=rlUI();if(!s||!p|
 /* The line broke: the fight stays on the screen and the student can go on with their question. On the new line the page says how much it has
    heard, gets the rest, and says again what it said in this round, because some of it may never have arrived. */
 const rlCoTell=(c,o)=>{o={k:'co',...o};c.said=c.said.filter(q=>q.r==null||q.r>=o.r-1);c.said.push(o);rlLvSay(o)};
-function rlCoLine(c){if(RLLV.me){if(c.line===RLLV.me)return;c.line=RLLV.me;c.gap=0;rlLvSay({k:'co',s:'back',id:c.me,nr:c.nr});for(const o of c.said)rlLvSay(o);return rlCoNoLine(c)}
-  if(!c.gap){c.gap=performance.now();c.line='';rlCoNoLine(c)}
+function rlCoLine(c){if(RLLV.me){if(c.line===RLLV.me)return;c.line=RLLV.me;c.gap=0;rlLvSay({k:'co',s:'back',id:c.me,nr:c.nr});for(const o of c.said)rlLvSay(o);rlCoNoLine(c);return rlCoLinePanel()}
+  if(!c.gap){c.gap=performance.now();c.line='';rlCoNoLine(c);rlCoLinePanel()}
   if(!RLLV.key||RLLV.taken||performance.now()-c.gap>CO.back*1000)rlCoEnd(c,{end:'lost'})}
 // says that the line is gone, for as long as it is, also over a question
-function rlCoNoLine(c){let e=document.getElementById('co-line');if(!c.gap||c.done)return e?.remove();if(!e){e=document.createElement('p');e.id='co-line';e.setAttribute('role','status');e.textContent='Connection lost. Trying to get you back in…';document.body.append(e)}}
+const rlCoLinePanel=()=>{const b=rlUI().b;if(b&&!b.math&&b.phase!=='pick'&&!b.res)rlbPanel()};   // the line broke or is back: the panel says other things
+function rlCoNoLine(c){let e=document.getElementById('co-line');if(!c.gap||c.done)return e?.remove();if(!e){e=document.createElement('p');e.id='co-line';e.setAttribute('role','status');e.textContent='No connection. Trying to get you back in…';document.body.append(e)}}
 const rlCoReady=c=>{c.note='Waiting for the others…';rlbPanel();if(!c.out)rlCoTell(c,{s:'rdy',r:c.r})};
 // what the student's team can reach right now: their own root, then Thornback
 const rlCoTgt=c=>c.last?c.boss:!c.root.alive?null:c.K.tale?c.roots[c.bk??rlCoLeafTip(c)]:c.root;
@@ -237,12 +241,15 @@ function rlCoNote(){const c=rlCoOn();if(!c||c.done)return;const W=c.pals.filter(
   if(c.did.has(c.me)||c.out)c.note=c.out?'You are out of this fight. You can stay and watch, or leave.':W.length?`Waiting for ${rlCoList(W)}…`:'Everyone has answered!';c.hold=!!c.note&&!!W.length;if(!rlUI().b.math)rlbPanel()}
 // how long a friend can still take: the time to choose a skill and the question, or only the question once it is open
 const rlCoClock=(g,ask)=>{g.ask=!!ask;g.no=0;g.end=performance.now()+(CO.ask+(ask?0:CO.skill))*1000};
-const rlCoLeftOf=g=>Math.max(0,Math.ceil((g.end-performance.now())/1000));
-const rlCoWaits=c=>`<div class="co-waits">${c.out?`<p>${esc(c.note)}</p>`:''}${c.pals.filter(g=>!g.out).map(g=>`<div class="co-wait" data-g="${esc(g.id)}" style="--pc:${g.root.pc}"><b>${esc(g.n)}</b><span></span><i><u></u></i><em class="num"></em></div>`).join('')}</div>`;
-function rlCoWaitTick(){const c=rlCoOn(),L=document.querySelectorAll('.co-wait');if(!c||!L.length)return;
+const rlCoEndOf=g=>g.away?Math.min(g.end,g.back):g.end,rlCoLeftOf=g=>Math.max(0,Math.ceil((rlCoEndOf(g)-performance.now())/1000));   // a broken line is waited for as long as its place is kept, or until the round is over
+// without a line the page can't know what the others do, so it only says how things stand for this student
+const rlCoOffline=(c,ms,kept)=>{const s=Math.ceil((ms-(performance.now()-c.gap))/1000);return`You are offline. ${kept?'Your answer is kept. ':''}${s>0?`Your place is kept for ${s}\u00a0s.`:'Still trying to get you back in…'}`};
+const rlCoWaits=c=>c.gap&&!c.out?`<div class="co-waits"><p class="co-off-line" role="status">${esc(rlCoOffline(c,CO.place*1000,c.did.has(c.me)))}</p></div>`:`<div class="co-waits">${c.out?`<p>${esc(c.note)}</p>`:''}${c.pals.filter(g=>!g.out).map(g=>`<div class="co-wait" data-g="${esc(g.id)}" style="--pc:${g.root.pc}"><b>${esc(g.n)}</b><span></span><i><u></u></i><em class="num"></em></div>`).join('')}</div>`;
+function rlCoWaitTick(){const c=rlCoOn(),L=document.querySelectorAll('.co-wait'),off=document.querySelector('.co-off-line');if(!c||!L.length&&!off)return;
+  if(off){const t=rlCoOffline(c,CO.place*1000,c.did.has(c.me));if(c.gap&&off.textContent!==t)off.textContent=t}
   for(const e of L){const g=c.pals.find(q=>q.id===e.dataset.g);if(!g)continue;const did=c.did.has(g.id),n=rlCoLeftOf(g),put=(s,t)=>{const x=e.querySelector(s);if(x.textContent!==t)x.textContent=t};
     e.classList.toggle('did',did);e.dataset.t=did?'':n<=5?'low':'';put('span',g.away?'reconnecting…':did?g.no?'no answer':'answered':!n?'moving on…':g.ask?'on the question':n<CO.ask-1?'not responding':'choosing a skill');put('em',did?g.no?'–':'✓':n?n+' s':'');
-    e.querySelector('u').style.width=did?'0':Math.min(100,(g.end-performance.now())/10/(CO.ask+CO.skill))+'%'}
+    e.querySelector('u').style.width=did?'0':Math.min(100,(rlCoEndOf(g)-performance.now())/10/(CO.ask+CO.skill))+'%'}
   clearTimeout(c.waitT);c.waitT=setTimeout(rlCoWaitTick,200)}
 
 /* ---------- a round, as the referee tells it ---------- */
@@ -287,7 +294,7 @@ async function rlCoBroke(c,t,mine,g){t.hp=0;t.alive=false;t.fx=[];if(rlCoTwo(c.K
   await rlCoSay(mine?c.K.mine||`You broke your ${c.K.part}!`:c.K.theirs?g.n+c.K.theirs:`${g.n} broke their ${c.K.part}!`,mine&&c.roots.some(r=>r.alive)?rlCoTwo(c.K)?'Right answers now store power for your next attack':'Right answers now store power for the last attack':'')}
 async function rlCoQuiet(c,id,t,note,only){const mine=id===c.me,g=c.pals.find(q=>q.id===id),r=mine?c.root:g&&g.root;if(!only){if(mine)c.out=true;else if(g)g.out=true}if(r&&r.alive){r.quiet=true;r.hp=0;r.alive=false;r.fx=[];rlbSync()}rlCoMark();await rlCoSay(t,note||c.K.quiet,2200);if(c.K.tale&&!c.last)await rlCoLeaves(c)}
 async function rlCoExposed(c){if(c.K.sea)return rlCoCalled(c,2);if(c.K.fire)return rlCoChoke(c,2);if(c.K.law)return rlCoHeard(c,2);if(c.K.pages)return rlCoReads(c,2);if(c.K.tale)return rlCoStory(c,2);c.last=true;if(c.K.shell)rlCoKneel(c);rlCoMark();await rlCoSay(c.K.open,c.K.shell?'He kneels. Hit him with everything you have!':c.K.N+' is exposed!',2000)}
-async function rlCoLeft(c,m){const g=c.pals.find(q=>q.id===m.id);if(c.done)return;if(g)await rlCoQuiet(c,m.id,m.why==='down'?`${g.n}’s team has fallen`:`${g.n} left the fight`,g.root.alive?'':'The others go on');if(m.end)return rlCoEnd(c,m);if(m.last&&!c.last)await rlCoExposed(c);rlCoNote()}
+async function rlCoLeft(c,m){const g=c.pals.find(q=>q.id===m.id);if(c.done)return;if(g){g.out=true;rlCoNote()}if(g)await rlCoQuiet(c,m.id,m.why==='down'?`${g.n}’s team has fallen`:m.why==='lost'?`${g.n} lost the connection`:`${g.n} left the fight`,g.root.alive?'':'The others go on');if(m.end)return rlCoEnd(c,m);if(m.last&&!c.last)await rlCoExposed(c);rlCoNote()}
 async function rlCoFell(c){c.out=true;rlCoTell(c,{s:'down',r:c.r});c.root.quiet=c.root.alive;c.root.alive=false;rlbSync();rlCoMark();await rlCoSay('Your team has fallen','You can stay and watch',2200);rlCoNote()}
 // everyone was right: one champion of each student strikes at the same moment, each with their own attack
 async function rlCoAll(c,m,order){const b=rlUI().b,B=c.B,n=order.length,J=order.map(h=>{const mine=h.id===c.me,g=c.pals.find(q=>q.id===h.id),u=mine?c.mine_&&c.mine_.u&&c.mine_.u.alive?c.mine_.u:c.mine.find(x=>x.alive):g&&g.U[g.cur],r=mine?c.root:g&&g.root;return{u,t:c.last?c.boss:h.x>0?r:null,v:h.x,hp:h.hp}}).filter(j=>j.u&&j.t);if(!J.length)return;
@@ -354,7 +361,7 @@ const _rlbPanelCo=rlbPanel;rlbPanel=function(){_rlbPanelCo();const c=rlCoOn(),b=
     if(c.K.law){const who=rlCoCaller(c),u=c.B.find(b.actor);if(who&&u)for(const i of[0,1,2]){const x=el.querySelector(`.rlb-sk[data-v="${i}"]:not([disabled]):not(.pas)`),t=x&&x.querySelector('.st'),off=rlCoOff(c,u,i);if(!x||!off&&i!==c.call.i)continue;x.classList.add(off?'co-off':'co-set');
         if(t)t.innerHTML=off?`<span class="rlb-fx dn" style="--fc:${RL_FX.guilty.c}">${rlbFxIcon('guilty')}</span>Guilty`:`⚡ ${esc(who)}’s pick`;x.setAttribute('aria-label',x.getAttribute('aria-label')+(off?'. Would make this champion guilty':`. ${who} picked this one, so it is safe`))}
       if(h&&u&&b.pick!=null&&rlCoOff(c,u,b.pick))h.textContent=`${who} picked another skill first. You would be guilty. Match it, or tap the target anyway.`}}
-  else{const a=b.actor!=null&&c.B.find(b.actor),h=el.querySelector('.rlb-hint span');if(c.hold&&b.phase!=='pick'){el.innerHTML=rlCoWaits(c);rlCoWaitTick()}else if(h)h.textContent=c.note==='Waiting for the others…'&&c.pals.some(g=>g.away&&!g.out)?`Waiting for ${rlCoList(c.pals.filter(g=>g.away&&!g.out).map(g=>g.n))} to reconnect…`:c.note||(a&&a.pal?`${rlCoName((c.pals.find(g=>g.U.includes(a))||{}).id)}’s ${a.name} is acting…`:a?`${a.name} is acting…`:'…')}};
+  else{const a=b.actor!=null&&c.B.find(b.actor),h=el.querySelector('.rlb-hint span');if((c.hold||c.gap&&!c.out&&c.note==='Waiting for the others…')&&b.phase!=='pick'){el.innerHTML=rlCoWaits(c);rlCoWaitTick()}else if(h)h.textContent=c.note==='Waiting for the others…'&&c.pals.some(g=>g.away&&!g.out)?`Waiting for ${rlCoList(c.pals.filter(g=>g.away&&!g.out).map(g=>g.n))} to reconnect…`:c.note||(a&&a.pal?`${rlCoName((c.pals.find(g=>g.U.includes(a))||{}).id)}’s ${a.name} is acting…`:a?`${a.name} is acting…`:'…')}};
 // the Colossus: what happens after everyone has struck. The referee says when the shell breaks, when the mountain comes down and when the shell is back
 async function rlCoPyre(c,m){const on=()=>rlCoOn()===c;c.sh=m.sh||0;
   if(m.fall){rlCoMark();await rlCoSay('Mountainfall!',c.root.alive&&!c.out?'Your plate still stood: the full weight hits your team':'You broke your plate, so your team finds shelter',2000);if(!on())return;
@@ -543,7 +550,9 @@ const _rlNodePanelCo=rlNodePanel;rlNodePanel=function(s,p,n){const h=_rlNodePane
 const _rlMenuKeyCo=rlMenuKey;rlMenuKey=function(k){if(k==='Escape'&&(RLCO.lob||RLCO.inv)){if(RLCO.inv)rlCoAnswer(false);else if(RLCO.lob.min)return _rlMenuKeyCo(k);else if(rlCoAlone())rlCoLeave();else{RLCO.lob.min=true;rlCoDraw()}return true}return _rlMenuKeyCo(k)};
 // without the connection, or outside the Realm, there is no group
 const _rl3dSyncCo=rl3dSync;rl3dSync=function(){_rl3dSyncCo();if(RLCO.lob&&(!RLLV.me||ui.mode!=='student'||ui.sTab!=='realm')){if(RLLV.me)rlCoLeave();else{RLCO.lob=null;rlCoDraw()}}if(RLCO.inv&&(!RLLV.me||rlUI().b||ui.sTab!=='realm'))rlCoAnswer(false)};
-RLLV.also=()=>{if(RLCO.lob){if(!RLLV.me)RLCO.lob=null;rlCoDraw()}};
+// a group that hasn't begun goes on without a student whose line broke. They hear of it when they are back, after the line that says so
+RLLV.also=()=>{const L=RLCO.lob;if(L){if(!RLLV.me){RLCO.cut=L.P.length>1;RLCO.lob=null}rlCoDraw()}
+  if(RLLV.me&&RLCO.cut){RLCO.cut=false;setTimeout(()=>{if(!RLCO.lob&&!rlUI().b)rlTell('Your connection broke, so you are out of the group. Ask your classmates to invite you again.')},3200)}};
 
 (function(){const st=document.createElement('style');st.textContent=`
 .rlb-u .rl-root .off{display:none}.rlb-u.dead .rl-root .on{display:none}.rlb-u.dead .rl-root .off{display:inline}
@@ -565,11 +574,13 @@ RLLV.also=()=>{if(RLCO.lob){if(!RLLV.me)RLCO.lob=null;rlCoDraw()}};
 .co-belly .rlb-tag::before{color:#ffd23f!important;font-size:1.3em!important;animation:coBelly .7s ease-in-out infinite alternate}@keyframes coBelly{from{opacity:.75}to{opacity:1}}
 .rlb-u.co-quiet .rl-root .on{display:inline}.rlb-u.co-quiet .rl-root .off{display:none}.rlb-u.co-quiet.dead .rlb-spr:has(.rl-root){opacity:.45;filter:grayscale(.8)}
 .co-pal.co-out .rlb-spr{opacity:.35;filter:grayscale(1)}
-.rlb-banner.co-say{font-size:clamp(25px,3.4vw,46px);text-align:center;align-items:end;padding:0 10px 11vh}.co-say>div{background:rgba(16,14,28,.84);border-radius:14px;padding:8px 18px 10px;line-height:1.1;text-wrap:balance}.co-say small{display:block;font:700 clamp(16px,2vw,23px)/1.3 var(--body);color:#ffe9b0;margin-top:4px;text-shadow:0 1px 6px #000}
+.rlb-banner.co-say{font-size:clamp(25px,3.4vw,46px);text-align:center;align-items:end;padding:0 10px max(11vh,102px)}@media(max-height:500px){.rlb-banner.co-say{padding-bottom:11vh}}.co-say>div{background:rgba(16,14,28,.84);border-radius:14px;padding:8px 18px 10px;line-height:1.1;text-wrap:balance}.co-say small{display:block;font:700 clamp(16px,2vw,23px)/1.3 var(--body);color:#ffe9b0;margin-top:4px;text-shadow:0 1px 6px #000}
 .co-waits{flex:1;width:100%;display:grid;gap:8px;max-width:520px;margin:0 auto;align-content:center}.co-waits p{margin:0;font-size:14px;text-align:center}
 .co-wait{display:grid;grid-template-columns:minmax(48px,auto) 116px 1fr 42px;gap:10px;align-items:center;font-size:15px;line-height:1.2}.co-wait b{color:var(--pc);white-space:nowrap}.co-wait span{color:var(--muted);font-size:14px}.co-wait em{font-style:normal;font-weight:800;text-align:right;white-space:nowrap}
 .co-wait i{height:7px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden}.co-wait u{display:block;height:100%;border-radius:4px;background:var(--pc);transition:width .2s linear}.co-wait[data-t=low] em{color:#ff8d7d}.co-wait.did em{color:#7be08a}
 #co-line{position:fixed;z-index:1001;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);margin:0;padding:8px 14px;border-radius:12px;background:#4a1d1a;color:#ffe3dc;border:1px solid #ff8d7d;font-size:15px;font-weight:700;line-height:1.3;text-align:center;pointer-events:none}@media(max-height:500px){#co-line{top:4px;padding:4px 12px;font-size:14px}}
+/* upright phones: one line, as high as the title, so that the buttons under it stay free */
+@media(max-width:600px) and (min-height:501px){#co-line{top:max(5px,env(safe-area-inset-top));padding:3px 11px;font-size:13px;white-space:nowrap}}
 .co-time{position:absolute;left:0;right:0;top:0;height:5px;background:rgba(255,255,255,.14);overflow:hidden}.co-time i{display:block;height:100%;background:#ffc845;transform-origin:0 50%;animation:coTime linear both}@keyframes coTime{to{transform:scaleX(0)}}
 .rlb.co .rlb-res h2{font-size:clamp(26px,5vw,44px);line-height:1.1}.co-score{list-style:none;margin:6px auto 10px;padding:0;display:grid;gap:5px;max-width:380px}.co-score li{display:flex;justify-content:space-between;gap:14px;padding:7px 12px;border-radius:10px;background:rgba(255,255,255,.08)}
 .co-den{display:grid;gap:8px;flex:none}.co-den .btn{min-width:0}
@@ -594,6 +605,9 @@ RLLV.also=()=>{if(RLCO.lob){if(!RLLV.me)RLCO.lob=null;rlCoDraw()}};
 @media(max-height:500px) and (min-width:560px){.rlb.co .rlb-res:has(.rl-ritems){display:grid;grid-template:"h h" auto "s i" auto "w i" 1fr "b b" auto/minmax(0,5fr) minmax(0,7fr);gap:8px 14px}.rlb.co .rlb-res:has(.rl-ritems)>h2{grid-area:h}.rlb.co .rlb-res:has(.rl-ritems)>.co-score{grid-area:s}.rlb.co .rlb-res:has(.rl-ritems)>p{grid-area:w}.rlb.co .rlb-res:has(.rl-ritems)>.row:last-child{grid-area:b}
 .rlb.co .rlb-res>.rl-ritems{grid-area:i;align-content:start}.rlb.co .rlb-res>.rl-ritems>.rl-ritem{width:calc((100% - 6px)/2)}}
 /* the group's window on a sideways phone: its buttons stay in sight */
+/* a low upright phone: short names too, and the buttons stay at the lower edge */
+@media(max-width:600px) and (min-height:501px) and (max-height:740px){#rl-co .co-pick{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#rl-co .co-pick button{min-width:0;padding:4px;font-size:13px}.co-pick span{display:none}.co-pick i{display:inline}#rl-co .co-team{margin:10px 0}
+#rl-co{padding-bottom:0}#rl-co footer{position:sticky;bottom:0;z-index:2;margin:10px -14px 0;padding:8px 14px 12px;background:#17141f}}
 /* a sideways phone: short boss names in two rows and the classmates right below, so that Invite is in sight without scrolling */
 @media(max-height:500px){#rl-co:has(.co-pick){display:flex;flex-direction:column}#rl-co:has(.co-pick)>*{flex:none}.co-pick{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 8px}.co-pick button{min-width:0;min-height:40px;padding:4px;font-size:14px}.co-pick span{display:none}.co-pick i{display:inline}#rl-co .co-pick~ul{order:1;margin-top:8px}#rl-co .co-pick~.co-team{order:2}#rl-co .co-pick~footer{order:3}
 #rl-co{padding:12px 16px 0;width:min(640px,calc(100vw - 20px))}#rl-co footer{position:sticky;bottom:0;z-index:2;display:flex;gap:8px;margin:8px -16px 0;padding:8px 16px 12px;background:#17141f}#rl-co footer>*{flex:1}#rl-co footer .btn+.btn{margin:0}#rl-co .co-team{margin:8px 0}#rl-co .co-team>div{padding:6px}#rl-co .co-team .pic{zoom:.6}}
