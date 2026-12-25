@@ -365,6 +365,9 @@ rl-piece{position:absolute;left:18%;right:18%;top:4%;bottom:4%;display:grid;plac
 .rl-gi .gm{fill:color-mix(in srgb,var(--sc) 30%,#fff);stroke:#17121f;stroke-width:1.2;paint-order:stroke}.rl-gi .gm .k{fill:#17121f;stroke:none}
 .rl-sub{display:flex;justify-content:space-between;align-items:center;gap:8px}
 @media(max-width:900px){.rl-sim{grid-template-columns:minmax(0,1fr);gap:12px}.rl-bpieces{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}.rl-sim .rl-bpiece{padding:5px 2px;font-size:11px}.rl-sim .rl-btile{width:min(44px,90%)}.rl-plate{height:280px}.rl-go{position:sticky;bottom:0}}
+/* an upright screen: Track and Craft stay at the lower edge, and nothing shows through or below them */
+@media(max-width:900px) and (min-height:501px){.rl-go{bottom:-20px;z-index:2;padding:8px 0 20px;background:#13111f}}
+@media(max-width:380px){.rl-wrow{grid-template-columns:40px minmax(0,1fr) 92px;gap:8px}.rl-wrow .rl-pframe{width:40px}.rl-wname b{font-size:15px}}
 @media(max-width:600px){.rl-bmodal{position:relative}.rl-bhead h3{width:100%}.rl-bhead>.btn{position:absolute;right:14px;top:14px}.rl-btabs{width:100%;flex-wrap:wrap}.rl-btabs .pill{flex:1 0 30%;padding-inline:4px;font-size:12px;justify-content:center;text-align:center;white-space:nowrap}}
 @media(max-width:600px){.rl-bdr{grid-template-columns:56px 14px 56px minmax(0,1fr);gap:8px}.rl-bdgo{grid-column:1/-1}.rl-bds{flex:1;width:auto}.rl-bdgo .btn{min-width:112px}.rl-bregs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;flex:none}.rl-bregs .pill{flex:none}}
 `;document.head.appendChild(st)})();
