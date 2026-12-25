@@ -1,5 +1,5 @@
 /* The schoolyard around the games made with play-kit.js: sky, grass, trees, fences, the school, a school bus. All made in code. */
-import {THREE,V,PI,TAU,noise,scene,canvas,texture,part,join,box,bar,rod,slab,mesh,solid,mix,FONT} from './play-kit.js?v=202612252332';
+import {THREE,V,PI,TAU,noise,scene,canvas,texture,part,join,box,bar,rod,slab,mesh,solid,mix,FONT} from './play-kit.js?v=202612252337';
 // a bright sky with soft clouds; the ground beyond everything fades into it
 export function sky(top='#4f9fe6',low='#d9eefb',haze=[70,230]){scene.background=new THREE.Color(low);scene.fog=new THREE.Fog(low,...haze);
   const t=texture(canvas(2048,512,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,top);g.addColorStop(.82,low);g.addColorStop(1,low);x.fillStyle=g;x.fillRect(0,0,w,h);const s=canvas(64,64,c=>{const q=c.createRadialGradient(32,32,2,32,32,32);q.addColorStop(0,'rgba(255,255,255,.9)');q.addColorStop(.55,'rgba(255,255,255,.55)');q.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=q;c.fillRect(0,0,64,64)});

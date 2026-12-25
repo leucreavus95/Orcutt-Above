@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Tetherball Club. What happens in the game is decided in tether-rules.js; this draws it. */
-import * as P from './play-kit.js?v=202612252332';
-import * as Y from './play-yard.js?v=202612252332';
-import {newGame,HEARTS,TURNS,REACH,LOWY,HIGHY,POWERS,FOES,bot,SKILL} from './tether-rules.js?v=202612252332';
+import * as P from './play-kit.js?v=202612252337';
+import * as Y from './play-yard.js?v=202612252337';
+import {newGame,HEARTS,TURNS,REACH,LOWY,HIGHY,POWERS,FOES,bot,SKILL} from './tether-rules.js?v=202612252337';
 const {THREE,V,clamp,mix,ease,PI,TAU,noise,scene,part,box,bar,rod,mesh,solid,shiny,mark,puff,burst,sound,tone,hiss,say,pop,teach,men,kid,wear,run,K,SIZE,$}=P;
 const US='#ff7a2f',THEM='#2f8be8',TOP=3.3,BALL=.2,LOWC='#ffb01f',HIGHC='#36c0ff';
 

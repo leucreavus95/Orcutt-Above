@@ -43,6 +43,17 @@ for(const k of['pointerup','pointercancel','dragstart'])addEventListener(k,up,tr
 // off: a short shake, so a tap on it isn't taken for a broken button
 function no(b){if(b.animate)b.animate(calm?[{opacity:.35},{opacity:1}]:[0,-4,4,-3,2,0].map(x=>({translate:x+'px 0'})),{duration:240})}
 
+/* ---------- a second finger, in the two worlds ----------
+   While a thumb holds the walking circle, the browser makes no click when another finger taps a button, so it is made here. Buttons that
+   already act when they are touched (they call preventDefault) are left alone, and a click that does come from the browser counts instead. */
+if(!site){let two=null;
+  addEventListener('pointerdown',e=>{if(e.isPrimary||e.pointerType!=='touch')return;const b=btn(e);two=b?{b,e}:null},true);
+  addEventListener('pointerup',e=>{const d=two;if(!d||e.pointerId!==d.e.pointerId)return;two=null;if(btn(e)!==d.b||d.e.defaultPrevented)return;
+    let real=false;const own=c=>{if(c.isTrusted)real=true},b=d.b;b.addEventListener('click',own,true);
+    setTimeout(()=>{b.removeEventListener('click',own,true);if(real||b.disabled||!b.isConnected)return;const r=b.getBoundingClientRect();if(!r.width)return;
+      tap(b);light(r,getComputedStyle(b).borderRadius,e.clientX-r.left,e.clientY-r.top);b.click()},50)},true);
+  addEventListener('pointercancel',e=>{if(two&&two.e.pointerId===e.pointerId)two=null},true)}
+
 /* ---------- the button that does the same, after the page was drawn again ---------- */
 function same(b){const at=[...b.attributes].filter(a=>/^data-/.test(a.name)),id=b.id,n=b.getAttribute('aria-label')||b.textContent;
   return()=>{if(b.isConnected)return b;if(id)return document.getElementById(id);if(!at.length)return null;
