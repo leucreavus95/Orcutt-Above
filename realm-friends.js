@@ -11,8 +11,8 @@
    held    names of the doors and gates classmates here keep open
    step(dt,now,me,up,mine) mine: those this student keeps open. Once per frame, after the student has moved. now in seconds.
    ================================================================ */
-import {makeEmoter} from './realm-emotes.js?v=202612251047';
-import {makeCrowd,nameTag} from './realm-crowd.js?v=202612251047';
+import {makeEmoter} from './realm-emotes.js?v=202612251100';
+import {makeCrowd,nameTag} from './realm-crowd.js?v=202612251100';
 const COME=75,GO=100,MOST=24,GAP=.4;
 export function makeFriends({scene,camera,heightAt,live,place,look,room}){
   const crowd=makeCrowd({scene,camera,heightAt,late:.65,step:GAP,close:5}),off=new Map(),held=new Set();crowd.free=room||null;let slow=0,here='',mine='';
@@ -31,7 +31,7 @@ export function makeFriends({scene,camera,heightAt,live,place,look,room}){
   // a look carries what they ride. Getting on or off doesn't need a new body
   const split=l=>{const{ride=null,...rest}=l||look||{};return[rest,ride]};
   const drop=id=>{crowd.leave(id);off.delete(id)};
-  const stop=live.hear((k,v)=>{if(k==='all'){for(const id of[...crowd.all.keys()])drop(id);slow=0}else if(k==='out')drop(v);else if(k==='in'){const o=crowd.all.get(v.id),[l,r]=split(v.look);if(o&&o.key===JSON.stringify(l))o.ride=r;else if(o)drop(v.id);slow=0}else if(k==='at'){if(v[1]!==here)drop(v[0]);else news(v)}});
+  const stop=live.hear((k,v)=>{if(k==='all'){for(const id of[...crowd.all.keys()])drop(id);slow=0}else if(k==='out')drop(v);else if(k==='in'){const o=crowd.all.get(v.id),[l,r]=split(v.look);if(o){o.ride=r;crowd.wear(o,l,JSON.stringify(l))}slow=0}else if(k==='at'){if(v[1]!==here)drop(v[0]);else news(v)}});
   // who is close enough to be drawn
   function choose(me){const L=[];for(const o of live.all()){const a=o.at;if(!a||a[1]!==here)continue;const d=Math.hypot(a[2]-me.x,a[3]-me.z);if(d<(crowd.all.has(o.id)?GO:COME))L.push([d,o])}
     L.sort((a,b)=>a[0]-b[0]);L.length=Math.min(L.length,MOST);const keep=new Set(L.map(q=>q[1].id));for(const id of[...crowd.all.keys()])if(!keep.has(id))drop(id);
