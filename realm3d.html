@@ -121,7 +121,7 @@ import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612252223';
 import {makeGather,cutMat,PLANT,TALL} from './realm-gather.js?v=202612252223';
 import {makeRide} from './realm-ride.js?v=202612252223';
 import {gaitOf,gaitRate,gaitTo,gaitClip,turnTo,leanTo,facing,makeFaceTurn,turnedTo,TURN,RIDE} from './student-gait.js?v=202612252223';
-import {makeRace} from './realm-racing.js?v=202612252223';
+import {makeRace,COURSES} from './realm-racing.js?v=202612252223';
 import {fetchPeople} from './realm-bodies.js?v=202612252223';
 import {makeFolk} from './realm-folk.js?v=202612252223';
 import {makeWalkers} from './realm-walkers.js?v=202612252223';
@@ -820,11 +820,13 @@ function untangle(P){
   // the way onto a dock stays open: 7 m of it, as wide as the deck and a step on each side
   const quay=f=>DOCKS.some(([x,z,a])=>{const u=f[0]-x,v=f[1]-z,s=Math.sin(a),c=Math.cos(a),d=-u*s-v*c;return d>-1&&d<7&&Math.abs(u*c-v*s)<1.6+f[2]});
   const metal=f=>{const T=TREES[f[3]];return!!T&&!!T.ore&&!T.plain};
+  // rocks to mine stay off the line of a race, with room for a mount
+  const onRace=(f,x,z)=>metal(f)&&Object.values(COURSES).some(C=>C.some((c,i)=>i&&segDist(x,z,...C[i-1],...c)<f[2]+1.2));
   // a lava pool is flat, so on a slope one side sinks into the ground and the other hangs over it: it needs level ground
   const level=(f,x,z)=>{if(f[3]!=='lava')return true;let a=1e9,b=-1e9;for(let i=0;i<8;i++){const h=heightAt(x+Math.sin(i*Math.PI/4)*f[2],z+Math.cos(i*Math.PI/4)*f[2]);a=Math.min(a,h);b=Math.max(b,h)}return b-a<.22};
   const open=(f,x,z,r,gap)=>{const[mx,my]=M2(x,z);return regAt(mx,my)===r&&sampleLand(mx,my)>=.7&&roadDist(x,z)>=3.2&&!PADS.some(p=>Math.hypot(p.x-x,p.z-z)<padR(p,13,8))
-    &&!hits(FOOT,f,x,z,gap)&&!FOOT.some(o=>o!==f&&near(o,x,z,3)&&(metal(o)||metal(f)))&&!bossWay(x,z)&&brookDist(x,z)>=2.6&&!camps.clear(x,z)&&!inVillage(x,z)&&level(f,x,z)&&!quay([x,z,f[2]])};
-  for(const{v,T}of all){const f=v.foot,[x,z]=f;if(T.wall||!hits(stood,f,x,z,0)&&level(f,x,z)&&!quay(f)){stood.push(f);continue}
+    &&!hits(FOOT,f,x,z,gap)&&!FOOT.some(o=>o!==f&&near(o,x,z,3)&&(metal(o)||metal(f)))&&!bossWay(x,z)&&brookDist(x,z)>=2.6&&!camps.clear(x,z)&&!inVillage(x,z)&&level(f,x,z)&&!quay([x,z,f[2]])&&!onRace(f,x,z)};
+  for(const{v,T}of all){const f=v.foot,[x,z]=f;if(T.wall||!hits(stood,f,x,z,0)&&level(f,x,z)&&!quay(f)&&!onRace(f,x,z)){stood.push(f);continue}
     const r=regAt(...M2(x,z));let at=null;
     // with room for the crowns too; in a thick wood at least the trunks
     for(const gap of[1.3,.4])for(let d=1.5;d<18&&!at;d+=.5)for(let i=0;i<16&&!at;i++){const a=v[4]+i*Math.PI/8,u=x+Math.sin(a)*d,w=z+Math.cos(a)*d;if(open(f,u,w,r,gap))at=[u,w]}
