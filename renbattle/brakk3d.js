@@ -7,15 +7,15 @@ import {shelf} from './shelf.js';
 import {clone as skelClone} from '../three-skel.js';
 import {decoder} from './brontos3d.js';
 
-const BASE=new URL('..',import.meta.url).href;
+const BASE=new URL('..',import.meta.url).href,VER='?2';   // raise it (and NEW in realm-fig3d.js) when a model file changes
 // the moment each skill lands (seconds into the move) and where the move is over. In Brine Snap that is when the water jaws open: his claw shuts .1 later
-export const BRAKK={slash:{beat:.40,end:1.15},bolt:{beat:.36,end:1.25},ward:{beat:1.36,end:2.15},hit:{end:.85},down:{end:2.2}};
+export const BRAKK={slash:{beat:.40,end:1.15},bolt:{beat:.36,end:1.25},ward:{beat:1.36,end:2.15},hit:{end:.85},down:{end:2.2},ride:{end:1.86}};   // ride: his way home in a bubble (brkHome, realm-arenafx.js)
 const CLIP={slash:'guard',bolt:'snap',ward:'lunge'};
 // the tip of the giant claw on each stage, in the model's own rest pose
 const TOP=[[.184,.996,.31],[.192,1,.32],[.142,1,.292]];
 const files=shelf();
 function load(stage){return files[stage]||(files[stage]=(async()=>{const L=new GLTFLoader();L.setMeshoptDecoder(await decoder());
-  const g=await L.loadAsync(BASE+'models/brakk-'+stage+'.glb');let top=null;g.scene.updateMatrixWorld(true);
+  const g=await L.loadAsync(BASE+'models/brakk-'+stage+'.glb'+VER);let top=null;g.scene.updateMatrixWorld(true);
   g.scene.traverse(m=>{if(!m.isSkinnedMesh||top)return;const sk=m.skeleton;top=new THREE.Vector3(...TOP[stage-1]).applyMatrix4(sk.boneInverses[sk.bones.findIndex(b=>b.name==='R_Hand')])});
   return{scene:g.scene,clips:g.animations,top}})().catch(e=>{delete files[stage];throw e}))}
 

@@ -2,21 +2,27 @@
 import {T,V,rnd,dot,sprite,EO,clamp,sstep,onFloor} from '../live-fx.js';
 export const GLOW=0xffb45a;
 // one line per skill: its clip and the moments when something happens, in seconds of the clip. at: it needs a target, others: whoever else it hurts counts too,
-// team: it also helps his team, land: which blow makes the battle go on (the first), run: he runs there (reach: how close, go: the last bit during the blow, along path)
-export const SKILLS=[{clip:'quake',beats:[.665],at:1,others:1,run:{reach:1.12,go:.30,path:t=>sstep(t,.40,.66)}},{clip:'crystal',beats:[.56,.735],at:1},{clip:'wall',beats:[.32,.70]},{clip:'down',beats:[.88]}];
+// team: it also helps his team, land: which blow makes the battle go on (the first), run: he runs there (reach: how close, go: the last bit during the blow, along path; own: from `out` on he makes his own way home)
+export const SKILLS=[{clip:'quake',beats:[.665],at:1,others:1,out:1.16,run:{reach:1.12,go:.30,path:t=>sstep(t,.40,.66),own:1}},{clip:'crystal',beats:[.56,.735],at:1},{clip:'wall',beats:[.32,.70]},{clip:'down',beats:[.88]}];
 const mat=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.92,flatShading:true,...o}),MROCK=[mat(0x5a5650),mat(0x6e675d),mat(0x4a4640)],MSOIL=mat(0x6b5038),MGEM=mat(0xe8923a,{roughness:.25,emissive:0xb0520c,emissiveIntensity:.55,transparent:true,opacity:.94}),MGEM2=mat(0xf6b45c,{roughness:.2,emissive:0xc8701c,emissiveIntensity:.6,transparent:true,opacity:.92});
 // a stone: a lump whose corners are knocked about, so no two are the same
 const GROCK=[0,1,2,3].map(()=>{const g=new T.IcosahedronGeometry(1,1),p=g.attributes.position,m={};for(let i=0;i<p.count;i++){const k=[p.getX(i),p.getY(i),p.getZ(i)].map(v=>v.toFixed(2)).join(),s=m[k]??=.78+Math.random()*.34;p.setXYZ(i,p.getX(i)*s,p.getY(i)*s,p.getZ(i)*s)}g.computeVertexNormals();return g}),rock=i=>{const m=new T.Mesh(GROCK[i%4],MROCK[i%3]);m.castShadow=m.receiveShadow=true;return m};
 // a crystal: a six-sided column with a slanted point, standing on its foot
 const GGEM=(()=>{const g=new T.CylinderGeometry(.62,.8,1,6,1).translate(0,.5,0).toNonIndexed(),c=new T.ConeGeometry(.62,.62,6,1).translate(0,1.31,0).toNonIndexed(),p=c.attributes.position;for(let i=0;i<p.count;i++)if(p.getY(i)>1.5)p.setX(i,p.getX(i)+.18);const a=new Float32Array(g.attributes.position.array.length+p.array.length);a.set(g.attributes.position.array);a.set(p.array,g.attributes.position.array.length);const o=new T.BufferGeometry();o.setAttribute('position',new T.BufferAttribute(a,3));o.scale(1/1.6,1/1.62,1/1.6);o.computeVertexNormals();return o})();
 const gem=(r,h,i=0)=>{const m=new T.Mesh(GGEM,i%2?MGEM2:MGEM);m.scale.set(r,h,r);m.rotation.y=Math.random()*6;m.castShadow=true;return m};
+// ---- for the way home
+// the slab he rides home on: a plate of rock with a flat top and broken edges, 1 long, 1 high and 1 wide, its top at y 0
+const GSLAB=(()=>{const n=11,p=[],top=[],mid=[],low=[],ring=(r,y,j)=>Array.from({length:n},(_,i)=>{const a=(i+(j?.5:0)+.3*Math.sin(i*2.7+j))/n*6.283,k=r*(.9+.12*Math.sin(i*4.1+j*2));return[Math.cos(a)*k*(Math.cos(a)>0?1.12:1),y+(j?.05*Math.sin(i*3.3+j):0),Math.sin(a)*k]});
+  top.push(...ring(.46,0,0));mid.push(...ring(.53,-.34,1));low.push(...ring(.36,-1,2));const f=(...q)=>q.forEach(v=>p.push(...v));for(let i=0;i<n;i++){const j=(i+1)%n;f([0,.015,0],top[j],top[i]);f(top[i],top[j],mid[i]);f(top[j],mid[j],mid[i]);f(mid[i],mid[j],low[i]);f(mid[j],low[j],low[i])}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.computeVertexNormals();return g})();
+// ---- that was it
 const T_DUST=dot([[0,'rgba(196,172,138,.6)'],[.6,'rgba(170,146,112,.22)'],[1,'rgba(150,126,96,0)']]),T_SPARK=dot([[0,'rgba(255,250,225,1)'],[.3,'rgba(255,190,96,.85)'],[1,'rgba(230,110,20,0)']]);
 // cracks in the floor: jagged lines that run outward, dark with a last glow deep inside
 const MCRACK=onFloor(new T.MeshBasicMaterial({color:0x140c07})),MHOT=onFloor(new T.MeshBasicMaterial({color:0xff9a3c}));
 const jag=(a,b,n,amp)=>{const d=b.clone().sub(a),l=d.length()||1,w=V(-d.z/l,0,d.x/l),q=[];for(let i=0;i<=n;i++)q.push(a.clone().addScaledVector(d,i/n).addScaledVector(w,i&&i<n?rnd(amp):0));return q};
 // how far down from its top the head of the maul reaches on each stage, in metres of his model
 const HEAD=[.13,.09,.08];
-export default E=>{const{HOME,HOMEZ,FOES,MATES,TG,add,later,tipAt,hitFoe,shake,halo,own,grip}=E;
+export default E=>{const{HOME,HOMEZ,FOES,MATES,TG,add,later,tipAt,hitFoe,shake,halo,own,grip,here,put,clip,home}=E;
   // a crack that races from a to b
   const race=(a,b,t,life=1.8,wild=.075)=>{const q=jag(a,b,Math.max(6,Math.round(a.distanceTo(b)*5)),wild),L=[{q,w:1,t0:0,t1:1}];for(let i=2;i<q.length-1;i+=2){const d=(b.clone().sub(a)).normalize(),s=i%4?1:-1,e=q[i].clone().addScaledVector(d,.16).add(V(-d.z*s*.2,0,d.x*s*.2));L.push({q:jag(q[i],e,3,.02),w:.5,t0:i/q.length,t1:Math.min(1,i/q.length+.15)})}crack(L,.05,life,{grow:t,hot:.9})};
   function rocks(p,n,sp=1.8,size=.06,o={}){for(let i=0;i<n;i++){const m=rock(i),a=o.dir!==undefined?o.dir+rnd(o.fan||.7):Math.random()*6.283,s=size*(.45+Math.random()),v=V(Math.cos(a)*.75,(o.up||1)*(.9+Math.random()*.9),-Math.sin(a)*.75).multiplyScalar(sp*(.5+Math.random()*.7)),w=V(rnd(12),rnd(12),rnd(12)),L=1.1+Math.random()*.6;let nb=0;m.position.copy(p).add(V(rnd(.1),0,rnd(.1)));add(m,(f,dt)=>{v.y-=9*dt;m.position.addScaledVector(v,dt);if(m.position.y<s*.6&&v.y<0){m.position.y=s*.6;v.y*=-.32;v.x*=.55;v.z*=.55;w.multiplyScalar(.45);nb++}m.rotation.x+=w.x*dt;m.rotation.y+=w.y*dt;m.rotation.z+=w.z*dt;m.scale.setScalar(s*Math.min(1,(L-f.t)*4));return f.t<L})}}
@@ -49,4 +55,26 @@ export default E=>{const{HOME,HOMEZ,FOES,MATES,TG,add,later,tipAt,hitFoe,shake,h
   // two or three of them break out of the ground in front of everyone in his team, waist high; later they sink back. me: his own are larger
   function bulwark(c,me,k){const S=me?[[-.78,.66,3.3],[-.10,.74,.3],[.72,.58,5.4]]:k%2?[[-.64,.54,5.4],[.56,.64,3.5]]:[[-.58,.66,3.2],[.62,.52,5.3]];S.forEach(([z,h,turn],i)=>{const R=.86-Math.abs(z)*.4,p=V(c.x+R,0,c.z+z),g=new T.Group(),m=head(),s=h*1.42;m.scale.setScalar(s);m.position.y=h*.27;m.rotation.set(rnd(.16),turn+rnd(.3),(z>0?-1:1)*.14);g.position.copy(p);g.add(m);
       const dl=.05*i,life=1.95+.06*i;let up=0,out=0;g.position.y=-h*1.2;add(g,f=>{const t=f.t-dl,u=clamp(t/.18,0,1),e=EO(u)+.05*Math.sin(Math.PI*clamp((t-.18)/.14,0,1)),o=clamp((f.t-life)/.35,0,1);if(!up&&t>.03){up=1;dust(p,4,.36,.45)}if(!out&&o>0){out=1;dust(p,3,.34,.35)}g.position.y=-h*1.2*(1-e)-h*1.25*o*o;return o<1})})}
-  return{beat}}
+  // ---- the way home: he stamps, a slab of rock breaks out and throws him up, and he rides it home standing side on. There it digs itself in and he hops off. Same times as his clip (crag.poses.js): stamp .24, up .30, on it .58, off 1.44, down 1.72
+  const SLAB=.24;let ride=null;
+  function slab(L){const g=new T.Group(),m=new T.Mesh(GSLAB,MROCK[1]);m.castShadow=m.receiveShadow=true;m.scale.set(L,.34,L*.66);g.add(m);
+    // crystals in its broken edge, most of them at its tail, and two lumps that stick to its bow
+    for(const[x,z,h,r,ln,i]of[[-.50,.05,.30,.055,.75,0],[-.45,-.19,.21,.045,.85,1],[-.42,.25,.23,.045,.8,1],[-.10,.37,.15,.036,1.0,0],[.18,-.36,.14,.034,1.0,1]]){const q=new T.Group(),a=Math.atan2(z,x);q.position.set(x*L*.96,-.13,z*L*.92);q.rotation.set(Math.sin(a)*ln,0,-Math.cos(a)*ln);q.add(gem(r,h,i));g.add(q)}
+    for(const[x,z,s,i]of[[.47,.12,.13,0],[.44,-.15,.11,2]]){const r=rock(i);r.scale.set(s,s*.75,s);r.position.set(x*L,-.15,z*L);r.rotation.set(i,i*2,1);g.add(r)}return g}
+  function goHome(){const h=here(),p=h.p.setY(0),to=V(HOME,0,HOMEZ),d=to.clone().sub(p),L=d.length();d.normalize();const b=Math.atan2(-d.z,d.x),near=(a,c)=>a+((c-a+Math.PI)%6.2832+6.2832)%6.2832-Math.PI,a1=near(h.a,b-Math.PI/2);
+    ride={t:0,k:0,p,to,d,L,a0:h.a,a1,a2:near(a1,0),g:slab(1.42),dt:0};ride.g.rotation.y=b;ride.g.position.copy(p).setY(-9);const z=ride;add(z.g,()=>z.t<2.05);clip('ride',.16)}
+  function wayHome(dt){const z=ride,b=z.t,t=z.t+=dt,past=x=>b<x&&t>=x,k=clamp((t-.44)/1.12,0,1),w=k<.35?k*k/.7/.725:k>.8?1-(1-k)**2/.4/.725:(k-.175)/.725,q=z.p.clone().addScaledVector(z.d,z.L*w);
+    put(q.x,q.z,t<1.2?z.a0+(z.a1-z.a0)*sstep(t,.28,.60):z.a1+(z.a2-z.a1)*sstep(t,1.40,1.70));
+    // the slab: up with a jolt, a little restless on the way, and into the ground again while he is in the air
+    const up=sstep(t,.25,.38)+.10*Math.sin(Math.PI*clamp((t-.27)/.20,0,1)),dn=sstep(t,1.46,1.70),on=sstep(t,.55,.7)*(1-sstep(t,1.2,1.4));
+    z.g.position.set(q.x,t<.25?-9:-.12+(SLAB+.12)*up-(SLAB+.34)*dn+.012*Math.sin(t*41)*on,q.z);z.g.rotation.z=.10*Math.sin(Math.PI*clamp((t-.44)/.5,0,1))-.13*Math.sin(Math.PI*clamp((t-1.16)/.44,0,1))+.02*Math.sin(t*33)*on;z.g.rotation.x=.025*Math.sin(t*19)*on;
+    const side=V(-z.d.z,0,z.d.x),edge=(x,y)=>q.clone().addScaledVector(z.d,x).addScaledVector(side,y);
+    if(past(.24)){star(z.p,.85,2.1,9);dust(z.p,10,.45,.9);rocks(z.p.clone().setY(.08),12,1.9,.055);sparks(z.p.clone().setY(.15),8,1.3);shake(.08);race(z.p,z.to.clone().addScaledVector(z.d,-.2),1.25,2.4,.10)}
+    if(past(.58)){dust(edge(0,0),6,.34,.8);rocks(edge(-.3,0),4,1.2,.04)}
+    // it ploughs: earth and stones fly off its bow to both sides, dust stands behind it
+    if(t>.56&&t<1.5){z.dt+=dt;while(z.dt>.045){z.dt-=.045;const s=z.k++%2?1:-1,o={dir:Math.atan2(z.d.z,-z.d.x)+s*1.15,fan:.7,up:.8};rocks(edge(.50,.30*s).setY(.05),1,1.6,.05,o);dust(edge(-.55,.22*s),1,.40,.25);if(z.k%3===0)sparks(edge(-.62,rnd(.4)).setY(.12),1,.7)}}
+    if(past(1.46)){rocks(edge(.45,0).setY(.06),9,1.7,.055,{dir:Math.atan2(-z.d.z,z.d.x),fan:1.8});dust(edge(.3,0),10,.46,.9);shake(.06)}
+    if(past(1.72)){dust(z.to.clone(),8,.36,.8);star(z.to.clone(),.55,1.2,7);shake(.05)}
+    if(t>=2.17){ride=null;home()}}
+  // ---- end of the way home
+  return{beat,goHome,tick(dt){if(ride)wayHome(dt)}}}

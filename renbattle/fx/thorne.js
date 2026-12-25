@@ -36,7 +36,7 @@ function carved(sk){const src=sk.geometry,had=DONE.get(src);if(had)return had;co
   const map=[].concat(sk.material)[0].map,all={...post(sk.userData.stage),GFACE,GANT,MWOOD:new T.MeshStandardMaterial({map,roughness:.85,metalness:0,side:T.DoubleSide,emissive:0x1f8f78,emissiveMap:map,emissiveIntensity:.8})};DONE.set(src,all);return all}
 // his pieces are cut out and drawn once behind the loading picture, not in the middle of his charge (LFX.ready)
 export const ready=sk=>{const{GFACE,GANT,GPOST,GBAND,MWOOD}=carved(sk);return[[GANT,MGHOST],[GANT,MWOOD],[GFACE,MWOOD],[GPOST,MPOST],[GBAND,MBAND]].map(([g,m])=>new T.Mesh(g,m))};
-export default E=>{const{HOME,HOMEZ,FOES,MATES,ROWX,ROWZ,TG,stage,add,later,bone,hitFoe,shake,halo,on,time,here,way,put,clip,home,leg,runHome,skin}=E,LEAVES=MLEAF[stage-1];
+export default E=>{const{HOME,HOMEZ,FOES,MATES,ROWX,ROWZ,TG,stage,add,later,bone,hitFoe,shake,halo,on,time,here,way,put,clip,home,leg,skin}=E,LEAVES=MLEAF[stage-1];
   function puff(p,n,s=.4,o={}){for(let i=0;i<n;i++){const q=sprite(o.tex||T_WISP,false),v=(o.v||V(0,.5,0)).clone().add(V(rnd(o.sp??.4),rnd(.25),rnd(o.sp??.4))),L=(o.life||.8)*(.7+Math.random()*.6),R=o.r??.12;q.material.rotation=rnd(3);q.position.copy(at(p)).add(V(rnd(R),rnd(R),rnd(R)));q.scale.setScalar(.001);add(q,(f,dt)=>{v.multiplyScalar(1-1.5*dt);v.y+=(o.rise??.2)*dt;q.position.addScaledVector(v,dt);if(q.position.y<.06)q.position.y=.06;const k=f.t/L;q.scale.setScalar(s*(.4+.9*k));q.material.opacity=(1-k)**1.2*Math.min(1,k*8);return k<1})}}
   const dust=(p,n,s=.36,out=.7)=>{for(let i=0;i<n;i++){const a=i/n*6.283+rnd(.6);puff(p.clone().setY(.07),1,s,{tex:T_DUST,v:V(Math.cos(a)*out*2,.15+Math.random()*.25,Math.sin(a)*out*2),sp:.2,life:.6,rise:.1})}};
   const leaf=()=>{const m=new T.Mesh(GLEAF,LEAVES[Math.floor(Math.random()*3)]);m.castShadow=true;return m};
@@ -56,7 +56,7 @@ export default E=>{const{HOME,HOMEZ,FOES,MATES,ROWX,ROWZ,TG,stage,add,later,bone
   // the ward: leaves of his cloak that circle a friend
   function ward(Q,n=11,L=2.0){for(let i=0;i<n;i++){const b=leaf(),a0=i/n*6.283,y=.42+.52*((i*5)%n)/n,s=.23*(.85+Math.random()*.3);b.scale.setScalar(.001);add(b,f=>{const t=f.t-i*.02;if(t<0)return true;const k=t/L,a=a0+t*2.6,r=(.56+Q.w)*(1+.7*(1-EO(Math.min(1,t/.35))));b.position.copy(Q.at(y)).add(V(Math.cos(a)*r,.04*Math.sin(t*3+i),Math.sin(a)*r));b.rotation.set(.0,-a-1.57,.55+.15*Math.sin(t*4+i));b.scale.setScalar(Math.max(.001,s*Math.min(1,t*6)*(1-sstep(k,.82,1))));return k<1})}}
   // he turns toward his team for the ward, so the totem stands beside him and not hidden behind him. side: where most of his friends are
-  let tk=0,did=0,go=null;const TURN=.75,K=[1.9,1.94,2][stage-1],side=MATES.reduce((s,Q)=>s+Q.at(0).z-HOMEZ,0)<-.05?-1:1,brow=()=>bone('Head',0,CUT[stage].cut,0);
+  let tk=0,did=0;const TURN=.75,K=[1.9,1.94,2][stage-1],side=MATES.reduce((s,Q)=>s+Q.at(0).z-HOMEZ,0)<-.05?-1:1,brow=()=>bone('Head',0,CUT[stage].cut,0);
   function tick(dt){const L=leg(),t=time();
     // the charge: dust under his hooves, leaves off his cloak
     if(L&&L.n==='in'){tk+=dt;while(tk>.045){tk-=.045;const p=here().p.setY(.08).add(V(rnd(.2),0,rnd(.25)));puff(p,1,.26,{tex:T_DUST,v:V(0,.2,0),life:.5});if(Math.random()<.55)scatter(p.setY(.75),1,.9,{up:.5})}}
@@ -64,13 +64,19 @@ export default E=>{const{HOME,HOMEZ,FOES,MATES,ROWX,ROWZ,TG,stage,add,later,bone
     else if(did<0){did=1;put()}   // the move was over before he had turned back all the way
     // wind gathers in the antlers while he calls
     if(on('tempest')&&t<1.25){tk+=dt;if(tk>.07){tk=0;puff(()=>brow().add(V(0,.16,rnd(.45))),1,.20,{v:V(0,.35,0),sp:.15,r:.04,life:.5})}}
-    if(go)wayHome(dt)}
-  // the way home: he hops round, bounds home and hops round again on his own spot. The hop is the clip 'turn'; he spins while both hooves are up
-  const spin=(p,to)=>{const a=here().a,d=((to-a)%6.2832+6.2832)%6.2832;clip('turn',.12);go={p,a,d,t:0,dust:0}};
-  function goHome(){const p=here().p.setY(0),h=V(HOME-p.x,0,HOMEZ-p.z);spin(p,Math.atan2(-h.z,h.x));put(p.x,p.z,go.a)}
-  function wayHome(dt){const g=go,b=g.t,t=g.t+=dt;if(g.run!==undefined){if(!g.run.over)return;const h=V(HOME,0,HOMEZ);spin(h,0);go.last=1;put(h.x,h.z,go.a);return}
-    put(g.p.x,g.p.z,g.a+g.d*sstep(t,.12,.37));if(b<.38&&t>=.38){dust(g.p,7,.32,.6);scatter(g.p.clone().setY(.1),4,1.0,{up:.9});shake(.03)}
-    if(t<.48)return;if(g.last){go=null;home()}else g.run=runHome()}
+    if(bound)wayHome(dt)}
+  // ---- the way home: one giant leap of a stag. He gathers himself, springs off both hooves in a burst of leaves, turns toward home on the way up and to the front on the way down, leaves streaming off his cloak, and lands deep on his own spot. Same times as his clip (thorne.ride.js): off the ground .30, down 1.22
+  let bound=null;
+  function goHome(){const h=here(),p=h.p.setY(0),to=V(HOME,0,HOMEZ),d=to.clone().sub(p),L=d.length();d.normalize();const b=Math.atan2(-d.z,d.x),left=(a,c)=>a+((c-a)%6.2832+6.2832)%6.2832,a1=left(h.a,b);
+    bound={t:0,p,to,d,L,b,a0:h.a,a1,a2:left(a1,0),n:0};clip('ride',.16)}
+  function wayHome(dt){const z=bound,b=z.t,t=z.t+=dt,past=x=>b<x&&t>=x,k=Math.max(0,Math.min(1,(t-.28)/.91)),q=z.p.clone().addScaledVector(z.d,z.L*(k<.12?k*k/.2112:k>.88?1-(1-k)**2/.2112:(k-.06)/.88));
+    put(q.x,q.z,z.a0+(z.a1-z.a0)*sstep(t,.14,.50)+(z.a2-z.a1)*sstep(t,.76,1.20));
+    if(past(.30)){dust(z.p.clone(),10,.40,.9);scatter(z.p.clone().setY(.12),12,1.9,{dir:z.b+Math.PI,fan:3.4,up:1.5});gale(z.p.clone(),.7,.7,9,.55,{high:1.0});shake(.06)}
+    // leaves come off his cloak all along the bow, and hang in the air a moment
+    if(t>.34&&t<1.20){z.n+=dt;while(z.n>.030){z.n-=.030;scatter(()=>here().p.setY(0).add(V(0,bone('Hip').y+rnd(.25),rnd(.2))),1,.7,{dir:z.b+Math.PI,fan:2,up:.35,g:1.3,size:.19})}}
+    if(past(1.22)){const c=z.to.clone();dust(c,14,.46,1.15);scatter(c.clone().setY(.15),16,1.8,{up:1.3});gale(c,.95,.95,14,.75,{high:.7});shake(.12)}
+    if(t>=1.90){bound=null;home()}}
+  // ---- end of the way home
   function beat(k,n){const c0=here().p.setY(0);
     if(k==='down'){const p=c0.clone().add(V(.35,0,0));dust(p,10,.4,.8);scatter(p.setY(.2),9,1.3,{up:1.3});shake(.06)}
     if(k==='gore'){const F=TG(),d=way(F),yaw=Math.atan2(-d.z,d.x),b=-F.w;

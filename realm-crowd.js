@@ -7,11 +7,11 @@
    same skeleton: `near` and `far`.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {makeStudent} from './student3d.js?v=202612242049';
-import {MeshoptSimplifier as Simplify} from './three-simplify.js?v=202612242049';
-import {EMOTES,makeEmoter,makeAir,LEAP,GRAV} from './realm-emotes.js?v=202612242049';
-import {gaitOf,gaitRate,gaitTo,gaitClip} from './student-gait.js?v=202612242049';
-import {MOUNTS,makeRide} from './realm-ride.js?v=202612242049';
+import {makeStudent} from './student3d.js?v=202612250048';
+import {MeshoptSimplifier as Simplify} from './three-simplify.js?v=202612250048';
+import {EMOTES,makeEmoter,makeAir,makeSteps,makeKnees,CROUCH,LEAP,GRAV} from './realm-emotes.js?v=202612250048';
+import {gaitOf,gaitRate,gaitTo,gaitClip,turnTo,leanTo,TURN,RIDE} from './student-gait.js?v=202612250048';
+import {MOUNTS,makeRide} from './realm-ride.js?v=202612250048';
 const SKYWARD=new THREE.Vector3(0,1,0),NEAR=14,FAR=75,TALL=1.65,TAGFAR=5.5;   // TAGFAR: closer than this to the camera, a name keeps its size on the screen
 const v=new THREE.Vector3(),q=new THREE.Quaternion(),qw=new THREE.Quaternion(),col=new THREE.Color();
 
@@ -75,7 +75,7 @@ const BLOB=(()=>{const c=document.createElement('canvas');c.width=c.height=64;co
 const blobG=new THREE.PlaneGeometry(.95,.95).rotateX(-Math.PI/2);
 export function nameTag(text,mine){const c=document.createElement('canvas'),x=c.getContext('2d');c.width=256;c.height=64;x.font='700 30px system-ui,sans-serif';const w=Math.min(250,x.measureText(text).width+34);
   x.fillStyle=mine?'rgba(255,210,63,.94)':'rgba(16,24,38,.78)';x.beginPath();x.roundRect((256-w)/2,8,w,48,24);x.fill();x.fillStyle=mine?'#1c1604':'#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(text,128,33,226);
-  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false}));s.scale.set(1.7,.425,1);s.center.set(.5,0);return s}
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false}));s.scale.set(1.7,.425,1);s.center.set(.5,0);s.userData.part=w/256;s.renderOrder=20;return s}   // after the light and shade of a room, which would turn the letters gray
 // close: how many at most get the full body, the nearest ones. late: how far in the past the others are shown when the connection is good, step: the usual time between two messages (seconds)
 const LONGEST=2.6,SPARE=.15,TELE=16;   // never further in the past than this; what stays in hand when the slowest message comes; faster than this (metres a second) nobody moves, so it was a jump to another place
 export function makeCrowd({scene,heightAt,camera,late=.33,step:usual=.2,close=99}){
@@ -91,7 +91,7 @@ export function makeCrowd({scene,heightAt,camera,late=.33,step:usual=.2,close=99
       const mesh=geo=>{const m=new THREE.SkinnedMesh(geo,clothMat);m.bind(sk,st.skin.bindMatrix);m.frustumCulled=false;m.receiveShadow=true;rig.add(m);return m};
       o.near=mesh(b.near);o.near.castShadow=true;o.far=mesh(b.far);
       const s=st.face.sheet,f=o.face=new THREE.Mesh(s.geometry,new THREE.MeshLambertMaterial({map:b.face,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));f.matrixAutoUpdate=false;f.matrix.copy(s.matrix);f.frustumCulled=false;o.bones.Head.add(f);
-      const turn=o.turn=new THREE.Group();turn.scale.setScalar(TALL);turn.add(rig);g.add(turn);
+      const turn=o.turn=new THREE.Group();turn.rotation.order='YXZ';turn.scale.setScalar(TALL);turn.add(rig);g.add(turn);
       o.blob=new THREE.Mesh(blobG,BLOB);o.blob.position.y=.04;g.add(o.blob);o.tag=nameTag(p.name);o.tag.position.y=1.98;g.add(o.tag);
       o.mx=new THREE.AnimationMixer(rig);o.clips={};for(const k of['idle','walk','run','sprint']){const c=gaitClip(k,st.clips);if(c)o.clips[k]=o.mx.clipAction(c.getClip())}o.cur=o.clips.idle;o.cur.play();o.mx.update(Math.random()*2);o.ready=true;
       await new Promise(r=>setTimeout(r,12))}).catch(e=>console.warn('Classmate',p.name,e));return o}
@@ -99,7 +99,7 @@ export function makeCrowd({scene,heightAt,camera,late=.33,step:usual=.2,close=99
      when they get off. here: they come into sight, so what they do now began long ago. o.mount: the one they sit on */
   function mounted(o,dt,here){const k=Object.hasOwn(MOUNTS,o.ride||'')?o.ride:null;if(!o.saddle&&!k)return;
     const me=o.seat??={x:0,z:0,vx:0,vz:0,yaw:0,up:()=>(o.up||0)+o.jy},s=o.saddle??=makeRide({scene,me,heightAt,tall:TALL,body:()=>o.turn,air:()=>o.jy,may:()=>all.get(o.id)===o,never:()=>false,say:()=>{o.again=5},told(){}});
-    me.x=o.g.position.x;me.z=o.g.position.z;me.yaw=o.yaw;me.vx=o.spd;if(k&&s.has!==k)s.own(k);
+    me.x=o.g.position.x;me.z=o.g.position.z;me.yaw=o.yaw;me.vx=o.spd;me.bank=o.bank;if(k&&s.has!==k)s.own(k);
     if(!k){if(here)s.off(true);else if(s.on||s.state==='come')s.off()}else if(!s.state&&!((o.again=(o.again||0)-dt)>0))s.call(here||o.late);   // a file that didn't come is asked for again after 5 seconds
     o.late=!!k&&!s.state&&(here||o.late);s.step(dt);o.mount=s.on?s.mount:null;if(s.mount)s.mount.g.visible=true;o.tag.position.y=1.98+s.up*.77}
   function leave(id){const o=all.get(id);if(!o)return;all.delete(id);scene.remove(o.g);if(o.saddle)o.saddle.off(true);if(o.ready){if(o.own){o.near.geometry.dispose();o.far.geometry.dispose();o.face.material.map.dispose()}o.face.material.dispose();o.tag.material.map.dispose();o.tag.material.dispose();o.near.skeleton.dispose()}}
@@ -119,35 +119,46 @@ export function makeCrowd({scene,heightAt,camera,late=.33,step:usual=.2,close=99
     else{const off=want-o.play-dt,go=Math.min(1+Math.max(-.2,Math.min(off>1.2?.35:.15,off*.6)),Math.max(.1,(end-o.play)/SPARE));o.rate+=(go-o.rate)*Math.min(1,dt*10);o.play=Math.min(end,o.play+dt*o.rate)}
     return o.play}
   // where they are at time t: along a curve through the places they told, so their speed and direction change little by little
-  const bend=(p,q,m,n,k,h)=>{const a=k*k,c=a*k;return p*(2*c-3*a+1)+m*h*(c-2*a+k)+q*(3*a-2*c)+n*h*(c-a)},most=(v,s)=>{const m=Math.abs(s)*3+2;return Math.max(-m,Math.min(m,v))};
+  const bend=(p,q,m,n,k,h)=>{const a=k*k,c=a*k;return p*(2*c-3*a+1)+m*h*(c-2*a+k)+q*(3*a-2*c)+n*h*(c-a)},most=(v,s)=>{const m=Math.abs(s)*3+1.2;return Math.max(-m,Math.min(m,v))};
   function spot(o,t){const b=o.buf;while(b.length>1&&b[1].t<=t){const[p,q]=b,h=q.t-p.t;o.vx=(q.x-p.x)/h;o.vz=(q.z-p.z)/h;if(Math.hypot(o.vx,o.vz)>TELE)o.vx=o.vz=0;b.shift()}
     const p=b[0],q=b[1];if(!q||t<=p.t){if(!q)o.vx=o.vz=0;return[p.x,p.z,p.u||0]}
     const h=q.t-p.t,k=(t-p.t)/h,sx=(q.x-p.x)/h,sz=(q.z-p.z)/h;if(Math.hypot(sx,sz)>TELE&&Math.hypot(q.x-p.x,q.z-p.z)>5)return[p.x,p.z,p.u||0];
     return[bend(p.x,q.x,most(o.vx,sx),sx,k,h),bend(p.z,q.z,most(o.vz,sz),sz,k,h),(p.u||0)+((q.u||0)-(p.u||0))*k]}
   // the round shadow lies on the ground, also on a slope. On a floor it is flat
-  const lay=o=>{if(o.up)v.set(0,1,0);else v.set(heightAt(o.x-.4,o.z)-heightAt(o.x+.4,o.z),.8,heightAt(o.x,o.z-.4)-heightAt(o.x,o.z+.4)).normalize();o.blob.position.y+=(1-v.y)*.5;o.blob.quaternion.setFromUnitVectors(SKYWARD,v)};
+  const lay=o=>{if(o.up)v.set(0,1,0);else {const x=o.x+(o.ax||0),z=o.z+(o.az||0);v.set(heightAt(x-.4,z)-heightAt(x+.4,z),.8,heightAt(x,z-.4)-heightAt(x,z+.4)).normalize()};o.blob.position.y+=(1-v.y)*.5;o.blob.quaternion.setFromUnitVectors(SKYWARD,v)};
   const hide=o=>{o.g.visible=false;if(o.saddle?.mount)o.saddle.mount.g.visible=false};
+  // Names of classmates who stand close together would lie on each other: the nearest keeps its place, the others go up above it. Where they are is measured on the screen, in
+  // half screens; at: the lower edge, high: how high the drawn plate is
+  const taken=[],rows=[];
+  function names(dt,mine){taken.length=rows.length=0;const P=camera.projectionMatrix.elements;
+    const add=(t,o)=>{t.getWorldPosition(v).applyMatrix4(camera.matrixWorldInverse);const far=-v.z;if(far<.3)return;rows.push({o,t,far,x:v.x*P[0]/far,at:v.y*P[5]/far,half:t.scale.x*(t.userData.part||1)*P[0]/far/2,high:t.scale.y*P[5]/far})};
+    if(mine&&mine.visible)add(mine,null);for(const o of all.values())if(o.ready&&o.g.visible&&o.tag.visible)add(o.tag,o);
+    rows.sort((a,b)=>!!a.o-!!b.o||a.far-b.far);
+    for(const r of rows){let at=r.at;for(let i=0;i<taken.length;i++){const q=taken[i];if(Math.abs(q.x-r.x)<q.half+r.half&&at<q.at+q.high*.8&&at+r.high*.8>q.at){at=q.at+q.high*.8;i=-1}}
+      taken.push({x:r.x,half:r.half,at,high:r.high});if(r.o){const to=(at-r.at)/r.high;r.o.lift=(r.o.lift||0)+(to-(r.o.lift||0))*Math.min(1,dt*10);r.t.center.y=-r.o.lift}}}
   let seenAt=null;const stats={near:0,far:0,hidden:0};
   function step(dt,now,me){dt=seenAt===null?dt:Math.max(0,Math.min(.25,now-seenAt));seenAt=now;   // the page's own step is cut short on a slow computer, but the others don't wait for it
     camera.updateMatrixWorld();frustum.setFromProjectionMatrix(M.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));stats.near=stats.far=stats.hidden=0;
     let edge=NEAR;if(all.size>close){const D=[];for(const o of all.values())if(o.ready)D.push(Math.hypot(o.x-camera.position.x,o.z-camera.position.z));if(D.length>close)edge=Math.min(NEAR,D.sort((p,q)=>p-q)[close-1]+.01)}
     for(const o of all.values()){if(!o.buf.length)continue;const t=clock(o,now,dt),[x,z,up]=spot(o,t);o.up=up;
-      const face=o.buf[0].w;if(!o.placed){o.placed=true;o.x=x;o.z=z;o.yaw=face||0}
+      // they look where they look on their own screen, also between two messages
+      const[f0,f1]=o.buf,face=f0.w!=null&&f1&&f1.w!=null&&t>f0.t?f0.w+Math.atan2(Math.sin(f1.w-f0.w),Math.cos(f1.w-f0.w))*Math.min(1,(t-f0.t)/(f1.t-f0.t)):f0.w;if(!o.placed){o.placed=true;o.x=x;o.z=z;o.yaw=face||0}
       const dx=x-o.x,dz=z-o.z,d=Math.hypot(dx,dz),sp=d>5?0:d/Math.max(dt,.001);o.x=x;o.z=z;if(dt)o.spd+=(sp-o.spd)*Math.min(1,dt*12);
-      if(o.spd>.5&&d>.001){const w=Math.atan2(dx,dz)-o.yaw;o.yaw+=Math.atan2(Math.sin(w),Math.cos(w))*Math.min(1,dt*9)}
-      else if(face!=null&&o.spd<.5){const w=face-o.yaw;o.yaw+=Math.atan2(Math.sin(w),Math.cos(w))*Math.min(1,dt*9)}   // standing: they look where they look on their own screen
-      if(o.jy>0){o.jv-=GRAV*dt;o.jy=Math.max(0,o.jy+o.jv*dt)}if(!o.ready)continue;if(o.off){hide(o);stats.hidden++;continue}const dm=Math.hypot(o.x-camera.position.x,o.z-camera.position.z),y=heightAt(o.x,o.z)+(o.up||0)+o.jy;
-      const due=o.due[0];if(due&&(t>=due.t+.6||t>=due.t&&(o.spd<.8||o.mount||due.e==='jump'||EMOTES[due.e]?.arms))){if(due.e==='jump'){o.jv=LEAP;o.jy=.001;if(o.emo?.held)o.emo.stop()}else if(due.e)(o.emo??=makeEmoter(o.turn)).play(due.e,o.spd>.8||!!o.mount);else if(o.emo?.held)o.emo.stop();o.due.shift()}   // when they are seen to be where they made it. Two quickly after each other come one after the other
+      const way=face!=null?face:o.spd>.5&&d>.001?Math.atan2(dx,dz):null,was=o.pace||0;turnTo(o,way,dt,(o.saddle?.up>.3?RIDE:TURN)*1.15);leanTo(o,o.spd,dt);
+      if(dt){o.mx0=dx/dt;o.mz0=dz/dt;o.pace=was+(o.spd-was)*Math.min(1,dt*6)}const brakes=o.spd<o.pace-.5&&o.spd<4||o.spd<.45;   // pace: how fast they were a moment ago
+      const A=o.aside,sl=Math.min(1,dt*(A?9:5));o.ax=(o.ax||0)+((A?A[0]:0)-(o.ax||0))*sl;o.az=(o.az||0)+((A?A[1]:0)-(o.az||0))*sl;const gx=o.x+o.ax,gz=o.z+o.az;   // aside: how far beside their real place they are drawn (realm-friends.js), on the ground that is there
+      if(o.jy>0){o.jv-=GRAV*dt;o.jy=Math.max(0,o.jy+o.jv*dt);if(!o.jy)o.knees.land()}else if(o.dip>0&&(o.dip-=dt)<=0){o.jv=LEAP;o.jy=.001}if(!o.ready)continue;if(o.off){hide(o);stats.hidden++;continue}const dm=Math.hypot(o.x-camera.position.x,o.z-camera.position.z),y=heightAt(gx,gz)+(o.up||0)+o.jy;
+      const due=o.due[0];if(due&&(t>=due.t+.6||t>=due.t&&(o.spd<.8||o.mount||due.e==='jump'||EMOTES[due.e]?.arms))){if(due.e==='jump'){(o.knees??=makeKnees()).down();o.dip=CROUCH;if(o.emo?.held)o.emo.stop()}else if(due.e)(o.emo??=makeEmoter(o.turn)).play(due.e,o.spd>.8||!!o.mount);else if(o.emo?.held)o.emo.stop();o.due.shift()}   // when they are seen to be where they made it. Two quickly after each other come one after the other
       ball.center.set(o.x,y+.9,o.z);ball.radius=1.5;const seen=dm<FAR+30&&frustum.intersectsSphere(ball);
       o.skip+=dt;if(!seen){hide(o);stats.hidden++;if(o.emo&&o.emo.on&&!EMOTES[o.emo.on].hold)o.emo.drop();continue}
-      const A=o.aside,sl=Math.min(1,dt*(A?9:5));o.ax=(o.ax||0)+((A?A[0]:0)-(o.ax||0))*sl;o.az=(o.az||0)+((A?A[1]:0)-(o.az||0))*sl;   // aside: how far beside their real place they are drawn (realm-friends.js)
-      o.g.visible=true;o.g.position.set(o.x+o.ax,y,o.z+o.az);const near=dm<edge+(o.near.visible&&edge===NEAR?1.5:0);o.blob.position.y=.04-o.jy;o.near.visible=near;o.face.visible=dm<42;o.far.visible=!near;o.blob.visible=!near||api.round;if(o.blob.visible)lay(o);near?stats.near++:stats.far++;
-      o.turn.rotation.y=o.yaw;o.tag.visible=dm<32&&api.names;if(o.tag.visible){o.tag.material.opacity=Math.min(1,(32-dm)/6);const k=Math.min(1,Math.max(.25,camera.position.distanceTo(o.g.position)/TAGFAR));o.tag.scale.set(1.7*k,.425*k,1)}   // the camera comes close at a workbench: the name doesn't grow with it
+      o.g.visible=true;o.g.position.set(gx,y,gz);const near=dm<edge+(o.near.visible&&edge===NEAR?1.5:0);o.blob.position.y=.04-o.jy;o.near.visible=near;o.face.visible=dm<42;o.far.visible=!near;o.blob.visible=!near||api.round;if(o.blob.visible)lay(o);near?stats.near++:stats.far++;
+      o.turn.rotation.set(o.jy>0||o.saddle?.up>.05?0:o.tip,o.yaw,o.bank);o.tag.visible=dm<32&&api.names;if(o.tag.visible){o.tag.material.opacity=Math.min(1,(32-dm)/6);const k=Math.min(1,Math.max(.25,camera.position.distanceTo(o.g.position)/TAGFAR));o.tag.scale.set(1.7*k,.425*k,1)}   // the camera comes close at a workbench: the name doesn't grow with it
       // far away, the body moves in fewer steps
-      const every=dm<20?0:dm<40?.032:.065;if(o.skip<every)continue;const run=o.skip;o.skip=0;if(o.emo)o.emo.before();if(o.saddle)o.saddle.before();if(o.air)o.air.off();
-      const g=o.saddle?.up>.3?'idle':gaitOf(o.gait,o.spd,o.clips);if(g!==o.gait){o.gait=g;o.cur=gaitTo(o.cur,o.clips[g],.22)}
-      o.cur.timeScale=gaitRate(g,o.spd);o.mx.update(Math.min(run,.2)*(o.jy?.25:1));if(o.jy>0)o.air??=makeAir(o.turn);if(o.air&&!(o.saddle?.up>.05))o.air.pose(Math.min(run,.2),o.jy,o.jv,o.yaw);mounted(o,Math.min(run,.2),run>1||!o.met);o.met=true;
-      if(o.emo)o.emo.step(run,o.spd>.8||!!o.mount);o.em=o.emo&&o.emo.on}}
+      const every=dm<20?0:dm<40?.032:.065;if(o.skip<every)continue;const run=o.skip;o.skip=0;if(o.emo)o.emo.before();if(o.saddle)o.saddle.before();if(o.feet)o.feet.off();if(o.air)o.air.off();
+      const g=o.saddle?.up>.3?'idle':gaitOf(o.gait,o.spd,o.clips);if(g!==o.gait&&!(o.gaitT>now)){o.gaitT=now+.25;o.gait=g;o.cur=gaitTo(o.cur,o.clips[g],.22)}
+      o.cur.timeScale=gaitRate(o.gait,o.spd);o.mx.update(Math.min(run,.2)*(o.jy?.25:1));if(o.jy>0)o.air??=makeAir(o.turn);if(o.air&&!(o.saddle?.up>.05))o.air.pose(Math.min(run,.2),o.jy,o.jv,o.yaw);(o.feet??=makeSteps(o.turn)).pose(Math.min(run,.2),{stop:brakes&&(o.spd>.05||Math.abs(o.tr)>.5||o.gait!=='idle'),rest:o.gait==='idle'&&o.spd<.05&&Math.abs(o.tr)<.1,vx:o.mx0,vz:o.mz0,ground:(x,z)=>heightAt(x,z)+(o.up||0),dip:o.knees?o.knees.dip(run):0,skip:!near||o.jy>0||o.saddle?.up>.05||!!(o.emo&&o.emo.on),tall:TALL});mounted(o,Math.min(run,.2),run>1||!o.met);o.met=true;
+      if(o.emo)o.emo.step(run,o.spd>.8||!!o.mount);o.em=o.emo&&o.emo.on}
+    if(api.names)names(dt,me&&me.tag)}
   // names: they are left out while the student is at work, where the camera is close
   // round: a circle lies under those close by, too, where nothing throws a detailed shadow
   const api={all,join,leave,news,step,stats,ready:()=>queue,round:false,names:true};return api}
