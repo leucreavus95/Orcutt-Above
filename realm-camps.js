@@ -37,7 +37,7 @@ export function placeCamps({D,W2}){
 
 export function makeCamps(A,spots){
   const{THREE,scene,mat,me,say,B}=A,G=(g,m,x,y,z)=>{const q=new THREE.Mesh(g,m);q.position.set(x||0,y||0,z||0);q.castShadow=true;q.receiveShadow=true;return q};
-  const wood=mat('#7a5634',{flatShading:true}),dark=mat('#4a3424',{flatShading:true});
+  const wood=mat('#7a5634',{flatShading:true}),dark=mat('#4a3424',{flatShading:true}),pole=A.seeThrough(new THREE.MeshLambertMaterial({color:'#4a3424',flatShading:true}));
   [wood,dark].forEach(m=>A.seeThrough(m,A.NEAR_CAMP));A.campMat=campMats(A);A.soon([...CAMPFILES,...LATERFILES]);   // a camp asks for its own files when it is built (SIGHT). The rest comes in quietly while the student walks about
   const flame=()=>makeFire(.42,1.3);
   const bang=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.font='900 58px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineWidth=9;x.strokeStyle='#3a0a0a';x.strokeText('!',32,34);x.fillStyle='#ffd23a';x.fillText('!',32,34);return new THREE.CanvasTexture(c)})();
@@ -294,9 +294,10 @@ export function makeCamps(A,spots){
       c.hornG=A.piece('camp-horn');c.hornG.position.set(0,4.55,.8);c.hornG.rotation.y=Math.PI/2;c.hornG.scale.setScalar(.85);t.add(c.hornG);g.add(t);A.solidC(...at(c,tx,tz),foot);
       const lm=D.packs[0].m[0];c.look=A.figure(1.2);c.lookModel=()=>{c.lookModel=null;A.enemyModel(c.look,lm,1.2,c.id[0])};scene.add(c.look);
       c.lamp=new THREE.Mesh(new THREE.CircleGeometry(2.1,28).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#fff2a0',transparent:true,opacity:.34,depthWrite:false}));c.lamp.position.y=.12;g.add(c.lamp)}
-    // the banner on its pole changes when the camp is won. The pole stands on the ground, just inside the right gatepost
-    const top=c.k.top||4,px=W.in[1]+.36,pz=gz-1.05;g.add(G(new THREE.CylinderGeometry(.07,.1,top+2.5,6),dark,px,(top+2.5)/2,pz),G(new THREE.SphereGeometry(.13,8,6),dark,px,top+2.5,pz));A.solidC(...at(c,px,pz),.12);
-    c.flag=G(new THREE.PlaneGeometry(1.7,1.1).translate(.88,0,0),new THREE.MeshLambertMaterial({color:'#c2382e',side:THREE.DoubleSide}),px,top+1.8,pz);g.add(c.flag);
+    // the banner on its pole changes when the camp is won. The pole stands on the ground, just inside the right gatepost.
+    // Both clear away as early as a tree in front of the camera, or the cloth fills the screen of a phone held sideways
+    const top=c.k.top||4,px=W.in[1]+.36,pz=gz-1.05;g.add(G(new THREE.CylinderGeometry(.07,.1,top+2.5,6),pole,px,(top+2.5)/2,pz),G(new THREE.SphereGeometry(.13,8,6),pole,px,top+2.5,pz));A.solidC(...at(c,px,pz),.12);
+    c.flag=G(new THREE.PlaneGeometry(1.7,1.1).translate(.88,0,0),A.seeThrough(new THREE.MeshLambertMaterial({color:'#c2382e',side:THREE.DoubleSide})),px,top+1.8,pz);g.add(c.flag);
     D.packs.forEach((q,i)=>{const[x,z]=at(c,...q.at),P=makePack({m:q.m,lead:q.lead,x,z,yaw:c.rot+q.face*Math.PI/180,reg:c.id[0],cap:q.cap,i,later:true});P.still=q.n==='Campfire crew';P.nap=q.nap;if(q.walk)P.path=q.walk.map(w=>at(c,...w));c.packs.push(P)});
     if(D.pools)makePools(c,D.pools);
     c.barrels=(D.barrels||[]).map(([x,z])=>{const m=barrel();g.add(m);const b={m,x0:x,z0:z};standUp(c,b);return b});

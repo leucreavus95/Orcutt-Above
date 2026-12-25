@@ -36,7 +36,7 @@ export const ROAMERS={
   {at:[-132,108,18],stay:240e3,way:[[-120,110],[-104,111]]},{at:[-92,108,17],stay:240e3,way:[[-80,110],[-70,115],[-62,115.5]]},{at:[-44,134,14],stay:240e3,way:[[-62,115.5],[-70,115],[-80,112],[-104,112],[-120,110]]}]},
  e:{n:'Cinderwing, the Ash Drake',id:'cinderwing',size:1,el:'fire',reg:'e',tall:5.4,clips:{breath:['breath',.94],charge:['charge',2],embers:['embers',1.1]},moves:['breath','charge','embers'],calm:['embers','breath'],
   rb:{gold:{base:900,share:1350,top:450,lost:.5},hp:1700},test:{on:'White hot! {n} more right answers to cool it down',off:'It is cooling off! Double damage for {s} s',hit:'Hiss!',burst:1,skin:['#ffd9a0',1.1]},stops:[
-  {at:[93,146,13],stay:240e3,way:[[109,148],[127,148],[133,142]]},{at:[151,142,11],stay:240e3,way:[[167,138],[171,134]]},{at:[177,122,11],stay:240e3,way:[[171,134],[167,138],[131,144],[127,148],[107,148]]}]},
+  {at:[101,142,13],stay:240e3,way:[[109,148],[127,148],[133,142]]},{at:[151,142,11],stay:240e3,way:[[167,138],[171,134]]},{at:[177,122,11],stay:240e3,way:[[171,134],[167,138],[131,144],[127,148],[107,148]]}]},
  t:{n:'Reefback, the Walking Shoal',id:'reefback',size:1,el:'water',reg:'t',clips:{claw:['claw',.95],tide:['tide',1.2],spout:['spout',1]},moves:['claw','tide','spout'],calm:['spout','claw'],
   rb:{gold:{base:900,share:1350,top:450,lost:.5},hp:1700},test:{on:'Shut in its shell! {n} more right answers to pry it open',off:'It is wide open! Double damage for {s} s',hit:'Crack!',skin:['#3f8fb0',.3]},stops:[
   {at:[-178,-26,16],stay:240e3,way:[[-166,-36],[-154,-48]]},{at:[-154.4,-49.6,15.7],stay:240e3,way:[[-128,-52],[-124,-56],[-104,-62]]},{at:[-94,-62,14],stay:240e3,way:[[-118,-60],[-126,-54],[-130,-50],[-158,-40]]}]},
