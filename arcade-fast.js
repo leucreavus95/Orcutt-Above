@@ -1,0 +1,33 @@
+/* What every 3D arcade game shares so that it opens fast and never stands still on a slow computer. The picture stays the same.
+   Every kind of material needs its own program on the graphics card, and a small card takes about a tenth of a second for each. Whoever draws with one
+   that isn't finished waits for it, and the page stands still. So the programs are asked for early, and nothing is drawn before they are finished.
+   early(R,scene,camera)          at the start of loading: the card works on them while the students are downloaded and dressed
+   await programs(R,scene,camera)  before the first picture: asks for what is still missing, and lets the page live until all are there
+   also(R,what,camera,scene,target)  asks for the programs of a picture that goes somewhere else; await made(R) waits for them
+   st.set(look,breath)             a student is dressed in small pieces, so the page never stands still for it
+   fetchLooks(looks)              all files of these students are on their way at once, not the clothes after the body
+   lighter(R,scene,camera,sun)    the programs of the picture without shadows, made during play. ask() starts it, step() once a picture, done: all are there
+   nextStep(TIER,tier)            the next step that changes anything: on a screen of plain density some are the same */
+import * as THREE from './three.module.min.js';
+import {ahead} from './student3d.js?v=202612250136';
+const LATE=9000,used=new WeakSet();
+// true once every program is finished. Each finished one is opened, `most` in a turn, because its first use costs too
+function opened(R,most){let all=true;for(const p of R.info.programs){if(used.has(p))continue;if(!p.isReady()||most--<=0){all=false;continue}used.add(p);p.getUniforms();p.getAttributes()}return all}
+// The shadows are drawn with programs of their own, which compile() doesn't know: one for each way a thing that throws a shadow can be built
+const SIDE={[THREE.FrontSide]:THREE.BackSide,[THREE.BackSide]:THREE.FrontSide,[THREE.DoubleSide]:THREE.DoubleSide};
+function shades(R,scene,camera){const L=new Map();scene.traverse(o=>{const m=o.material;if(!o.isMesh||!o.castShadow||!m||m.length||o.customDepthMaterial)return;const map=m.map||null,k=[o.isSkinnedMesh,o.isInstancedMesh,!!o.instanceColor,!!map,m.side,Object.keys(o.geometry.attributes)].join();
+    if(!L.has(k))L.set(k,Object.create(o,{material:{value:new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:m.shadowSide??SIDE[m.side],map})}}))});
+  const was=R.getRenderTarget(),to=new THREE.WebGLRenderTarget(1,1);R.setRenderTarget(to);R.compile({traverse:f=>L.forEach(f),traverseVisible(){}},camera,{isScene:true,fog:null,environment:null,traverseVisible:f=>scene.traverseVisible(f)});R.setRenderTarget(was);to.dispose();kept.push(...L.values())}
+const kept=[];   // or their programs would go with them
+const ask=(R,scene,camera)=>{shades(R,scene,camera);R.compile(scene,camera)};
+export const breath=()=>new Promise(r=>setTimeout(r,0)),rest=()=>new Promise(r=>setTimeout(r,8));   // not requestAnimationFrame: that stops in a tab nobody looks at
+export const early=(R,scene,camera)=>{ask(R,scene,camera)};
+// for a picture into something else than the screen (a mirror, a photo): what is in it, its own scene for the light, and where it goes
+export function also(R,what,camera,scene=what,target=null){const was=R.getRenderTarget();R.setRenderTarget(target);try{R.compile(what,camera,scene)}finally{R.setRenderTarget(was)}}
+export async function programs(R,scene,camera){ask(R,scene,camera);await made(R)}
+export async function made(R){const end=performance.now()+LATE;await rest();while(!opened(R,2)&&performance.now()<end)await rest()}
+export const fetchLooks=looks=>{for(const l of looks)ahead(l)};
+export function lighter(R,scene,camera,sun){let since=0,done=false;
+  return{get done(){return done},ask(){if(since)return;since=performance.now();const was=sun.castShadow;sun.castShadow=false;try{R.compile(scene,camera)}finally{sun.castShadow=was}},
+    step(){if(since&&!done)done=opened(R,1)||performance.now()-since>LATE}}}
+export const nextStep=(T,l)=>{let n=l+1;while(n<T.length-1&&T[n].join()===T[l].join())n++;return n};

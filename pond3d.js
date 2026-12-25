@@ -2,6 +2,7 @@
    The pond is seen from the side: x runs across it, the water's surface is y=0 and deeper is further down. Everything that matters happens in the plane z=0. */
 import * as THREE from './three.module.min.js';
 import {makeStudent} from './student3d.js?v=202612250136';
+import {early,programs,breath,fetchLooks,lighter,nextStep} from './arcade-fast.js?v=202612250136';
 import * as K from './rumble-pose.js?v=202612250136';
 import {newGame,FISH,ZONES,LINE,HOOKS,HALF,JUNK,SHOP,NETR,NETN,CASTS,zoneAt} from './pond-rules.js?v=202612250136';
 import {models,TILTED,STIFF,part,join,ball,box,bar,slab,plate,rod,ring,tube} from './pond-fish.js?v=202612250136';
@@ -108,7 +109,7 @@ const bits2=mesh(join([part(slab(.7,.34,.4,.05,.03),'#e8433f',[END-1.35,DOCK+.18
 const signM=new THREE.MeshStandardMaterial({roughness:.8});
 
 /* ---------- the student, the rod and the line ---------- */
-const TALL=2.35,seat=new THREE.Group();seat.position.set(END-.42,DOCK-.02,-1.3);seat.rotation.y=PI/2-.42;scene.add(seat);let me=null;async function person(look){const st=await makeStudent();await st.set(look);st.root.scale.setScalar(TALL);seat.add(st.root);return{st,P:K.newPose(),A:K.newPose()}}
+const TALL=2.35,seat=new THREE.Group();seat.position.set(END-.42,DOCK-.02,-1.3);seat.rotation.y=PI/2-.42;scene.add(seat);let me=null;async function person(look){const st=await makeStudent();await st.set(look,breath);st.root.scale.setScalar(TALL);seat.add(st.root);return{st,P:K.newPose(),A:K.newPose()}}
 const LEGS=s=>({legL:{u:[.16,-.06,1],f:[.04,-1,.16+s],pitch:22},legR:{u:[-.16,-.06,1],f:[-.04,-1,.16-s],pitch:22}}),SIT=[0,-.345,0];
 // both hands hold the rod, so the rod always lies through them
 const sit=(P,t,o={})=>{const b=Math.sin(t*1.7)*.012,k=o.pull||0;return K.build(P,{hip:SIT,hips:[-6-k*6,0,0],chest:[4-k*13+(o.lean||0),(o.turn||0)*.4,0],head:[(o.look??12)-k*4,(o.turn||0),0],armR:{u:[-.34,-.86+b,.12+k*.1],f:[.5,.1+b,.72]},armL:{u:[.16,-.52+k*.2+b,.68-k*.25],f:[-.38,.36+k*.55,.72-k*.2]},...LEGS(Math.sin(t*1.3)*.16)})};
@@ -294,7 +295,8 @@ const DPR=devicePixelRatio||1,TIER=[[Math.min(2,DPR),1024],[Math.min(1.5,DPR),51
 function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.castShadow!==s>0;R.setPixelRatio(p);sun.castShadow=s>0;if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize();if(lit&&G)for(let i=0;i<2;i++)R.render(scene,camera)}
 function resize(){R.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/Math.max(1,innerHeight);if(G)lens(0)}addEventListener('resize',resize);
 // the middle one of 80 frames counts. If less detail does not make it faster (a 30 Hz screen, a battery saver), the sharp picture comes back
-function pace(ms){if(settled||title||paused||ms>200)return;times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];if(mid<=23){first=0;return}first||=mid;if(tier<TIER.length-1)return quality(tier+1);settled=true;if(mid>first*.85)quality(0)}
+const noShade=lighter(R,scene,camera,sun);
+function pace(ms){if(settled||title||paused||ms>200)return;noShade.step();times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];if(mid<=23){first=0;return}first||=mid;if(tier<TIER.length-1){noShade.ask();const to=nextStep(TIER,tier);return to<TIER.length-1||noShade.done?quality(to):0}settled=true;if(mid>first*.85)quality(0)}
 
 /* ---------- running ---------- */
 let was=0,over=0,clock=0,hold=false,auto=null;
@@ -303,11 +305,11 @@ function advance(dt){if(!paused)clock+=dt;if(!title&&!paused){const k=(keys.Arro
 function frame(n){requestAnimationFrame(frame);if(hold||!G||!me)return;const ms=n-was;was=n;advance(Math.min(.08,ms/1000));pace(ms)}
 function begin(){title=false;audio();if(AC&&AC.state==='suspended')AC.resume();$('start').hidden=true;$('shop').hidden=true;document.body.classList.add('live');document.body.classList.toggle('touch',touchy);air.length=wet.length=flash.length=lost.length=0;landed=[];for(const p of pops)p.e.remove();pops=[];G=newGame();glad=shakeT=0;netT=snipT=9;day=0;beat=0;dive=0;try{best=HOST?HOST.best||0:+localStorage.pondBest||0}catch(e){best=0}
   for(const k in shown)delete shown[k];paused=false;$('paused').hidden=true;lesson=!(best>0);G.calm=lesson;focus();was=performance.now()}
-(async()=>{try{mute(muted);if(touchy)document.body.classList.add('touch');const bar=v=>$('bar').style.width=v*100+'%';await Promise.race([document.fonts.load('40px Anton').catch(()=>{}),new Promise(r=>setTimeout(r,2500))]);
+(async()=>{try{mute(muted);fetchLooks([HOST&&HOST.look||LOOK]);if(touchy)document.body.classList.add('touch');const bar=v=>$('bar').style.width=v*100+'%';await Promise.race([document.fonts.load('40px Anton').catch(()=>{}),new Promise(r=>setTimeout(r,2500))]);
     signM.map=texture(canvas(384,150,(x,w,h)=>{x.fillStyle='#f4e6cf';x.fillRect(0,0,w,h);x.fillStyle='#2b3350';x.font='62px Anton,Impact,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('SCHOOL POND',w/2,h/2+5)}));const s=mesh(new THREE.PlaneGeometry(1.42,.54),signM,scene,false);s.position.set(END-4.6,DOCK+1.75,-2.545);
-    photos();quality(0);bar(.4);me=await person((HOST&&HOST.look)||LOOK);bar(.9);G=newGame();resize();
+    photos();early(R,scene,camera);quality(0);bar(.4);me=await person((HOST&&HOST.look)||LOOK);bar(.9);G=newGame();resize();
     // everything is drawn once now, so nothing has to be prepared in the middle of a game
-    for(const o of all)o.put(0,-3,0,0,0,0,.01),o.done();bubble.visible=hoop.visible=bag.visible=magnet.visible=true;R.compile(scene,camera);R.render(scene,camera);bar(1);draw(.016,0);requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent='Go fishing';$('load').hidden=true;$('go').focus()}
+    for(const o of all)o.put(0,-3,0,0,0,0,.01),o.done();bubble.visible=hoop.visible=bag.visible=magnet.visible=true;await programs(R,scene,camera);R.render(scene,camera);bar(1);draw(.016,0);requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent='Go fishing';$('load').hidden=true;$('go').focus()}
   catch(e){console.error(e);$('load').hidden=true;$('go').textContent='Try again';$('go').disabled=false;$('go').onclick=()=>location.reload()}})();
 // for the tests in tools/pond: stop the clock and step it by hand
 if(QS.has('test'))window.POND={THREE,get G(){return G},begin,advance,quality,shop,next,R,scene,camera,onScreen,seat,pole,tip,get me(){return me},hold:v=>{hold=v},set auto(f){auto=f},get tier(){return tier},TALL,DOCK,END};

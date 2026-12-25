@@ -3,6 +3,7 @@
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
 import {makeStudent} from './student3d.js?v=202612250136';
+import {early,programs,breath,fetchLooks,lighter,nextStep} from './arcade-fast.js?v=202612250136';
 import * as K from './rumble-pose.js?v=202612250136';
 import {newGame,W,D,ME,HOLES,PALS,TRICKS,KINDS,SNACKS,GOAL} from './mice-rules.js?v=202612250136';
 
@@ -237,7 +238,7 @@ function disguise(c){const g=new THREE.Group(),b=new THREE.Group();g.add(b);mesh
   const f=new THREE.Mesh(new THREE.PlaneGeometry(1.12,1.66),new THREE.MeshStandardMaterial({map:coverT(c),roughness:.6}));f.position.set(0,.88,.268);b.add(f);const eyes=[-1,1].map(k=>{const e=new THREE.Group(),w=new THREE.Mesh(new THREE.CircleGeometry(.155,24),new THREE.MeshBasicMaterial({color:'#241a2e'})),i=new THREE.Mesh(new THREE.CircleGeometry(.118,24),new THREE.MeshBasicMaterial({color:'#ffffff'})),p=new THREE.Mesh(new THREE.CircleGeometry(.062,18),new THREE.MeshBasicMaterial({color:'#241a2e'}));i.position.z=.004;p.position.z=.008;e.add(w,i,p);e.position.set(k*.24,1.27,.275);b.add(e);return{e,p,i}});
   // a ring on the floor: green among other books, yellow alone
   const ring=new THREE.Mesh(new THREE.RingGeometry(.86,.97,44).rotateX(-PI/2),new THREE.MeshBasicMaterial({color:'#6fe08a',transparent:true,opacity:.9,depthWrite:false}));ring.position.y=.045;ring.renderOrder=2;g.add(ring);g.visible=false;scene.add(g);return{g,b,eyes,ring}}
-async function man(l,i){const st=await makeStudent();await st.set(l);const at=new THREE.Group();st.root.scale.setScalar(SIZE);at.add(st.root);scene.add(at);
+async function man(l,i){const st=await makeStudent();await st.set(l,breath);const at=new THREE.Group();st.root.scale.setScalar(SIZE);at.add(st.root);scene.add(at);
   const q={i,st,at,P:K.newPose(),A:K.newPose(),yaw:0,ph:i*.23,v:0,sf:0,sl:0,feet:null,fw:0,throwT:9,aimW:0,aim:0,sad:0,glad:0,hold:0,wave:0,bk:0,jar:0,stepD:0,fresh:true,name:null,fly:[],book:disguise(i?TINT[i]:(l.top&&l.top.c&&l.top.c.main)||TINT[0])};
   wearEars(q);if(i){q.name=tag(PALS[i-1].n,TINT[i]);at.add(q.name);q.name.position.y=SIZE+.62;q.yell=tag('Help!','#e2402e');at.add(q.yell);q.yell.position.y=SIZE+1.05}men[i]=q;return q}
 /* Standing still, a foot stays exactly where it is while the body settles or turns above it. On the move, a foot that is down keeps its place too. Both are the same as in volley3d.js */
@@ -421,7 +422,8 @@ function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.
 function resize(){R.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/Math.max(1,innerHeight);camera.updateProjectionMatrix();puffM.uniforms.h.value=innerHeight*R.getPixelRatio()/2/Math.tan(camera.fov*PI/360)}
 addEventListener('resize',resize);
 // the middle one of 80 frames counts, so a short hitch changes nothing. If less detail does not make it faster (a 30 Hz screen, a battery saver), the sharp picture comes back
-function pace(ms){if(settled||title||paused||ms>200)return;times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];first||=mid;if(mid<=23){settled=tier>0;return}if(tier<TIER.length-1)return quality(tier+1);settled=true;if(mid>first*.85)quality(0)}
+const noShade=lighter(R,scene,camera,sun);
+function pace(ms){if(settled||title||paused||ms>200)return;noShade.step();times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];first||=mid;if(mid<=23){settled=tier>0;return}if(tier<TIER.length-1){noShade.ask();const to=nextStep(TIER,tier);return to<TIER.length-1||noShade.done?quality(to):0}settled=true;if(mid>first*.85)quality(0)}
 
 /* ---------- playing ---------- */
 let was=0,left=0,clock=0,hold=false;
@@ -437,9 +439,9 @@ function begin(){try{best=HOST?HOST.best||0:+localStorage.miceBest||0;known=best
 const TX=0,TZ=-9.3;
 function pose(){let s=5;const g=newGame(()=>((s=(s*16807)%2147483647)/2147483647));g.start();g.events.length=0;g.snacks=[];g.pieces=g.pieces.filter(p=>!(Math.abs(p.x)<4&&p.z<3));Object.assign(g.me,{x:TX-1.05,z:TZ+1.1,look:.35,load:['cookie','cheese'],safe:0});g.pals.forEach(p=>Object.assign(p,{x:60,z:0,look:0,load:[]}));Object.assign(g.pals[0],{x:TX+1.35,z:TZ+1.3,look:-.1,book:true});Object.assign(g.pals[1],{x:TX-3.3,z:TZ+.1,look:.7,book:false,glad:true});
   const c=g.cats[0];Object.assign(c,{x:TX+.9,z:TZ-2.3,face:PI/2+.25,state:'look',mind:{x:TX-1,z:TZ+3},aw:[.5,0,0,0],eye:.5,v:0});g.cats=[c];g.vac=null;g.snacks=[['cracker',TX+3.3,TZ+1.5],['cupcake',TX-2.4,TZ+2.2]].map(([k,x,z],i)=>({id:i+1,k,x,z,age:9,turn:i}));return g}
-(async()=>{try{mute(muted);if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');quality(0);const bar=v=>$('bar').style.width=v*100+'%';bar(.12);let n=0;await Promise.all([HOST&&HOST.look||LOOK,...CREW].map((l,i)=>man(l,i).then(()=>bar(.15+.19*++n))));
+(async()=>{try{mute(muted);fetchLooks([HOST&&HOST.look||LOOK,...CREW]);early(R,scene,camera);if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');quality(0);const bar=v=>$('bar').style.width=v*100+'%';bar(.12);let n=0;await Promise.all([HOST&&HOST.look||LOOK,...CREW].map((l,i)=>man(l,i).then(()=>bar(.15+.19*++n))));
     // everything is drawn once now, so nothing has to be prepared in the middle of a night
-    G=pose();build(G);for(const q of[...Object.values(SN).map(s=>s.m),spark,under,yarns,papers,glasses,rims,scrapM,starM]){q.put(0,-9,0,0,0,0,1);q.done()}const cull=[],hid=[];scene.traverse(o=>{if(o.isMesh&&o.frustumCulled){o.frustumCulled=false;cull.push(o)}if(!o.visible){o.visible=true;hid.push(o)}});R.compile(scene,camera);R.render(scene,camera);cull.forEach(o=>o.frustumCulled=true);hid.forEach(o=>o.visible=false);
+    G=pose();build(G);for(const q of[...Object.values(SN).map(s=>s.m),spark,under,yarns,papers,glasses,rims,scrapM,starM]){q.put(0,-9,0,0,0,0,1);q.done()}const cull=[],hid=[];scene.traverse(o=>{if(o.isMesh&&o.frustumCulled){o.frustumCulled=false;cull.push(o)}if(!o.visible){o.visible=true;hid.push(o)}});await programs(R,scene,camera);R.render(scene,camera);cull.forEach(o=>o.frustumCulled=true);hid.forEach(o=>o.visible=false);
     bar(1);draw(G,.016,0);draw(G,.5,0);requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent='Start';$('load').hidden=true;$('go').focus()}
   catch(e){console.error(e);$('load').hidden=true;$('go').textContent='Try again';$('go').disabled=false;$('go').onclick=()=>location.reload()}})();
 // for the tests in tools/mice: stop the clock and step it by hand

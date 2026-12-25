@@ -4,6 +4,7 @@
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
 import {makeStudent} from './student3d.js?v=202612250136';
+import {early,programs,breath,fetchLooks,lighter,nextStep} from './arcade-fast.js?v=202612250136';
 import * as K from './rumble-pose.js?v=202612250136';
 import {newGame,LANES,CELL,ROW,WIDE,ME,THINGS,POWERS,ZONES,ZONE,STARS_FOR_HEART,HOLE,TILE,LOOSE,SLICK,MAT,xOf,sideAt} from './hall-rules.js?v=202612250136';
 
@@ -146,7 +147,7 @@ const fallen=[];   // tiles that have dropped out
 
 /* ---------- the student ---------- */
 let me=null;
-async function student(l){const st=await makeStudent();await st.set(l||LOOK);const at=new THREE.Group(),lean=new THREE.Group();at.add(lean);st.root.scale.setScalar(SIZE);lean.add(st.root);scene.add(at);
+async function student(l){const st=await makeStudent();await st.set(l||LOOK,breath);const at=new THREE.Group(),lean=new THREE.Group();at.add(lean);st.root.scale.setScalar(SIZE);lean.add(st.root);scene.add(at);
   const add=(g,m,o)=>{const q=new THREE.Mesh(g,m);q.castShadow=true;q.visible=false;o.add(q);return q},board=add(boardG,solid,at),wings=add(wingG,paperM,at),bubble=add(bubbleG,glass,at);bubble.castShadow=false;bubble.renderOrder=4;wings.position.set(0,2.12,0);
   const coils=[add(coilG,solid,at),add(coilG,solid,at)];
   me={st,at,lean,board,wings,bubble,coils,P:K.newPose(),A:K.newPose(),ph:0,v:0,air:0,fall:0,hit:9,ride:0,glide:0,turn:0,a:0,glad:0}}
@@ -281,7 +282,8 @@ function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.
 function resize(){R.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/Math.max(1,innerHeight);puffM.uniforms.h.value=innerHeight*R.getPixelRatio()/2/Math.tan(30*Math.PI/180)}
 addEventListener('resize',resize);
 // the middle one of 80 frames counts, so a short hitch changes nothing. If less detail does not make it faster (a 30 Hz screen, a battery saver), the sharp picture comes back
-function pace(ms){if(settled||title||paused||ms>200)return;times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];if(mid<=23){first=0;return}first||=mid;if(tier<TIER.length-1)return quality(tier+1);settled=true;if(mid>first*.85)quality(0)}
+const noShade=lighter(R,scene,camera,sun);
+function pace(ms){if(settled||title||paused||ms>200)return;noShade.step();times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];if(mid<=23){first=0;return}first||=mid;if(tier<TIER.length-1){noShade.ask();const to=nextStep(TIER,tier);return to<TIER.length-1||noShade.done?quality(to):0}settled=true;if(mid>first*.85)quality(0)}
 
 /* ---------- running ---------- */
 let was=0,left=0,clock=0,hold=false;
@@ -299,9 +301,9 @@ function grow(G){while(G.rows.length*ROW<G.me.z+16){const c=new Uint8Array(LANES
 function pose(){const g=newGame();g.me.z=100;grow(g);return g}
 function begin(){title=false;audio();if(AC&&AC.state==='suspended')AC.resume();$('start').hidden=true;document.body.classList.add('live');G=newGame();scraps.length=puffs.length=0;Object.assign(me,{a:0,hit:9,ride:0,air:0,fall:0});roll=swayX=swayH=0;view5=60;beaten=false;beat=0;try{best=HOST?HOST.best||0:+localStorage.hallBest||0}catch(e){best=0}
   const s=styleOf(0);skyA.copy(s.sky[0]);skyB.copy(s.sky[1]);light=1;night=0;for(const k in shown)delete shown[k];G.start();letGo();paused=false;$('paused').hidden=true;focus();was=performance.now()}
-(async()=>{try{mute(muted);if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');quality(0);const bar=v=>$('bar').style.width=v*100+'%';await document.fonts.load('40px Anton').catch(()=>{});bar(.15);tiles();bar(.3);await student(HOST&&HOST.look);bar(.8);
+(async()=>{try{mute(muted);fetchLooks([HOST&&HOST.look||LOOK]);early(R,scene,camera);if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');quality(0);const bar=v=>$('bar').style.width=v*100+'%';await document.fonts.load('40px Anton').catch(()=>{});bar(.15);tiles();bar(.3);await student(HOST&&HOST.look);bar(.8);
     // everything is drawn once now, so nothing has to be prepared in the middle of a run
-    G=pose();const s=styleOf(0);skyA.copy(s.sky[0]);skyB.copy(s.sky[1]);for(const a of all){a.free(0,-300,0,0,0,0,.01);a.done()}for(const o of[me.board,me.wings,me.bubble,...me.coils])o.visible=true;R.compile(scene,camera);bar(1);draw(G,.016,0);requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent='Start';$('load').hidden=true;$('go').focus()}
+    G=pose();const s=styleOf(0);skyA.copy(s.sky[0]);skyB.copy(s.sky[1]);for(const a of all){a.free(0,-300,0,0,0,0,.01);a.done()}for(const o of[me.board,me.wings,me.bubble,...me.coils])o.visible=true;await programs(R,scene,camera);bar(1);draw(G,.016,0);requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent='Start';$('load').hidden=true;$('go').focus()}
   catch(e){console.error(e);$('load').hidden=true;$('go').textContent='Try again';$('go').disabled=false;$('go').onclick=()=>location.reload()}})();
 // for the tests in tools/hall: stop the clock and step it by hand
 if(QS.has('test'))window.HALL={get G(){return G},begin,advance,INPUT,keys,quality,R,scene,camera,me:()=>me,hold:v=>{hold=v},set auto(f){input=f},get tier(){return tier}};

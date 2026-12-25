@@ -4,6 +4,7 @@
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
 import {makeStudent} from './student3d.js?v=202612250136';
+import {early,programs,breath,fetchLooks,lighter,nextStep} from './arcade-fast.js?v=202612250136';
 import {shapes,dye} from './slice-things.js?v=202612250136';
 import * as K from './rumble-pose.js?v=202612250136';
 import {newGame,CUT,KINDS,POWERS,ROOMS,rulerY} from './slice-rules.js?v=202612250136';
@@ -128,7 +129,7 @@ const TRAIL=16,trail=[],trG=new THREE.BufferGeometry(),trP=new Float32Array(TRAI
 
 /* ---------- the student, standing behind the tables: waving at the start of a room, cheering at the end ---------- */
 const TALL=13.4,HEEL=.068;let me=null;
-async function student(l){const st=await makeStudent();await st.set(l||LOOK);st.root.scale.setScalar(TALL);scene.add(st.root);me={st,P:K.newPose(),wave:0,cheer:0,oh:0,look:0,up:0,mood:'',moodT:0}}
+async function student(l){const st=await makeStudent();await st.set(l||LOOK,breath);st.root.scale.setScalar(TALL);scene.add(st.root);me={st,P:K.newPose(),wave:0,cheer:0,oh:0,look:0,up:0,mood:'',moodT:0}}
 const lerp3=(a,b,t)=>a.map((v,i)=>mix(v,b[i],t));
 function drawStudent(G,dt,t){const p=me,c=G.c,L=G.L,end=c.x>L.wall*.5,x=end?L.wall-5.2:title?-3.4:-3.3,go=(k,v,r)=>p[k]+=(v-p[k])*(1-Math.exp(-dt*r));p.moodT=Math.max(0,p.moodT-dt);const m=p.moodT>0?p.mood:'';
   go('wave',m==='wave'||title?1:0,7);go('cheer',m==='cheer'?1:0,8);go('oh',m==='oh'?1:0,8);const dx=clamp((c.x-x)/9,-1,1),dy=clamp((c.y-2)/8,-.6,1);go('look',dx,6);go('up',dy,6);
@@ -235,7 +236,8 @@ function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.
 function resize(){R.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/Math.max(1,innerHeight);puffM.uniforms.h.value=innerHeight*R.getPixelRatio()/2/Math.tan(15*PI/180)}
 addEventListener('resize',resize);
 // the middle one of 80 frames counts, so a short hitch changes nothing. If less detail does not make it faster (a 30 Hz screen, a battery saver), the sharp picture comes back
-function pace(ms){if(settled||title||paused||ms>200)return;times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];first||=mid;if(mid<=23){settled=tier>0;return}if(tier<TIER.length-1)return quality(tier+1);settled=true;if(mid>first*.85)quality(0)}
+const noShade=lighter(R,scene,camera,sun);
+function pace(ms){if(settled||title||paused||ms>200)return;noShade.step();times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];first||=mid;if(mid<=23){settled=tier>0;return}if(tier<TIER.length-1){noShade.ask();const to=nextStep(TIER,tier);return to<TIER.length-1||noShade.done?quality(to):0}settled=true;if(mid>first*.85)quality(0)}
 
 /* ---------- playing ---------- */
 let was=0,left=0,clock=0,hold=false,between=false;
@@ -251,9 +253,9 @@ function frame(n){requestAnimationFrame(frame);if(hold||!G||!me)return;const ms=
 function wipe(){scraps.length=puffs.length=halves.length=trail.length=0;camSnap=true;left=0;soft=0;snap=0;shake=0;chainT=0;hint='';stuckAt=-9;for(const q of Q)delete from[q];if(me)Object.assign(me,{wave:0,cheer:0,oh:0,moodT:0})}
 function begin(){try{best=HOST?HOST.best||0:+localStorage.sliceBest||0;known=best>0||localStorage.sliceTaught==='1'}catch(e){best=0}title=false;audio();if(AC&&AC.state==='suspended')AC.resume();$('start').hidden=true;document.body.classList.add('live');wipe();G=newGame();beaten=false;beat=0;$('banner').classList.remove('on');banner=0;
   for(const k in shown)delete shown[k];G.start();presses=0;paused=false;$('paused').hidden=true;focus();was=performance.now()}
-(async()=>{try{mute(muted);if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');quality(0);const bar=v=>$('bar').style.width=v*100+'%';bar(.25);await student(HOST&&HOST.look);bar(.8);G=newGame();G.start();G.events.length=0;buildLevel(G.L);
+(async()=>{try{mute(muted);fetchLooks([HOST&&HOST.look||LOOK]);early(R,scene,camera);if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');quality(0);const bar=v=>$('bar').style.width=v*100+'%';bar(.25);await student(HOST&&HOST.look);bar(.8);G=newGame();G.start();G.events.length=0;buildLevel(G.L);
     // everything is drawn once now, so nothing has to be prepared in the middle of a game
-    for(const a of all){a.put(0,-300,0,0,0,0,.01);a.done()}gripM.visible=star.visible=true;const warm=[1,2,3,5,8,12].map(m=>{const q=new THREE.Mesh(new THREE.PlaneGeometry(1,1),label(m));q.position.y=-300;scene.add(q);return q});const q=new THREE.Mesh(cube,steelM);q.castShadow=q.receiveShadow=true;q.position.y=-300;scene.add(q);warm.push(q);R.compile(scene,camera);R.render(scene,camera);warm.forEach(q=>scene.remove(q));bar(1);draw(G,.016,0);requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent='Start';$('load').hidden=true;$('go').focus()}
+    for(const a of all){a.put(0,-300,0,0,0,0,.01);a.done()}gripM.visible=star.visible=true;const warm=[1,2,3,5,8,12].map(m=>{const q=new THREE.Mesh(new THREE.PlaneGeometry(1,1),label(m));q.position.y=-300;scene.add(q);return q});const q=new THREE.Mesh(cube,steelM);q.castShadow=q.receiveShadow=true;q.position.y=-300;scene.add(q);warm.push(q);await programs(R,scene,camera);R.render(scene,camera);warm.forEach(q=>scene.remove(q));bar(1);draw(G,.016,0);requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent='Start';$('load').hidden=true;$('go').focus()}
   catch(e){console.error(e);$('load').hidden=true;$('go').textContent='Try again';$('go').disabled=false;$('go').onclick=()=>location.reload()}})();
 // for the tests in tools/slice: stop the clock and step it by hand
 if(QS.has('test'))window.SLICE={get G(){return G},set G(g){wipe();G=g},THREE,begin,advance,INPUT,quality:l=>{settled=true;quality(l)},R,scene,camera,snips,newGame,me:()=>me,hold:v=>{hold=v},set auto(f){input=f},get angle(){return shownA},get tier(){return tier},pace,halves};

@@ -3,6 +3,7 @@
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
 import {makeStudent} from './student3d.js?v=202612250136';
+import {early,programs,breath,fetchLooks,lighter,nextStep} from './arcade-fast.js?v=202612250136';
 import * as K from './rumble-pose.js?v=202612250136';
 import {newGame,COURT,GREEN,POWERS,teamAt,PASS,SET,FRONT as AHEAD,TOSS} from './volley-rules.js?v=202612250136';
 
@@ -135,7 +136,7 @@ const HANDS=join([part(slab(.36,.4,.16,.1,.05),'#ffd21f',[0,.12,0]),...[-1.5,-.5
 const SPRING=(()=>{const pts=[];for(let i=0;i<=60;i++){const a=i/60*TAU*3.2;pts.push(V(Math.cos(a)*.035,i/60*.075,Math.sin(a)*.035))}return join([part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),70,.008,6),'#c9d2e0'),part(rod(.045,.045,.012,16),'#e2502e',[0,0,0])])})();
 /* The number on the jersey model is an 8. Without some of its strokes it is another one, so not everybody is number 8 */
 function number(st,n){st.root.traverse(o=>{if(!o.isSkinnedMesh||o.material.name!=='top-seam'||o.geometry.index.count!==12600)return;const g=o.geometry,P=g.attributes.position,ix=g.index,keep=[];for(let i=0;i<ix.count;i+=3){const t=[0,1,2].map(k=>ix.getX(i+k)),c=k=>t.reduce((a,b)=>a+P[k](b),0)/3,front=c('getZ')>0,x=c('getX')*(front?1:-1),y=c('getY')-(front?.589:.609),left=x<-.011,right=x>.011,up=y>.009&&y<.03,low=y<-.009&&y>-.03;if(n===3&&left&&(up||low)||n===6&&right&&up||n===9&&left&&low)continue;keep.push(...t)}const h=g.clone();h.setIndex(keep);o.geometry=h})}
-async function man(look,i){const st=await makeStudent();await st.set(look);const at=new THREE.Group(),tip=new THREE.Group();at.add(tip);st.root.scale.setScalar(SIZE);st.root.position.y=-.43*SIZE;tip.position.y=.43*SIZE;tip.add(st.root);scene.add(at);
+async function man(look,i){const st=await makeStudent();await st.set(look,breath);const at=new THREE.Group(),tip=new THREE.Group();at.add(tip);st.root.scale.setScalar(SIZE);st.root.position.y=-.43*SIZE;tip.position.y=.43*SIZE;tip.add(st.root);scene.add(at);
   const q={i,st,at,tip,look,P:K.newPose(),A:K.newPose(),U:K.newPose(),C:K.newPose(),fresh:true,yaw:i<2?PI:0,ph:i*.23,v:0,air:0,land:0,lie:0,back:0,go:0,mood:0,moodK:i%3,run:0,sf:0,sl:0,feet:null,fw:0,turning:false,twist:0,extra:[]};
   if(i===0){for(const s of['Left','Right']){const h=mesh(HANDS,paint({roughness:.8}),true,st.bones[s+'Hand']),m=s==='Left'?1:-1,k=.95/SIZE;h.scale.set(k*m,k,k);h.quaternion.setFromUnitVectors(P3.set(0,1,0),S3.set(.48*m,-.87,.08).normalize());h.position.set(.012*m,-.022,0);h.visible=false;h.userData.k='foam';q.extra.push(h);const f=mesh(SPRING,shiny,true,st.root);f.visible=false;f.userData={k:'spring',s};q.extra.push(f)}}
   if(i)number(st,[0,3,6,9][i]);men[i]=q;return q}
@@ -341,7 +342,8 @@ function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.
 function resize(){R.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/Math.max(1,innerHeight);puffM.uniforms.h.value=innerHeight*R.getPixelRatio()/2/Math.tan(camera.fov*PI/360)}
 addEventListener('resize',resize);
 // the middle one of 80 frames counts, so a short hitch changes nothing. If less detail does not make it faster (a 30 Hz screen, a battery saver), the sharp picture comes back
-function pace(ms){if(settled||title||paused||ms>200)return;times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];first||=mid;if(mid<=23){settled=tier>0;return}if(tier<TIER.length-1)return quality(tier+1);settled=true;if(mid>first*.85)quality(0)}
+const noShade=lighter(R,scene,camera,sun);
+function pace(ms){if(settled||title||paused||ms>200)return;noShade.step();times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];first||=mid;if(mid<=23){settled=tier>0;return}if(tier<TIER.length-1){noShade.ask();const to=nextStep(TIER,tier);return to<TIER.length-1||noShade.done?quality(to):0}settled=true;if(mid>first*.85)quality(0)}
 
 /* ---------- playing ---------- */
 let was=0,left=0,clock=0,hold=false;
@@ -355,9 +357,9 @@ function wipe(){scraps.length=puffs.length=stars.length=trail.length=0;left=0;sl
 function begin(){try{best=HOST?HOST.best||0:+localStorage.volleyBest||0;known=best>0||localStorage.volleyTaught==='1'}catch(e){best=0}title=false;audio();if(AC&&AC.state==='suspended')AC.resume();$('start').hidden=$('pick').hidden=true;document.body.classList.add('live');wipe();seenHints=new Set();G=newGame(Math.random,{teach:!known});beaten=false;beat=0;$('banner').classList.remove('on');banner=0;G.start();clearInput();paused=false;$('paused').hidden=true;focus();was=performance.now()}
 // the picture behind the title: the two teammates in front of the net
 function pose(){const g=newGame(()=>.4);g.start();g.events.length=0;Object.assign(g.players[0],{x:-1.15,z:3.4});Object.assign(g.players[1],{x:1.25,z:3});Object.assign(g.players[2],{x:-2.4,z:-3.4});Object.assign(g.players[3],{x:2.5,z:-3.8});g.phase='rally';g.ball.held=null;g.ball.live=true;Object.assign(g.ball,{x:.05,y:2.05,z:2.6});return g}
-(async()=>{try{mute(muted);if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');quality(0);const bar=v=>$('bar').style.width=v*100+'%';bar(.15);let n=0;dressed=0;await Promise.all([HOST&&HOST.look||LOOK,MATE,FOES[0][0],FOES[0][1]].map((l,i)=>man(l,i).then(()=>bar(.2+.17*++n))));G=pose();screen(G);
+(async()=>{try{mute(muted);fetchLooks([HOST&&HOST.look||LOOK,MATE,...FOES[0]]);early(R,scene,camera);if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');quality(0);const bar=v=>$('bar').style.width=v*100+'%';bar(.15);let n=0;dressed=0;await Promise.all([HOST&&HOST.look||LOOK,MATE,FOES[0][0],FOES[0][1]].map((l,i)=>man(l,i).then(()=>bar(.2+.17*++n))));G=pose();screen(G);
     // everything is drawn once now, so nothing has to be prepared in the middle of a game
-    const hid=[mat,...spots,ringQ,aimQ,...feet,...men[0].extra,...balls];hid.forEach(o=>o.visible=true);fling(scraps,SC,0,-9,0,'#fff',1,.1,1);fling(stars,60,0,-9,0,'#fff',1,.1,1);puff(0,-9,0,'#fff',1,1);bits(.001);R.compile(scene,camera);R.render(scene,camera);hid.forEach(o=>o.visible=false);scraps.length=stars.length=puffs.length=0;bar(1);draw(G,.016,0);requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent='Start';$('load').hidden=true;$('go').focus()}
+    const hid=[mat,...spots,ringQ,aimQ,...feet,...men[0].extra,...balls];hid.forEach(o=>o.visible=true);fling(scraps,SC,0,-9,0,'#fff',1,.1,1);fling(stars,60,0,-9,0,'#fff',1,.1,1);puff(0,-9,0,'#fff',1,1);bits(.001);await programs(R,scene,camera);R.render(scene,camera);hid.forEach(o=>o.visible=false);scraps.length=stars.length=puffs.length=0;bar(1);draw(G,.016,0);requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent='Start';$('load').hidden=true;$('go').focus()}
   catch(e){console.error(e);$('load').hidden=true;$('go').textContent='Try again';$('go').disabled=false;$('go').onclick=()=>location.reload()}})();
 // for the tests in tools/volley: stop the clock and step it by hand
 if(QS.has('test'))window.VOLLEY={get G(){return G},set G(g){wipe();G=g},THREE,begin,advance,I,quality:l=>{settled=true;quality(l)},R,scene,camera,newGame,men,clothes,choose,balls,get hit(){return hit},near,known:v=>{known=v},hold:v=>{hold=v},set auto(f){input=f},get tier(){return tier},pace,cam};

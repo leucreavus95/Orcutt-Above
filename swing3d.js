@@ -4,6 +4,7 @@ import {shadowShapes,lightStudent} from './student-light.js?v=202612250136';
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
 import {makeStudent} from './student3d.js?v=202612250136';
+import {early,programs,breath,fetchLooks,lighter,nextStep} from './arcade-fast.js?v=202612250136';
 import * as K from './rumble-pose.js?v=202612250136';
 import {newGame,makeLevel,fly,hookAt,ballAt,target,PLACES,POWERS,SKILL,START,DECK,BALL} from './swing-rules.js?v=202612250136';
 
@@ -188,7 +189,7 @@ function build(G){const L=G.R,p=L.place;for(const o of[...levelG.children]){leve
 /* ---------- the student ---------- */
 const SIZE=1.95,ARMS=['Left','Right'].flatMap(s=>['Arm','ForeArm','Hand'].map(b=>s+b)),SIDES=['Left','Right'],FOOT=['x','y','z','pitch'],HIP=.43*SIZE;let me=null;
 // at: the middle of the body, turned with the rope. face: which way it looks. tip: leaning and somersaults
-async function student(l){const st=await makeStudent();await st.set(l);const at=new THREE.Group(),face=new THREE.Group(),tip=new THREE.Group();at.add(face);face.add(tip);tip.add(st.root);st.root.scale.setScalar(SIZE);st.root.position.y=-HIP;scene.add(at);
+async function student(l){const st=await makeStudent();await st.set(l,breath);const at=new THREE.Group(),face=new THREE.Group(),tip=new THREE.Group();at.add(face);face.add(tip);tip.add(st.root);st.root.scale.setScalar(SIZE);st.root.position.y=-HIP;scene.add(at);
   me={st,at,face,tip,P:K.newPose(),A:K.newPose(),B:K.newPose(),s:null,arms:Object.assign(Object.fromEntries(ARMS.map(b=>[b,new THREE.Quaternion()])),{new:true}),shown:{},off:{Left:{x:0,y:0,z:0,pitch:0},Right:{x:0,y:0,z:0,pitch:0}}};fresh()}
 const fresh=()=>Object.assign(me,{yaw:1.2,roll:0,lean:0,flip:0,spin:0,turn:0,ph:0,v:0,hang:0,air:0,ground:1,tuck:0,fall:0,win:0,dip:0,land:0,job:1,sw:0,rope:0,back:9,sink:0,x:null,anchor:null});
 const B3=(q,o)=>K.build(q,{hip:[0,0,0],hips:[0,0,0],chest:[0,0,0],head:[0,0,0],armL:{u:[.35,-.9,.1],f:[.15,-.8,.5]},armR:{u:[-.35,-.9,.1],f:[-.15,-.8,.5]},legL:{at:[.13,.068,.02],knee:[.25,0,1],out:12},legR:{at:[-.13,.068,-.02],knee:[-.25,0,1],out:12},...o});
@@ -355,7 +356,8 @@ function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.
 function resize(){const w=innerWidth,h=Math.max(1,innerHeight),T=Math.tan(camera.fov*PI/360),a=w/h;R.setSize(w,h,false);camera.aspect=a;let H=14.9,cy=6.75;if(title){H=12.4;cy=7.7;if(a<1)H=15}if(H*a<13.2){H=13.2/a;cy=Math.min(8.4,6.75+(H-14.9)*.16)}view_={d:H/2/T,w:H*a,h:H,cy};camera.near=Math.max(1,view_.d-22);camera.far=view_.d+140;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);
 // the middle one of 80 frames counts, so a short hitch changes nothing. If less detail does not make it faster (a 30 Hz screen, a battery saver), the sharp picture comes back
-function pace(ms){if(settled||title||paused||ms>200)return;times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];first||=mid;if(mid<=23){settled=tier>0;return}if(tier<TIER.length-1)return quality(tier+1);settled=true;if(mid>first*.85)quality(0)}
+const noShade=lighter(R,scene,camera,sun);
+function pace(ms){if(settled||title||paused||ms>200)return;noShade.step();times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];first||=mid;if(mid<=23){settled=tier>0;return}if(tier<TIER.length-1){noShade.ask();const to=nextStep(TIER,tier);return to<TIER.length-1||noShade.done?quality(to):0}settled=true;if(mid>first*.85)quality(0)}
 
 /* ---------- playing ---------- */
 let was=0,left=0,clock=0,hold=false,before=null;
@@ -368,10 +370,10 @@ function frame(n){requestAnimationFrame(frame);if(hold||!G||!me)return;const ms=
 function wipe(){bits.length=smoke.length=chunks.length=0;for(const q of pops.splice(0))q.e.remove();left=0;before=null;shake=0;banner=0;$('banner').classList.remove('on');for(const k in shown)delete shown[k];if(me)me.s=null}
 function begin(){try{best=HOST?HOST.best||0:+localStorage.swingBest||0;known=best>0||localStorage.swingTaught==='1'}catch(e){best=0}title=false;audio();if(AC&&AC.state==='suspended')AC.resume();$('start').hidden=$('pick').hidden=$('end').hidden=true;document.body.classList.add('live');wipe();G=newGame(Math.random);beaten=false;beat=0;
   G.start();for(const e of G.events.splice(0))happened(e,G);letGo();paused=false;$('paused').hidden=true;resize();focus();was=performance.now()}
-(async()=>{try{mute(muted);if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');const bar_=v=>$('bar').style.width=v*100+'%';bar_(.2);await student(HOST&&HOST.look||LOOK);bar_(.7);quality(0);
+(async()=>{try{mute(muted);fetchLooks([HOST&&HOST.look||LOOK]);early(R,scene,camera);if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');const bar_=v=>$('bar').style.width=v*100+'%';bar_(.2);await student(HOST&&HOST.look||LOOK);bar_(.7);quality(0);
     // every place and every kind of thing is drawn once now, so nothing has to be prepared in the middle of a level
     const all_=p=>({n:p*3,place:p,l:0,hooks:[{k:'ring',x:4.6,y:10.2},{k:'move',x:12,y:9.6,ax:1,w:1,p:0},{k:'weak',x:19,y:10,hold:1.5}],stars:[[8.4,8]],hoops:[[14,7]],towers:[{x:8.4,w:1.4,h:3}],tramps:[{x:15.5,w:2.6}],balls:[{x:22,y:12.8,l:6,a:.4,w:1.5,p:0}],end:27,limit:45,par:9,rate:1});
-    for(const p of[1,2,3,0]){G=newGame(()=>.4,{n:p*3,level:all_(p)});G.start();G.events.length=0;build(G);rope.visible=claw.visible=knot.visible=true;for(const a of all){a.put(0,-300,0,0,0,0,.01);a.done()}follow(0,p,true);drawPit(PLACES[p].pit,0,0,true);R.compile(scene,camera);R.render(scene,camera);bar_(.75+p*.06)}
+    for(const p of[1,2,3,0]){G=newGame(()=>.4,{n:p*3,level:all_(p)});G.start();G.events.length=0;build(G);rope.visible=claw.visible=knot.visible=true;for(const a of all){a.put(0,-300,0,0,0,0,.01);a.done()}follow(0,p,true);drawPit(PLACES[p].pit,0,0,true);await programs(R,scene,camera);R.render(scene,camera);bar_(.75+p*.06)}
     bar_(1);resize();draw(G,.016,0,snap(G));requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent='Start';$('load').hidden=true;$('go').focus();setTimeout(()=>lightStudent(me.st,shapes),250)}
   catch(e){console.error(e);$('load').hidden=true;$('go').textContent='Try again';$('go').disabled=false;$('go').onclick=()=>location.reload()}})();
 // for the tests in tools/swing: stop the clock and step it by hand
