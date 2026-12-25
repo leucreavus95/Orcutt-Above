@@ -1213,7 +1213,8 @@ function lineCheck(){
   if(lost===LINE.lost)return lost;
   LINE.lost=lost;statusDraw();
   document.body.classList.toggle('noline',lost);   // the Realm covers the status line, so it shows a sign of its own (rlLineTag in realm-menu.js)
-  if(LIVE.role&&LIVE.ready)toast(lost?typeof RLHM!=='undefined'&&RLHM.open?'No internet connection. Plots, houses, furniture and stamps have to wait until it\'s back.':'No internet connection. Keep this page open, and what you do is saved when it\'s back.':'You\'re connected again.',null,lost?7000:3000);
+  const stand=ui.mode==='student'&&typeof rlMkShown==='function'&&rlMkShown();if(stand)rlMkLine();   // the trading stand's window says it by itself, unless a question lies over it
+  if(LIVE.role&&LIVE.ready&&!(lost&&stand&&!ui.modal))toast(lost?stand?RL_MKNOLINE:typeof RLHM!=='undefined'&&RLHM.open?'No internet connection. Plots, houses, furniture and stamps have to wait until it\'s back.':'No internet connection. Keep this page open, and what you do is saved when it\'s back.':'You\'re connected again.',null,lost?7000:3000);
   return lost;
 }
 function lineStart(){if(LINE.tick)return;LINE.tick=setInterval(lineCheck,1000);addEventListener('online',lineCheck);addEventListener('offline',lineCheck)}

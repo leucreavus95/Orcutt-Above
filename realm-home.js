@@ -76,7 +76,7 @@ async function rlHmCheck(){const sid=ui.sId,s=S(sid),p=s&&RLS.cache[sid];if(ui.m
   const u=P.upkeep(h,Date.now(),rlHmBreaks()),at=I.address(I.PLOTS.find(q=>q.id===h.plot)||{no:'',hood:'Your plot'}),had=!!h.house;
   if(!d||d.sid!==sid||u.lost){if(await rlHmStep(sid,'tidy')==='')rlHmTell(`${u.lost?`Two weeks went unpaid, so ${at} is for sale again.`:`${at} is not yours any more.`}${had?' Your house is safe in the storehouse.':''}`)}
   else if(u.late&&!rlHmBreakOn()&&RLHM.told!==sid){RLHM.told=sid;rlHmTell(`You owe upkeep for ${at}: ${rlPlural(u.owed,'week')}. Pay it on the housing island by ${new Date(u.vacant).toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'})}.`)}}
-function rlHmTell(t){if(RLHM.open){RLHM.news=t;rlHmPush()}else toast(t)}
+function rlHmTell(t){if(RLHM.open){RLHM.news=t;rlHmPush()}else rlTell(t)}
 
 /* ---------- the island's page ---------- */
 function rlHmData(){const s=S(ui.sId),p=P_(),news=RLHM.news;RLHM.news='';
@@ -92,8 +92,8 @@ async function rlHmGo(){const s=S(ui.sId),p=P_();if(!s||!p||RLHM.open)return;
   if(!rlRegOpen(p,'e')&&!(typeof isTeach==='function'&&isTeach())){toast(`The ferry takes you once you have beaten ${RL_N.g8.n}.`);return}
   rlHmStart(s);try{await rlHmMods()}catch(e){toast('The ferry can’t sail right now. Check your connection and try again.');return}
   if(RLHM.st==='off'){RLHM.on='';toast('The ferry can’t sail right now. Try again later.');return}
-  if(RLHM.open||ui.mode!=='student'||ui.sTab!=='realm')return;Object.assign(rlUI(),{v:'world',modal:null,node:null});RLHM.open=true;await rlHmCheck();render()}
-function rlHmLeave(){if(!RLHM.open)return;RLHM.open=false;const c=RlComic.get('island');if(c)c.drop();if(RLHM.wrap)RLHM.wrap.remove();RLHM.wrap=RLHM.f=null;window.__rlHome=null;render()}
+  if(RLHM.open||ui.mode!=='student'||ui.sTab!=='realm')return;Object.assign(rlUI(),{v:'world',modal:null,node:null});rlMateClose(true);RLHM.open=true;await rlHmCheck();render()}
+function rlHmLeave(){if(!RLHM.open)return;rlMateClose(true);RLHM.open=false;const c=RlComic.get('island');if(c)c.drop();if(RLHM.wrap)RLHM.wrap.remove();RLHM.wrap=RLHM.f=null;window.__rlHome=null;render()}
 function rlHmMount(){if(RLHM.wrap)return;const sid=ui.sId;
   window.__rlHome={data:rlHmData,sound:()=>rlSoundNow(),line:()=>LINE.lost,step:(kind,arg)=>rlHmStep(sid,kind,arg),stamp:plot=>rlHmStamp(sid,plot),leave:rlHmLeave,
     ready:()=>new Promise(ok=>{const t0=Date.now(),t=setInterval(()=>{if(RLHM.st==='on'||RLHM.st==='off'||Date.now()-t0>12000){clearInterval(t);ok(RLHM.st==='on')}},60)})};

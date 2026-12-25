@@ -164,4 +164,6 @@ export function makeFurnish(A){
     const a=yaw-b.q.rot,ca=Math.cos(a),sa=Math.sin(a),rw=H.room[0]*b.s,rd=H.room[1]*b.s,out1=()=>{const h=d*Math.cos(tilt),fx=down-far,fy=(wall?.8:0)-h,l=Math.hypot(fx,fy),f=fx/l,g=fy/l;
       for(const i of[-rw,rw])for(const j of[-rd,rd])for(const up of wall?[0,HANG+.5]:[0]){const v=i*sa+j*ca-far,k=up-h,z=v*f+k*g;if(z<=0||Math.abs(i*ca-j*sa)>.97*z*t*cam.aspect||k*f*-1+v*g<(-1+(wall?0:2*low))*z*t)return true}return false};
     for(let n=0;n<40&&out1();n++){d*=1.03;place()}out.set(x+s*far,y+d*Math.cos(tilt),z+c*far);at.set(x+s*down,y+(wall?.8:0),z+c*down)}
-  return{body,draw,dress,clear,open,close,down,key,view,why,kept,get on(){return D.on},D}}
+  // the internet is back: what was said about the connection goes away
+  const lineBack=()=>{if(/connection/.test(D.note||'')){D.note='';draw()}};
+  return{lineBack,body,draw,dress,clear,open,close,down,key,view,why,kept,get on(){return D.on},D}}
