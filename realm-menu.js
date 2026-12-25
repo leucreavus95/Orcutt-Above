@@ -140,7 +140,7 @@ body:has(.rlb) .toast:not(:has(button)){top:64px;bottom:auto;pointer-events:none
 .rlm kbd,.rlm-hud kbd{font:700 11px/1 system-ui,sans-serif;color:#cfc6e6;border:1px solid rgba(255,255,255,.22);border-radius:5px;padding:3px 5px;background:rgba(255,255,255,.06)}
 .rlm-dot{position:absolute;top:-4px;right:-4px;width:12px;height:12px;border-radius:50%;background:#ff5a4f;border:2px solid #12101e;box-sizing:border-box}
 .rlm-hud .rl-pill{background:rgba(18,16,30,.86);height:40px;box-sizing:border-box}
-.rlm-track{position:absolute;right:12px;top:60px;max-width:min(270px,60vw)}
+.rlm-track{position:absolute;right:12px;top:60px;max-width:min(270px,60vw)}@media(max-height:460px){body.rl-clue .rlm-track{visibility:hidden}}
 .rlm-team{position:absolute;left:12px;bottom:12px;display:flex;gap:8px}
 .rlm-face{position:relative;width:54px;padding:0;border:0;background:none;color:#fff;cursor:pointer}.rlm-face .rl-pframe{border-radius:12px}.rlm-face:hover .rl-pframe{filter:brightness(1.15)}
 .rlm-face .num{position:absolute;right:-3px;bottom:-3px;min-width:18px;padding:3px 4px;border-radius:7px;background:#12101e;font:800 12px/1 system-ui,sans-serif;text-align:center;box-sizing:border-box}

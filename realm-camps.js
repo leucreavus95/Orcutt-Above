@@ -6,15 +6,15 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {rigSheep,stepSheep} from './realm-sheep.js?v=202612250316';
-import {makeFire} from './realm-fire.js?v=202612250316';
-import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612250316';
-import {GATEWAY,offLeaf} from './realm-village.js?v=202612250316';
-import {fuse,inTurn,waitingTurns,turnUsed,turnDone} from './realm-light.js?v=202612250316';
-import {darkOf,hushModel} from './realm-dark.js?v=202612250316';
-import {coldOf,fireBowl} from './realm-cold.js?v=202612250316';
-import {goalsOf} from './realm-campgoals.js?v=202612250316';
-import {shelvesOf} from './realm-shelves.js?v=202612250316';
+import {rigSheep,stepSheep} from './realm-sheep.js?v=202612250321';
+import {makeFire} from './realm-fire.js?v=202612250321';
+import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612250321';
+import {GATEWAY,offLeaf} from './realm-village.js?v=202612250321';
+import {fuse,inTurn,waitingTurns,turnUsed,turnDone} from './realm-light.js?v=202612250321';
+import {darkOf,hushModel} from './realm-dark.js?v=202612250321';
+import {coldOf,fireBowl} from './realm-cold.js?v=202612250321';
+import {goalsOf} from './realm-campgoals.js?v=202612250321';
+import {shelvesOf} from './realm-shelves.js?v=202612250321';
 // what the gate doors are dyed with, by land
 const DOOR={g:'#ffffff',e:'#b08a80',t:'#cfe0dc',l:'#ffe2ac',d:'#a99cc8',s:'#cfe0f0',a:'#e8b890'};
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -402,7 +402,7 @@ export function makeCamps(A,spots){
   const css=document.createElement('style');css.textContent='.next{position:absolute;left:12px;top:12px;max-width:min(300px,46vw);display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:12px;background:rgba(12,16,28,.72);border:1px solid rgba(255,217,106,.55);font:600 13px system-ui,sans-serif;text-shadow:0 1px 3px #000}.next b{display:block;color:#ffd96a}.next span{opacity:.92}.next i{font-style:normal;font-size:20px;color:#ffd96a;display:inline-block;flex:none}.next.new{animation:nextNew 1.1s ease-out}@keyframes nextNew{0%,55%{background:rgba(150,112,10,.92);border-color:#ffd96a}}@media(prefers-reduced-motion:reduce){.next.new{animation:none}}@media(max-width:600px){.next{font-size:12px;padding:6px 9px}}@media(max-height:460px){.next{max-width:36vw}.next:not(.do){pointer-events:auto;cursor:pointer}.next:not(.do):not(.open) span{display:none}.next:not(.do):not(.open) b::after{content:" ▾"}.next.open:not(.do){max-width:46vw}}';document.head.appendChild(css);
   const place=()=>{let full=false;try{full=innerHeight>=parent.innerHeight-2}catch(e){}box.style.top=full?'56px':''};place();addEventListener('resize',place);   // full screen has its own button in that corner
   // a sideways phone has room for the title only: a tap on the box opens the clue, another one closes it
-  box.addEventListener('click',()=>box.classList.toggle('open'));
+  const clue=v=>{box.classList.toggle('open',v);try{parent.document.body.classList.toggle('rl-clue',v)}catch(e){}};clue(false);box.addEventListener('click',()=>clue(!box.classList.contains('open')));
   let next=null;
   // n.go: a kind of thing instead of a place (chop, mine, pick, bench, fire); the marker stands on the nearest one
   // back: every monster of the kind a step asks for was just beaten; the marker stands where the first one returns, and the line counts down to it

@@ -13,10 +13,10 @@
    Nothing here decides anything, except whether this student stood in the way.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {redCircles} from './realm-danger.js?v=202612250316';
-import {makeZones} from './realm-roamzones.js?v=202612250316';
-import {makeHelpers} from './realm-helpers.js?v=202612250316';
-import {RB,ROAMERS,roamAt,LANE,lanes} from './realm-roamrules.js?v=202612250316';
+import {redCircles} from './realm-danger.js?v=202612250321';
+import {makeZones} from './realm-roamzones.js?v=202612250321';
+import {makeHelpers} from './realm-helpers.js?v=202612250321';
+import {RB,ROAMERS,roamAt,LANE,lanes} from './realm-roamrules.js?v=202612250321';
 const {min,max,hypot,atan2,sin,cos,abs,PI,round,ceil,random}=Math,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),ease=x=>{x=min(1,max(0,x));return x*x*(3-2*x)};
 const GLOW=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,1,32,32,31);g.addColorStop(0,'#fff');g.addColorStop(.25,'rgba(255,255,255,.85)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})();
 const DUST=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');for(let i=0;i<14;i++){const a=i*2.4,r=i*1.1,g=x.createRadialGradient(32+cos(a)*r,32+sin(a)*r,1,32+cos(a)*r,32+sin(a)*r,15);g.addColorStop(0,'rgba(255,255,255,.3)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64)}return new THREE.CanvasTexture(c)})();
@@ -62,11 +62,12 @@ const CSS=`.rb{position:fixed;inset:0;pointer-events:none;font:600 15px/1.3 syst
 @media(max-width:760px) and (min-height:481px){body.bossnear:not(.roam):not(.card) :is(.tide,.cold,.flm).hudbar{top:calc(var(--rbtop,150px) + 86px)}}
 body.bossnear .reg{top:max(18%,162px)}
 @media(max-width:760px) and (min-height:481px){body.bossnear .reg{top:calc(var(--rbtop,150px) + 110px)}}
-@media(max-height:480px){.rb:not(.fight) .rb-top{top:58px}body.bossnear .reg{top:156px}.rb:not(.fight) .rb-note{white-space:nowrap}body.bossnear:not(.roam) :is(.tide,.cold,.flm){top:136px}body.card .rb:not(.fight) .rb-top{top:104px}body.card .rb:not(.fight) .rb-note{display:none}}
+@media(max-height:480px){.rb:not(.fight) .rb-top{top:58px}body.bossnear .reg{top:156px}.rb:not(.fight) .rb-note{white-space:nowrap}body.bossnear:not(.roam):not(.card) :is(.tide,.cold,.flm){top:108px;left:112px}body.card .rb:not(.fight) .rb-top{top:104px}body.card .rb:not(.fight) .rb-note{display:none}}
 @media(max-height:480px) and (min-width:761px){.rb:not(.fight) .rb-top{width:400px}body.card .rb:not(.fight) .rb-top{left:calc(100vw - 519px);width:300px}body.card.bossnear:not(.roam) :is(.tide,.cold,.flm){top:62px}}
 @media(max-height:480px) and (max-width:760px){.rb:not(.fight) .rb-top{left:205px;right:100px}body.card .rb:not(.fight) .rb-top{left:12px;right:376px}body.card.bossnear:not(.roam) :is(.tide,.cold,.flm){top:154px}}
-/* sideways, the clue opened in the quest box (up to 46vw): the boss's bar and the ones for the tide, the cold and the flame stand in the room right of it */
-@media(max-height:480px){body:has(.next.open):not(.card) .rb:not(.fight) .rb-top{left:calc(46vw + 48px);right:100px;width:auto;transform:none}body:has(.next.open) .rb:not(.fight) .rb-note{display:none}body:has(.next.open):not(.card) :is(.tide,.cold,.flm){left:calc(73vw - 26px)}body.card:has(.next.open) .rb:not(.fight) .rb-top{visibility:hidden}}
+/* sideways near a boss, the bars for the tide, the cold and the flame stand at the left under the quest box: the middle belongs to the recipe and meal cards.
+   With the clue opened in that box (up to 46vw), the boss's bar and the ones for the tide, the cold and the flame stand in the room right of it, and the page around the world hides those cards (rl-clue) */
+@media(max-height:480px){body:has(.next.open):not(.card) .rb:not(.fight) .rb-top{left:calc(46vw + 48px);right:100px;width:auto;transform:none}body:has(.next.open) .rb:not(.fight) .rb-note{display:none}body:has(.next.open):not(.card) :is(.tide,.cold,.flm).hudbar{left:calc(73vw - 40px)}body.bossnear:has(.next.open):not(.roam):not(.card) :is(.tide,.cold,.flm).hudbar{top:112px}body.card:has(.next.open) .rb:not(.fight) .rb-top{visibility:hidden}}
 body.roam .msg{top:auto;bottom:190px}body.roam.touch .msg{bottom:auto;top:270px;width:max-content;box-sizing:border-box;max-width:min(420px,94vw)}
 @media(max-height:480px){body.roam.touch .msg{left:calc(50% + 28px);max-width:calc(100vw - 296px)}}
 body.roam .tide,body.roam .next,body.roam .mini,body.roam .keys,body.roam .emo-b,body.roam .jump.ride{visibility:hidden}`;
