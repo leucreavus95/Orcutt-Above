@@ -99,7 +99,7 @@ RL_MAIN.push(
  {id:'ylva',node:'s7',n:'An Ear on the Ice',d:'Ylva has the key to the Vault. She is held at Howling Ridge, where the wind blows the fires out.',rw:{xp:190,gems:90,tomes:4},flag:'key6',item:'Key to the Glacier Vault',scene:'ylva'},
  {id:'glacier',node:'s6',n:'Fire Under the Ice',d:'The First Ember burns at the bottom of the Glacier Vault. It thaws whoever Frostfang freezes.',rw:{xp:220,gems:100,core:['s',1],find:['s',7]},flag:'ember',item:'The First Ember',scene:'glacier'},
  {id:'fang',node:'s8',n:'The Sixth Chapter',d:'Frostfang freezes the team a little more with every breath. Right answers thaw them, and fire makes him cough.',rw:{xp:220,gems:250,gold:20500,core:['s',2]},pick:'s3',flag:'ch6',item:'Lost chapter 6: The Winter That Listened',scene:'fang'});
-RL_STORYITEMS.push(['key6','Key to the Glacier Vault'],['ember','The First Ember'],['ch6','Lost chapter 6 of 7']);
+RL_STORYITEMS.push(['key6','Key to the Glacier Vault','Opens the labyrinth in the Glacier Vault.'],['ember','The First Ember','Thaws whoever Frostfang freezes.'],['ch6','Lost chapter 6 of 7','A torn page from the missing book.']);
 Object.assign(RL_PICKS,{s1:{r:'rare',o:[[11,'spd','trapper'],[9,'cr','trapper'],[7,'hp','trapper']]},s2:{r:'rare',o:[[3,'cr','trapper'],[8,'def','trapper'],[1,'spd','trapper']]},s3:{r:'rare',o:[[6,'atk','trapper'],[10,'hpP','trapper'],[0,'res','trapper']]},
   patrol:{r:'rare',o:[[2,'cr','trapper'],[4,'hpP','trapper'],[2,'atkP','trapper']]}});
 

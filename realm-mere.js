@@ -101,7 +101,7 @@ RL_MAIN.push(
  {id:'vesper',node:'d7',n:'Empty Armor',d:'The Hollow Knight locked up the archivist at the old graves. Two pale things drift there. Free Vesper and get the key.',rw:{xp:170,gems:90,tomes:4},flag:'key5',item:'Key to the Night Archive',scene:'vesper'},
  {id:'night',node:'d6',n:'Into the Night Archive',d:'The First Lantern lies at the bottom of the Night Archive. In its light, the Eraser Wraith can’t hide.',rw:{xp:200,gems:100,core:['d',1],find:['d',7]},flag:'lantern',item:'The First Lantern',scene:'night'},
  {id:'wraith',node:'d8',n:'The Fifth Chapter',d:'The Eraser Wraith wipes out what your champions know. A right answer writes it back.',rw:{xp:200,gems:250,gold:15000,core:['d',2]},pick:'d3',flag:'ch5',item:'Lost chapter 5: The Night That Remembered Names',scene:'wraith'});
-RL_STORYITEMS.push(['key5','Key to the Night Archive'],['lantern','The First Lantern'],['ch5','Lost chapter 5 of 7']);
+RL_STORYITEMS.push(['key5','Key to the Night Archive','Opens the labyrinth in the Night Archive.'],['lantern','The First Lantern','The Eraser Wraith can’t hide in its light.'],['ch5','Lost chapter 5 of 7','A torn page from the missing book.']);
 Object.assign(RL_PICKS,{d1:{r:'rare',o:[[11,'spd','mistwalker'],[9,'cr','mistwalker'],[7,'hp','mistwalker']]},d2:{r:'rare',o:[[3,'cr','mistwalker'],[8,'def','mistwalker'],[1,'spd','mistwalker']]},d3:{r:'rare',o:[[6,'atk','mistwalker'],[10,'hpP','mistwalker'],[0,'res','mistwalker']]},
   names:{r:'rare',o:[[2,'cr','mistwalker'],[4,'hpP','mistwalker'],[2,'atkP','mistwalker']]}});
 
