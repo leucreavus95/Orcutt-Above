@@ -1290,9 +1290,14 @@ buildTerrain();buildDecor();for(const c of CAMPS){const n=NODE[c.id];if(n.t==='e
 {const q=pushOut(me.x,me.z,BODY);if(q&&walkable(q[0],q[1])){me.x=q[0];me.z=q[1]}}
 const mood=makeMood({THREE,scene,camera,hemi,sun,me,heightAt,regionAt:(x,z)=>regAt(...M2(x,z)),range:()=>light?.34:fitting()?.5:.75,least:()=>light?64:80});   // a shorter view for everyone, half on a slow computer (Albert, Dec 23)
 // smoke, birds and butterflies (realm-life.js). free: nothing solid within r, dry ground, and no monsters' camp
+const CROWN=/^(tree|pine|birch|blossom|burnt|palm|golden|twisted|mushroom|snowpine|frost)$/;
 const life=makeLife({THREE,scene,camera,me,homes,heightAt,roadDist,regionAt:(x,z)=>regAt(...M2(x,z)),
   free:(x,z,r)=>walkable(x,z)&&sampleLand(...M2(x,z))>.55&&(q=>q&&q[0]===x&&q[1]===z)(pushOut(x,z,r))&&!homes.some(o=>Math.hypot(o.q.x-x,o.q.z-z)<5.5)&&!CAMPS.some(c=>Math.hypot(c.x-x,c.z-z)<13),
-  village:(x,z)=>PADS.some(p=>p.n.t==='town'&&Math.hypot(p.x-x,p.z-z)<24)?1:0});
+  village:(x,z)=>PADS.some(p=>p.n.t==='town'&&Math.hypot(p.x-x,p.z-z)<24)?1:0,
+  // the trees within r of the way from (x0, z0) to (x1, z1): where, half as wide as the crown, where the crown begins, its top
+  trees:(x0,z0,x1,z1,r)=>{const a=Math.min(x0,x1)-r,b=Math.max(x0,x1)+r,c=Math.min(z0,z1)-r,d=Math.max(z0,z1)+r,o=[];
+    for(const g of groves){const T=TREES[g.k];if(!CROWN.test(g.k))continue;for(const q of g.sq)if(q.x+Q/2>a&&q.x-Q/2<b&&q.z+Q/2>c&&q.z-Q/2<d)for(const t of q.list)if(!t.hid&&t[0]>a&&t[0]<b&&t[2]>c&&t[2]<d){const s=T.s*t[3];o.push([t[0],t[2],s*.42,t[1]+s*.3,t[1]+s])}}
+    return o}});
 const animals=makeAnimals({THREE,scene,me,prop,partOf,ground:heightAt,regionAt:(x,z)=>regAt(...M2(x,z)),shore:(x,z)=>sampleLand(...M2(x,z)),
   free:(x,z,r)=>walkable(x,z)&&sampleLand(...M2(x,z))>.55&&Math.max(...[[.8,0],[-.8,0],[0,.8],[0,-.8]].map(d=>Math.abs(heightAt(x+d[0],z+d[1])-heightAt(x,z))))<.3&&!bossWay(x,z)&&(q=>q&&q[0]===x&&q[1]===z)(pushOut(x,z,r))&&!homes.some(o=>Math.hypot(o.q.x-x,o.q.z-z)<7)&&!CAMPS.some(c=>Math.hypot(c.x-x,c.z-z)<c.r+3)});
 // the villagers who stroll about: on the paths, clear of whoever stands still
