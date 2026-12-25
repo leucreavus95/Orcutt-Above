@@ -1285,10 +1285,31 @@ async function forget(ids){
   if(store.kind==='live'){for(let i=0;store.writing&&i<600;i++)await wait(50);if(ids.some(i=>LIVE.base['students/'+i])){console.warn('Removed students: not saved yet, so their other records stay');return}}
   for(const i of ids)await aucForget(i);
   if(store.kind!=='live'){realmLate(async()=>{for(const i of ids)await rlHmForget(i)});return}
+  (await wipeOf(ids,['realm','plots','stamps','races','cards','market'])).forEach(r=>console.warn('Removed students',r.reason&&r.reason.message));
+}
+// deletes what these students own in the given collections, and returns what failed
+async function wipeOf(ids,colls){
   const db=LIVE.db,gone=new Set(ids),mine=c=>db.collection(c).where('owner','==',LIVE.owner).get();
-  const res=await Promise.allSettled(['realm','plots','stamps','races','cards','market'].map(async c=>{
+  const res=await Promise.allSettled(colls.map(async c=>{
     const docs=(await mine(c)).docs.filter(d=>gone.has(d.data().sid));await Promise.all(docs.map(d=>d.ref.delete()))}));
-  res.forEach(r=>{if(r.status==='rejected')console.warn('Removed students',r.reason&&r.reason.message)});
+  return res.filter(r=>r.status==='rejected');
+}
+// One student starts the Realm from the beginning. Points, level, coins, items, avatar and login stay.
+async function realmReset(id){
+  const s=S(id),mark=uid();if(!s)return;
+  s.rlReset=mark;s.gemBank=0;delete s.heroGift;if(state.arena)delete state.arena[id];   // gems and champions still waiting for them belong to the old game
+  if(RLUP.on){clearTimeout(RLS.timers[id]);for(const k of['cache','timers','again','bad'])delete RLS[k][id]}
+  toast(`Resetting the Realm of ${s.name}…`);
+  // first the mark: their open page reloads, and no save from before it counts any more (lRealmDoc in live.js)
+  await flush();
+  if(store.kind==='live'){
+    const there=()=>(LIVE.base['students/'+id]||{}).rlReset===mark;
+    for(let i=0;!there()&&store.status!=='error'&&i<600;i++)await wait(50);
+    if(!there()){toast('The reset is not saved yet. Check your internet connection, then press Reset Realm again.');return}
+    const bad=await wipeOf([id],['realm','plots','stamps','races','market']);
+    if(bad.length){console.warn('Realm reset',bad[0].reason);toast('Some of it could not be deleted. Press Reset Realm again.');return}
+  }else{try{localStorage.removeItem('clutch-realm-'+id)}catch(e){}realmLate(()=>rlHmForget(id))}
+  toast(`${s.name} starts the Realm from the beginning.`);
 }
 function rollDrop(s){
   const d=state.settings.drops,pool=ITEMS.filter(i=>!i.free&&!i.quest&&itemOn(i.id));
@@ -1522,7 +1543,7 @@ function tLog(){
 function tStudents(c){
   const list=state.students.filter(s=>s.classId===c.id).sort((a,b)=>a.name.localeCompare(b.name));
   return`<div class="row"><label class="f" style="flex:2;min-width:160px">Class name<input type="text" id="cn-${c.id}" data-c="cname" data-v="${c.id}" value="${esc(c.name)}"></label><label class="f">Class code<input type="text" id="cc-${c.id}" data-c="ccode" data-v="${c.id}" value="${esc(c.code)}" style="width:120px"></label><label class="f" title="Used for every math question: boss fights, the Realm and its arena">Question level<select id="lv-${c.id}" data-c="clevel" data-v="${c.id}">${Object.entries(LEVELS).map(([k,n])=>`<option value="${k}"${+c.level===+k?' selected':''}>${n}</option>`).join('')}</select></label><button class="btn sm danger" data-a="delClass" data-v="${c.id}" style="align-self:flex-end">Delete class</button></div>
-    <div class="scroll"><table><thead><tr><th>Name</th><th>Username</th><th>PIN / password</th><th>Points</th><th>Coins</th><th></th></tr></thead><tbody>${list.map(s=>`<tr><td><b>${esc(s.name)}</b></td><td>${esc(s.user)}</td><td class="num">${esc(s.pin)}${s.pwSet?' <span class="muted small">(their password)</span>':''}</td><td class="num">${s.points}</td><td class="num">${s.coins}</td><td><div class="row" style="justify-content:flex-end;flex-wrap:nowrap"><button class="btn sm" data-a="viewAs" data-v="${s.id}">View as</button><button class="btn sm" data-a="editStudent" data-v="${s.id}">Edit</button><button class="btn sm danger" data-a="removeStudent" data-v="${s.id}">Remove</button></div></td></tr>`).join('')||'<tr><td colspan="6" class="muted">No students yet.</td></tr>'}</tbody></table></div>`;
+    <div class="scroll"><table><thead><tr><th>Name</th><th>Username</th><th>PIN / password</th><th>Points</th><th>Coins</th><th></th></tr></thead><tbody>${list.map(s=>`<tr><td><b>${esc(s.name)}</b></td><td>${esc(s.user)}</td><td class="num">${esc(s.pin)}${s.pwSet?' <span class="muted small">(their password)</span>':''}</td><td class="num">${s.points}</td><td class="num">${s.coins}</td><td><div class="row" style="justify-content:flex-end;flex-wrap:nowrap;min-width:max-content"><button class="btn sm" data-a="viewAs" data-v="${s.id}">View as</button><button class="btn sm" data-a="editStudent" data-v="${s.id}">Edit</button><button class="btn sm danger" data-a="realmReset" data-v="${s.id}">Reset Realm</button><button class="btn sm danger" data-a="removeStudent" data-v="${s.id}">Remove</button></div></td></tr>`).join('')||'<tr><td colspan="6" class="muted">No students yet.</td></tr>'}</tbody></table></div>`;
 }
 function tShop(){
   const st=state.settings,all=ITEMS.filter(i=>!i.free&&!i.pass),kind=ui.shopKind||SLOTS[0][0],list=kind==='all'?all:all.filter(i=>i.slot===kind);
@@ -3077,6 +3098,7 @@ const A={
     ui.modal=null;save();render();
   },
   removeStudent(d){const s=S(d.v);confirmBox('Remove '+s.name+'?','Their points, coins and items are deleted. This cannot be undone.','Remove',()=>{state.students=state.students.filter(x=>x.id!==d.v);save();forget([d.v])})},
+  realmReset(d){const s=S(d.v);confirmBox('Reset the Realm for '+s.name+'?','Their champions, gear, gold, gems, quests, house and arena record are deleted, and they start the Realm from the beginning. Points, level, coins, items and login stay. This cannot be undone.','Reset Realm',()=>realmReset(d.v).catch(e=>{console.error(e);toast('The reset did not finish. Press Reset Realm again.')}))},
   addClass(){ui.modal={type:'class'};renderModal()},
   async saveClass(d,el){const name=val('cl-name'),code=val('cl-code').toUpperCase(),open=()=>ui.modal&&ui.modal.type==='class',err=t=>{const e=document.getElementById('cl-err');if(e)e.textContent=t};
     if(!name||!code)return err('Enter a name and a class code.');if(badId(code))return err('A class code can\'t have a / in it.');if(state.classes.some(c=>c.code.toUpperCase()===code))return err('Another class already uses that code.');
@@ -3272,7 +3294,7 @@ function annChime(){try{const C=window.__annAC||(window.__annAC=new (window.Audi
 function liveSoon(){clearTimeout(store.rt);if(liveBusy()){store.rt=setTimeout(liveSoon,1500);return}render()}
 async function liveBoot(){
   store.kind='live';store.status='saved';ui.live={phase:'loading'};wire();render();
-  LIVE.onChange=()=>{if(LIVE.role==='student'&&((state.settings||{}).resetId||'')!==(LIVE.bootReset||'')){location.reload();return}try{annSync()}catch(e){console.warn(e)}try{chessTopSync()}catch(e){console.warn(e)}liveSoon()};LIVE.onError=()=>setStatus('error');
+  LIVE.onChange=()=>{if(LIVE.role==='student'&&(((state.settings||{}).resetId||'')!==(LIVE.bootReset||'')||S(LIVE.sess.sid)&&lReset(LIVE.sess.sid)!==LIVE.bootRl)){location.reload();return}try{annSync()}catch(e){console.warn(e)}try{chessTopSync()}catch(e){console.warn(e)}liveSoon()};LIVE.onError=()=>setStatus('error');
   let who=null;try{who=await lWhoAmI()}catch(e){}
   if(who&&who.role==='teacher')return liveEnterTeacher(who.user);
   if(who&&who.role==='student')return liveEnterStudent(who.sess);
@@ -3286,7 +3308,7 @@ async function liveEnterTeacher(user){
 }
 async function liveEnterStudent(sess,login){
   ui.live={phase:'loading',msg:'Signing in…'};render();
-  try{const r=await lStartStudent(sess);state=r.st;store.db=L_REALM_DB;LIVE.bootReset=(state.settings||{}).resetId||'';ui.mode='student';ui.sId=sess.sid;ui.sTab='card';ui.live={phase:'in'};
+  try{const r=await lStartStudent(sess);state=r.st;store.db=L_REALM_DB;LIVE.bootReset=(state.settings||{}).resetId||'';LIVE.bootRl=lReset(sess.sid);ui.mode='student';ui.sId=sess.sid;ui.sTab='card';ui.live={phase:'in'};
     if(!S(sess.sid))throw new Error('gone');seenStart(login);lineStart();render();try{DUEL.onChange=duelOnChange;duelStart()}catch(e){console.warn('Duels unavailable',e)}}
   catch(e){console.error(e);try{await lSignOut(e&&e.message!=='gone')}catch(_){}ui.live={phase:'landing',serr:/unavailable|offline|network/i.test(String(e&&(e.code||e.message)))?'The internet connection was lost. Sign in again.':'Your sign-in ended. Sign in again, and ask your teacher if it keeps happening.'};render()}
 }
