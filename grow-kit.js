@@ -103,10 +103,13 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 
   /* a student: go(dt,vx,vz) walks with feet that keep pace with the ground, then show(t) draws. arms: a pose for the upper body; act: a whole pose for a moment */
   const SIZE=o.size||1.65;A.SIZE=SIZE;
-  let asked=false;   // the graphics card starts with the scene while the first student is on the way
+  const UPW=V(0,1,0);let asked=false;   // the graphics card starts with the scene while the first student is on the way
   A.person=async(look,light=true)=>{fetchLooks([look]);if(!asked){asked=true;early(R,scene,camera)}const st=await makeStudent();await st.set(look,breath);st.root.scale.setScalar(SIZE);st.root.visible=false;scene.add(st.root);if(light)lightStudent(st,shapes);
-    const p={st,root:st.root,P:K.newPose(),A:K.newPose(),B:K.newPose(),L:K.newPose(),F:K.newPose(),x:0,y:0,z:0,yaw:0,v:0,ph:0,s:Math.random()*9,arms:0,up:0,jump:0,kind:'',
-      go(dt,vx,vz,r=13){const v=Math.hypot(vx,vz);p.x+=vx*dt;p.z+=vz*dt;p.v=near(p.v,v,18,dt);if(v>.05)p.yaw=turnTo(p.yaw,Math.atan2(vx,vz),r,dt);p.ph=(p.ph+K.gait(Math.max(.3,p.v/SIZE)).f*dt)%1},
+    const p={st,root:st.root,P:K.newPose(),A:K.newPose(),B:K.newPose(),L:K.newPose(),F:K.newPose(),x:0,y:0,z:0,yaw:0,v:0,ph:0,s:Math.random()*9,arms:0,up:0,jump:0,kind:'',back:false,twist:0,T:K.newPose(),
+      go(dt,vx,vz,r=13){const v=Math.hypot(vx,vz);p.x+=vx*dt;p.z+=vz*dt;p.v=near(p.v,v,18,dt);if(v>.05)p.yaw=turnTo(p.yaw,Math.atan2(vx,vz),r,dt);p.ph=(p.ph+(p.back?-1:1)*K.gait(Math.max(.3,p.v/SIZE)).f*dt+1)%1;
+        // somebody who looks one way and moves another: the legs turn with the way, and step backward when it goes back
+        let d=v>.3?Math.atan2(Math.sin(Math.atan2(vx,vz)-p.yaw),Math.cos(Math.atan2(vx,vz)-p.yaw)):0;p.back=Math.abs(d)>(p.back?1.4:1.75);if(p.back)d-=Math.sign(d)*PI;p.twist=near(p.twist,d,16,dt)},
+      legs(P){if(Math.abs(p.twist)>.02){K.blend(p.T,P,1);const q=new THREE.Quaternion().setFromAxisAngle(UPW,p.twist),h=new THREE.Quaternion().setFromAxisAngle(UPW,p.twist*.5);for(const b in p.T.q)p.T.q[b].premultiply(b==='Hips'?h:q);K.blendPart(P,p.T,1,true)}return P},
       // kind names what the pose f(P,t) is for; from one kind to the next the old pose fades into the new one
       show(t,dt=0,f=null,kind=''){const v=p.v/SIZE;let P;if(f)P=f(p.P,t);else{P=K.run(p.P,{v,ph:p.ph,t});if(v<.3)K.blend(P,wait(p.A,t,p.s),1-v/.3)}if(p.arms>.01)K.blendPart(P,hold(p.B,p.up),p.arms,false);
         if(kind!==p.kind){p.kind=kind;p.jump=1;K.blend(p.F,p.L,1)}if(p.jump>0){K.blend(P,p.F,ease(p.jump));p.jump-=dt*6}K.blend(p.L,P,1);

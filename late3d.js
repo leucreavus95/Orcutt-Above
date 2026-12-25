@@ -84,7 +84,7 @@ function over(P,A,k){const f=['Left','Right'].map(n=>[n,K.footOf(P,n),K.footOf(A
 function drawMe(G,k,dt,t){const m=G.me,P=me.P,has=q=>G.power[q]>0,riding=has('board')||m.fly>0;let x=k.x,z=-k.s,y=k.y;
   const e=1-Math.exp(-dt*20);me.air+=((!m.down&&!m.out?1:0)-me.air)*(dt?1-Math.exp(-dt*(m.down?24:30)):1);me.slide+=((m.slide>0&&!m.out?1:0)-me.slide)*(dt?1-Math.exp(-dt*13):1);me.ride+=((riding&&!m.out?1:0)-me.ride)*(dt?1-Math.exp(-dt*12):1);me.trip+=((m.trip>0&&!m.out?1:0)-me.trip)*(dt?e:1);
   let yaw=PI,job=1,lift=0;if(T.title){yaw=.35;T.POSE.ready(P,t);view.w=(view.w||0)+dt;me.run(dt,t,2.4,{});}
-  else{const go=(m.x-(view.px??m.x))/Math.max(dt,1e-3);if(dt)view.px=m.x;view.lean=near(view.lean||0,clamp(go/16,-1,1),dt,16);me.run(m.out||m.slide>.12?0:dt,t,Math.min(7,G.v/me.size),{});if(me.trip>.01)K.blend(P,T.POSE.flail(me.A,t),me.trip*.75);
+  else{const go=(m.x-(view.px??m.x))/Math.max(dt,1e-3);if(dt)view.px=m.x;view.lean=near(view.lean||0,clamp(go/16,-1,1),dt,16);me.run(m.out||m.slide>.12?0:dt,t,Math.min(12,G.v/me.size),{});if(me.trip>.01)K.blend(P,T.POSE.flail(me.A,t),me.trip*.75);
     if(me.air>.01){K.jump(me.A,clamp(m.jt*G0/JUMP/2),.75);K.blend(P,me.A,me.air*(1-me.slide))}if(me.slide>.01)over(P,K.slide(me.A,t),me.slide*(1-me.ride));
     if(me.ride>.01){surf(me.A,t,me.slide);K.blend(P,me.A,ease(me.ride))}yaw=PI-view.lean*.55*(1-me.ride)+PI/2*ease(me.ride);if(m.slide>0)job=2;else if(!m.down)job=3;if(me.ride>.4)job=4}
   me.roll=near(me.roll,-(view.lean||0)*(riding?.34:.16),dt,14);
