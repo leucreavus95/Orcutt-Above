@@ -11,11 +11,11 @@
    held    names of the doors and gates classmates here keep open
    step(dt,now,me,up,mine) mine: those this student keeps open. Once per frame, after the student has moved. now in seconds.
    ================================================================ */
-import {makeEmoter} from './realm-emotes.js?v=202612250528';
-import {makeCrowd,nameTag} from './realm-crowd.js?v=202612250528';
+import {makeEmoter} from './realm-emotes.js?v=202612250532';
+import {makeCrowd,nameTag} from './realm-crowd.js?v=202612250532';
 const COME=75,GO=100,MOST=24,GAP=.4;
 export function makeFriends({scene,camera,heightAt,live,place,look,room}){
-  const crowd=makeCrowd({scene,camera,heightAt,late:.65,step:GAP,close:5}),off=new Map(),held=new Set();let slow=0,here='',mine='';
+  const crowd=makeCrowd({scene,camera,heightAt,late:.65,step:GAP,close:5}),off=new Map(),held=new Set();crowd.free=room||null;let slow=0,here='',mine='';
   // each browser has its own clock: the quickest message so far says how far apart theirs and ours are
   const time=a=>{const t=a[4]/1000,d=performance.now()/1000-t,o=off.get(a[0]);const v=o==null||Math.abs(d-o)>5?d:Math.min(o+.002,d);off.set(a[0],v);return t+v};
   const news=a=>{const o=crowd.all.get(a[0]);if(!o)return;if(o.f!==a[6]){o.f=a[6];o.said=false}crowd.news(a[0],{t:time(a),x:a[2],z:a[3],u:a[5],e:a[7],w:a[8]})};
@@ -29,13 +29,14 @@ export function makeFriends({scene,camera,heightAt,live,place,look,room}){
     for(const[,o]of L)if(!crowd.all.has(o.id)){const[l,r]=split(o.look);crowd.join({id:o.id,name:o.n,look:l,key:JSON.stringify(l),ride:r});news(o.at)}}
   // Two who use the same workbench or cooking pot stand on the same spot. This page draws the second one beside it, facing the same way: at work, and
   // standing still (everyone who walks straight up to a counter, a cage or a boss ends on the same spot), the student themselves keeps the spot, between others the one whose id comes first. room: is a place free to stand on? work: this student is at work
-  const SIDE=[[.85,0],[-.85,0],[.8,-.6],[-.8,-.6],[0,-.95],[1.25,-.3],[-1.25,-.3]];
-  function part(me,work,APART){const L=work||Math.hypot(me.vx||0,me.vz||0)<.3?[[me.x,me.z]]:[],free=(x,z)=>L.every(p=>Math.hypot(p[0]-x,p[1]-z)>APART),open=(x,z)=>free(x,z)&&Math.hypot(me.x-x,me.z-z)>APART;
-    for(const o of[...crowd.all.values()].sort((a,b)=>a.id<b.id?-1:1)){if(!o.placed||o.off||o.mount||o.spd>.8){o.aside=null;continue}
+  const SIDE=[[.85,0],[-.85,0],[.8,-.6],[-.8,-.6],[0,-.95],[1.25,-.3],[-1.25,-.3]],WIDE=[[1.7,0],[-1.7,0],[0,-2.9],[1.7,-2.9],[-1.7,-2.9],[3.4,0],[-3.4,0]];   // WIDE: for a mount, which is long, too
+  // a mount needs twice the room. me.rides: this student sits on one
+  function part(me,work,APART){const gap=(a,b)=>a||b?1.5:APART,L=work||Math.hypot(me.vx||0,me.vz||0)<.3?[[me.x,me.z,me.rides]]:[],free=(x,z,r)=>L.every(p=>Math.hypot(p[0]-x,p[1]-z)>gap(r,p[2])),open=(x,z,r)=>free(x,z,r)&&Math.hypot(me.x-x,me.z-z)>gap(r,me.rides);
+    for(const o of[...crowd.all.values()].sort((a,b)=>a.id<b.id?-1:1)){const r=!!(o.mount||o.ride);if(!o.placed||o.off||o.spd>.8){o.aside=null;continue}
       if(o.aside&&Math.hypot(o.x-o.aside.x,o.z-o.aside.z)>.5)o.aside=null;   // they have been to another place
-      if(o.aside&&free(o.x+o.aside[0],o.z+o.aside[1])){}   // whoever stands beside their place stays there until they walk on themselves, also when the place is free again
-      else if(free(o.x,o.z))o.aside=null;else{const s=Math.sin(o.yaw),c=Math.cos(o.yaw),at=SIDE.map(([a,b])=>[c*a+s*b,-s*a+c*b]);o.aside=at.find(([x,z])=>open(o.x+x,o.z+z)&&room(o.x+x,o.z+z)&&room(o.x+x/2,o.z+z/2))||null;if(o.aside){o.aside.x=o.x;o.aside.z=o.z}}   // halfway too: not on the other side of a wall
-      L.push(o.aside?[o.x+o.aside[0],o.z+o.aside[1]]:[o.x,o.z])}}
+      if(o.aside&&free(o.x+o.aside[0],o.z+o.aside[1],r)){}   // whoever stands beside their place stays there until they walk on themselves, also when the place is free again
+      else if(free(o.x,o.z,r))o.aside=null;else{const m=r||L.some(p=>p[2]&&Math.hypot(p[0]-o.x,p[1]-o.z)<1.5),s=Math.sin(o.yaw),c=Math.cos(o.yaw),at=(m?WIDE:SIDE).map(([a,b])=>[c*a+s*b,-s*a+c*b]);o.aside=at.find(([x,z])=>open(o.x+x,o.z+z,r)&&room(o.x+x,o.z+z)&&room(o.x+x/2,o.z+z/2))||null;if(o.aside){o.aside.x=o.x;o.aside.z=o.z}}   // halfway too: not on the other side of a wall
+      L.push(o.aside?[o.x+o.aside[0],o.z+o.aside[1],r]:[o.x,o.z,r])}}
   // the classmate the student stands next to, and their card (realm-mate.js), which closes when the student walks away
   const REACH=2.6;let shown=null,high=0;
   const near=me=>{let b=null,m=REACH;for(const o of crowd.all.values()){if(!o.ready||o.off||Math.abs((o.up||0)-high)>1.5)continue;const d=Math.hypot(o.x-me.x,o.z-me.z)-(shown===o.id?.4:0);if(d<m){m=d;b=o}}return b};
