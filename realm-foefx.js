@@ -256,7 +256,7 @@ function levAt(u,r){const a=fxSpot(u.uid),A=BH_AZ[u.uid],k=RlFig3d.scale(u.uid)|
 // a splash with him in the middle: the high part stands behind him, a low one in front
 const levSplash=(p,h,m,n)=>{fx3('splash',{x:p.x,y:p.y-.12*m},h*m*.86,{life:.95,floor:true,d:Math.random()<.5?-1:1});fx3('splash',{x:p.x,y:p.y+.16*m},h*m*.42,{life:.8});kaiDrops({x:p.x,y:p.y-.4*h*m},n,m,p.y+4)};
 // Riptide Bite: he slithers in, strikes, and the current tears the target from side to side with his head before he lets go
-async function levBite(u,e){const R=await fxRunIn(u,e.t[0],0,{reach:1.4,own:true,lead:.56,early:.05,after:1.36});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.05,.65);
+async function levBite(u,e){const R=await fxRunIn(u,e.t[0],0,{reach:1.4,own:true,lead:.56,early:.05,after:.78});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.05,.65);
   fx3('ring',q,.85*m,{life:.9,floor:true});kaiSplash(q,1.15,m,10);kaiHit(p,m,1.2);foeClaws(p,.7*m,{flip:d,n:2,turn:1.1,col:'#d8f7ff'});rlbShake(true);RlFig3d.knock(q.uid);
   // the same swing as in his bite clip: three pulls in a second
   const n=bossBody(q),K=[],T=.52;for(let i=0;i<=26;i++){const t=i/26*T,k=Math.min(1,t/.1)*Math.min(1,(T-t)/.14),w=Math.sin((t-.02)*18.85);K.push({translate:`${(w*k*.3*m*-d).toFixed(1)}px 0px`,rotate:`${(w*k*11*-d).toFixed(1)}deg`})}if(n)n.animate(K,{duration:T*1000/vSp(),delay:60/vSp()});
