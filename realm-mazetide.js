@@ -15,6 +15,7 @@ const MAPS=Object.fromEntries(Object.keys(LAY).map(k=>[k,k==='guard'||k==='gate'
 const WAYS=[['flood','drain',2],['drain','bell',1],['bell','clap',1],['fire','rope',0],['rope','drain',0]];
 const HALF=3.5;   // how far a crossing reaches along its path, each way from the middle
 const MARK=[-1.35,-.85,-.35],TOP=[-.55,-.3,-.06];   // how high the sea stands, and the tops of the three kinds of way
+const BOATS=[[.9,4.7,.5,.5],[6.2,5.2,-.7,-.35],[5.9,2.6,.2,3.1]];   // the lost boats in the store, in tiles, and how they lie
 const POOL=[2.4,.7,4.6,2.6];   // the water in front of the lost boats' secret, in tiles; it runs dry at the lowest mark
 const DW=9,DH=7,STEP={r:[1,0],l:[-1,0],u:[0,-1],d:[0,1]};   // the hall of currents, in tiles
 const PIVOT=2.93,ARM=1.75,REST=.93;   // the scale: how high its beam turns, how long an arm is; and how high a pearl lies in its shell
@@ -27,7 +28,7 @@ export const GROTTO={X0:3000,real:{door:'maze-t-askdoor',tablet:'maze-t-tablet'}
   map:[29,1],tall:88,tablets:[['in',1.6,1.6],['guard',6.1,1.5],['flood',5.6,1.5]],noteName:'Notes',
   gold:[['gold1','store',2,2.6],['gold2','rope',1.2,1.6],['gold3','gate',6,1.3]],
   pack(k,o){if(k==='guard')o.yaw=-Math.PI/2;if(k==='store')o.z-=1;if(k==='rope')o.yaw=-Math.PI/2;if(k==='clap')o.yaw=-Math.PI/2},
-  setup(K){const{A,Z,THREE,G,X0,tile,mid,seg,list,geo,bank,mat,say,me,floorAt,act,touch}=K,DRIFT=()=>A.data().story.mazes.t6.drift;
+  setup(K){const{soft,A,Z,THREE,G,X0,tile,mid,seg,list,geo,bank,mat,say,me,floorAt,act,touch}=K,DRIFT=()=>A.data().story.mazes.t6.drift;
     const tide=()=>Z.M.st.tide,still=()=>Math.abs((Z.lv==null?tide():Z.lv)-tide())<.12;
     const rect=(x,z,x0,z0,x1,z1,r)=>Math.hypot(Math.max(x0-x,x-x1,0),Math.max(z0-z,z-z1,0))+Math.min(Math.max(x0-x,x-x1,z0-z,z-z1),0)-r,wob=(x,z)=>.12*Math.sin(x*1.9+z*.7)+.1*Math.sin(z*2.3-x*.9);
     // the crossings: the middle of a path, and the way it runs there
@@ -58,7 +59,7 @@ export const GROTTO={X0:3000,real:{door:'maze-t-askdoor',tablet:'maze-t-tablet'}
         // one sea under everything, seen wherever the floor is cut
         Z.sea=G(new THREE.PlaneGeometry(780,780).rotateX(-Math.PI/2),water([156,156]),X0+48,MARK[1],-60);Z.sea.castShadow=Z.sea.receiveShadow=false;g.add(Z.sea);
         const[sx,sz]=drift();Z.stream=G(new THREE.PlaneGeometry(DW*T-T+.4,DH*T+.6).rotateX(-Math.PI/2),water([4,3.5]),sx+T/2,-.3,sz);Z.stream.castShadow=false;g.add(Z.stream);
-        {const L=list();for(const w of cross())bank(L,carve,w.x-7,w.z-7,w.x+7,w.z+7);bank(L,carve,sx-DW-2,sz-DH-2,sx+DW+2,sz+DH+2);const[a,b]=tile(M.rooms.store,3.5,1);bank(L,carve,a-9,b-7,a+9,b+7);
+        {const L=list();for(const w of cross())bank(L,carve,w.x-7,w.z-7,w.x+7,w.z+7);bank(L,carve,sx-DW-2,sz-DH-2,sx+DW+2,sz+DH+2);const[a,b]=tile(M.rooms.store,3.5,1);bank(L,carve,a-9,b-13,a+9,b+7);
           const q=G(geo(L),A.tiled('#5d7176','basalt',2.2,{flatShading:true,side:THREE.DoubleSide}),0,0,0);g.add(q)}
         // the crossings: blocks that lie dry at the lowest mark, rafts that float level with the floor only at their own
         Z.ways=cross().map(w=>{const q=new THREE.Group();q.position.set(w.x,0,w.z);q.rotation.y=Math.atan2(w.u,w.v);   // +z runs along the path
@@ -89,14 +90,15 @@ export const GROTTO={X0:3000,real:{door:'maze-t-askdoor',tablet:'maze-t-tablet'}
         // corals, shells and lamps that some sea creature left on; all of one kind are drawn together
         {const spots=[],inn=(x,z)=>floorAt(x,z)<-.35&&floorAt(x,z)>-1.05&&carve(x,z)<-.4;for(const k in M.rooms){if(k==='drift')continue;const[cx,cz]=mid(M.rooms[k]);for(let i=0;i<26;i++){const a=R()*6.28,d=5+R()*5.5,x=cx+Math.sin(a)*d,z=cz+Math.cos(a)*d;if(!inn(x,z)||Object.values(Z.paths).some(L=>L.some((q,n)=>n&&seg(x,z,L[n-1],q)<2.3))||spots.some(q=>Math.hypot(q[0]-x,q[1]-z)<2.1)||(k==='scale'&&PEARLS.some(([i,j])=>{const[u,v]=tile(M.rooms.scale,i,j);return Math.hypot(u-x,v-z)<1.2})))continue;spots.push([x,z,R()])}}
           // every third one is a sea lamp: a pearl that glows in a shell on a stone
-          const lamp=spots.filter((_,i)=>i%3===0),rest=spots.filter((_,i)=>i%3);g.add(many('maze-t-coral',rest.map(([x,z,v])=>[x,-.03,z,v*6.28,.75+v*.5]),{shape:b=>b}),many('maze-t-shellcup',lamp.map(([x,z,v])=>[x,0,z,v*6.28,.8]),{col:[1.3,1.4,1.45]}));
-          const orb=new THREE.InstancedMesh(new THREE.SphereGeometry(.2,14,10),new THREE.MeshBasicMaterial({color:'#a8fff2'}),lamp.length),o=new THREE.Object3D();lamp.forEach(([x,z],i)=>{o.position.set(x,.78,z);o.updateMatrix();orb.setMatrixAt(i,o.matrix)});orb.frustumCulled=false;g.add(orb)}
+          const lamp=spots.filter((_,i)=>i%3===0),wreck=BOATS.map(([i,j])=>tile(M.rooms.store,i,j)),rest=spots.filter(([x,z],i)=>i%3&&!wreck.some(q=>Math.hypot(q[0]-x,q[1]-z)<2.3));g.add(many('maze-t-coral',rest.map(([x,z,v])=>[x,-.03,z,v*6.28,.75+v*.5]),{shape:b=>b}),many('maze-t-shellcup',lamp.map(([x,z,v])=>[x,0,z,v*6.28,.8]),{col:[1.3,1.4,1.45]}));
+          const orb=new THREE.InstancedMesh(new THREE.SphereGeometry(.2,18,14),new THREE.MeshPhongMaterial({color:'#bff5ea',emissive:'#2f9d95',specular:'#ffffff',shininess:50}),lamp.length),o=new THREE.Object3D();lamp.forEach(([x,z],i)=>{o.position.set(x,.78,z);o.updateMatrix();orb.setMatrixAt(i,o.matrix)});orb.frustumCulled=false;g.add(orb);
+          const p=new THREE.BufferGeometry();p.setAttribute('position',new THREE.Float32BufferAttribute(lamp.flatMap(([x,z])=>[x,.82,z]),3));g.add(new THREE.Points(p,new THREE.PointsMaterial({map:soft(),color:'#7ff5e6',size:1.7,transparent:true,opacity:.55,depthWrite:false,blending:THREE.AdditiveBlending})))}
         // the lost boats
-        for(const[i,j,r,tip]of[[.9,4.7,.5,.5],[6.2,5.2,-.7,-.35],[5.9,2.6,.2,3.1]]){const[x,z]=tile(M.rooms.store,i,j),q=tip>3?real('camp-upboat',{see:0}):real('pc-rowboat');q.position.set(x,0,z);q.rotation.y=r*2;g.add(q);A.solidC(x,z,.95)}
+        for(const[i,j,r,tip]of BOATS){const[x,z]=tile(M.rooms.store,i,j),q=tip>3?real('camp-upboat',{see:0}):real('pc-rowboat');q.position.set(x,0,z);q.rotation.y=r*2;g.add(q);A.solidC(x,z,.95)}
         // bubbles come out of the foundry wall where nothing should breathe
         {const d=Z.doors.crack;Z.bub=[];for(let i=0;i<9;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.09,7,5),new THREE.MeshBasicMaterial({color:'#d8fffa',transparent:true,opacity:.6,depthWrite:false}));m.userData.o=i/9;m.position.set(d.x+((i*5)%7-3)*.13,0,d.z+1.1);g.add(m);Z.bub.push(m)}}
         // the Choirmaster's hall: a ring of drowned bells
-        for(let i=0;i<6;i++){const[cx,cz]=mid(M.rooms.warden),a=(i+.5)/6*6.28,x=cx+Math.sin(a)*7.1,z=cz+Math.cos(a)*7.1;if(floorAt(x,z)>-1)continue;const b=real('maze-t-bell',{col:[1.7,1.75,1.55],shape:b=>b.scale(2,2,2)});b.position.set(x,0,z);b.rotation.y=a;g.add(b);A.solidC(x,z,.85)}},
+        for(let i=0;i<6;i++){const[cx,cz]=mid(M.rooms.warden),a=(i+.5)/6*6.28,x=cx+Math.sin(a)*6.7,z=cz+Math.cos(a)*6.7;if(floorAt(x,z)>-1)continue;const b=real('maze-t-bell',{col:[1.7,1.75,1.55],shape:b=>b.scale(2,2,2)});b.position.set(x,0,z);b.rotation.y=a;g.add(b);A.solidC(x,z,.85)}},
       spots(k,s,add,P){
         if(k==='scale'&&!s.calm){Z.pearl.forEach((q,i)=>add({x:q.u,z:q.v},1.75,s.log.length>1?'Take pearl '+(i+1):s.pan.some(p=>p.includes(i))?'Take pearl '+(i+1)+' off the scale':'Put pearl '+(i+1)+' on the '+(s.pan[0].length<=s.pan[1].length?'left':'right'),()=>act('pearl',i)));if(s.log.length<2)add({x:Z.scaleAt[0],z:Z.scaleAt[1]},2.1,'Weigh them',()=>act('weigh'))}
         if(k==='flood')add(P.wheelflood.position,2,'Let the sea in',()=>{Z.spin='flood';Z.spinT=1;return act('wheel',1)});
@@ -108,6 +110,8 @@ export const GROTTO={X0:3000,real:{door:'maze-t-askdoor',tablet:'maze-t-tablet'}
       hud(s,box){const line=t=>{const q=document.createElement('p');q.textContent=t;box.appendChild(q)},no=l=>l.map(i=>i+1).join(' ')||'none';
         if(Z.room==='scale'&&!s.calm){for(const[l,r,t]of s.log)line(no(l)+(t<0?'  is heavier than  ':t>0?'  is lighter than  ':'  weighs the same as  ')+no(r));if(s.log.length<2)line('Left: '+no(s.pan[0])+'. Right: '+no(s.pan[1])+'.')}
         if(s.calm)line('Sea at mark '+['one','two','three'][s.tide]);if((s.rope||s.clap)&&!s.open)line('You carry the '+[s.rope&&'rope',s.clap&&'clapper'].filter(Boolean).join(' and the '))},
+      // an upright phone: the camera rises, so that more stones and pearls are in sight
+      board:(k,s)=>k==='drift'&&!s.still,far:()=>innerWidth>=innerHeight?0:Z.room==='drift'&&!Z.M.st.still?8:Z.room==='scale'&&!Z.M.st.calm?6:0,
       enter(){Z.ride=null},into(){K.hud()},
       step(dt,now,k,s,quiet,P){
         if(Z.lv==null)Z.lv=s.tide;const d=s.tide-Z.lv;Z.lv+=Math.sign(d)*Math.min(Math.abs(d),dt*.8);Z.sea.position.y=MARK[0]+(MARK[2]-MARK[0])*Z.lv/2+Math.sin(now*.0011)*.03;Z.sea.material.map.offset.set(now*.000012,now*.00002);Z.stream.material.map.offset.set(now*.00003,0);

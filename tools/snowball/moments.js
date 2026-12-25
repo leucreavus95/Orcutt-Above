@@ -1,0 +1,18 @@
+// What only Big Snowball can do, for tools/kit/play.js, site.js and card.js
+const kit='const R=await import("/grow-kit.js"),H=await import("/snowball-rules.js");const go=(yard=0,r=0)=>{const g=fresh(R.seeded(4),yard);T.A.bot=null;for(let i=0;i<yard;i++)g.done.push(H.YARDS[i].need);g.suns.forEach(s=>s.x=s.z=99);if(r)g.r=r;run(.05);return g},clear=g=>{g.things=[];g.walls=[];g.pud=[];g.suns=[]},th=(k,x,z)=>({k,x,z,yaw:0,id:0});';
+module.exports={page:'snowball3d.html',test:'SNOWB',name:'Big Snowball',apart:'#goal,#blow',fits:'#goal,.touch #blow',steer:{at:()=>[T.G.x,T.G.z],wait:0},
+ list:[['rolling over fresh snow makes the ball bigger',kit+'const g=go();clear(g);window.r0=g.r;T.A.bot=()=>[1,0,false];run(1.6);T.A.bot=null','T.G.r>r0+.03&&T.G.swept>20','roll'],
+ ['the pointer steers',kit+'const g=go();clear(g);g.x=0;g.z=0;run(.3);window.x0=g.x','T.G.x>x0+1','','mouse',async({p})=>{const s=await p.evaluate(()=>T.A.onScreen(3.5,0,0));await p.mouse.move(...s);await p.mouse.down();await p.evaluate(()=>run(1.4));await p.mouse.up()}],
+ ['small things stick',kit+'const g=go();clear(g);g.things=[th("twig",g.x+1.2,g.z)];T.A.bot=()=>[1,0,false];run(1);T.A.bot=null','T.G.got===1&&T.G.things.length===0'],
+ ['big things do not, and cost snow',kit+'const g=go(0,.7);clear(g);g.things=[th("bench",g.x+2.4,g.z)];T.A.bot=()=>[1,0,false];run(.9);T.A.bot=null','T.G.got===0&&T.G.r<.72&&T.G.things.length===1','bump'],
+ ['a big ball takes the bench',kit+'const g=go(0,1.6);clear(g);g.things=[th("bench",g.x+3,g.z),th("bush",g.x+4.5,g.z+.4)];T.A.bot=()=>[1,0,false];run(1.5);T.A.bot=null','T.G.got===2','bench'],
+ ['the big push breaks a snow wall',kit+'const g=go(0,.8);clear(g);g.walls=[{x:g.x+2,z:g.z,yaw:1.57,on:true}];g.yaw=1.57;run(.1)','!T.G.walls[0].on&&T.G.score>=80','smash','',async({p,T})=>{if(T){await p.evaluate(()=>{T.A.bot=null;T.G.yaw=1.57});await p.tap('#blow')}else await p.keyboard.press('Space');await p.evaluate(()=>run(.6))}],
+ ['without it the wall holds',kit+'const g=go(0,.8);clear(g);g.walls=[{x:g.x+2,z:g.z,yaw:1.57,on:true}];T.A.bot=()=>[1,0,false];run(1.4);T.A.bot=null','T.G.walls[0].on&&T.G.x<1.6'],
+ ['puddles and sunshine melt the ball',kit+'const g=go(0,1.2);clear(g);g.snow.fill(0);g.suns=[{x:g.x,z:g.z,a:0,r:1.7}];run(1)','T.G.r<1.18','melt'],
+ ['a ball that is too small stays',kit+'const g=go(0,1.2);clear(g);g.x=0;g.z=-3.4;T.A.bot=()=>[0,-1,false];run(.6);T.A.bot=null','T.G.phase==="play"'],
+ ['a big ball is set on the ring',kit+'const g=go(0,2);clear(g);g.x=0;g.z=-1.4;run(.1);T.A.bot=()=>[0,-1,false];run(2.4);T.A.bot=null','T.G.done.length===1&&T.G.phase==="done"','set'],
+ ['the next yard has fresh snow',kit+'run(3,()=>T.G.phase==="play");run(.5)','T.G.yard===1&&T.G.r<.6&&T.G.snow.reduce((a,b)=>a+b,0)>1700','yard2'],
+ ['the last yard',kit+'const g=go(2);T.A.bot=H.player(H.SKILL.good,R.seeded(4));run(9);T.A.bot=null','T.G.got>3','yard3'],
+ ['three balls win',kit+'const g=go(2,1.6);clear(g);g.x=0;g.z=-1.3;run(.1);T.A.bot=()=>[0,-1,false];run(4.6);T.A.bot=null','T.G.won&&T.G.done.length===3','won'],
+ ['the bell ends it',kit+'const g=go();g.left=.2;run(1)','T.G.phase==="over"&&!T.G.won']],
+ card:`const R=await import('/grow-kit.js'),H=await import('/snowball-rules.js');T.begin();const g=T.G=T.newGame(R.seeded(11));T.A.bot=H.player(H.SKILL.good,R.seeded(4));const r=T.R.render;T.R.render=()=>{};let n=0;while(g.r<1.5&&n++<2400)T.advance(1/60);g.suns=[];g.phase='play';g.things=g.things.filter(t=>Math.hypot(t.x-0,t.z-1)>3.2);g.pud=[];g.walls=[];g.things=g.things.filter(t=>Math.hypot(t.x,t.z-1)>6);g.stuck=g.stuck.filter(t=>t.k!=='ball');T.A.bot=()=>[-.98,.05,false];g.x=1.6;g.z=.6;for(let i=0;i<26;i++)T.advance(1/60);T.R.render=r;T.advance(1/60);view([g.x+.6,3.0,g.z+9.4],[g.x+.5,1.35,g.z],27)`};

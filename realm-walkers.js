@@ -10,11 +10,10 @@
    and a timetable (at) says where they are at any time. Someone who was held up walks a
    little faster until they are back on it.
    ================================================================ */
-import {dice,around,pass,beside as next} from './realm-same.js?v=202612241022';
+import {dice,around,pass,turnTo,beside as next} from './realm-same.js?v=202612252332';
 const CELL=.6,HALF=52,SPEED=1.1,ROOM=.5,NEAR=78,FEW=2,MANY=4;   // metres; FEW: how many on a slow device
 const PATH=1.35,ROAD=1.3,ROADS_TO=34,YARD=7.4,DOOR=2.3,APART=1.6;   // half a walkway, half a road, how far along the roads, the square, how far from a door and from other people
 const SLOT=80,SPOTS=6;   // seconds from one place to stay to the next; how many spots each has
-const turn=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 const seg=(x,z,[ax,az,bx,bz])=>{const dx=bx-ax,dz=bz-az,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1)));return Math.hypot(ax+dx*t-x,az+dz*t-z)};
 /* away(town): how many of its people are off helping against a roaming boss. A: scene, me, folk, looks (town id: list of looks), towns ([{id,x,z}]), VILLAGE, ROADS, ground, room(x,z,r) (is there space: only what stands there for every student counts), build(T) (puts up what is still missing in a village, and says how much stands there), people(all, town) (everyone
    who stands still: [x,z]; without all only those every student has, and where the workers of the town rest), now() (the time everybody shares, seconds), students() ([x,z] of everybody who plays here, this student first) */
@@ -81,7 +80,7 @@ export function makeWalkers(A){
       const rest=SLOT-(a?a.T:0)-b.T/f,wait=a&&a.len?Math.min(rest*.45,12):0;D=w.day={k,a,b,f,from,to,t1:a?a.T:0,t2:(a?a.T:0)+wait,rot:(dice(T.id,w.i,k,'r')-.5)*2.4}}
     const end=D.t2+D.b.T/D.f,t0=k*SLOT-off,last=(L,p)=>{const n=L.P.length;return n>1?Math.atan2(L.P[n-1][0]-L.P[n-2][0],L.P[n-1][1]-L.P[n-2][1]):null};
     if(D.a&&s<D.t1&&D.a.len)return{...along(D.a,s,1),go:true};
-    if(s<D.t2){const p=D.a.end;return{x:p[0],z:p[1],speed:0,rot:(last(D.a)??0)+D.rot,until:t0+D.t2}}
+    if(s<D.t2){const p=D.a.end;return{x:p[0],z:p[1],speed:0,rot:D.b.len&&s>D.t2-1?along(D.b,0,D.f).rot:(last(D.a)??0)+D.rot,until:t0+D.t2}}   // in the last second they already turn to where they go next
     if(s<end&&D.b.len)return{...along(D.b,s-D.t2,D.f),go:true};
     const p=D.b.end,f=D.to.face;return{x:p[0],z:p[1],speed:0,rot:f&&Math.hypot(f[0]-p[0],f[1]-p[1])<2?Math.atan2(f[0]-p[0],f[1]-p[1]):(last(D.b)??last(D.a||D.b)??0)-D.rot,until:t0+SLOT}}
 
@@ -113,7 +112,7 @@ export function makeWalkers(A){
     if(p.go||w.speed>.05){const[a,b]=p.go?around(w,p.x,p.z,p.rot,S,A.room):next(p.x,p.z,S);w.ax=a;w.az=b}ox+=w.ax;oz+=w.az;const e=Math.min(1,dt*3);w.sx+=(ox-w.sx)*e;w.sz+=(oz-w.sz)*e;
     const[x,z,met]=pass(w,p.x+w.sx,p.z+w.sz,S,A.room,dt),v=Math.hypot(x-w.x,z-w.z)/Math.max(dt,.001);const x0=w.x,z0=w.z;w.x=x;w.z=z;
     w.speed+=((v>3?0:v)-w.speed)*Math.min(1,dt*10);if(w.speed<.03)w.speed=0;
-    w.rot+=turn(w.rot,met&&v>.4?Math.atan2(x-x0,z-z0):p.rot)*Math.min(1,dt*(p.go?6:2.6))}
+    turnTo(w,met&&v>.4?Math.atan2(x-x0,z-z0):p.rot,p.go?6:2.6,dt)}
 
   let last=0;
   return{towns,at,write,

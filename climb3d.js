@@ -3,9 +3,10 @@
    What stands still is joined into one shape for every part of the tower; what moves is a mesh of its own. Everything is made in code. */
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
-import {makeStudent} from './student3d.js?v=202612241022';
-import * as K from './rumble-pose.js?v=202612241022';
-import {newGame,at,door,rolling,wrap as turnOf,CORE,RIM,BALL,ME,POWERS,FRIENDS,PARTS} from './climb-rules.js?v=202612241022';
+import {makeStudent} from './student3d.js?v=202612252332';
+import {early,programs,breath,fetchLooks,lighter,nextStep} from './arcade-fast.js?v=202612252332';
+import * as K from './rumble-pose.js?v=202612252332';
+import {newGame,at,door,rolling,wrap as turnOf,CORE,RIM,BALL,ME,POWERS,FRIENDS,PARTS} from './climb-rules.js?v=202612252332';
 
 const QS=new URLSearchParams(location.search),HOST=(()=>{try{return parent!==window&&parent.__horde||null}catch(e){return null}})();
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*(3-2*t)},PI=Math.PI,TAU=PI*2,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -100,12 +101,15 @@ const TRACK='#5b6b84';
 /* ---------- a whole tower ---------- */
 let tower=null;const world=new THREE.Group();scene.add(world);
 const signT=new Map(),sign=(n,name)=>{const k=n+name;if(!signT.has(k))signT.set(k,new THREE.MeshStandardMaterial({roughness:.8,map:texture(canvas(512,320,(x,w,h)=>{x.fillStyle='#ffffff';x.fillRect(0,0,w,h);x.fillStyle='#e2502e';x.fillRect(12,12,w-24,h-24);x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.font='150px '+FONT;x.fillText(n,w/2,112);x.font='62px '+FONT;x.fillText(name,w/2,244,w-60)}))}));return signT.get(k)};
-function raise(T){if(tower){world.traverse(o=>{if(o.isMesh&&!o.userData.keep)o.geometry.dispose()});world.clear()}const S=T.parts.map(()=>[]),V_={T,moving:[],balls:[],spins:[],swings:[],doors:[],erasers:[],bell:null,flag:null};tower=V_;
+// raising() may rest between two pieces: raise() builds in one go, slowly() lets the page live meanwhile
+function raise(T){for(const _ of raising(T));return tower}
+async function slowly(T){for(const _ of raising(T))await breath();return tower}
+function*raising(T){let n=0;if(tower){world.traverse(o=>{if(o.isMesh&&!o.userData.keep)o.geometry.dispose()});world.clear()}const S=T.parts.map(()=>[]),V_={T,moving:[],balls:[],spins:[],swings:[],doors:[],erasers:[],bell:null,flag:null};tower=V_;
   T.parts.forEach((q,i)=>{const o=wallOf(q.wall,i?q.y0:-.2,q.y1);world.add(o);
     const l=S[i];l.push(part(new THREE.CylinderGeometry(WR+.1,WR+.1,.22,16),'#f4efe2',[0,q.y1-.55,0]));
     const a=(Math.floor((q.a+T.dir*.55)/SIDE)+.5)*SIDE,g=new THREE.Mesh(new THREE.PlaneGeometry(1.12,.7),sign(i+1,q.n));place(g,a,CORE+.075,q.y0+2.15);g.receiveShadow=true;world.add(g);l.push(at0(part(slab(1.2,.78,.05,.04,.015),'#a83a20',[0,0,0]),a,CORE+.04,q.y0+2.15))});
   const squash=(g,p)=>{const o=mesh(g,solid,true,world);o.userData.p=p;place(o,p.a,p.r,p.y);V_.erasers.push(o);return o};   // an eraser gives way when somebody lands on it
-  for(const p of T.pieces){const l=S[p.part];
+  for(const p of T.pieces){const l=S[p.part];if(++n%6===0)yield;
     if(p.k==='ring'){if(p.roof){l.push(at0([arc('#e9dcc4',0,WR+.03,PI,.5,.014,'#f4efe2'),...[1,2].map(i=>arc(i%2?'#3f7fd6':'#ffc62e',i*.62+.5,i*.62+.72,PI,.01,.022))],0,0,p.y));continue}
       const c=p.floor?['#f2d9a8','#cfe3f7','#f7cfc4','#d3efd2'][p.part%4]:'#ff9f8a',e=p.floor?'#3f7fd6':'#ffd23a',o=[arc(c,p.r0-.02,p.r1,p.s,p.h,0,p.floor?'#e8dcc6':'#d8604c'),arc(e,p.r1-.16,p.r1+.02,p.s+.004,.1,.012)];if(p.floor)for(let k=.45;k<p.s*2-.2;k+=.42)o.push(arc('#ffffff',p.r0+.2,p.r1-.3,.006,.01,.006).rotateY(k-p.s));for(let k=-p.s+.12;k<p.s-.05;k+=Math.max(.3,(p.s*2-.24)/Math.max(1,Math.round((p.s*2-.24)/.75)))){const e=p.r1-.35,q=(r,y)=>[r*Math.sin(k),y,r*Math.cos(k)];o.push(bar('#8fa3c2',q(CORE,-p.h-.03),q(e,-p.h-.03),.05),bar('#8fa3c2',q(CORE,-p.h-.75),q(e,-p.h-.05),.045))};l.push(at0(o,p.a,0,p.y));continue}
     const g=MAKE[p.k](p);if(!p.m){const hold=['book','eraser'].includes(p.k)?arm(TRACK,p.d,p.out||0,p.h):[];
@@ -116,7 +120,7 @@ function raise(T){if(tower){world.traverse(o=>{if(o.isMesh&&!o.userData.keep)o.g
     if(p.m.k==='draw')l.push(at0(part(slab(p.w+.16,p.h+.18,.05,.04,.015),'#4a5a66',[0,-p.h/2,0]),p.a,CORE+.03,p.y));
     if(p.m.k==='note'||p.m.k==='blink'){l.push(at0([bar('#c98f52',[0,-.18,-p.d/2-.25],[0,-.18,p.d*.3],.045),part(ball,'#e2402e',[0,-.18,p.d*.3],[0,0,0],[.07,.07,.07])],p.a,p.r,p.y));const q=mesh([[0,-1],[0,1],[1,0],[-1,0]].flatMap(([x,z])=>[-.36,0,.36].map(k=>box(p.c?'#5cc4f2':'#ffe14d',x?x*p.w/2:k*p.w,-.03,z?z*p.d/2:k*p.d,x?.035:.3,.02,x?.3:.035))),solid,false,world);place(q,p.a,p.r,p.y);o.userData.ghost=q}
     if(p.m.k==='drop')l.push(at0(arm('#8a6c48',.5,0,p.h,.1),p.a,CORE+.27,p.y))}
-  for(const h of T.hurts){const l=S[h.part];
+  yield;for(const h of T.hurts){const l=S[h.part];
     if(h.k==='ball'){const o=new THREE.Mesh(...BASKET);o.castShadow=true;o.userData={keep:1,h};world.add(o);V_.balls.push(o)}
     if(h.k==='spin'){const o=new THREE.Mesh(SWEEP,shiny);o.castShadow=true;o.userData={keep:1,h};o.position.set(h.r*Math.sin(h.a),h.y,h.r*Math.cos(h.a));world.add(o);V_.spins.push(o)}
     if(h.k==='swing'){const o=new THREE.Group(),g=new THREE.Mesh(SWINGG,shiny);g.castShadow=true;g.userData.keep=1;o.add(g);o.userData={h,g};place(o,h.a,h.r,h.y);world.add(o);V_.swings.push(o);l.push(at0([bar(TRACK,[-.24,0,CORE-h.r],[-.24,0,.06],.05),bar(TRACK,[.24,0,CORE-h.r],[.24,0,.06],.05),bar(TRACK,[-.24,-.6,CORE-h.r],[-.24,0,-.5],.04),bar(TRACK,[.24,-.6,CORE-h.r],[.24,0,-.5],.04),part(slab(.74,.9,.08,.05,.02),TRACK,[0,-.28,CORE-h.r+.04])],h.a,h.r,h.y))}
@@ -125,7 +129,7 @@ function raise(T){if(tower){world.traverse(o=>{if(o.isMesh&&!o.userData.keep)o.g
   const y=T.top;S[S.length-1].push(at0([...[-1,1].flatMap(s=>[bar('#c8503f',[s*.85,0,-.35],[s*.62,2.3,0],.065),bar('#c8503f',[s*.85,0,.35],[s*.62,2.3,0],.065),bar('#c8503f',[s*.8,.55,-.27],[s*.8,.55,.27],.045)]),bar('#c8503f',[-.75,2.3,0],[.75,2.3,0],.08),bar('#eef2f8',[0,0,-1.9],[0,5.2,-1.9],.05),part(ball,'#ffc62e',[0,5.25,-1.9],[0,0,0],[.11,.11,.11])],0,0,y));
   const lathe=new THREE.LatheGeometry([[0,.0],[.12,0],[.2,-.06],[.27,-.24],[.33,-.52],[.42,-.74],[.56,-.88],[.6,-.96],[.55,-.97],[.46,-.86],[.3,-.62],[0,-.6]].map(([a,b])=>new THREE.Vector2(a,b)),32);V_.bell=new THREE.Group();V_.bell.position.set(0,y+2.26,0);const bm=mesh([part(lathe,'#ffc52e'),part(new THREE.TorusGeometry(.45,.02,8,36).rotateX(PI/2),'#d99a10',[0,-.76,0]),part(ball,'#8a5a10',[0,-1.02,0],[0,0,0],[.12,.12,.12]),bar('#8a5a10',[0,-.6,0],[0,-1.0,0],.03),part(rod(.05,.05,.14),'#d99a10',[0,.04,0])],BELLM,true,V_.bell);world.add(V_.bell);
   V_.flag=new THREE.Mesh(new THREE.PlaneGeometry(1.7,1,14,1).translate(.85,0,0),FLAGM);V_.flag.position.set(0,y+4.6,-1.9);V_.flag.castShadow=true;world.add(V_.flag);const bk=new THREE.Mesh(V_.flag.geometry,FLAGB);bk.userData.keep=1;V_.flag.add(bk);
-  S.forEach(l=>mesh(l.flat(5),solid,true,world));
+  for(const l of S){yield;mesh(l.flat(5),solid,true,world)}
   V_.stars=T.stars;return V_}
 const BELLM=paint({roughness:.22,emissive:'#5a3600',emissiveIntensity:.5,side:THREE.DoubleSide}),FLAGM=new THREE.MeshStandardMaterial({roughness:.9,map:texture(canvas(340,200,(x,w,h)=>{x.fillStyle='#2f6fc4';x.fillRect(0,0,w,h);x.fillStyle='#ffc62e';x.fillRect(0,h-34,w,34);x.fillStyle='#fff';x.font='92px '+FONT;x.textAlign='center';x.textBaseline='middle';x.fillText('ORCUTT',w/2,86,w-40)}))});
 // the name reads the right way round from behind too
@@ -193,7 +197,7 @@ const SPRING=(()=>{const pts=[];for(let i=0;i<=60;i++){const a=i/60*TAU*3.2;pts.
 const WING=(()=>{const f=(l,c)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(l.flat(),3));g.computeVertexNormals();return part(g,c)},A=[0,.06,0],B=[.5,.2,-.07],D=[.44,-.02,-.1],E=[.3,-.13,-.07],F=[0,-.13,0];return join([f([A,B,D],'#ffffff'),f([A,D,B],'#e4ecf6'),f([A,D,E],'#eaf1f9'),f([A,E,D],'#d5dfec'),f([A,E,F],'#ffffff'),f([A,F,E],'#e4ecf6'),bar('#8fb4dc',A,B,.006),bar('#b9cfe8',A,D,.004),bar('#b9cfe8',A,E,.004)])})();
 const bubble=new THREE.Mesh(new THREE.SphereGeometry(1,32,20),new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{k:{value:1}},vertexShader:'varying vec3 n,v;void main(){vec4 p=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-p.xyz);gl_Position=projectionMatrix*p;}',fragmentShader:'uniform float k;varying vec3 n,v;void main(){float f=pow(1.-abs(dot(n,v)),2.2);vec3 c=mix(vec3(.55,.85,1.),vec3(1.,.75,.95),n.y*.5+.5);float s=smoothstep(.984,.994,dot(n,normalize(vec3(-.45,.6,.66))));gl_FragColor=vec4(mix(c,vec3(1.),s),(f*.75+.07+s*.55)*k);\n#include <colorspace_fragment>\n}'}));bubble.renderOrder=6;scene.add(bubble);
 const tag=(n,c)=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:texture(canvas(256,80,(x,w,h)=>{x.fillStyle=c;x.beginPath();x.roundRect(28,6,200,66,33);x.fill();x.fillStyle='#fff';x.font='46px '+FONT;x.textAlign='center';x.textBaseline='middle';x.fillText(n,128,42)})),transparent:true,depthWrite:false,toneMapped:false}));s.scale.set(.96,.3,1);s.renderOrder=7;return s};
-async function man(look,i){const st=await makeStudent();await st.set(look);const at=new THREE.Group(),tip=new THREE.Group();at.add(tip);st.root.scale.setScalar(SIZE);st.root.position.y=-.43*SIZE;tip.position.y=.43*SIZE;tip.add(st.root);scene.add(at);
+async function man(look,i){const st=await makeStudent();await st.set(look,breath);const at=new THREE.Group(),tip=new THREE.Group();at.add(tip);st.root.scale.setScalar(SIZE);st.root.position.y=-.43*SIZE;tip.position.y=.43*SIZE;tip.add(st.root);scene.add(at);
   const q={i,st,at,tip,look,P:K.newPose(),A:K.newPose(),B:K.newPose(),C:K.newPose(),fresh:true,yaw:0,ph:i*.23,air:0,land:0,fall:0,float:0,leap:0,shown:{},off:{Left:{x:0,y:0,z:0,pitch:0},Right:{x:0,y:0,z:0,pitch:0}},job:0,stun:0,spinT:0,mood:0,run:0,sf:0,sl:0,feet:null,fw:0,extra:[],py:0,name:null};
   if(!i){for(const s of['Left','Right']){const f=mesh(SPRING,shiny,true,st.root);f.visible=false;f.userData={k:'spring',s};q.extra.push(f);const g=mesh(WING,paint({side:THREE.FrontSide,emissive:'#ffffff',emissiveIntensity:.38}),true,st.bones.Spine02);g.scale.set(s==='Left'?1.2:-1.2,1.2,1.2);g.material.side=THREE.DoubleSide;g.position.set(s==='Left'?.03:-.03,.03,-.1);g.visible=false;g.userData={k:'wings',s};q.extra.push(g)}}
   else{q.name=tag(FRIENDS[i-1].n,TINT[i]);at.add(q.name);q.name.position.y=SIZE+.42}
@@ -349,11 +353,12 @@ let stepT=0;
 
 /* ---------- keeping up on slow computers: extra sharpness and shadows go first, but the picture never gets coarser than the screen's own size ---------- */
 const DPR=devicePixelRatio||1,TIER=[[Math.min(2,DPR),2048],[Math.min(1.5,DPR),1024],[Math.min(1.25,DPR),1024],[Math.min(1,DPR),1024],[Math.min(1,DPR),0]];let tier=0,times=[],first=0,settled=false;
-function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.castShadow!==s>0;R.setPixelRatio(p);sun.castShadow=s>0;if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize();if(lit&&G)for(let i=0;i<2;i++)R.render(scene,camera)}   // without shadows everything needs other shaders, and the students are missing from the first picture made with them
+function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.castShadow!==s>0;R.setPixelRatio(p);sun.castShadow=s>0;if(lit)noShade.back();if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize();if(lit&&G)for(let i=0;i<2;i++)R.render(scene,camera)}   // without shadows everything needs other shaders, and the students are missing from the first picture made with them
 function resize(){R.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/Math.max(1,innerHeight);puffM.uniforms.h.value=innerHeight*R.getPixelRatio()/2/Math.tan(23*PI/180)}
 addEventListener('resize',resize);
 // the middle one of 80 frames counts, so a short hitch changes nothing. If less detail does not make it faster (a 30 Hz screen, a battery saver), the sharp picture comes back
-function pace(ms){if(settled||title||paused||ms>200)return;times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];first||=mid;if(mid<=23){settled=tier>0;return}if(tier<TIER.length-1)return quality(tier+1);settled=true;if(mid>first*.85)quality(0)}
+const noShade=lighter(R,scene,camera,sun);
+function pace(ms){if(settled||title||paused||ms>200)return;noShade.step();times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];first||=mid;if(mid<=23){settled=tier>0;return}if(tier<TIER.length-1){noShade.ask();const to=nextStep(TIER,tier);return to<TIER.length-1||noShade.done?quality(to):0}settled=true;if(mid>first*.85)quality(0)}
 
 
 /* ---------- playing ---------- */
@@ -368,10 +373,10 @@ function wipe(){scraps.length=puffs.length=stars.length=0;left=0;shake=0;hint=''
 function begin(){try{best=HOST?HOST.best||0:+localStorage.climbBest||0;known=best>0||localStorage.climbTaught==='1'}catch(e){best=0}title=false;audio();if(AC&&AC.state==='suspended')AC.resume();$('start').hidden=$('pick').hidden=$('end').hidden=true;document.body.classList.add('live');wipe();seenHints=new Set();G=newGame(Math.random);beaten=false;beat=0;$('banner').classList.remove('on');banner=0;G.start();for(const e of G.events.splice(0))happened(e,G);clearInput();paused=false;$('paused').hidden=true;focus();was=performance.now()}
 // the picture behind the title: the three of them on the first lockers, and the tower going up behind them
 function pose(){let s=5;const g=newGame(()=>((s=(s*16807)%2147483647)/2147483647),{parts:['lockers','drawers','books']});g.start();g.events.length=0;[1,0,2].forEach((id,i)=>{const p=g.T.pieces.filter(p=>p.part===1)[i*2],c=g.climbers[id],r=p.r+.15;Object.assign(c,{x:r*Math.sin(p.a),y:p.y,z:r*Math.cos(p.a),on:p})});return g}
-(async()=>{try{mute(muted);if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');quality(0);const bar=v=>$('bar').style.width=v*100+'%';bar(.15);let n=0;await Promise.all([HOST&&HOST.look||LOOK,...PALS].map((l,i)=>man(l,i).then(()=>bar(.2+.2*++n))));
+(async()=>{try{mute(muted);fetchLooks([HOST&&HOST.look||LOOK,...PALS]);early(R,scene,camera);if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');quality(0);const bar=v=>$('bar').style.width=v*100+'%';bar(.15);let n=0;await Promise.all([HOST&&HOST.look||LOOK,...PALS].map((l,i)=>man(l,i).then(()=>bar(.2+.2*++n))));
     // every kind of wall, piece and danger is drawn once now, so nothing has to be prepared in the middle of a climb
-    const g=newGame(()=>.5,{parts:Object.keys(PARTS)});g.start();raise(g.T);G=g;for(const q of men)for(const e of q.extra)e.visible=true;bubble.visible=true;fling(scraps,SC,0,-9,0,'#fff',1,.1,1);fling(stars,60,0,-9,0,'#fff',1,.1,1);puff(0,-9,0,'#fff',1,1);bits(.001);drawStars(g,0,20);const cull=[];scene.traverse(o=>{if(o.frustumCulled){o.frustumCulled=false;cull.push(o)}});R.compile(scene,camera);R.render(scene,camera);cull.forEach(o=>o.frustumCulled=true);scraps.length=stars.length=puffs.length=0;bubble.visible=false;for(const q of men)for(const e of q.extra)e.visible=false;
-    G=pose();raise(G.T);bar(1);draw(G,.016,0,0);requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent='Start';$('load').hidden=true;$('go').focus()}
+    const g=newGame(()=>.5,{parts:Object.keys(PARTS)});g.start();await slowly(g.T);G=g;for(const q of men)for(const e of q.extra)e.visible=true;bubble.visible=true;fling(scraps,SC,0,-9,0,'#fff',1,.1,1);fling(stars,60,0,-9,0,'#fff',1,.1,1);puff(0,-9,0,'#fff',1,1);bits(.001);drawStars(g,0,20);const cull=[];scene.traverse(o=>{if(o.frustumCulled){o.frustumCulled=false;cull.push(o)}});await programs(R,scene,camera);R.render(scene,camera);cull.forEach(o=>o.frustumCulled=true);scraps.length=stars.length=puffs.length=0;bubble.visible=false;for(const q of men)for(const e of q.extra)e.visible=false;
+    {const g=pose();await slowly(g.T);G=g}bar(1);draw(G,.016,0,0);requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent='Start';$('load').hidden=true;$('go').focus()}
   catch(e){console.error(e);$('load').hidden=true;$('go').textContent='Try again';$('go').disabled=false;$('go').onclick=()=>location.reload()}})();
 // for the tests in tools/climb: stop the clock and step it by hand
 if(QS.has('test'))window.CLIMB={get G(){return G},set G(g){wipe();$('pick').hidden=true;G=g;for(const e of G.events.splice(0))happened(e,G)},THREE,begin,advance,I,quality:l=>{settled=true;quality(l)},R,scene,camera,newGame,men,choose,known:v=>{known=v},hold:v=>{hold=v},set auto(f){input=f},get tier(){return tier},pace,get tower(){return tower},get cam(){return[camA,camY]}};

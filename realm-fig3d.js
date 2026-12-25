@@ -7,23 +7,24 @@
    All figures share one hidden WebGL canvas (a sheet with one cell per figure).
    In a land with a 3D arena (realm-arena3d.js) they stand in the place itself instead: one picture of everything, drawn by fig.draw. */
 import * as THREE from './three.module.min.js';
-import * as A3 from './realm-arena3d.js?v=202612241022';
+import * as A3 from './realm-arena3d.js?v=202612252332';
 import * as LFX from './renbattle/live-fx.js';
 import {clear} from './renbattle/shelf.js';
-import {thinShadows,letGo} from './realm-light.js?v=202612241022';
+import {thinShadows,letGo} from './realm-light.js?v=202612252332';
 
-const CHAMP={fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick',beav:'burl',crab:'brakk',lynx:'voltan',glass:'lysa',phx:'solenne',crane:'origa',tort:'garrow',bug:'tink',bas:'vexis',shroom:'pip',herb:'sage',stag:'thorne',lance:'milo',med:'brenna'};
+const CHAMP={fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick',beav:'burl',crab:'brakk',lynx:'voltan',glass:'lysa',phx:'solenne',crane:'origa',tort:'garrow',bug:'tink',bas:'vexis',shroom:'pip',herb:'sage',stag:'thorne',lance:'milo',med:'brenna',pan:'kestran',sal:'ignis',raven:'corvin',star:'aster'};
 // champions made in Tripo have their own file: it faces them the right way, turns their heads and knows their moves
-// (the first seven were rebuilt together and share one, Origa, Garrow, Tink, Vexis, Pip, Sage, Thorne, Milo and Brenna too)
-const rebuilt=name=>()=>import('./renbattle/rebuilt3d.js').then(m=>{LFX.fetchFx(name).catch(()=>{});return m.champion(name)});
-const TRIPO={...Object.fromEntries(['kai','fern','crag','nyx','arlo','digby','chime','origa','garrow','tink','vexis','pip','sage','thorne','milo','brenna'].map(n=>[n,rebuilt(n)])),brontos:()=>import('./renbattle/brontos3d.js').then(m=>[m.makeBrontos,m.BRONTOS]),
-  renfire:()=>import('./renbattle/renfire3d.js').then(m=>[m.makeRenfire,m.RENFIRE]),
-  wick:()=>import('./renbattle/wick3d.js').then(m=>[m.makeWick,m.WICK]),
-  burl:()=>import('./renbattle/burl3d.js').then(m=>[m.makeBurl,m.BURL]),
-  brakk:()=>import('./renbattle/brakk3d.js').then(m=>[m.makeBrakk,m.BRAKK]),
-  voltan:()=>import('./renbattle/voltan3d.js').then(m=>[m.makeVoltan,m.VOLTAN]),
-  lysa:()=>import('./renbattle/lysa3d.js').then(m=>[m.makeLysa,m.LYSA]),
-  solenne:()=>import('./renbattle/solenne3d.js').then(m=>[m.makeSolenne,m.SOLENNE])};
+// (the first seven were rebuilt together and share one, Origa, Garrow, Tink, Vexis, Pip, Sage, Thorne, Milo, Brenna, Brontos, Kestran, Ignis, Corvin and Aster too)
+const code=f=>rlAgain(f);   // asked for again when the connection was lost (realm-line.js)
+const rebuilt=name=>()=>code(()=>import('./renbattle/rebuilt3d.js')).then(m=>{LFX.fetchFx(name).catch(()=>{});return m.champion(name)});
+const TRIPO={...Object.fromEntries(['kai','fern','crag','nyx','arlo','digby','chime','origa','garrow','tink','vexis','pip','sage','thorne','milo','brenna','brontos','kestran','ignis','corvin','aster'].map(n=>[n,rebuilt(n)])),
+  renfire:()=>code(()=>import('./renbattle/renfire3d.js')).then(m=>[m.makeRenfire,m.RENFIRE]),
+  wick:()=>code(()=>import('./renbattle/wick3d.js')).then(m=>[m.makeWick,m.WICK]),
+  burl:()=>code(()=>import('./renbattle/burl3d.js')).then(m=>[m.makeBurl,m.BURL]),
+  brakk:()=>code(()=>import('./renbattle/brakk3d.js')).then(m=>[m.makeBrakk,m.BRAKK]),
+  voltan:()=>code(()=>import('./renbattle/voltan3d.js')).then(m=>[m.makeVoltan,m.VOLTAN]),
+  lysa:()=>code(()=>import('./renbattle/lysa3d.js')).then(m=>[m.makeLysa,m.LYSA]),
+  solenne:()=>code(()=>import('./renbattle/solenne3d.js')).then(m=>[m.makeSolenne,m.SOLENNE])};
 // monsters: one file knows them all. key: what tells two figures apart
 const foeOf=id=>id.startsWith('m:')&&id.slice(2);
 const kind=box=>{const id=box.dataset.id;return CHAMP[id]||foeOf(id)&&id+(box.dataset.c||'')};
@@ -32,6 +33,7 @@ const MOVE=['slash','bolt','ward'];           // skill 1, 2, 3
 const VW=560,VH=420,FX=260,FY=308,VIEW=[VW,VH,FX,FY]; // a monster can ask for a bigger space: [width, height, feet x, feet y]
 const V=(x,y,z)=>new THREE.Vector3(x,y,z);
 
+rlLinePics(THREE);
 let R=null,dead=false,scene,cam,sun,rim,hemi,full=false;
 function gl(){if(R||dead)return R;
   try{R=new THREE.WebGLRenderer({antialias:true,alpha:true,premultipliedAlpha:true,powerPreference:'low-power'})}catch(e){dead=true;return null}
@@ -56,7 +58,7 @@ const faces=(f,v)=>v.copy(f.fwd).applyQuaternion(f.bone.getWorldQuaternion(_q));
 const playing=()=>full&&!!document.querySelector('.rlb-u:not(.wait) .rlb-spr.fig3d')&&!document.querySelector('.cmx');   // before a fight everybody waits for the last one, so there it goes as fast as it can
 const breaks=()=>{let t=performance.now();return async()=>{if(performance.now()-t<12)return;if(playing())await new Promise(r=>setTimeout(r));t=performance.now()}};
 async function build(id,stage,side=1,spot=null){const rest=breaks(),foe=foeOf(id),ch=spot?kind(spot):CHAMP[id];
-  let api,moves=null,view=VIEW,tall=0;if(foe){if(foe.startsWith('cap_'))LFX.fetchFx('captains',foe.slice(4)).catch(()=>{});const m=await import('./renbattle/foe3d.js');moves=m.FOES[foe].moves;[tall,...view]=spot.dataset.fit.split(',').map(Number);api=await m.makeFoe(foe,spot.dataset.c)}
+  let api,moves=null,view=VIEW,tall=0;if(foe){if(foe.startsWith('cap_')){LFX.fetchFx('captains',foe.slice(4)).catch(()=>{});if(typeof CAP_WAY==='object'&&CAP_WAY[foe])LFX.fetchFx('capways').catch(()=>{})}if(spot.closest('.rlboss'))LFX.fetchFx('bosses').catch(()=>{});if(typeof MON_HOME==='object'&&MON_HOME[foe])LFX.fetchFx('monsters').catch(()=>{});const m=await code(()=>import('./renbattle/foe3d.js'));moves=m.FOES[foe].moves;[tall,...view]=spot.dataset.fit.split(',').map(Number);api=await m.makeFoe(foe,spot.dataset.c)}
   else{const[make,M]=await TRIPO[ch]();moves=M;api=await make(stage)}
   const F={api,ch,stage,side,show:!!(spot&&spot.closest('[data-room]')),tripo:moves,t:0,wait:0,move:'',size:1,view,tall,foe};
   F.hold=new THREE.Group();F.hold.matrixAutoUpdate=false;F.hold.add(api.root);scene.add(F.hold);api.root.visible=false;api.play('idle',{fade:0});
@@ -84,11 +86,11 @@ async function learnRun(F,rest){let hip=F.hip;if(!hip)F.api.root.traverse(o=>{if
    skin: a few hundred points of a figure's surface. body: what others must not enter (a champion's hands and weapon don't count).
    trunk: what he must not push into others himself: everything but his arms, wings and tail */
 const TRUNK=/hips?$|pelvis|waist|spine|trunk|chest|neck|head|jaw|clavicle|shoulder|thigh|calf|leg|foot|toe|body|core|top$|pT\d|knee|paw|fup|flow|hlow|hcan|shell/i,LOOSE=/hand|pinky|thumb|fing|index|middle|ring|tass|pin$|arrow|nock|tip|_w\d|wing/i;
-async function skin(F,rest){const seen=new Set(),q=F.h*.045;F.body=[];F.trunk=[];F.lunge={};F.wide=0;F.api.root.updateMatrixWorld(true);
+async function skin(F,rest){const seen=new Set(),q=F.h*.045;F.body=[];F.trunk=[];F.lunge={};F.wide=F.across=0;F.api.root.updateMatrixWorld(true);
   for(const o of skins(F.api.root)){const g=o.geometry.attributes,B=o.skeleton.bones.map(b=>b.name);
     for(let i=0;i<g.position.count;i++){if(!(i&511))await rest();let w=0,j=0;for(let k=0;k<4;k++){const v=g.skinWeight.getComponent(i,k);if(v>w){w=v;j=g.skinIndex.getComponent(i,k)}}
       o.getVertexPosition(i,_p);_p.applyMatrix4(o.matrixWorld);const t=TRUNK.test(B[j]),c=[_p.x,_p.y,_p.z].map(v=>Math.round(v/q)).join()+t;if(seen.has(c))continue;seen.add(c);
-      if(t)F.trunk.push([o,i]);if(t||F.foe||!LOOSE.test(B[j])){F.body.push([o,i]);if(_p.y<F.h*.5&&!/tail|t\d$/i.test(B[j]))F.wide=Math.max(F.wide,Math.hypot(_p.x-F.mid.x,_p.z-F.mid.z))}}}}
+      if(t)F.trunk.push([o,i]);if(t||F.foe||!LOOSE.test(B[j])){F.body.push([o,i]);F.across=Math.max(F.across,Math.abs(_p.z-F.mid.z));if(_p.y<F.h*.5&&!/tail|t\d$/i.test(B[j]))F.wide=Math.max(F.wide,Math.hypot(_p.x-F.mid.x,_p.z-F.mid.z))}}}}
 const skins=root=>{const L=[];root.traverse(o=>{if(o.isSkinnedMesh)L.push(o)});return L};
 const CELL=.3,cellOf=(l,y)=>Math.round(l/CELL)*1000+Math.round(y/CELL);
 // how far forward he comes during his skill k, for each patch of his front: [sideways, up] -> units of the place. Tried out once, in the moment before he sets out
@@ -133,6 +135,9 @@ function pose(F,dt){const o=F.api.root;
   if(F.was){F.was.forEach(([p,q,s],i)=>{F.nodes[i].position.copy(p);F.nodes[i].quaternion.copy(q);F.nodes[i].scale.copy(s)});F.was=null;o.updateMatrixWorld(true)}
   live(F,dt);
   if(F.runOff){F.runW+=((F.api.name==='run'?1:0)-F.runW)*Math.min(1,dt*9);if(F.runW>.01)o.position.add(F.moved=F.runOff.clone().multiplyScalar(F.runW))}
+  // a move that swings his whole body around his feet (round: from when to when): on an upright phone he turns around his own middle instead, or he leaves the picture
+  const M=F.tripo&&F.tripo[F.api.name],round=M&&M.round&&F.hip&&!F.show&&bhTall()?M.round:null;
+  if(round){const t=F.api.time(),w=ease(round[0],round[0]+.25,t)*(1-ease(round[1]-.25,round[1],t));if(w>0){o.updateMatrixWorld(true);const p=F.hip.getWorldPosition(V()),v=V(F.mid.x-p.x,0,F.mid.z-p.z).multiplyScalar(1.4*w);o.position.add(v);F.moved=F.moved?F.moved.add(v):v}}
   // held in the air, falling and lying: his hips stay above his spot, wherever the move would take them
   if(F.pin){F.pin=Math.min(1,F.pin+dt*5);o.updateMatrixWorld(true);const p=F.hip.getWorldPosition(V());const v=V(F.mid.x-p.x,0,F.mid.z-p.z).multiplyScalar(F.pin);o.position.add(v);F.moved=F.moved?F.moved.add(v):v}
   if(!F.over)return;
@@ -162,7 +167,7 @@ function react(F,name){const knee=F.move==='kneel',low=F.api.rest&&F.api.rest()=
 // thrown to the floor and up again, both made from his defeat: [on his feet, lying], in seconds of that clip.
 // A third number: he gets up straight from the one pose to the other (Pip: his cap flies high in between and would do so again).
 // He lands on his own spot, his hips right under the place he was dropped from, and he gets up along the same way (learnRise)
-const FALL={renfire:[.28,1],kai:[.6,1.1],digby:[.6,1.1],chime:[.6,1.1],brontos:[.54,1.3],crag:[.6,1.1],wick:[.46,1],burl:[.5,1],brakk:[.5,1],nyx:[.6,1.1],fern:[.6,1.1],arlo:[.6,1.1],voltan:[.5,1],lysa:[.52,1.02],solenne:[.62,1.14],origa:[.6,1.1],garrow:[.2,.92],tink:[1.22,1.9],vexis:[.85,1.5],pip:[.03,1.06,1],sage:[.56,1.16],thorne:[.66,1.44],milo:[.4,1],brenna:[.4,1.25]};
+const FALL={renfire:[.28,1],kai:[.6,1.1],digby:[.6,1.1],chime:[.6,1.1],brontos:[.4,1],crag:[.6,1.1],wick:[.46,1],burl:[.5,1],brakk:[.5,1],nyx:[.6,1.1],fern:[.6,1.1],arlo:[.6,1.1],voltan:[.5,1],lysa:[.52,1.02],solenne:[.62,1.14],origa:[.6,1.1],garrow:[.2,.92],tink:[1.22,1.9],vexis:[.85,1.5],pip:[.03,1.06,1],sage:[.56,1.16],thorne:[.66,1.44],milo:[.4,1],brenna:[.4,1.25],kestran:[.5,1.3],ignis:[.5,1.3],corvin:[.5,1.3],aster:[.5,1.3]};
 const LAND=.24,RISE=1.25;                    // seconds until he lies still, and to get up
 const fallOf=F=>{const m=moveInfo(F,'down'),[on,off]=FALL[F.ch]||[m.a+(m.b-m.a)*.22,m.a+(m.b-m.a)*.5];return[on,Math.min(off,m.b-.05)]};
 const ease=(a,b,t)=>{t=Math.max(0,Math.min(1,(t-a)/(b-a)));return t*t*(3-2*t)};
@@ -192,9 +197,9 @@ function fallStep(F,dt){const f=F.fall,up=(f.t+dt-LAND-f.lie)/RISE;f.t+=dt;if(up
 
 /* ---------- drawing ---------- */
 // download a team's models ahead of time, so they are at hand when a battle starts (files only: nothing is built or drawn)
-const asked=new Set(),MOVES=['brontos'],NEW={kai:'?6',fern:'?6',crag:'?6',nyx:'?8',arlo:'?6',digby:'?6',chime:'?6',origa:'?6',garrow:'?6',tink:'?6',vexis:'?6',pip:'?6',sage:'?6',thorne:'?6',milo:'?6',brenna:'?6',wick:'?6',brontos:'?2'}; // MOVES: keeps his moves in a second file. NEW: VER in renbattle/rebuilt3d.js, for wick VER in wick3d.js, for brontos VER in brontos3d.js
+const asked=new Set(),NEW={renfire:'?3',kai:'?7',fern:'?7',crag:'?7',nyx:'?9',arlo:'?7',digby:'?7',chime:'?6',origa:'?6',garrow:'?6',tink:'?6',vexis:'?7',pip:'?6',sage:'?6',thorne:'?7',milo:'?7',brenna:'?7',kestran:'?7',ignis:'?6',corvin:'?6',aster:'?6',wick:'?6',brontos:'?7',brakk:'?2',burl:'?2'}; // NEW: VER in renbattle/rebuilt3d.js, for wick VER in wick3d.js, for renfire, brakk and burl VER in their own files
 function fetchTeam(list){for(const[id,stage]of list){const ch=CHAMP[id],k=ch+'-'+stage;if(!ch||asked.has(k))continue;asked.add(k);
-  for(const f of[k+'.glb'+(NEW[ch]||''),...(MOVES.includes(ch)?[k+'.moves.glb']:[])])fetch(new URL('models/'+f,import.meta.url),{priority:'low'}).then(r=>r.arrayBuffer()).catch(()=>{});
+  fetch(new URL('models/'+k+'.glb'+(NEW[ch]||''),import.meta.url),{priority:'low'}).then(r=>r.arrayBuffer()).catch(()=>{});
   TRIPO[ch]().catch(()=>{})}}
 const figs=new Map();                        // canvas -> figure
 const byUid=uid=>{const u=document.getElementById('rlu-'+uid),cv=u&&u.querySelector('.rl-artcv');return cv&&figs.get(cv)};
@@ -255,7 +260,9 @@ function draw(now){const box=full&&!dead&&A3.arena.place&&A3.wanted();if(!box)re
     // his health bar: over the middle of his body and head, on top of what he wears there. While he is folded up (F.squash) it stays where it was
     const[lx,ly,lk]=A3.onStage(F.see.p,1);let x=0,n=0,y=1e9;for(const b of F.mass){x+=A3.onStage(b.getWorldPosition(_p),1)[0];n++}x=n?x/n:lx;if(F.head)x=(x+A3.onStage(F.head.bone.getWorldPosition(_p),1)[0])/2;
     for(const[o,i]of F.crown){o.getVertexPosition(i,_p);y=Math.min(y,A3.onStage(_p.applyMatrix4(o.matrixWorld),1)[1])}if(F.api.firePos&&!F.dead)y=Math.min(y,A3.onStage(F.api.firePos(_p,.6),1)[1]);if(y>1e8)y=ly-lk*F.unitH;if(F.api.rest)y=Math.min(y,ly-lk*F.unitH*.22);   // never under the floor with him
-    const T=F.over3||(F.over3=[(x-lx)/lk,(y-ly)/lk]),q=F.squash?0:1-Math.exp(-dt*24);T[0]+=((x-lx)/lk-T[0])*q;T[1]+=((y-ly)/lk-T[1])*q;F.top3=[lx+T[0]*lk,ly+T[1]*lk]}
+    if(F.dead)F.dives=0;else if(F.dives===1&&F.head&&F.head.bone.getWorldPosition(_p).y<BH.floor+F.unitH*.2)F.dives=2;   // from here on it stays and fades (away)
+    const T=F.over3||(F.over3=[(x-lx)/lk,(y-ly)/lk]),q=F.squash&&F.squash[1]<.999?0:F.gone||(F.back=(F.back||0)-dt*vSp())>0?1:1-Math.exp(-dt*24*vSp());if(F.gone)F.back=.6;   // just come out of the ground: it goes up with him, not after him
+   T[0]+=((x-lx)/lk-T[0])*q;T[1]+=((y-ly)/lk-T[1])*q;F.top3=[lx+T[0]*lk,ly+T[1]*lk]}
   ripen(list)}
 /* While the loading picture is up, one fighter after another gets ready what would hold the picture up in the middle of his first skills: what his effects
    need (LFX.ready; missing for some minutes after an update, while a browser still holds the older file), and how far forward he comes in his close attacks (lungeOf). Who joins a fight that is already going on learns the second when he needs it */
@@ -280,6 +287,8 @@ function frame(cvs,now,speed){
   if(aside.size&&!group()){for(const F of aside.values())drop(F);aside.clear()}
   if(!cvs.length)leave();
   const box=A3.ready(scene);if(!box&&full)flat(list);
+  // while the place and the fighters are on their way, the drawing programs of the skills are made already
+  if(cvs.length&&(box?!list.length:A3.arena.busy)&&gl())A3.early(R,scene,sun,LFX.lights);
   if(!list.length||!box&&A3.arena.busy)return;
   if(box)return whole(list,now,speed);
   // 30 frames a second is plenty for figures this size, and leaves room for the effects
@@ -313,6 +322,10 @@ export const fig={
   shade(cv){const F=figs.get(cv);return F&&F.dark?[R.domElement,...F.dark,F.dead?SHADE*.6:SHADE]:null},
   // is the battle in a 3D arena, its picture, and where a fighter's health bar goes there: [x, y] on the stage
   get full(){return full},draw,over(el){const cv=full&&el.querySelector('.rl-artcv'),F=cv&&figs.get(cv);return F&&F.top3||null},
+  // hide him or show him again, for the skills drawn in realm-arenafx.js
+  hide(uid,on){const u=document.getElementById('rlu-'+uid),F=u&&figs.get(u.querySelector('.rl-artcv'));if(F)F.gone=on?1:0},
+  // is he out of sight right now (Digby under the floor, Vexis in his venom, Nyx among her moths)? Then his name and health bar go too. 1: he is, 2: he is just coming out of it
+  away(el){const cv=full&&el.querySelector('.rl-artcv'),F=cv&&figs.get(cv);return F?F.gone||F.dives===2?1:F.back>.45?2:0:0},
   has(uid){const u=document.getElementById('rlu-'+uid),cv=u&&u.querySelector('.rl-artcv');return !!(cv&&figs.has(cv)&&figs.get(cv).at)},
   // where the health bar goes: [x, y] in the 240-wide hero box
   tag(cv){const F=figs.get(cv);return F&&F.tag||null},
@@ -329,6 +342,10 @@ export const fig={
   // given(uid, effect): does this skill give it to him. wait: he only sets out now, and strikes with strike() on what this gives
   // single 3D pieces of a captain's skill (renbattle/fx/captains.js): `what` for those it is for. False when they can't be shown now
   thing(uid,foes,what,...a){const F=full&&byUid(uid),T=foes.map(byUid).filter(q=>q&&q.see);return!!(F&&!F.dead&&(T.length||!foes.length)&&LFX.cast(F,0,T,[],null,['captains',what,a]))},
+  // own way home after a blow. from: whose they are (bosses, monsters or capways in renbattle/fx/), land: whose colors it has. Null: he runs, as everybody does
+  wayHome(uid,from,what,land){const F=full&&byUid(uid);return F&&!F.dead?LFX.cast(F,0,[],[F,...[...figs.values()].filter(G=>G!==F&&G.side===F.side&&!G.dead&&G.see&&G.unit.isConnected)],null,[from,what,[land],1]):null},
+  // what a captain leaves behind him on his way in, for `time` seconds
+  wayIn(uid,what,land,time){const F=full&&byUid(uid);if(F&&!F.dead)LFX.cast(F,0,[],[F],null,['capways','rush',[what,land,time]])},
   live(uid,k,foes,team,given,wait){const F=byUid(uid),of=l=>l.map(t=>byUid(t)||A3.thing(t)).filter(q=>q&&q.see),L=F&&!F.dead?LFX.cast(F,k,of(foes),of(team),given):null;if(L){L.strike=()=>{L.struck=1;strike(F,k,F.tripo[MOVE[k]].beat)};if(!wait)L.strike()}return L},
   idle(uid,fade=0){const F=byUid(uid);if(F&&!F.dead){F.move='';F.rate=1;F.api.play('idle',{fade})}},
   // the blow begun with move(): waits until the figure itself is there. On a slow computer the picture runs behind the clock, and the hit would come before his teeth do
@@ -338,9 +355,11 @@ export const fig={
   // how far from a spot of the floor he has to stop, so that his body doesn't enter anybody's while he strikes along dir; to: the one he strikes (of the others only what is right beside that spot counts), thing: a bell or a fire he strikes (0: nobody can tell, or nobody is there)
   room(uid,k,at,dir,to,thing){const F=full&&byUid(uid);return F&&!F.dead&&F.see?roomFor(F,k,at,dir,thing,to==null?null:byUid(to)):0},
   // how wide he is near the floor, from his middle
+  // how far he reaches to either side while he stands, in units of the place (0: not known yet)
+  across(uid){const F=byUid(uid);return F&&F.unitH&&F.across?F.across*F.unitH/F.h:0},
   girth(uid){const F=byUid(uid);return F&&F.unitH?F.wide*F.unitH/F.h:1},
   // how he waits from now on: under water ('under'), or as always ('pose'). Gives how he waits now
-  stance(uid,name){const F=byUid(uid);return F&&F.api.rest&&!F.dead?F.api.rest(name):'pose'},
+  stance(uid,name,later){const F=byUid(uid);return F&&F.api.rest&&!F.dead?F.api.rest(name,later):'pose'},
   // keep a move going until the next call: running, or a hop home (once)
   loop(uid,name,rate=1){const F=byUid(uid);if(F&&!F.dead){F.api.play(name,{fade:.12,then:null});F.move=name;F.rate=rate;F.hitAt=1e9}},
   // brought to his knees: he drops, then breathes there until he rises or falls for good (needs the clips kneel, kneeling, jolt, rise and slump)

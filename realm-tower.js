@@ -33,10 +33,10 @@ const twLv=f=>f<=10?41+Math.round(f*.4):45+Math.round((f-10)*.375);
 // floors 1 to 10 for a team that has just finished the story (won 90 to 65 times in 100), 11 to 35 for one whose gear grows from +6 to +10 and
 // whose skills gain up to 3 Skill Tomes each (78 to 54). From 36 to 41 it climbs to what four legendary champions with +10 legendary gear can do:
 // they win floor 41 about 47 times in 100, floor 49 about 35 and floor 50 about 30 with all 60 Skill Tomes used (Albert: hard for a full legendary team)
-const TW_HARD=[0,2.61,2.3,3.08,2.97,3.04,2.46,2.64,2.67,2.38,0.88,
-  2.87,2.7,3.34,3.93,3.11,3.54,3.3,3,4.47,0.86,
-  2.94,3.98,4.69,3.5,3.38,2.87,3.58,2.97,2.97,0.85,
-  3.42,3.15,2.49,2.77,4.74,3.88,4.72,6.36,5.46,2.81,
+const TW_HARD=[0,2.61,2.3,3.08,2.97,3.04,2.46,2.64,2.67,2.38,0.68,
+  2.87,2.7,3.34,3.93,3.11,3.54,3.3,3,4.47,0.74,
+  2.94,3.98,4.69,3.5,3.38,2.87,3.58,2.97,2.97,0.84,
+  3.42,3.15,2.49,2.77,4.74,3.88,4.72,6.36,5.46,2.6,
   8.82,7.14,11.14,11.27,11.95,9.57,9.57,9.03,10.51,4.35];
 const TW_FLOOR=[null,
  {land:'g',r:'roots',w:[['slime','wolf','slime'],['wolf','treant','owl']]},
@@ -124,30 +124,30 @@ const TW_SETS=[null,
 const TW_BANDS=[[1,9,2],[11,25,3],[26,49,5]].map(([a,b,by])=>({by,f:Array.from({length:b-a+1},(_,i)=>a+i).filter(f=>f%10)}));
 const TW_GUEST={regrow:{land:'g',b:'g8'},hide:{land:'d',b:'d8'}};
 const TW_SETHARD=[TW_HARD,
- [0,3.11,2.83,3.22,2.55,2.97,2.3,2.46,2.87,2.09,1.45,
-  4.32,2.87,3.19,3.04,2.83,5.09,2.97,3.67,4.27,0.87,
-  3.67,3.08,3.3,3,3.26,3.15,2.58,3.11,3.67,0.86,
-  3.08,3.46,3.04,2.55,3.58,3.59,5.77,4.91,6.41,3.45,
+ [0,3.11,2.83,3.22,2.55,2.97,2.3,2.46,2.87,2.09,1.78,
+  4.32,2.87,3.19,3.04,2.83,5.09,2.97,3.67,4.27,0.74,
+  3.67,3.08,3.3,3,3.26,3.15,2.58,3.11,3.67,0.85,
+  3.08,3.46,3.04,2.55,3.58,3.59,5.77,4.91,6.41,3.19,
   10.27,8.03,8.82,8.61,9.13,9.8,8.82,9.35,11.95,4.2],
- [0,3.08,2.49,2.94,2.19,2.49,2.97,2.43,2.8,2.77,0.86,
-  3.34,3.62,3.98,2.7,4.03,4.07,4.03,3.34,3.15,0.86,
-  2.67,3.46,4.32,3.34,3.5,3.22,3.71,3.62,3.15,0.94,
-  2.49,3.11,3,3.34,3.19,3.2,4.23,5.59,5.03,3.23,
+ [0,3.08,2.49,2.94,2.19,2.49,2.97,2.43,2.8,2.77,0.66,
+  3.34,3.62,3.98,2.7,4.03,4.07,4.03,3.34,3.15,0.74,
+  2.67,3.46,4.32,3.34,3.5,3.22,3.71,3.62,3.15,0.8,
+  2.49,3.11,3,3.34,3.19,3.2,4.23,5.59,5.03,2.98,
   8.82,8.42,10.15,10.51,9.91,10.03,10.15,12.38,11.68,4.35],
- [0,2.8,2.49,2.46,2.9,2.24,3,2.83,2.97,2.49,1.46,
-  3.46,3.98,3.58,3.38,3.15,3.19,2.9,4.22,4.91,0.83,
-  3.04,3,3.62,2.74,4.69,3.98,3.84,3.04,3.62,0.88,
-  2.61,3.84,3.11,2.27,3.98,3.46,4.65,6.1,7.2,3.58,
+ [0,2.8,2.49,2.46,2.9,2.24,3,2.83,2.97,2.49,1.79,
+  3.46,3.98,3.58,3.38,3.15,3.19,2.9,4.22,4.91,0.71,
+  3.04,3,3.62,2.74,4.69,3.98,3.84,3.04,3.62,0.75,
+  2.61,3.84,3.11,2.27,3.98,3.46,4.65,6.1,7.2,3.31,
   7.57,9.8,13.28,7.94,9.8,11.68,8.61,12.09,6.9,4.2],
- [0,2.49,2.97,2.41,2.67,3,3.3,2.3,2.38,2.49,1.43,
-  3.19,3.11,2.97,2.64,3.5,4.8,3.19,3.54,3.75,0.86,
-  2.94,4.03,2.94,4.8,3.93,3.5,3.54,3.54,3.67,0.82,
-  2.52,3.08,2.8,4.12,2.87,3.61,5.79,5.36,6.84,3.6,
+ [0,2.49,2.97,2.41,2.67,3,3.3,2.3,2.38,2.49,1.75,
+  3.19,3.11,2.97,2.64,3.5,4.8,3.19,3.54,3.75,0.74,
+  2.94,4.03,2.94,4.8,3.93,3.5,3.54,3.54,3.67,0.81,
+  2.52,3.08,2.8,4.12,2.87,3.61,5.79,5.36,6.84,3.33,
   10.76,7.66,7.49,7.66,13.92,10.63,10.27,10.51,8.61,4.1],
- [0,2.35,2.94,2.83,3.11,2.58,2.61,2.7,2.35,2.67,0.85,
-  2.8,3.26,4.22,2.8,3.93,3.67,3.04,4.22,2.8,0.84,
-  3.98,4.17,3.19,3.15,3.3,3.22,4.03,3.34,2.41,0.88,
-  3.75,3.19,2.9,2.87,4.17,3.56,4.32,3.54,8.64,3.63,
+ [0,2.35,2.94,2.83,3.11,2.58,2.61,2.7,2.35,2.67,0.66,
+  2.8,3.26,4.22,2.8,3.93,3.67,3.04,4.22,2.8,0.72,
+  3.98,4.17,3.19,3.15,3.3,3.22,4.03,3.34,2.41,0.75,
+  3.75,3.19,2.9,2.87,4.17,3.56,4.32,3.54,8.64,3.35,
   10.51,8.03,9.13,6.51,9.68,10.51,10.03,9.8,9.35,4.1]];
 const TW_WEEK0=2973;   // the week of Monday, December 21, 2026 has the first set
 const twSet=(w=rlWeek())=>((w-TW_WEEK0)%TW_SETS.length+TW_SETS.length)%TW_SETS.length;
@@ -218,7 +218,7 @@ const TW_RULE={
  plate:{n:'Frostfang',d:'He grows ice armor. Right answers crack it.',ic:'shield',
   right(B,R,ev){const u=B.side[1].find(x=>x.frost&&x.alive&&x.shield>0);if(u){u.shield-=Math.min(u.shield,Math.ceil(u.plate/3));if(!u.shield)twOff(u,'shield',ev)}},
   hint(B){const u=B.side[1].find(x=>x.frost&&x.alive);return u&&u.shield>0&&!rlHas(u,'windup')?'He wears ice armor. Every right answer cracks it.':RL_HINTS.fight_s8(B)}},
- again:{n:'The Blank',d:'He starts his story over and heals. Every line you wrote makes it weaker.',ic:'erased',hint:B=>RL_HINTS.fight_a8(B)}
+ again:{n:'The Blank',d:'It starts its story over and heals. Every line you wrote makes that weaker.',ic:'erased',hint:B=>RL_HINTS.fight_a8(B)}
 };
 const twHas=(B,k)=>B.tw&&B.tw.find(R=>R.k===k);
 
@@ -348,7 +348,7 @@ rlNodePanel=function(s,p,n){if(n.t!=='tower'||p.pos!==n.id||!rlNodeOpen(p,n.id))
     week=(f,t)=>`<h4>${t}</h4><div class="tw-week">${rlMailRow(twWeekPay(T,f))}</div>`,mail=top?week(top,'By mail on Monday'):'';
   if(f>TW_TOP)return rlPanelWrap(n,'Tower',`${twTabs()}${twSteps(T)}<p class="good">✓ All ${TW_TOP} floors beaten this week</p>${mail}<p class="muted">On Monday the Tower starts over with new rules.</p>`);
   const F=twFloor(f),foes=[...new Map(twWaves(p,f).flat().filter(u=>!u.inert).map(u=>[u.id+(u.boss?'b':''),u])).values()].sort((a,b)=>(b.boss?1:0)-(a.boss?1:0)).slice(0,5);
-  return rlPanelWrap(n,`Floor ${f} · Level ${twLv(f)}`,`${twTabs()}${twSteps(T)}${keys}${twRow(f)}<div class="rl-foes">${foes.map(u=>rlFoe(u.id,u.el,F.land,u.boss)).join('')}</div>
+  return rlPanelWrap(n,`Floor ${f} · Level ${twLv(f)}`,`<div class="tw-mine">${twTabs()}${twSteps(T)}${keys}</div>${twRow(f)}<div class="rl-foes">${foes.map(u=>rlFoe(u.id,u.el,F.land,u.boss)).join('')}</div>
    ${f>T.best?`<h4>Rewards</h4><div class="tw-week">${rlMailRow({gems:twGems(f),tomes:twTomes(f),gold:twGold(f),...twSkt(f)&&{['sk'+twSkt(f)]:1}})}</div>${(TW_PRIZE[f]||[]).map(id=>`<div class="rl-lns">${rlLine('',esc(ITEM[id].name),ITEM[id].slot==='title'?'Title':'Locker')}</div>`).join('')}`:''}
    ${mail}${week(top+10,`${top?"Or beat":"Beat"} floor ${top+10} by Sunday`)}
    ${T[twKey(f)]?`<button class="btn pri tw-go" data-a="rlFight" data-v="${n.id}"><img src="art/items/key-${TW_KEYN[twKey(f)]}.webp" alt="">Climb to floor ${f}</button>`:`<p class="muted">No ${TW_KEYN[twKey(f)]} key left today. New keys at midnight.</p>`}`)};
@@ -415,7 +415,7 @@ rlbResult=function(b){let h=_rlbResultTw(b);if(b.ctx.kind!=='tower')return h;
 .tw-ic{display:inline-grid;place-items:center;flex:none;width:30px;height:30px}.tw-ic img,.tw-ic svg{width:100%;height:100%;object-fit:contain;fill:none;stroke:#fff;stroke-width:2}.tw-ic .pa{display:none}
 .tw-rule{display:flex;gap:12px;align-items:center;padding:10px;border-radius:10px;background:rgba(255,255,255,.08);text-align:left}.tw-rule .tw-ic{width:40px;height:40px}.tw-rule b,.tw-rule small{display:block}.tw-rule small{color:#d9d3e4;font-size:14px;line-height:1.35}
 .tw-keys{display:flex;gap:14px;align-items:center}.tw-keys span{display:inline-flex;gap:6px;align-items:center}.tw-keys img,.tw-go img{width:28px;height:28px;object-fit:contain}.tw-keys b{font-size:18px}.tw-keys small{margin-left:auto;color:#d9d3e4;font-size:14px}.tw-go{display:inline-flex;gap:8px;align-items:center;justify-content:center}.tw-week{display:flex;flex-wrap:wrap;gap:6px 16px;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.08)}.tw-week span{display:inline-flex;gap:6px;align-items:center}
-.tw-tabs{margin:0}.tw-tabs .pill{flex:1;justify-content:center}.tw-top{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:6px}.tw-top li{display:flex;gap:10px;align-items:center;padding:6px 12px;border-radius:10px;background:rgba(255,255,255,.08)}.tw-top li.me{background:rgba(255,210,63,.2)}.tw-top li>b:first-child{width:16px}.tw-top li>b{flex:none}.tw-top li>span:not(.miniav){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tw-top .miniav{width:40px;height:40px}
+.tw-mine{display:contents}.tw-tabs{margin:0}.tw-tabs .pill{flex:1;justify-content:center}.tw-top{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:6px}.tw-top li{display:flex;gap:10px;align-items:center;padding:6px 12px;border-radius:10px;background:rgba(255,255,255,.08)}.tw-top li.me{background:rgba(255,210,63,.2)}.tw-top li>b:first-child{width:16px}.tw-top li>b{flex:none}.tw-top li>span:not(.miniav){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tw-top .miniav{width:40px;height:40px}
 .rl-npanel>.tw-go{position:sticky;bottom:0;z-index:1;flex:none;box-shadow:0 12px 0 6px #191622,0 0 0 6px #191622}.tw-end{position:sticky;bottom:-22px;z-index:1;align-self:stretch;margin:0 -22px -22px;padding:10px 0 22px;background:#16131d}
 .tw-steps{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}.tw-steps i{display:grid;place-items:center;height:26px;border-radius:6px;background:rgba(255,255,255,.08);color:#b9b5cc;font:700 13px/1 system-ui,sans-serif}.tw-steps .bs{box-shadow:inset 0 0 0 2px #ff7a6a}.tw-steps .ok{background:#1f6b50;color:#d6ffee}.tw-steps .on{background:#ffd23f;color:#1c1408}
 .tw-chips{position:absolute;z-index:4;top:56px;left:14px;display:grid;gap:6px;justify-items:start;pointer-events:none}.tw-chip{display:flex;gap:8px;align-items:center;padding:3px 12px 3px 6px;border-radius:99px;background:rgba(10,8,16,.72);color:#fff;font-size:15px}.tw-chip .tw-ic{width:26px;height:26px}
@@ -423,4 +423,10 @@ rlbResult=function(b){let h=_rlbResultTw(b);if(b.ctx.kind!=='tower')return h;
 .tw-rule+.tw-rule{margin-top:6px}.tw-next{width:min(420px,100%);margin:0 auto}.tw-next h4{margin:0 0 6px}
 .tw-mood{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .7s}.tw-mood[data-r=dark]{background:radial-gradient(ellipse at 50% 62%,rgba(6,4,14,.5),rgba(6,4,14,.9) 75%)}
 .tw-mood[data-r=heat]{background:radial-gradient(ellipse at 50% 45%,transparent 45%,rgba(255,84,20,.55))}.tw-mood[data-r=cold]{background:radial-gradient(ellipse at 50% 45%,transparent 48%,rgba(170,220,255,.6))}.tw-mood[data-r=tide]{background:linear-gradient(transparent 45%,rgba(24,110,170,.6))}.tw-mood[data-r=spores]{background:radial-gradient(ellipse at 50% 45%,transparent 45%,rgba(110,160,40,.5))}.tw-mood[data-r=erase]{background:radial-gradient(ellipse at 50% 45%,transparent 50%,rgba(240,232,214,.5))}
-@media(max-width:1000px){.tw-chips{top:104px}}@media(max-width:700px) and (min-height:501px){.tw-chips{top:130px;left:12px}.tw-chip{font-size:14px}}@media(max-height:500px){.tw-chips{top:62px;left:12px;display:flex}.tw-chip{font-size:13px}.tw-chip .tw-ic{width:20px;height:20px}}.rlb:has(.rlb-mathov) .tw-chips{visibility:hidden}@media(max-width:1000px){.tw-chips{transition:opacity .2s}.rlb:has(.rlb-ult:not(.bye)) .tw-chips{opacity:0}}`;document.head.appendChild(e)})();
+@media(max-width:1000px){.tw-chips{top:104px}}@media(max-width:700px) and (min-height:501px){.tw-chips{top:130px;left:12px}.tw-chip{font-size:14px}}@media(max-height:500px){.tw-chips{top:62px;left:12px;display:flex}.tw-chip{font-size:13px}.tw-chip .tw-ic{width:20px;height:20px}}.rlb:has(.rlb-mathov) .tw-chips{visibility:hidden}@media(max-width:1000px){.tw-chips{transition:opacity .2s}.rlb:has(.rlb-ult:not(.bye)) .tw-chips{opacity:0}}
+/* a phone held sideways: the signs stand under each other at the left, clear of the monsters; both rules of a floor show above the Climb button; the next floor's rules show with the rewards */
+@media(max-height:500px){.tw-chips{display:grid;gap:3px;transition:opacity .2s}.tw-chip{gap:6px;padding:1px 9px 1px 4px}.tw-pips{gap:3px}.tw-pips i{width:9px;height:9px}.tw-chips.off,.rlb:has(.rlb-ult:not(.bye)) .tw-chips{opacity:0}
+.tw-mine{display:grid;grid-template:"t k" auto "s s" auto/auto 1fr;gap:6px 10px}.tw-mine .tw-tabs{grid-area:t;flex-wrap:nowrap}.tw-mine .tw-tabs .pill{white-space:nowrap}.tw-mine .tw-steps{grid-area:s}.tw-mine .tw-keys{grid-area:k;justify-content:flex-end;gap:8px}.tw-mine .tw-keys span{gap:3px}.tw-mine .tw-keys img{width:22px;height:22px}.tw-mine .tw-keys b{font-size:16px}.tw-mine .tw-keys small{display:none}
+.tw-rule{padding:5px 8px;gap:9px}.tw-rule .tw-ic{width:30px;height:30px}.tw-rule b{font-size:14px;line-height:1.2}.tw-rule small{font-size:12.5px;line-height:1.25}.tw-rule+.tw-rule{margin-top:0}
+.rlb-res:has(.tw-next){gap:6px}.rlb-res:has(.tw-next) h2{font-size:26px}.rlb-res:has(.tw-next) .rl-ritems.rl-ritems{gap:5px;max-width:none;align-self:stretch}.rlb-res:has(.tw-next) .rl-ritems.rl-ritems>.rl-ritem{width:calc((100% - 20px)/5);padding:3px 5px;column-gap:6px}.rlb-res:has(.tw-next) .rl-ritems.rl-ritems:has(>:nth-child(11))>.rl-ritem{width:calc((100% - 25px)/6);column-gap:4px}.rlb-res:has(.tw-next) .rl-ritem.rl-ritem>:first-child{width:30px;height:30px}.rlb-res:has(.tw-next) .rl-ritem.rl-ritem b{font-size:13px}
+.tw-next{width:auto;align-self:stretch;margin:0;display:flex;gap:8px;align-items:center}.tw-next h4{margin:0;flex:none}.tw-next .tw-rule{flex:1;min-width:0}}`;document.head.appendChild(e)})();

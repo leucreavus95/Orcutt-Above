@@ -2,9 +2,10 @@
    x goes right, z comes toward the player, y goes up; the floor of a hole is y 0. Everything is made in code. */
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
-import {makeStudent} from './student3d.js?v=202612241022';
-import * as K from './rumble-pose.js?v=202612241022';
-import {newGame,makeHole,ranking,place as thingAt,ground,cell,slope,test,speed,think,HOLES,PLACES,POWERS,SKILL,SQ,STEP,BALL,CUP,TUBE} from './golf-rules.js?v=202612241022';
+import {makeStudent} from './student3d.js?v=202612252332';
+import {early,programs,breath,fetchLooks,lighter,nextStep} from './arcade-fast.js?v=202612252332';
+import * as K from './rumble-pose.js?v=202612252332';
+import {newGame,makeHole,ranking,place as thingAt,ground,cell,slope,test,speed,think,HOLES,PLACES,POWERS,SKILL,SQ,STEP,BALL,CUP,TUBE} from './golf-rules.js?v=202612252332';
 
 const QS=new URLSearchParams(location.search),HOST=(()=>{try{return parent!==window&&parent.__horde||null}catch(e){return null}})();
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*(3-2*t)},PI=Math.PI,TAU=PI*2,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -184,7 +185,7 @@ function drawBalls(G,dt,k){G.players.forEach((p,i)=>{const m=balls[i],b=p.ball,u
 /* ---------- the students ---------- */
 const SIZE=1.95,men=[null,null,null,null],FIST=.045,ARM1=.1113,ARM2=.0958+FIST,D=PI/180,go=(o,k,v,r,dt)=>o[k]+=(v-o[k])*(1-Math.exp(-dt*r));
 function clubOf(c){const g=new THREE.Group(),top=mesh([part(rod(.05,.042,.36,12),'#27304a',[0,-.03,0]),part(rod(.053,.053,.05,12),c,[0,.15,0])]),shaft=mesh([part(rod(.021,.021,1,8).translate(0,-.5,0),'#dfe6f2')],shiny),head=new THREE.Group(),b=mesh([part(slab(.13,.15,.36,.04,.025),c),part(slab(.03,.13,.33,.02,.01),'#ffffff',[.07,0,0]),box('#ffffff',0,.08,0,.1,.01,.03)],shiny);head.add(b);g.add(top,shaft,head);Object.assign(g,{shaft,head});return g}
-async function student(i,l){if(men[i])return men[i].st.set(l);const st=await makeStudent();await st.set(l);const at=new THREE.Group(),club=clubOf(COL[i]);at.add(st.root,club);st.root.scale.setScalar(SIZE);at.visible=false;scene.add(at);
+async function student(i,l){if(men[i])return men[i].st.set(l);const st=await makeStudent();await st.set(l,breath);const at=new THREE.Group(),club=clubOf(COL[i]);at.add(st.root,club);st.root.scale.setScalar(SIZE);at.visible=false;scene.add(at);
   men[i]={st,at,club,P:K.newPose(),A:K.newPose(),B:K.newPose(),new:true,x:0,z:0,y:0,yaw:0,side:1,s:1,sv:1,hop:1,from:[0,0,0],th:0,swing:0,after:0,cane:0,joy:0,sad:0,clap:0,use:0,look:0,dist:.8,watch:0,land:0,ft:null}}
 const S1=V(),S2=V(),S3_=V(),E1=V();
 // bends an arm so that its fist closes around g
@@ -360,13 +361,14 @@ function draw(G,dt,t,k){const h=H,T=G.t-(1-k)/60;
 
 /* ---------- keeping up on slow computers: extra sharpness and shadows go first, but the picture never gets coarser than the screen's own size ---------- */
 const DPR=devicePixelRatio||1,TIER=[[Math.min(2,DPR),2048],[Math.min(1.5,DPR),1024],[Math.min(1.25,DPR),1024],[Math.min(1,DPR),1024],[Math.min(1,DPR),0]];let tier=0,times=[],first=0,settled=false;
-function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.castShadow!==s>0;R.setPixelRatio(p);sun.castShadow=s>0;if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize();if(lit&&G)for(let i=0;i<2;i++)R.render(scene,camera)}   // without shadows everything needs other shaders, and the student is missing from the first picture made with them
+function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.castShadow!==s>0;R.setPixelRatio(p);sun.castShadow=s>0;if(lit)noShade.back();if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize();if(lit&&G)for(let i=0;i<2;i++)R.render(scene,camera)}   // without shadows everything needs other shaders, and the student is missing from the first picture made with them
 function resize(){const w=innerWidth,h=Math.max(1,innerHeight),a=w/h,T=Math.tan(camera.fov*PI/360);R.setSize(w,h,false);camera.aspect=a;const hw=H?H.w:16,hd=H?H.d:6,s=Math.sin(high());
   // far enough away to see all of the hole, but never so far that the ball gets too small to aim
   const need=Math.max((hw+3.4)/a,(hd+3.2)*s+3.4)*1.06,most=Math.max(13.5/a,Math.min(w,h)<520?11:13);const near=a<.8?40:27;let tall=title?6.6:Math.max(9,w/(need*a)<near?Math.min(need,w/near/a,Math.max(most,11)):need);const d=tall/2/T;view_={d,w:tall*a*.93,h:tall/s*.86,up:title?.9:a<.8?-2.6:-.9,tall:a<.8};camera.near=Math.max(.5,d-16);camera.far=d+60;camera.updateProjectionMatrix();scene.fog.near=d+22;scene.fog.far=d+70;scene.fog.color.copy(scene.background)}
 addEventListener('resize',()=>{resize();delete shown.par;delete shown.who});
 // the middle one of 80 frames counts, so a short hitch changes nothing. If less detail does not make it faster (a 30 Hz screen, a battery saver), the sharp picture comes back
-function pace(ms){if(settled||title||paused||ms>200)return;times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];first||=mid;if(mid<=23){settled=tier>0;return}if(tier<TIER.length-1)return quality(tier+1);settled=true;if(mid>first*.85)quality(0)}
+const noShade=lighter(R,scene,camera,sun);
+function pace(ms){if(settled||title||paused||ms>200)return;noShade.step();times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];first||=mid;if(mid<=23){settled=tier>0;return}if(tier<TIER.length-1){noShade.ask();const to=nextStep(TIER,tier);return to<TIER.length-1||noShade.done?quality(to):0}settled=true;if(mid>first*.85)quality(0)}
 
 /* ---------- playing ---------- */
 let was=0,left=0,clock=0,hold=false,auto=null;
@@ -378,10 +380,10 @@ let busy=false;
 async function begin(n=1){if(busy)return;busy=true;audio();if(AC&&AC.state==='suspended')AC.resume();if(n>1&&!men[n-1]){$('go').disabled=true;for(const b of document.querySelectorAll('#friends button'))b.disabled=true;const was=$('go').textContent;$('go').textContent='Loading';try{for(let i=1;i<n;i++)if(!men[i])await student(i,PALS[i])}catch(e){console.error(e);n=1}$('go').textContent=was;$('go').disabled=false;for(const b of document.querySelectorAll('#friends button'))b.disabled=false}
   busy=false;try{best=HOST?HOST.best||0:+localStorage.golfBest||0;known=best>0||localStorage.golfTaught==='1'}catch(e){best=0}title=false;$('start').hidden=$('pick').hidden=$('end').hidden=true;document.body.classList.add('live');wipe();G=newGame(Math.random,{players:n});beaten=false;beat=0;
   G.start();for(const e of G.events.splice(0))happened(e,G);letGo();paused=false;$('paused').hidden=true;resize();focus();was=performance.now()}
-(async()=>{try{mute(muted);if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');const bar_=v=>$('bar').style.width=v*100+'%';bar_(.2);await student(0,HOST&&HOST.look||LOOK);bar_(.6);quality(0);
+(async()=>{try{mute(muted);fetchLooks([HOST&&HOST.look||LOOK]);early(R,scene,camera);if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');const bar_=v=>$('bar').style.width=v*100+'%';bar_(.2);await student(0,HOST&&HOST.look||LOOK);bar_(.6);quality(0);
     // one hole of every place, with every kind of thing on it, is drawn now, so nothing has to be prepared in the middle of a game
     const every={n:'',par:3,net:true,map:['@..>1<.','.sirlud','a~....o'],things:[{k:'door',x:2,z:0,len:.9,a:20,b:160,w:1},{k:'spin',x:3,z:1.5,len:.6,w:1},{k:'cart',x:5,z:2.5,x2:6,z2:2.5,len:.5,w:1},{k:'post',x:1,z:1,r:.13},{k:'bump',x:4,z:2.4,r:.2},{k:'wall',x:5,z:0,x2:5,z2:.5},{k:'pipe',x:1.5,z:1.5,x2:4.5,z2:2.5,dx:1,dz:0}],stars:[[2,2]]};
-    for(const p of[1,2,3,0]){G=newGame(()=>.4,{n:p*3,hole:makeHole(every)});G.start();G.events.length=0;build(G);for(const a of all){a.put(0,-300,0,0,0,0,.01);a.done()}men[0].at.visible=true;for(const b of balls)b.visible=true;R.compile(scene,camera);R.render(scene,camera);bar_(.65+p*.08)}
+    for(const p of[1,2,3,0]){G=newGame(()=>.4,{n:p*3,hole:makeHole(every)});G.start();G.events.length=0;build(G);for(const a of all){a.put(0,-300,0,0,0,0,.01);a.done()}men[0].at.visible=true;for(const b of balls)b.visible=true;await programs(R,scene,camera);R.render(scene,camera);bar_(.65+p*.08)}
     G=newGame(()=>.4,{hole:makeHole({...HOLES[0][0],map:['@.....','.....o'],things:[{k:'door',x:4,z:0,len:.95,a:15,b:165,w:1.5}],stars:[[3,1.6]]})});G.start();G.events.length=0;build(G);aim.a=.25;
     bar_(1);resize();draw(G,.016,0,1);requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent='Play';$('friends').hidden=false;$('load').hidden=true;$('go').focus()}
   catch(e){console.error(e);$('load').hidden=true;$('go').textContent='Try again';$('go').disabled=false;$('go').onclick=()=>location.reload()}})();

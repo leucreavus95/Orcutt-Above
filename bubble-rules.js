@@ -1,0 +1,50 @@
+/* The rules of Bubble Bump: no picture, no sound, steps of 1/60 second. Six students in big bubbles on a raft in a pool. Bubbles roll on for a while, bounce off each other, and whoever rolls off the raft floats in the water and is out.
+   After a while the raft loses air and gets smaller (G.k), so no round lasts long. */
+export const B=.95,DV=6,LIVES=5,TAU=Math.PI*2;
+const hyp=Math.hypot;
+export const ON={disc:(x,z)=>hyp(x,z)<6.4,donut:(x,z)=>{const d=hyp(x,z);return d<6.8&&d>1.9},cross:(x,z)=>Math.abs(x)<2.7&&Math.abs(z)<6.2||Math.abs(z)<2.5&&Math.abs(x)<7.4,mat:(x,z)=>Math.abs(x)<7&&Math.abs(z)<4.9,flower:(x,z)=>{const d=hyp(x,z),a=Math.atan2(z,x);return d<5.7+Math.cos(a*5)*1.1}};
+export const RAFTS=[
+ {n:'Big Raft',d:'Bump the others into the water',shape:'disc',skill:.15},
+ {n:'Swim Ring',d:'Mind the hole in the middle',shape:'donut',skill:.28},
+ {n:'Rubber Buoys',d:'The buoys throw you back twice as hard',shape:'mat',skill:.38,buoys:[[0,0],[-5.2,0],[5.2,0]]},
+ {n:'Soapy Raft',d:'Everything is slippery today',shape:'disc',skill:.46,slip:.6},
+ {n:'Big Waves',d:'The raft tips to and fro',shape:'mat',skill:.55,wave:3.4},
+ {n:'The Cross',d:'Narrow arms',shape:'cross',skill:.62},
+ {n:'Buoy Ring',d:'A hole, and buoys around it',shape:'donut',skill:.7,buoys:[[4.4,0],[-2.2,3.8],[-2.2,-3.8]]},
+ {n:'Storm Flower',d:'Waves, soap and a buoy in the middle',shape:'flower',skill:.78,wave:2.6,slip:.7,buoys:[[0,0]]}];
+// the second time around, in the evening, with better rivals
+for(const y of[RAFTS[1],RAFTS[2],RAFTS[5],{...RAFTS[4],wave:3.7},RAFTS[7]])RAFTS.push({...y,n:'Evening: '+y.n,d:'The others got better',night:true,skill:Math.min(1,y.skill+.25)});
+export const ROUNDS=RAFTS.length;
+export const POWERS={heavy:{n:'Extra Air',d:'A bigger bubble that is much harder to push'},quick:{n:'Quick Legs',d:'Your dash is ready twice as fast'},spring:{n:'Bouncy Skin',d:'Whoever you bump flies further'},grip:{n:'Sticky Dots',d:'You stop much quicker'},rope:{n:'Rescue Duck',d:'Once a round, a duck throws you back on the raft'},wave:{n:'Splash Dash',d:'Your dash pushes everybody around you away'},juice:{n:'Juice Box',d:'One more heart'}};
+export function newGame(rnd=Math.random,o={}){const G={round:o.round||0,lives:o.lives||LIVES,full:LIVES,score:0,powers:new Set(o.powers||[]),phase:'intro',t:0,events:[],offer:[],ready:1,k:1,tx:0,tz:0,stats:{wins:0,out:0,dashes:0},men:[],pumps:[]},has=k=>G.powers.has(k),ev=(k,d={})=>G.events.push({k,...d}),J=s=>(rnd()-.5)*2*s;
+  const on=(x,z)=>ON[G.raft.shape](x/G.k,z/G.k);G.on=on;
+  // how much raft is left in a direction
+  const room=(x,z,dx,dz,max=5)=>{for(let d=.3;d<=max;d+=.3)if(!on(x+dx*d,z+dz*d))return d-.3;return max};G.room=room;
+  const size=p=>p.r=B*(p.big>0?1.35:1)*(!p.id&&has('heavy')?1.14:1),mass=p=>(p.big>0?2.2:1)*(!p.id&&has('heavy')?1.7:1);
+  function setup(){const R=G.raft=RAFTS[G.round];G.t=0;G.k=1;G.tx=G.tz=0;G.pumps=[];G.drop=7;G.ready=1;G.rush=0;G.men=[];const n=6;for(let i=0;i<n;i++){const a=Math.PI/2-i/n*TAU,r=R.shape==='cross'?[4.4,0,0,4.4,0,0][i]||5:R.shape==='mat'?2.7:3.9,x=R.shape==='cross'?[0,1.2,5.4,0,-5.4,-1.2][i]:Math.cos(a)*r*(R.shape==='mat'?1.35:1),z=R.shape==='cross'?[4.6,-1.4,0,-4.6,0,1.4][i]:Math.sin(a)*r;G.men.push({id:i,x,z,y:0,vx:0,vz:0,h:Math.atan2(-x,-z),dash:0,cool:i?1.5+rnd()*2:0,big:0,r:B,out:false,off:0,by:-1,byT:0,think:rnd()*.3,mx:0,mz:0,nerve:R.skill*(.75+rnd()*.5),duck:!i&&has('rope'),back:0,place:0})}G.me=G.men[0];G.keep=3;G.buoys=(R.buoys||[]).map(([x,z],i)=>({id:i,x,z,hit:0}))}
+  const alive=()=>G.men.filter(p=>!p.out);G.alive=alive;
+  function dash(p,x,z){if(p.cool>0||p.out||p.back>0)return;const l=hyp(x,z);if(l<.2){x=Math.sin(p.h);z=Math.cos(p.h)}else{x/=l;z/=l}p.dash=.34;p.wait=p.cool=p.id?3.1-p.nerve*.7:has('quick')?1.1:2.2;p.vx=p.vx*.35+x*DV;p.vz=p.vz*.35+z*DV;if(!p.id){G.stats.dashes++;if(has('wave')){for(const q of G.men){const dx=q.x-p.x,dz=q.z-p.z,d=hyp(dx,dz)||1;if(q!==p&&!q.out&&d<3.4){const f=5.5*(1-d/5);q.vx+=dx/d*f;q.vz+=dz/d*f;q.by=0;q.byT=3}}ev('wave',{p})}}ev('dash',{p})}
+  function fall(p){if(p.duck){p.duck=false;p.back=1.1;p.fx=p.x;p.fz=p.z;p.vx=p.vz=0;ev('duck',{p});return}p.out=true;p.off=0;p.place=alive().length+1;let n=0;const mine=p.id&&p.by===0&&p.byT>0;if(p.id&&!G.me.out){n=mine?40:10;G.score+=n;if(mine)G.stats.out++}ev('out',{p,n,mine,by:p.byT>0?p.by:-1});if(!p.id)G.rush=G.t;if(alive().length<=1)end()}
+  function end(){if(G.phase==='done')return;const w=alive()[0];if(w&&alive().length===1)w.place=1;G.phase='done';G.wait=2.9;const k=G.me.place||(G.me.out?6:1),n=[0,70,40,20][k]||0,bad=k>G.keep;G.score+=n;if(k===1)G.stats.wins++;if(bad)G.lives--;ev('bell',{place:k,n,bad})}
+  function rival(p,dt){p.think-=dt;if(p.think<=0){p.think=.24-.12*p.nerve+rnd()*.1;const v=hyp(p.vx,p.vz),sl=G.raft.slip||1;// where will I be soon?
+      const fx=p.x+p.vx*.55/sl,fz=p.z+p.vz*.55/sl;let mx=0,mz=0;const l=[];for(let i=0;i<12;i++){const a=i/12*TAU;l.push([Math.sin(a),Math.cos(a)])}const safe=l.map(([x,z])=>room(fx,fz,x,z,2.4)),low=Math.min(...safe);
+      if(!on(fx,fz)||low<.75+p.nerve*.55){let b=-9;l.forEach(([x,z],i)=>{const q=room(p.x,p.z,x,z,4)+J(.5*(1-p.nerve));if(q>b){b=q;mx=x;mz=z}});p.mode='safe'}
+      else{let b=null;for(const q of alive()){if(q===p)continue;const dx=q.x-p.x,dz=q.z-p.z,d=hyp(dx,dz)||1,edge=room(q.x,q.z,dx/d,dz/d,3.5),s=d*.6+edge*.8+(q.id?.5:.6)+J(1.6);if(!b||s<b.s)b={s,q,dx,dz,d,edge}}if(b){const T=Math.min(.6,b.d/7),x=b.dx+b.q.vx*T,z=b.dz+b.q.vz*T,L=hyp(x,z)||1;mx=x/L;mz=z/L;p.mode='hunt';if(b.d<3.4&&rnd()<.05+p.nerve*.5&&p.cool<=0&&room(p.x,p.z,mx,mz,4)>Math.min(3.2,b.d+.4))dash(p,mx+J(.35*(1.2-p.nerve)),mz+J(.35*(1.2-p.nerve)))}else mx=mz=0}
+      const e=.3*(1.15-p.nerve);p.mx=mx+J(e);p.mz=mz+J(e)}return[p.mx,p.mz]}
+  G.start=()=>{setup();G.phase='intro';G.wait=2.6;G.count=4;ev('round')};
+  G.choose=k=>{if(!k||G.phase!=='pick')return;if(k==='juice'){G.lives=Math.min(6,G.lives+1);G.full=Math.max(G.full,G.lives)}else G.powers.add(k);G.round++;G.start();ev('power',{p:k})};
+  G.step=(dt,I={mx:0,mz:0})=>{if(G.phase==='pick'||G.phase==='over')return;const R=G.raft;for(const p of G.men){if(p.out){p.off+=dt;const c=Math.exp(-dt*1.1);p.vx*=c;p.vz*=c;const d=hyp(p.x,p.z)||1;if(d<8.8*G.k+1.4&&p.off>.2){p.vx+=p.x/d*3*dt;p.vz+=p.z/d*3*dt}p.x+=p.vx*dt;p.z+=p.vz*dt;p.x=Math.max(-10.4,Math.min(10.4,p.x));p.z=Math.max(-7.8,Math.min(7.6,p.z))}}
+    for(const p of G.men)for(const q of G.men)if(p.id<q.id&&p.out&&q.out){const dx=q.x-p.x,dz=q.z-p.z,l=hyp(dx,dz)||.01,d=Math.min(.06,(p.r+q.r)*.96-l);if(d>0){p.x-=dx/l*d/2;p.z-=dz/l*d/2;q.x+=dx/l*d/2;q.z+=dz/l*d/2}}
+    for(const b of G.buoys)b.hit=Math.max(0,b.hit-dt*4);
+    if(G.phase==='intro'){G.wait-=dt;const c=Math.ceil(G.wait);if(c<G.count&&c>0&&c<4){G.count=c;ev('count')}if(G.wait<=0){G.phase='play';ev('go')}return}
+    if(G.phase==='done'){for(const p of G.men)if(!p.out){p.vx*=1-4*dt;p.vz*=1-4*dt;if(on(p.x+p.vx*dt,p.z+p.vz*dt)){p.x+=p.vx*dt;p.z+=p.vz*dt}}const c=Math.exp(-dt*4);G.tx*=c;G.tz*=c;G.wait-=dt;if(G.wait<=0){if(G.lives<=0||G.round>=ROUNDS-1){G.phase='over';G.happy=G.lives>0;ev('over')}else if(G.round%2===0){G.round++;G.start()}else{G.phase='pick';const l=Object.keys(POWERS).filter(k=>!has(k)&&(k!=='juice'||G.lives<6));G.offer=[];while(G.offer.length<3&&l.length)G.offer.push(l.splice(Math.floor(rnd()*l.length),1)[0]);ev('pick')}}return}
+    G.t+=dt;const was=G.k;G.k=1-Math.min(.52,Math.max(0,G.t-12)*.017)*(1);if(was===1&&G.k<1)ev('air');if(G.rush&&G.t-G.rush>4)return end();
+    if(R.wave){const a=G.t*.75,s=Math.min(1,G.t/3);G.tx=Math.sin(a)*s;G.tz=Math.cos(a*.77)*s*.8}
+    G.drop-=dt;if(G.drop<=0){G.drop=8+rnd()*3;for(let i=0;i<20&&!G.pumps.length;i++){const x=J(5),z=J(4);if(room(x,z,1,0,1)<1||room(x,z,-1,0,1)<1||!on(x,z)||G.men.some(p=>hyp(p.x-x,p.z-z)<1.8)||G.buoys.some(b=>hyp(b.x*G.k-x,b.z*G.k-z)<1.4))continue;G.pumps.push({x,z,t:0});ev('pump',{x,z});break}}
+    for(const p of G.men){if(p.out)continue;p.cool=Math.max(0,p.cool-dt);p.dash=Math.max(0,p.dash-dt);p.byT-=dt;if(p.big>0&&(p.big-=dt)<=0)ev('small',{p});size(p);if(p.back>0){p.back-=dt;const u=1-p.back/1.1;p.x=p.fx*(1-u);p.z=p.fz*(1-u);p.y=Math.sin(u*Math.PI)*2.6;if(p.back<=0){p.y=0;ev('land',{p})}continue}
+      let mx,mz;if(p.id)[mx,mz]=rival(p,dt);else{mx=I.mx;mz=I.mz;if(I.act)dash(p,mx,mz);G.ready=1-p.cool/(p.wait||1)}const l=hyp(mx,mz);if(l>1){mx/=l;mz/=l}const sl=R.slip||1,A=(p.id?7+p.nerve*3.5:11)*Math.sqrt(sl),D=(!p.id&&has('grip')?(l>.2?2.4:5):2.3)*sl;if(p.dash<=0||!p.id){p.vx+=mx*A*dt*(p.dash>0?.3:1);p.vz+=mz*A*dt*(p.dash>0?.3:1)}p.vx+=G.tx*(R.wave||0)*dt;p.vz+=G.tz*(R.wave||0)*dt;const c=Math.exp(-D*dt);p.vx*=c;p.vz*=c;const v=hyp(p.vx,p.vz),V=10;if(v>V){p.vx*=V/v;p.vz*=V/v}p.x+=p.vx*dt;p.z+=p.vz*dt;if(v>.5&&l>.1)p.h=Math.atan2(mx,mz)}
+    for(let i=0;i<6;i++)for(let j=i+1;j<6;j++){const a=G.men[i],b=G.men[j];if(a.out||b.out||a.back>0||b.back>0)continue;const dx=b.x-a.x,dz=b.z-a.z,l=hyp(dx,dz)||.01,d=(a.r+b.r)*.94-l;if(d<=0)continue;const nx=dx/l,nz=dz/l,ma=mass(a),mb=mass(b),s=ma+mb;a.x-=nx*d*mb/s;a.z-=nz*d*mb/s;b.x+=nx*d*ma/s;b.z+=nz*d*ma/s;const v=(a.vx-b.vx)*nx+(a.vz-b.vz)*nz;if(v<=0)continue;/* a dash hits harder, and the one who dashes stays */const ka=(b.dash>0?1.5:1)*(!b.id&&has('spring')?1.45:1)*(a.dash>0?.55:1),kb=(a.dash>0?1.5:1)*(!a.id&&has('spring')?1.45:1)*(b.dash>0?.55:1),f=v*1.28;a.vx-=nx*f*mb/s*ka;a.vz-=nz*f*mb/s*ka;b.vx+=nx*f*ma/s*kb;b.vz+=nz*f*ma/s*kb;a.by=b.id;b.by=a.id;a.byT=b.byT=3;if(v>1)ev('bump',{a,b,v,x:a.x+nx*a.r,z:a.z+nz*a.r})}
+    for(const b of G.buoys)for(const p of G.men){if(p.out||p.back>0)continue;const dx=p.x-b.x*G.k,dz=p.z-b.z*G.k,l=hyp(dx,dz)||.01,d=p.r*.9+.6-l;if(d<=0)continue;const nx=dx/l,nz=dz/l,v=p.vx*nx+p.vz*nz;p.x+=nx*d;p.z+=nz*d;if(v<0){const u=Math.min(7,Math.max(4,-v*1.25));p.vx+=nx*(u-v);p.vz+=nz*(u-v);b.hit=1;ev('buoy',{b,p,x:b.x*G.k,z:b.z*G.k})}}
+    for(const s of[...G.pumps]){s.t+=dt;const p=G.men.find(p=>!p.out&&p.back<=0&&hyp(p.x-s.x,p.z-s.z)<p.r+.3);if(p){p.big=7;G.pumps=[];ev('big',{p})}else if(!on(s.x,s.z))G.pumps=[]}
+    for(const p of G.men)if(G.phase==='play'&&!p.out&&p.back<=0&&!on(p.x,p.z))fall(p)};
+  return G}

@@ -1,0 +1,5 @@
+/* Makes the arcade card picture, art/dino-card.webp, from the running game: node tools/dino/card.js <file.png> (site served on 8123), then convert the png */
+const {open,crash}=require('../arcade/kit');(async()=>{const q=await open('dino','640x280',false,'/tmp');await q.p.addStyleTag({content:'body>:not(#view){visibility:hidden!important}'});
+await q.E(()=>{T.hold(true);T.begin();T.quality(0);T.R.setPixelRatio(2);const G=T.newGame(Math.random);G.start();G.events.length=0;T.G=G;T.auto=()=>({});G.babies=2;skip(1.2);const s=G.s;G.items=[];G.things=[{k:'block',m:2,w:1.44,lo:0,hi:1.15,go:0,id:.3,s:s+3.4}];G.eggs=[-.2,1.4,3].map((x,i)=>({s:s+4.2+x,y:[2.5,3,2.5][i]}));G.jump();skip(.17);
+  const R=T.R,c=new T.THREE.PerspectiveCamera(30,640/280,.1,460),S=G.s;c.position.set(S+2.9,2.5,10.6);c.lookAt(S+1.1,2.35,0);c.updateMatrixWorld();window.draw_=()=>{T.me.at.visible=T.rex.visible=true;R.info.render.frame++;R.render(T.scene,c)}});
+await q.E(()=>draw_());await q.p.screenshot({path:process.argv[2]||'/tmp/dinocard.png'});await q.b.close()})().catch(crash)

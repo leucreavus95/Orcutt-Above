@@ -2,9 +2,11 @@
    Metres, for a mouse 1.6 tall. x to the right, z toward the camera, the middle of the room is 0. Everything except the students is made in code. */
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
-import {makeStudent} from './student3d.js?v=202612241022';
-import * as K from './rumble-pose.js?v=202612241022';
-import {newGame,W,D,ME,HOLES,PALS,TRICKS,KINDS,SNACKS,GOAL} from './mice-rules.js?v=202612241022';
+import {makeStudent} from './student3d.js?v=202612252332';
+import {shadowShapes,lightStudent} from './student-light.js?v=202612252332';
+import {early,programs,breath,fetchLooks,lighter,nextStep} from './arcade-fast.js?v=202612252332';
+import * as K from './rumble-pose.js?v=202612252332';
+import {newGame,W,D,ME,HOLES,PALS,TRICKS,KINDS,SNACKS,GOAL} from './mice-rules.js?v=202612252332';
 
 const QS=new URLSearchParams(location.search),HOST=(()=>{try{return parent!==window&&parent.__horde||null}catch(e){return null}})();
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*(3-2*t)},PI=Math.PI,TAU=PI*2,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),hyp=Math.hypot;
@@ -21,7 +23,7 @@ const CREW=[{...LOOK,skin:'#e3b08a',hair:'U',hairc:'#8a3f1e',eyes:'C',brows:'C',
   {...LOOK,skin:'#f0c8a4',hair:'D',hairc:'#d8a24a',eyes:'A',brows:'A',nose:'C',mouth:'B',eyec:'#3f7a4a',top:m('sweater','#f0b429'),bottom:m('jeans','#3a5a92'),shoes:shoe('#e2504a')}],TINT=['#ff7a2f','#8d5bef','#23b26d','#d99412'];
 
 /* ---------- the picture ---------- */
-const R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});R.toneMapping=THREE.NeutralToneMapping;R.toneMappingExposure=1.02;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;$('view').appendChild(R.domElement);
+const R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});R.toneMapping=THREE.NeutralToneMapping;R.toneMappingExposure=1.02;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;$('view').appendChild(R.domElement);const shapes=shadowShapes(R);
 const scene=new THREE.Scene();scene.background=new THREE.Color('#1d1830');
 const camera=new THREE.PerspectiveCamera(40,1.6,.5,120),VIEW=V(0,13.2,9.6),look=V();
 const hemi=new THREE.HemisphereLight('#fff0dc','#8a7f9e',1.5),sun=new THREE.DirectionalLight('#ffe2b4',2.1),SUN=V(-.42,.84,.34).normalize(),glow=new THREE.PointLight('#ffc67a',0,11,1.2);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-15,right:15,top:13,bottom:-13,near:4,far:60});sun.shadow.bias=-.0006;sun.shadow.normalBias=.035;scene.add(hemi,sun,sun.target,glow);
@@ -167,13 +169,17 @@ function makeCat(o){const g=new THREE.Group(),tr=new THREE.Group(),head=new THRE
     mesh([fur(up(b?.21:.165,.145,.62),band),ball2(0,.02,b?.04:0,b?.25:.2,b?.4:.34,b?.42:.3,plain),ball2(0,-.62,0,.16,.16,.16,plain,24)],M,true,u);l.position.y=-.62;
     mesh([fur(up(.138,.12,.56),(x,y,z,n)=>y<-.3?W_:band(x,y,z,n)),ball2(0,-.55,0,.132,.12,.132,white,18)],M,true,l);const f=mesh([ball2(0,-.005,.055,.17,.105,.215,white,18),...[-1,0,1].map(k=>ball2(k*.085,-.015,.215,.062,.062,.07,white,10))],M,true,l);f.position.y=-.56;u.add(l);u.position.set(x,1.2,z);tr.add(u);return{u,l,f,x,z,i,p:V(),s:undefined,out:false}});
   // the tail is one ring after the other, bent anew for every picture
-  const TN=15,TM=12,tg=new THREE.CylinderGeometry(1,1,1,TM,TN,false).toNonIndexed(),src=[];{const q=new THREE.CylinderGeometry(1,1,1,TM,TN,false),ix=q.index.array,p=q.attributes.position,c=new Float32Array(ix.length*3);for(let i=0;i<ix.length;i++){const v=ix[i],r=hyp(p.getX(v),p.getZ(v)),j=Math.round((.5-p.getY(v))*TN);src.push([r<.5?0:Math.atan2(p.getX(v),p.getZ(v)),r<.5?0:1,j]);(j>TN-3?W_:j%4<2?A:B).toArray(c,i*3)}tg.setAttribute('color',new THREE.BufferAttribute(c,3));tg.deleteAttribute('uv')}
+  const TN=15,TM=12,tg=new THREE.CylinderGeometry(1,1,1,TM,TN,false).toNonIndexed(),src={spots:[],at:[],XYZ:null};{const known=new Map(),q=new THREE.CylinderGeometry(1,1,1,TM,TN,false),ix=q.index.array,p=q.attributes.position,c=new Float32Array(ix.length*3);for(let i=0;i<ix.length;i++){const v=ix[i],r=hyp(p.getX(v),p.getZ(v)),j=Math.round((.5-p.getY(v))*TN);const a=r<.5?0:Math.atan2(p.getX(v),p.getZ(v)),key=(r<.5?'-':a.toFixed(4))+' '+j;if(!known.has(key)){known.set(key,src.spots.length);src.spots.push([Math.cos(a),Math.sin(a),r<.5?0:1,j,key])}src.at.push(key);(j>TN-3?W_:j%4<2?A:B).toArray(c,i*3)}src.spots.sort((a,b)=>a[3]-b[3]);src.spots.forEach((s,i)=>known.set(s[4],i*6));src.at=Uint16Array.from(src.at,k=>known.get(k));src.XYZ=new Float32Array(src.spots.length*6);tg.setAttribute('color',new THREE.BufferAttribute(c,3));tg.deleteAttribute('uv')}
   const tail=new THREE.Mesh(tg,M);tail.castShadow=true;tail.frustumCulled=false;tr.add(tail);
   g.visible=false;scene.add(g);g.scale.setScalar(o.s);return{o,g,tr,head,neck,ears,eyes,collar,bell,legs,tail,src,TN,ph:0,drop:0,hy:2.06,hz:.72,hp:0,hyaw:0,lid:.45,pu:.3,lift:0,fresh:true,curl:0,tw:0}}
 const CATM={cat:makeCat({s:1,base:'#ec9440',dark:'#b9591a',white:'#fff0d8',eye:'#7fd04a',collar:'#c8323c',glasses:true}),kit:makeCat({s:.62,base:'#97a0b3',dark:'#5c6479',white:'#ffffff',eye:'#ffc62e',collar:'#ff5f9a'})};
 const tp=[],tv=V(),RING=[];
 function bendTail(o,t,wag,up){const N=o.TN;let x=0,y=1.5,z=-1.95,pit=mix(.25,1.25,up),yaw=PI;tp.length=0;for(let i=0;i<=N;i++){const k=i/N;tp.push([x,y,z,yaw,pit]);const l=.135;yaw=PI+Math.sin(t*wag-k*3.2)*.55*k+Math.sin(t*.7)*.22;pit+=(up>.5?.02:.075)-(k>.62?-.13:.02);x+=Math.sin(yaw)*Math.cos(pit)*l;z+=Math.cos(yaw)*Math.cos(pit)*l;y=Math.max(.14,y+Math.sin(pit)*l)}
-  const p=o.tail.geometry.attributes.position,n=o.tail.geometry.attributes.normal;for(let i=0;i<o.src.length;i++){const[a,r,j]=o.src[i],[X,Y,Z,w,q]=tp[j],R=(j===N?.055:mix(.16,.105,j/N))*r,sx=Math.cos(w),sz=-Math.sin(w),ux=-Math.sin(w)*Math.sin(q),uy=Math.cos(q),uz=-Math.cos(w)*Math.sin(q),c=Math.cos(a),s=Math.sin(a),nx=sx*c+ux*s,ny=uy*s,nz=sz*c+uz*s;p.setXYZ(i,X+nx*R,Y+ny*R,Z+nz*R);if(r)n.setXYZ(i,nx,ny,nz);else n.setXYZ(i,Math.sin(w)*Math.cos(q)*(j?1:-1),Math.sin(q),Math.cos(w)*Math.cos(q))}p.needsUpdate=n.needsUpdate=true}
+  // the points of a ring are shared by up to six triangles: each is worked out once and then copied to all of them
+  const{spots,at,XYZ}=o.src,P=o.tail.geometry.attributes.position,Q=o.tail.geometry.attributes.normal,p=P.array,n=Q.array;let was=-1,X,Y,Z,sx,sz,ux,uy,uz,fx,fy,fz,R;
+  for(let i=0,e=0;i<spots.length;i++,e+=6){const[c,s,r,j]=spots[i];if(j!==was){was=j;let w,q;[X,Y,Z,w,q]=tp[j];const cw=Math.cos(w),sw=Math.sin(w),cq=Math.cos(q),sq=Math.sin(q);R=j===N?.055:mix(.16,.105,j/N);sx=cw;sz=-sw;ux=-sw*sq;uy=cq;uz=-cw*sq;fx=sw*cq*(j?1:-1);fy=sq;fz=cw*cq}
+    const nx=sx*c+ux*s,ny=uy*s,nz=sz*c+uz*s;XYZ[e]=X+nx*R*r;XYZ[e+1]=Y+ny*R*r;XYZ[e+2]=Z+nz*R*r;XYZ[e+3]=r?nx:fx;XYZ[e+4]=r?ny:fy;XYZ[e+5]=r?nz:fz}
+  for(let i=0,k=0;i<at.length;i++,k+=3){const e=at[i];p[k]=XYZ[e];p[k+1]=XYZ[e+1];p[k+2]=XYZ[e+2];n[k]=XYZ[e+3];n[k+1]=XYZ[e+4];n[k+2]=XYZ[e+5]}P.needsUpdate=Q.needsUpdate=true}
 function legTo(L,z,y,k){const a=.62,b=.62,d=clamp(hyp(z,y),.2,a+b-.012),A=Math.acos(clamp((a*a+d*d-b*b)/(2*a*d),-1,1)),B=Math.acos(clamp((a*a+b*b-d*d)/(2*a*b),-1,1)),th=-Math.atan2(z,-y);L.u.rotation.x=th-k*A;L.l.rotation.x=k*(PI-B);return A}
 function drawCat(o,c,G,dt,t){o.g.visible=!!c;if(!c)return;const S=o.o.s,yaw=PI/2-c.face,st=c.state,v=c.v/S,air=st==='leap',cr=st==='crouch',land=st==='land'&&c.t<.35,sniff=st==='sniff'&&c.sn>0,toy=st==='play'&&c.near,sn=st==='sneeze';if(o.fresh)o.yaw0=yaw;const turn=dt?wrap(yaw-o.yaw0)/dt:0;o.yaw0=yaw;
   const lift=c.lift||0;o.g.position.set(c.x,0,c.z);o.g.rotation.y=yaw;const near_=(k,to,r)=>o[k]=o.fresh?to:near(o[k],to,r,dt),run=clamp((v-3)/2.5);
@@ -237,7 +243,7 @@ function disguise(c){const g=new THREE.Group(),b=new THREE.Group();g.add(b);mesh
   const f=new THREE.Mesh(new THREE.PlaneGeometry(1.12,1.66),new THREE.MeshStandardMaterial({map:coverT(c),roughness:.6}));f.position.set(0,.88,.268);b.add(f);const eyes=[-1,1].map(k=>{const e=new THREE.Group(),w=new THREE.Mesh(new THREE.CircleGeometry(.155,24),new THREE.MeshBasicMaterial({color:'#241a2e'})),i=new THREE.Mesh(new THREE.CircleGeometry(.118,24),new THREE.MeshBasicMaterial({color:'#ffffff'})),p=new THREE.Mesh(new THREE.CircleGeometry(.062,18),new THREE.MeshBasicMaterial({color:'#241a2e'}));i.position.z=.004;p.position.z=.008;e.add(w,i,p);e.position.set(k*.24,1.27,.275);b.add(e);return{e,p,i}});
   // a ring on the floor: green among other books, yellow alone
   const ring=new THREE.Mesh(new THREE.RingGeometry(.86,.97,44).rotateX(-PI/2),new THREE.MeshBasicMaterial({color:'#6fe08a',transparent:true,opacity:.9,depthWrite:false}));ring.position.y=.045;ring.renderOrder=2;g.add(ring);g.visible=false;scene.add(g);return{g,b,eyes,ring}}
-async function man(l,i){const st=await makeStudent();await st.set(l);const at=new THREE.Group();st.root.scale.setScalar(SIZE);at.add(st.root);scene.add(at);
+async function man(l,i){const st=await makeStudent();await st.set(l,breath);const at=new THREE.Group();st.root.scale.setScalar(SIZE);at.add(st.root);scene.add(at);
   const q={i,st,at,P:K.newPose(),A:K.newPose(),yaw:0,ph:i*.23,v:0,sf:0,sl:0,feet:null,fw:0,throwT:9,aimW:0,aim:0,sad:0,glad:0,hold:0,wave:0,bk:0,jar:0,stepD:0,fresh:true,name:null,fly:[],book:disguise(i?TINT[i]:(l.top&&l.top.c&&l.top.c.main)||TINT[0])};
   wearEars(q);if(i){q.name=tag(PALS[i-1].n,TINT[i]);at.add(q.name);q.name.position.y=SIZE+.62;q.yell=tag('Help!','#e2402e');at.add(q.yell);q.yell.position.y=SIZE+1.05}men[i]=q;return q}
 /* Standing still, a foot stays exactly where it is while the body settles or turns above it. On the move, a foot that is down keeps its place too. Both are the same as in volley3d.js */
@@ -417,11 +423,12 @@ function draw(G,dt,t){build(G);sight(G,dt,t);men.forEach((q,i)=>drawMan(q,i?G.pa
 
 /* ---------- keeping up on slow computers: extra sharpness and shadows go first, but the picture never gets coarser than the screen's own size ---------- */
 const DPR=devicePixelRatio||1,TIER=[[Math.min(2,DPR),2048],[Math.min(1.5,DPR),1024],[Math.min(1.25,DPR),1024],[Math.min(1,DPR),1024],[Math.min(1,DPR),0]];let tier=0,times=[],first=0,settled=false;
-function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.castShadow!==s>0;R.setPixelRatio(p);sun.castShadow=s>0;if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize();if(lit&&G)for(let i=0;i<2;i++)R.render(scene,camera)}   // without shadows everything needs other shaders, and the students are missing from the first picture made with them
+function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.castShadow!==s>0;R.setPixelRatio(p);sun.castShadow=s>0;if(lit)noShade.back();if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize();if(lit&&G)for(let i=0;i<2;i++)R.render(scene,camera)}   // without shadows everything needs other shaders, and the students are missing from the first picture made with them
 function resize(){R.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/Math.max(1,innerHeight);camera.updateProjectionMatrix();puffM.uniforms.h.value=innerHeight*R.getPixelRatio()/2/Math.tan(camera.fov*PI/360)}
 addEventListener('resize',resize);
 // the middle one of 80 frames counts, so a short hitch changes nothing. If less detail does not make it faster (a 30 Hz screen, a battery saver), the sharp picture comes back
-function pace(ms){if(settled||title||paused||ms>200)return;times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];first||=mid;if(mid<=23){settled=tier>0;return}if(tier<TIER.length-1)return quality(tier+1);settled=true;if(mid>first*.85)quality(0)}
+const noShade=lighter(R,scene,camera,sun);
+function pace(ms){if(settled||title||paused||ms>200)return;noShade.step();times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];first||=mid;if(mid<=23){settled=tier>0;return}if(tier<TIER.length-1){noShade.ask();const to=nextStep(TIER,tier);return to<TIER.length-1||noShade.done?quality(to):0}settled=true;if(mid>first*.85)quality(0)}
 
 /* ---------- playing ---------- */
 let was=0,left=0,clock=0,hold=false;
@@ -437,10 +444,10 @@ function begin(){try{best=HOST?HOST.best||0:+localStorage.miceBest||0;known=best
 const TX=0,TZ=-9.3;
 function pose(){let s=5;const g=newGame(()=>((s=(s*16807)%2147483647)/2147483647));g.start();g.events.length=0;g.snacks=[];g.pieces=g.pieces.filter(p=>!(Math.abs(p.x)<4&&p.z<3));Object.assign(g.me,{x:TX-1.05,z:TZ+1.1,look:.35,load:['cookie','cheese'],safe:0});g.pals.forEach(p=>Object.assign(p,{x:60,z:0,look:0,load:[]}));Object.assign(g.pals[0],{x:TX+1.35,z:TZ+1.3,look:-.1,book:true});Object.assign(g.pals[1],{x:TX-3.3,z:TZ+.1,look:.7,book:false,glad:true});
   const c=g.cats[0];Object.assign(c,{x:TX+.9,z:TZ-2.3,face:PI/2+.25,state:'look',mind:{x:TX-1,z:TZ+3},aw:[.5,0,0,0],eye:.5,v:0});g.cats=[c];g.vac=null;g.snacks=[['cracker',TX+3.3,TZ+1.5],['cupcake',TX-2.4,TZ+2.2]].map(([k,x,z],i)=>({id:i+1,k,x,z,age:9,turn:i}));return g}
-(async()=>{try{mute(muted);if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');quality(0);const bar=v=>$('bar').style.width=v*100+'%';bar(.12);let n=0;await Promise.all([HOST&&HOST.look||LOOK,...CREW].map((l,i)=>man(l,i).then(()=>bar(.15+.19*++n))));
+(async()=>{try{mute(muted);fetchLooks([HOST&&HOST.look||LOOK,...CREW]);early(R,scene,camera);if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');quality(0);const bar=v=>$('bar').style.width=v*100+'%';bar(.12);let n=0;await Promise.all([HOST&&HOST.look||LOOK,...CREW].map((l,i)=>man(l,i).then(()=>bar(.15+.19*++n))));
     // everything is drawn once now, so nothing has to be prepared in the middle of a night
-    G=pose();build(G);for(const q of[...Object.values(SN).map(s=>s.m),spark,under,yarns,papers,glasses,rims,scrapM,starM]){q.put(0,-9,0,0,0,0,1);q.done()}const cull=[],hid=[];scene.traverse(o=>{if(o.isMesh&&o.frustumCulled){o.frustumCulled=false;cull.push(o)}if(!o.visible){o.visible=true;hid.push(o)}});R.compile(scene,camera);R.render(scene,camera);cull.forEach(o=>o.frustumCulled=true);hid.forEach(o=>o.visible=false);
-    bar(1);draw(G,.016,0);draw(G,.5,0);requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent='Start';$('load').hidden=true;$('go').focus()}
+    G=pose();build(G);for(const q of[...Object.values(SN).map(s=>s.m),spark,under,yarns,papers,glasses,rims,scrapM,starM]){q.put(0,-9,0,0,0,0,1);q.done()}const cull=[],hid=[];scene.traverse(o=>{if(o.isMesh&&o.frustumCulled){o.frustumCulled=false;cull.push(o)}if(!o.visible){o.visible=true;hid.push(o)}});await programs(R,scene,camera);R.render(scene,camera);cull.forEach(o=>o.frustumCulled=true);hid.forEach(o=>o.visible=false);
+    bar(1);draw(G,.016,0);draw(G,.5,0);requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent='Start';$('load').hidden=true;$('go').focus();men.forEach((q,i)=>setTimeout(()=>lightStudent(q.st,shapes),250+60*i))}
   catch(e){console.error(e);$('load').hidden=true;$('go').textContent='Try again';$('go').disabled=false;$('go').onclick=()=>location.reload()}})();
 // for the tests in tools/mice: stop the clock and step it by hand
 if(QS.has('test'))window.MICE={man,get G(){return G},set G(g){wipe();$('pick').hidden=true;G=g;for(const e of G.events.splice(0))happened(e,G)},THREE,begin,advance,I,quality:l=>{settled=true;quality(l)},R,scene,camera,newGame,men,CATM,choose,known:v=>{known=v},hold:v=>{hold=v},set auto(f){input=f},get furniture(){return set_},get tier(){return tier},pace};

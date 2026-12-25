@@ -1,0 +1,5 @@
+/* Makes the arcade card picture, art/pancake-card.webp, from the running game: node tools/pancake/card.js <file.png> (site served on 8123), then convert the png */
+const {open,crash}=require('../arcade/kit');(async()=>{const q=await open('pancake','640x280',false,'/tmp');await q.p.addStyleTag({content:'body>:not(#view){visibility:hidden!important}'});
+await q.E(()=>{T.hold(true);T.begin();T.quality(0);T.R.setPixelRatio(2);const G=T.newGame(Math.random);G.start();G.events.length=0;T.G=G;T.auto=()=>({});[[0,3,1],[.25,2,0],[.1,1,1],[-.2,4,1]].forEach(([x,c,good],i)=>{G.tower.push({x,z:0,h:.5,r:1.75,c,good:!!good,id:.13*i});G.top+=.5});G.n=4;G.me.x=-.2;G.wait=0;skip(.05);Object.assign(G.next,{k:'plain',way:0,at:3.4,v:4,h:.5,r:1.75,c:3,halt:0,gift:0,id:.4});G.jump();skip(.17);
+  const R=T.R,c=new T.THREE.PerspectiveCamera(30,640/280,.1,460),y=G.top;c.position.set(2.6,y+3.1,10.6);c.lookAt(.35,y+.35,0);c.updateMatrixWorld();window.draw_=()=>{T.me.at.visible=true;R.info.render.frame++;R.render(T.scene,c)}});
+await q.E(()=>draw_());await q.p.screenshot({path:process.argv[2]||'/tmp/pancakecard.png'});await q.b.close()})().catch(crash)

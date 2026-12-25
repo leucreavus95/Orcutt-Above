@@ -35,8 +35,8 @@ Object.assign(RL_CAMPS,{
    {n:'Campfire crew',at:[4.9,-4.2],face:200,lv:8,m:[['wolf','fire'],['imp','wind'],['slime','fire']]},
    {n:'Ember thieves',at:[-4.7,-2.6],face:90,lv:9,m:[['imp','fire'],['golem','fire'],['imp','fire']]}]},
  e1:{r:12.5,cost:4,goal:'Take back the coal wagons and free Ines, the driver',who:'driver',tower:1,barrels:[[-4.4,6.2],[3.8,-1.2]],packs:[
-   {n:'Gate guards',at:[1.6,5.2],face:0,lv:9,m:[['wolf','fire'],['imp','fire'],['wolf','fire']]},
-   {n:'Campfire crew',at:[-4.2,1.6],face:75,lv:8,m:[['imp','fire'],['wolf','fire'],['slime','fire'],['slime','fire']]},
+   {n:'Gate guards',at:[1.6,5.2],face:0,lv:9,lead:1,m:[['wolf','fire'],['imp','fire'],['wolf','fire']]},
+   {n:'Campfire crew',at:[-4.2,1.6],face:75,lv:8,lead:2,m:[['imp','fire'],['wolf','fire'],['slime','fire'],['slime','fire']]},
    {n:'The captain',at:[2.6,-6.4],face:10,lv:10,cap:'Captain Cinderpaw',m:[['wolf','fire'],['imp','fire'],['golem','fire']]}]},
  e3:{r:13,cost:4,goal:'Free the smiths of Smolder',who:'smith',tower:1,barrels:[[5.6,2.2],[-1.4,-3.2]],packs:[
    {n:'Gate guards',at:[1,5.4],face:0,lv:10,m:[['golem','fire'],['imp','fire'],['golem','fire']]},
@@ -77,7 +77,7 @@ RL_MAZE.e6={n:'Magma Forge',todo:z=>z.open?'Find the great hammer':!z.lit?'Bring
     warden:{n:'The Forgemaster',lv:13,boss:1,m:[['drake','fire'],['wisp','fire'],['golem','fire']]}},
   act(p,z,act,arg,done){const hurt=v=>{for(const h of p.team)z.hp[h]=Math.max(.1,(z.hp[h]==null?1:z.hp[h])-v)},quiet=msg=>{rlSave(ui.sId);rl3dPush();return{ok:true,msg}};
     if(act==='verse'){z['v'+arg]=1;rlSave(ui.sId);rl3dPush();return{ok:true,msg:'“'+RL_MAZE.e6.notes(z)[arg]+'”',ms:7000}}
-    if(act==='burn'){hurt(.05);z.burnt=(z.burnt||0)+1;return quiet(z.burnt===1?'The fire throws you back and burns your team. Watch the vents before you move.':z.burnt===4?'Dot whispers: “Stop between two vents and wait. They never rest at the same time.”':'')}
+    if(act==='burn'){hurt(.05);z.burnt=(z.burnt||0)+1;return quiet(z.burnt===1?'The fire throws you back and burns your team. Watch the vents before you move.':z.burnt===4?rlDotSays('Stop between two vents and wait. They never rest at the same time.',1):'')}
     if(act==='pipe'){if(z.lit||!z.pipe.k[arg])return{ok:false};z.pipe.r[arg]=(z.pipe.r[arg]+1)%4;const F=rlPipeFlow(z.pipe);z.flow=F.on;z.turns=(z.turns||0)+1;
       if(F.out){z.lit=1;return done('Iron runs through the pipes. The gate lifts, and far away the wheels at the lake begin to hum.')}return quiet(z.turns===1?'The plate turns under your feet. Iron should come in on the left and leave on the right.':'')}
     if(act==='wheel'){if(!z.lit)return{ok:false,msg:'The wheel spins freely. Nothing runs through its pipe yet.'};const v=z.lava+RL_WHEEL[arg];if(v<0||v>2)return{ok:false,msg:v<0?'The lava is as low as it goes.':'The lava is as high as it goes.'};z.lava=v;
@@ -86,7 +86,7 @@ RL_MAZE.e6={n:'Magma Forge',todo:z=>z.open?'Find the great hammer':!z.lit?'Bring
     if(act==='jug'){const J=z.jug,s=z.sel;if(!z.k.cast)return{ok:false,msg:'Not with monsters this close.'};if(z.cast)return{ok:false};
       if(s==null){if(!J.v[arg])return{ok:false,msg:'It is empty.'};z.sel=arg;return quiet('Now walk to the vessel you want to pour into.')}
       z.sel=null;if(s===arg)return quiet('');const m=Math.min(J.v[s],J.size[arg]-J.v[arg]);if(!m)return quiet('That one is already full.');J.v[s]-=m;J.v[arg]+=m;z.pours=(z.pours||0)+1;
-      return quiet(z.pours===12?'Dot whispers: “Fill the small one from the middle one. What stays behind is a new number.”':'')}
+      return quiet(z.pours===12?rlDotSays('Fill the small one from the middle one. What stays behind is a new number.',1):'')}
     if(act==='fill'){const J=z.jug;if(!z.mould)return{ok:false,msg:'A bench with a hollow the size of a mould. Somebody has taken it out.'};if(z.cast)return{ok:false};
       if(J.v.includes(J.goal)){z.cast=1;z.sel=null;return done('Exactly '+J.goal+' measures. The iron sets, and you hold the forge key. It fits the gate at the far side of the lake.')}
       J.v=[J.size[0],0,0];z.sel=null;hurt(.08);return done('No vessel holds exactly '+J.goal+'. The iron spits and burns your team, and you melt it down again.')}
@@ -94,7 +94,7 @@ RL_MAZE.e6={n:'Magma Forge',todo:z=>z.open?'Find the great hammer':!z.lit?'Bring
     if(act==='crack'){if(z.crack)return{ok:false};z.crack=1;return done('You squeeze through the broken pipe. A secret room!')}
     if(act==='loot'&&(arg==='flue'||arg==='under'||arg==='chest')){const k='loot_'+arg,t=z.tier||0,first=z.tier==null;if(z[k])return{ok:false};z[k]=1;
       const rw=arg==='chest'?{gold:1800*(t+1),find:['e',3]}:arg==='flue'?{gems:first?50:10,tomes:2}:{core:['e',1],gems:first?40:10};
-      rlScene({card:1,t:arg==='chest'?'Treasure room':arg==='flue'?'Inside the pipe':'Under the coal',s:arg==='flue'?'Scratched into the iron: “It is not hungry. It is only not finished.”':arg==='under'?'A child’s drawing of the mountain, with a face. It is smiling.':'',got:rlReward(p,rw)});rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}}
+      rlScene({card:1,t:arg==='chest'?'Treasure room':arg==='flue'?'Inside the pipe':'Under the coal',d:arg==='flue'?'Scratched into the iron: “It is not hungry. It is only not finished.”':arg==='under'?'A child’s drawing of the mountain, with a face. It is smiling.':'',got:rlReward(p,rw)});rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}}
     return null}};
 
 /* ---------- the main quest ---------- */
@@ -107,19 +107,22 @@ RL_MAIN.push(
  {id:'roost',node:'e7',n:'The Roost',d:'Scorchwing sleeps on the key to the Magma Forge, up at Scorchwing Roost.',rw:{xp:140,gems:70,tomes:1},flag:'key2',item:'Key to the Magma Forge',scene:'roost'},
  {id:'forge',node:'e6',n:'Into the Magma Forge',d:'The first smiths left a hammer deep in the Magma Forge. It is the one thing that opens the Colossus’s shell.',rw:{xp:170,gems:80,core:['e',1],find:['e',7]},flag:'hammer',item:'The Shellbreaker',scene:'forge'},
  {id:'pyre',node:'e8',n:'The Second Chapter',d:'The Pyre Colossus has forgotten what he guards. Break his shell each time he raises it.',rw:{xp:180,gems:200,gold:8000,core:['e',2]},pick:'e3',flag:'ch2',item:'Lost chapter 2: The Mountain That Kept Its Promise',scene:'pyre'});
-RL_STORYITEMS.push(['key2','Key to the Magma Forge'],['hammer','The Shellbreaker'],['ch2','Lost chapter 2 of 7']);
+RL_STORYITEMS.push(['key2','Key to the Magma Forge','Opens the labyrinth in the Magma Forge.'],['hammer','The Shellbreaker','Cracks the Pyre Colossus’s shell.'],['ch2','Lost chapter 2 of 7','A torn page from the missing book.']);
 Object.assign(RL_PICKS,{e1:{r:'rare',o:[[9,'cr','cinderhide'],[7,'hp','cinderhide'],[11,'spd','cinderhide']]},e2:{r:'rare',o:[[1,'spd','cinderhide'],[3,'cr','cinderhide'],[5,'hpP','cinderhide']]},e3:{r:'rare',o:[[10,'hpP','cinderhide'],[11,'spd','cinderhide'],[8,'def','cinderhide']]},
   sword:{r:'rare',o:[[6,'atk','cinderhide'],[6,'spd','cinderhide'],[6,'cr','cinderhide']]}});
 
 /* ---------- side quests ----------
    The Cold Forge: carry a flame from the Flame Shrine to Marta. It shrinks when you run and in the wind; stand still and it is safe.
    A Debt in Iron: Jory's three champions, made as strong as the student's own. */
+// where Jory is: in Smolder Camp, until she goes into the Archive alone (Frostfang is beaten). Nobody finds her there before the student has
+// remembered her, and from then on she stays in the Scriptorium and brings the open duel with her
+const rlJoryAt=(p,st)=>!p.clr.s8?'e2':st.flags.met_mitten?'a2':'';
 Object.assign(RL_SIDE,{
  flame:{n:'The Cold Forge',d:['The Flame Shrine still burns. Take a flame from it and carry it to Marta in Smolder Camp.','Carry the flame to Marta. Walk, don’t run, and stand still when the wind blows.'],at:'e5',rw:{xp:70,gems:40},open:(p,st)=>!!st.flags.met_marta},
- duel:{n:'A Debt in Iron',d:['Jory is waiting in Smolder Camp to settle a debt. Three champions against three, all equally strong.'],at:'e2',rw:{xp:80,gems:50},pick:'sword',open:(p,st)=>!!p.clr.e7}});
+ duel:{n:'A Debt in Iron',d:['Jory is waiting in Smolder Camp to settle a debt. Three champions against three, all equally strong.'],at:'e2',rw:{xp:80,gems:50},pick:'sword',open:(p,st)=>!!p.clr.e7&&!!rlJoryAt(p,st)}});
 RL_SPOTS.push((p,st,add,mon)=>{if(!rlRegOpen(p,'e'))return;const M=rlMainNow(st),N=k=>({who:rlFolk(k),label:RL_CAST[k].n});
   add('marta',RL_SMOLDER[0],'npc',{...N('marta'),mark:rlMark(M&&M.talk==='marta'||(st.side.flame||{}).s&&!(st.side.flame||{}).done,rlSideOpen(p,'flame')&&st.flags.met_marta&&st.follow!=='flame')});
-  if(p.clr.e7)add('jory',RL_SMOLDER[1],'npc',{...N('jory'),mark:rlMark(0,rlSideOpen(p,'duel'))});
+  if(p.clr.e7&&rlJoryAt(p,st)==='e2')add('jory',RL_SMOLDER[1],'npc',{...N('jory'),mark:rlMark(0,rlSideOpen(p,'duel'))});
   if(rlSideOpen(p,'flame'))add('flame',[RL_N.e5.x+14,RL_N.e5.y+16],'flame',{on:(st.side.flame||{}).s?1:0,to:RL_SMOLDER[0]})});
 RL_SAYS.marta=(p,st)=>{const M=rlMainNow(st);return M&&M.id==='marta'?'':rlRegOpen(p,'e')&&!p.clr.e0?'You came the long way round. Somebody still holds Cinder Gate.':rlSideOpen(p,'flame')?'My forge is cold. The Flame Shrine still burns, if you can carry a flame that far.':p.clr.e8?'The forge is warm and the mountain sleeps. Come back whenever your gear needs work.':rlNext(p).d};
 RL_TOUCH.marta=(p,st)=>{const M=rlMainNow(st),f=st.side.flame;
@@ -133,13 +136,14 @@ function rlForgeGift(p){for(const id of p.team){const h=p.heroes[id],g=h&&p.gear
 RL_TOUCH.flame=(p,st)=>{const f=st.side.flame||(st.side.flame={});if(f.s)return{ok:false};f.s=1;rlSave(ui.sId);rl3dPush();return{ok:false,msg:'You lift a flame from the shrine. Walk to Marta in Smolder Camp, and stand still when the wind comes.',carry:1}};
 RL_TOUCH.flamelost=(p,st)=>{const f=st.side.flame;if(!f||!f.s||f.done)return{ok:false};f.s=0;f.lost=(f.lost||0)+1;rlSave(ui.sId);rl3dPush();return{ok:false,msg:f.lost>1?'The flame went out. Stop as soon as you see the wind coming, and wait until it has passed.':'The flame went out. There is always another one at the shrine.'}};
 RL_SAYS.jory=(p,st)=>{return p.clr.e8?'Two chapters. I have two as well. Do not get comfortable.':'We are even. Do not make it a habit to rescue me.'};
-RL_TOUCH.jory=(p,st)=>{if(rlSideOpen(p,'duel'))rlScene('duel',{opts:[['Fight Jory',()=>rlDuel(p)],['Not now',()=>{}]]});else rlSays(p,'jory','jory');rlSceneShow();return{ok:true}};
+const rlDuelAsk=p=>rlScene('duel',{opts:[['Fight Jory',()=>rlDuel(p)],['Not now',()=>{}]]});
+RL_TOUCH.jory=(p,st)=>{if(rlSideOpen(p,'duel'))rlDuelAsk(p);else rlSays(p,'jory','jory');rlSceneShow();return{ok:true}};
 function rlDuel(p){const s=S(ui.sId),T=rlTeamUnits(p),lv=rlTeamLv(p),pick=['atk','def','sup'].map(r=>RL_HEROES.filter(h=>h.role===r&&h.r<=4&&!p.team.includes(h.id))[0]||RL_HEROES.find(h=>h.role===r)).filter(Boolean);
   // the same strength as the student's own team, whatever they wear: their gain over bare stats is given to Jory's champions too
   const gain=k=>T.reduce((a,u)=>a+u.stats[k]/rlBaseStats(u.id,p.heroes[u.id].lv,p.heroes[u.id].st)[k],0)/T.length,G={hp:gain('hp'),atk:gain('atk'),def:gain('def')};
   const foes=pick.slice(0,Math.max(1,T.length)).map(h=>{const b=rlBaseStats(h.id,lv,1);return{...rlHeroUnit(null,h.id,{...b,hp:Math.round(b.hp*G.hp*.95),atk:rlR1(b.atk*G.atk*.9),def:rlR1(b.def*G.def)}),lv}});
-  rlStartBattle(s,p,{lv,kind:'battle',side:'duel',reg:'e',xpx:.8,title:'Jory’s champions',el:'fire',loseNote:'Jory shrugs. “Come back when you like.”'},T,[foes])}
-RL_ENDS.duel=(p,st,won)=>{if(!won)return;(st.side.duel||(st.side.duel={})).done=1;rlScene('duelwin');rlSidePay(p,'duel')};
+  rlStartBattle(s,p,{lv,kind:'battle',side:'duel',reg:'e',xpx:.8,title:'Jory’s champions',el:'fire',...(rlJoryAt(p,rlSt(p))==='a2'?{stage:'archive'}:{}),loseNote:'Jory shrugs. “Come back when you like.”'},T,[foes])}
+RL_ENDS.duel=(p,st,won)=>{if(!won){rlVoiceSay('jory','Come back when you like.');return}(st.side.duel||(st.side.duel={})).done=1;rlScene('duelwin');rlSidePay(p,'duel')};
 
 /* ---------- the Pyre Colossus ----------
    He pulls up a molten shell. If it still stands two of his turns later he brings the mountain down on the whole team; if it is

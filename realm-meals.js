@@ -55,7 +55,7 @@ function rlCookHTML(p){const M=RL_MEAL[rlUI().modal.m],can=rlCanPay(p,M.need),se
 function rlCookAskHTML(){const M=rlUI().modal,ok=M.pick!=null&&M.q.choices[M.pick]===M.q.answer,m=RL_MEAL[M.m||(M.m=P_().pot.m)];
   return`<div class="rl-made"><p class="rl-kicker">Cook’s question</p><p class="${ok?'good':'muted'}">${M.pick==null?`Right: 2 ${m.pl.toLowerCase()} · Wrong: 1`:ok?'Correct! You made 2.':'Not quite. You made 1.'}</p><div class="q"><small>${esc(M.q.topic)}</small>${mathHTML(M.q.q)}</div><rl-pad fold k="${esc(M.q.q)}"></rl-pad><div class="choices">${M.q.choices.map((c,i)=>`<button class="choice${M.pick==null?'':c===M.q.answer?' right':i===M.pick?' wrong':''}" data-a="rlCookAns" data-v="${i}" ${M.pick==null?'':'disabled'}><span>${mathHTML(esc(c))}</span></button>`).join('')}</div></div>`}
 function rlServedHTML(p){const o=rlUI().served,M=RL_MEAL[o.m];
-  return`<div class="rl-made"><span class="rl-served">${rlMealIcon(o.m)}</span><h3>You made ${rlMealTxt(o.m,o.n)}!</h3><p class="muted">${M.d} for ${rlFights(RL_MEALF)}${o.saved?` · Good stirs saved ${o.saved} ${RL_MAT[M.need[0].k].pl}`:''}</p><div class="row"><button class="btn pri" data-a="rlEat" data-v="${o.m}" ${rlCanEat(p,o.m)?'':'disabled'}>Eat</button><button class="btn" data-a="rlModalX">Keep</button><button class="btn" data-a="rlCookMore">Cook again</button></div></div>`}
+  return`<div class="rl-made"><span class="rl-served">${rlMealIcon(o.m)}</span><h3>You made ${rlMealTxt(o.m,o.n)}!</h3><p class="muted">${M.d} for ${rlFights(RL_MEALF)}${o.saved?` · Good stirs saved ${o.saved} ${RL_MAT[M.need[0].k].pl}`:''}</p><div class="row"><button class="btn pri" data-a="rlEat" data-v="${o.m}" ${rlCanEat(p,o.m)?'':'disabled'}>Eat</button><button class="btn" data-space data-a="rlModalX">Keep</button><button class="btn" data-a="rlCookMore">Cook again</button></div></div>`}
 const _rlModalF=rlModal;
 rlModal=function(s,p){const M=rlUI().modal,box=(c,l,h,shut=' data-a="rlModalClose"')=>`<div class="scrim ${c.split(' ')[0]}-s"${shut}><div class="modal ${c}" role="dialog" aria-modal="true" aria-label="${l}">${h}</div></div>`;
   return!M?'':M.t==='cook'?box('rl-bmodal rl-cmodal','Cooking pot',rlCookHTML(p)):M.t==='cookask'?box('rl-amodal','Cook’s question',rlCookAskHTML(),''):M.t==='served'?box('rl-bmodal rl-cmodal','Meal',rlServedHTML(p)):_rlModalF(s,p)};
@@ -68,7 +68,9 @@ Object.assign(REALM_ACTIONS,{
 });
 /* ---------- the 3D world, the inventory and the corner of the screen ---------- */
 const _rlDataF=rl3dData;rl3dData=function(){const d=_rlDataF();for(const r in RL_MEAL)d.gather.reg[r].food=RL_MEAL[r].need[0].k;return d};
-const _rlBridgeF=rl3dBridge;rl3dBridge=function(){_rlBridgeF();Object.assign(window.__rlWorld,{
+const _rlBridgeF=rl3dBridge;rl3dBridge=function(){_rlBridgeF();const make=window.__rlWorld.mateWork;Object.assign(window.__rlWorld,{
+  // a classmate's meal, by its dish (the other pieces: realm-craft.js)
+  mateWork(key){const m=/^m_/.test(key)&&Object.keys(RL_MEAL).find(m=>RL_MEAL[m].dish===key.slice(2));return m?rlCookOpt(m):make(key)},
   cook(){rlCamp()},cooked(hits){const p=P_();if(!p||!p.pot)return;if(hits!=null)p.pot.hits=hits;rlSave(ui.sId);rlCookAsk()},served(){const R=rlUI();if(!R.served)return;R.modal={t:'served'};render()}})};
 function rlMealsView(p){return`<div class="rl-mlist">${rlMealsSeen(p).map(m=>rlEatRow(p,m)).join('')}</div><div class="rlb-g parts rl-foodg"><div class="rlb-r" style="--sc:#d8405e"><b>Food</b><span class="muted">From bushes</span></div>${rlMealsSeen(p).map(m=>RL_MEAL[m].need[0].k).map(k=>`<div class="rlb-cell"><div class="rlb-c" style="--sc:${RL_MAT[k].c};cursor:default">${rlMatIcon(k)}<span><b class="num">${rlMatHave(p,k)}</b>${esc(RL_MAT[k].n)}</span></div></div>`).join('')}</div><p class="muted">Cook in a village’s bakery. Meals don’t work in the arena.</p>`}
 const _rlTrackF=rlTrackHTML;rlTrackHTML=p=>_rlTrackF(p)+(p.food&&RL_MEAL[p.food.m]?`<div class="rlt rlt-food">${rlMealIcon(p.food.m)}<span><b>${RL_MEAL[p.food.m].d}</b>${RL_MEAL[p.food.m].n}, ${rlFights(p.food.n)} left</span></div>`:'');
@@ -78,5 +80,6 @@ const _rlTrackF=rlTrackHTML;rlTrackHTML=p=>_rlTrackF(p)+(p.food&&RL_MEAL[p.food.
 .rl-okdot{display:inline-block;width:8px;height:8px;margin-left:4px;border-radius:50%;background:#5fe0b0}.rl-cook>.stack:not(.panel){max-height:min(56vh,460px);overflow:auto}
 @media(min-width:801px){.rl-foodg:has(>:nth-child(6)) .rlb-r{grid-row:span 2}}.rl-served .rl-mi{width:96px;height:96px}.rl-made .row{justify-content:center}.rl-mlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px;margin-bottom:12px}
 .rlt.rlt-food{display:flex;align-items:center;gap:9px;margin-top:8px;padding:7px 12px}.rlt-food .rl-mi{width:30px;height:30px}.rlt-food span{display:flex;flex-direction:column;line-height:1.25;font-size:13px;color:#c9c6d8}.rlt-food b{color:#5fe0b0;font-size:14px}
+@media(max-width:700px) and (min-height:481px) and (max-height:740px){.rlm-track .rlt{position:relative}.rlm-track .rlt-h{position:absolute;right:0;top:0}.rlm-track .rlt:has(>.rlt-h){padding-right:28px}.rlm-track .rlt-food{margin-top:4px;padding:5px 9px;gap:7px;max-width:128px}}
 @media(max-width:700px){.rlb-meal{display:none}.rl-cook{grid-template-columns:minmax(0,1fr)}.rl-mlist{grid-template-columns:minmax(0,1fr)}}
 `;document.head.appendChild(st)})();

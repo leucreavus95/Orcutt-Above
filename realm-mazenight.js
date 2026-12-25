@@ -7,7 +7,7 @@
    here; the rules and the saves are in realm-mere.js, the dark itself
    in realm-dark.js.
    ================================================================ */
-import {darkOf,hushModel} from './realm-dark.js?v=202612241022';
+import {darkOf,hushModel} from './realm-dark.js?v=202612252332';
 const T=2,N=8;
 const LAY={in:[0,0,'soft',4.3,3.5,5],hush:[0,19,'hall'],guard:[0,39,'six',4.4],ink:[-21,39,'page'],chest:[-21,19,'round',3.6,3.6],red:[21,0,'round',4.3,3.9],fire:[42,-1,'clover'],
   blue:[43,19,'soft',4.5,4.3,4.4],green:[21,19,'flower'],cut:[21,39,'cloud'],store:[64,20,'round',4.6,3.8],gate:[43,39,'six',4.4],warden:[43,59,'flower'],nook:[21,50,'round',3.1,2.5],under:[64,33,'round',3,2.7]};
@@ -20,6 +20,10 @@ const MAPS=Object.fromEntries(Object.keys(LAY).map(k=>[k,k==='guard'||k==='gate'
 const ROWS=[[5.4,-3.6],[2.9,3.1],[.4,-1.1],[-2.1,4.3],[-4.6,-2.4]],DEEP=.62,STONE=.8,HALLX=6.2,TOUCH=1.5,LOOPS=13;
 /* The page: 5 squares of 1.7 m across, 6 up. */
 const CELL=1.7,spot=([c,r])=>[(c-2)*CELL,(r-2.5)*CELL];
+// the next square of a line that fills the whole page from here (seen: the squares already written), or null when some white would be left over
+export const pageNext=(B,at,seen)=>{const no=new Set(B.no.map(String)),S=new Set(seen),all=30-B.no.length,end=B.end+'',near=([c,r])=>[[c+1,r],[c-1,r],[c,r+1],[c,r-1]].filter(q=>q[0]>=0&&q[1]>=0&&q[0]<5&&q[1]<6&&!no.has(q+'')&&!S.has(q+''));
+  const go=p=>{if(S.size===all)return p+''===end;if(p+''===end)return false;const F=new Set(),L=[p];while(L.length)for(const q of near(L.pop()))if(!F.has(q+'')){F.add(q+'');L.push(q)}if(F.size<all-S.size)return false;   // some white is cut off
+    for(const q of near(p)){S.add(q+'');if(go(q))return q;S.delete(q+'')}return false};return go(at)||null};
 const BOWL={red:1,blue:2,green:4,cut:8},TINT={red:'#ff5a48',blue:'#5a8cff',green:'#58e07a',cut:'#fff4dc'};
 const LAMP=4.4,FLAME=6.4,FIRE=8;   // how far they shine
 
@@ -31,7 +35,7 @@ export const NIGHT={X0:5000,real:{door:'maze-d-askdoor',wide:1.1,tablet:'maze-d-
   map:[21,0],tall:92,tablets:[['in',1.7,1.8],['red',1.7,1.8],['cut',6.2,1.9]],noteName:'Notes',
   gold:[['gold1','store',6.4,2.2],['gold2','red',6,6],['gold3','gate',6,1.3]],
   pack(k,o){if(k==='guard')o.yaw=0;if(k==='store')o.z+=1;if(k==='blue')o.yaw=Math.PI/2;if(k==='cut')o.yaw=.4},
-  setup(K){const{A,Z,THREE,G,X0,tile,mid,seg,mat,say,me,floorAt,act,touch}=K,O=new THREE.Object3D(),dark=darkOf(A),glowM=(c,o)=>new THREE.MeshBasicMaterial(o?{color:c,transparent:true,opacity:o,depthWrite:false,side:THREE.DoubleSide}:{color:c});
+  setup(K){const{star,oddBook,A,Z,THREE,G,X0,tile,mid,seg,mat,say,me,floorAt,act,touch}=K,O=new THREE.Object3D(),dark=darkOf(A),glowM=(c,o)=>new THREE.MeshBasicMaterial(o?{color:c,transparent:true,opacity:o,depthWrite:false,side:THREE.DoubleSide}:{color:c});
     const wood=mat('#5c4656',{flatShading:true}),deep=mat('#40324a',{flatShading:true}),paper=mat('#e9dfc8'),iron=mat('#3a3744',{flatShading:true}),bone=mat('#b9b2c8',{flatShading:true});
     const st=()=>Z.M.st,here=k=>{const[a,b]=mid(Z.M.rooms[k]);return[me.x-a,me.z-b]};
     // the ways with something in them: moths ('m') or thick dark ('d'). Counted along the path from its first room.
@@ -39,10 +43,12 @@ export const NIGHT={X0:5000,real:{door:'maze-d-askdoor',wide:1.1,tablet:'maze-d-
     const along=(w,x,z)=>[(x-w.x)*w.u+(z-w.z)*w.v,-(x-w.x)*w.v+(z-w.z)*w.u];
     const lit=k=>!!BOWL[k]&&(st().open||!!(st().lit&BOWL[k])),safe=w=>st().open||lit(w.a)||lit(w.b);
     // the page
-    const P={on:false,at:null,seen:new Set(),t:0},board=()=>K.act&&Z.M.pages[Math.min(1,st().page)];
+    const HELP=5,P={on:false,at:null,seen:new Set(),t:0,n:0,next:null},board=()=>K.act&&Z.M.pages[Math.min(1,st().page)];
     const cellAt=(x,z)=>{const c=Math.round(x/CELL+2),r=Math.round(z/CELL+2.5);if(c<0||r<0||c>4||r>5)return null;const[a,b]=spot([c,r]);return Math.hypot(x-a,z-b)<.68?[c,r]:null};
-    function wipe(msg){P.on=false;P.at=null;P.seen.clear();P.t=.6;if(msg)say(msg,3000);paint()}
-    function paint(){if(!Z.squares)return;const s=st(),B=board(),done=s.page>1;Z.squares.forEach((q,i)=>{const c=i%5,r=i/5|0,no=!done&&B.no.some(n=>n[0]===c&&n[1]===r),in_=done||P.seen.has(c+','+r);q.material.color.set(no?'#0a0812':in_?'#241d3a':'#efe6d0');q.position.y=no?.03:.045;Z.blots[i].visible=no});
+    function wipe(msg){P.on=false;P.at=null;P.seen.clear();P.t=.6;P.next=null;P.n++;if(P.n===HELP)say('Dot whispers: “I think I see it. Begin at the ring, and follow the golden squares!”',5200);else if(msg)say(msg,3000);paint()}
+    // Dot's help after five spoiled pages: the next square of the line is gold
+    function hint(){P.next=P.n>=HELP&&P.on&&P.seen.size<30-board().no.length?pageNext(board(),P.at,P.seen):null;if(P.n>=HELP&&P.on&&!P.next&&P.seen.size<30-board().no.length)say('Dot: “This line leaves white behind. Step off the page, and begin again.”',3600);paint()}
+    function paint(){if(!Z.squares)return;const s=st(),B=board(),done=s.page>1;Z.squares.forEach((q,i)=>{const c=i%5,r=i/5|0,no=!done&&B.no.some(n=>n[0]===c&&n[1]===r),in_=done||P.seen.has(c+','+r);q.material.color.set(no?'#0a0812':in_?'#241d3a':P.next&&P.next[0]===c&&P.next[1]===r?'#ffc928':'#efe6d0');q.position.y=no?.03:.045;Z.blots[i].visible=no});
       const[a,b]=spot(B.end);Z.star.position.set(a,.075,b);Z.star.visible=!done;const[c,d]=spot([2,5]);Z.ring.position.set(c,.075,d);Z.ring.visible=!done&&!P.on}
     const solids=[];function blocks(){solids.splice(0).forEach(A.dropSolid);if(st().page>1)return;const[cx,cz]=mid(Z.M.rooms.ink);for(const q of board().no){const[a,b]=spot(q);solids.push(A.solidC(cx+a,cz+b,.62))}}
     // the Hush of the silent hall
@@ -68,13 +74,13 @@ export const NIGHT={X0:5000,real:{door:'maze-d-askdoor',wide:1.1,tablet:'maze-d-
         // the empty page
         {const[cx,cz]=mid(M.rooms.ink),h=new THREE.Group();h.position.set(cx,0,cz);g.add(h);h.add(G(new THREE.BoxGeometry(CELL*5+.7,.04,CELL*6+.7),deep,0,.02,0));Z.squares=[];Z.blots=[];
           for(let i=0;i<30;i++){const[a,b]=spot([i%5,i/5|0]),q=new THREE.Mesh(new THREE.BoxGeometry(CELL*.93,.03,CELL*.93),new THREE.MeshLambertMaterial({color:'#efe6d0'}));q.position.set(a,.045,b);q.receiveShadow=true;h.add(q);Z.squares.push(q);const o=new THREE.Group();o.position.set(a,0,b);o.add(real('maze-d-inkpot',{col:[1.5,1.4,1.9],shape:b=>b.scale(.93,.95,.93)}),real('maze-feather',{col:[1.6,1.5,1.7],shape:b=>b.scale(.75,1,.75).rotateZ(-.28).translate(.04,.62,0)}));h.add(o);Z.blots.push(o)}
-          Z.star=new THREE.Mesh(new THREE.CircleGeometry(.42,5).rotateX(-Math.PI/2),glowM('#ffb52e'));Z.ring=new THREE.Mesh(new THREE.RingGeometry(.42,.66,24).rotateX(-Math.PI/2),glowM('#8a5aff'));h.add(Z.star,Z.ring)}
+          Z.star=star(.5);Z.ring=new THREE.Mesh(new THREE.RingGeometry(.42,.66,24).rotateX(-Math.PI/2),glowM('#8a5aff'));h.add(Z.star,Z.ring)}
         // the hearth: a chimney of books round the campfire
         {const[x,z]=mid(M.rooms.fire);for(const[a,s]of[[.8,1],[2.3,.8],[3.9,1.1],[5.4,.9]]){const q=real('camp-bookheap',{shape:b=>b.scale(s,s,s)});q.position.set(x+Math.sin(a)*4.2,0,z+Math.cos(a)*4.2);q.rotation.y=a;g.add(q);A.solidC(q.position.x,q.position.z,.75*s)}
           const f=flame(.62,1.9);f.position.set(x,.15,z);g.add(f);Z.hearth=f}
         // the four bowls
         Z.fires={};for(const k in BOWL){const[x,z]=k==='green'?mid(M.rooms.green):tile(M.rooms[k],k==='blue'?5.6:2.3,k==='cut'?4.2:4.6),q=new THREE.Group();q.add(real('maze-d-bowl',{col:[1.9,1.75,1.9],shape:b=>b.scale(1.95,1.38,1.95)}));
-          for(let i=0;i<4;i++){const a=i/4*6.283+.785,e=real('maze-l-prism',{col:TINT[k],glow:'#'+new THREE.Color(TINT[k]).multiplyScalar(.5).getHexString(),shape:b=>b.scale(.62,.55,.62).rotateX(.3)});e.position.set(Math.sin(a)*.42,.02,Math.cos(a)*.42);e.rotation.y=a;q.add(e)}const f=flame(.42,1.05);f.position.y=1.42;q.add(f);Z.fires[k]=f;put('bowl'+k,q,x,z,.62)}
+          for(let i=0;i<4;i++){const a=i/4*6.283+.785,e=real('camp-icespike',{col:TINT[k],glow:'#'+new THREE.Color(TINT[k]).multiplyScalar(.5).getHexString(),shape:b=>b.scale(.34,.33,.34)});e.position.set(Math.sin(a)*.5,-.02,Math.cos(a)*.5);e.rotation.y=a*2.3;q.add(e)}const f=flame(.42,1.05);f.position.y=1.42;q.add(f);Z.fires[k]=f;put('bowl'+k,q,x,z,.62)}
         // moths: one swarm for each way; they fly to the bowl that burns
         Z.moths=cross().filter(w=>w.kind==='m').map((w,i)=>{const n=46,m=new THREE.InstancedMesh(new THREE.CircleGeometry(.11,3),glowM('#e8dcf0',.9),n);m.frustumCulled=false;g.add(m);return{w,m,n,x:w.x,z:w.z,s:Array.from({length:n},()=>[R()*6.28,R(),R(),.6+R()])}});
         // the thick dark
@@ -82,7 +88,7 @@ export const NIGHT={X0:5000,real:{door:'maze-d-askdoor',wide:1.1,tablet:'maze-d-
         // the flame in the student's hand
         Z.hand=flame(.17,.5);g.add(Z.hand);
         // one book on the shelf in front of the secret room stands out, a little
-        {const d=Z.doors.crack,q=G(new THREE.BoxGeometry(.12,.42,.26),mat('#e9dfc8'),d.x+.4,1.4,d.z+1.02);q.rotation.z=.22;g.add(q);Z.odd=q;const c=Z.sh0=real('camp-bookcase',{col:[1.9,1.75,1.95],shape:b=>b.scale(1.13,.95,.55)});c.position.set(d.x,0,d.z+.82);g.add(c)}
+        {const d=Z.doors.crack,q=oddBook();q.position.x+=d.x;q.position.z+=d.z+.82;g.add(q);Z.odd=q;const c=Z.sh0=real('camp-bookcase',{col:[1.9,1.75,1.95],shape:b=>b.scale(1.13,.95,.55)});c.position.set(d.x,0,d.z+.82);g.add(c)}
         // reading desks, and in the last room the chair of whoever read here last
         for(const[k,i,j,r]of[['guard',3.4,.9,0],['gate',1.2,5.6,.6],['store',1.4,5.2,-.5],['store',5.7,5.6,.9]]){const[x,z]=tile(M.rooms[k],i,j);if(floorAt(x,z)>-.9)continue;const q=k==='gate'?real('camp-lectern',{col:[1.8,1.65,1.8]}):real('camp-sorttable',{col:[1.8,1.65,1.8],shape:b=>b.scale(.68,.68,.68)});q.position.set(x,0,z);q.rotation.y=r;g.add(q);k==='gate'?A.solidB(x,z,1.1,.9,r):A.solidB(x,z,1.9,1,r)}
         {const[x,z]=mid(M.rooms.warden),q=real('maze-d-throne',{see:1,col:[1.9,1.75,1.9],shape:b=>b.scale(.95,.95,.95)});q.position.set(x,0,z-5);g.add(q);A.solidB(x,z-5,2.5,1.8,0)}},
@@ -90,9 +96,10 @@ export const NIGHT={X0:5000,real:{door:'maze-d-askdoor',wide:1.1,tablet:'maze-d-
         if(k==='hush'&&!s.calm)add(p.bell.position,2,'Ring the closing bell',()=>act('calm'));
         if(k==='fire'&&s.page>1&&!s.open)add(p.fire.position,2.6,s.c?'Put the flame back':'Take a flame',()=>act(s.c?'back':'flame'));
         for(const n in BOWL)if(k===n&&!s.open&&!closed(n)){const on=s.lit&BOWL[n];if(on&&!s.c)add(p['bowl'+n].position,2.2,'Take the flame',()=>act('take',n));else if(!on&&s.c)add(p['bowl'+n].position,2.2,'Light the bowl',()=>act('put',n))}},
-      sync(s){for(const k in BOWL)Z.fires[k].visible=lit(k);Z.hearth.visible=s.page>1;look();if(Z.pageWas!==s.page){Z.pageWas=s.page;blocks();P.on=false;P.at=null;P.seen.clear()}paint();for(const n in Z)if(/^sh\d|^odd$/.test(n)&&Z[n])Z[n].visible=!s.crack},
+      sync(s){for(const k in BOWL)Z.fires[k].visible=lit(k);Z.hearth.visible=s.page>1;look();if(Z.pageWas!==s.page){Z.pageWas=s.page;blocks();P.on=false;P.at=null;P.seen.clear();P.next=null;P.n=0}paint();for(const n in Z)if(/^sh\d|^odd$/.test(n)&&Z[n])Z[n].visible=!s.crack},
       hud(s,box){const line=t=>{const q=document.createElement('p');q.textContent=t;box.appendChild(q)};if(s.page>1&&!s.open)line('Flames out there: '+((s.c?1:0)+[1,2,4,8].filter(b=>s.lit&b).length)+' of 2');if(s.c)line('You carry a flame')},
       enter(){H.mad=0;H.t=0;air=false;P.on=false;P.at=null;P.seen.clear();const s=st();if(s.c)act('back');paint()},
+      board:(k,s)=>k==='ink'&&s.page<2,far:()=>innerWidth<innerHeight&&Z.room==='ink'&&st().page<2?6:0,
       into(k,s){K.hud();if(k==='hush'&&!s.calm)say('A sign: QUIET. Walk slowly, and mind the floor.',3200);if(k==='ink'&&s.page<2)say('A page as big as a room. The ring is where the pen goes down, the star is where it lifts.',4200)},
       step(dt,now,k,s,quiet,p){
         // the silent hall
@@ -107,12 +114,12 @@ export const NIGHT={X0:5000,real:{door:'maze-d-askdoor',wide:1.1,tablet:'maze-d-
         // the page
         P.t=Math.max(0,P.t-dt);if(k==='ink'&&s.page<2&&!quiet&&!P.t){const[x,z]=here('ink'),c=cellAt(x,z),B=board(),out=Math.abs(x)>CELL*2.5+.1||Math.abs(z)>CELL*3+.1;
           if(P.on&&out)wipe('You step off the page, and the ink runs dry. Begin at the ring again.');
-          else if(c&&!P.on){if(c[0]===2&&c[1]===5){P.on=true;P.at=c;P.seen.add(c+'');paint()}}
+          else if(c&&!P.on){if(c[0]===2&&c[1]===5){P.on=true;P.at=c;P.seen.add(c+'');paint();hint()}}
           else if(c&&(c[0]!==P.at[0]||c[1]!==P.at[1])){const next=Math.abs(c[0]-P.at[0])+Math.abs(c[1]-P.at[1])===1;
             if(P.seen.has(c+''))wipe('You step in wet ink, and the whole page runs. Begin at the ring again.');
             else if(!next)wipe('The line breaks. A pen only moves to the square next door. Begin at the ring again.');
             else{P.at=c;P.seen.add(c+'');paint();if(P.seen.size===30-B.no.length){const r=act('page');if(r&&r.msg)say(r.msg,5200)}
-              else if(c[0]===B.end[0]&&c[1]===B.end[1])say('The star, but there is still white on the page.',2600)}}}
+              else if(c[0]===B.end[0]&&c[1]===B.end[1])say('The star, but there is still white on the page.',2600);if(s.page<2)hint()}}}
         // moths and the thick dark
         const y=me.jy||0;Z.hand.visible=!!s.c;Z.hand.position.set(me.x+Math.sin(me.yaw)*.5,y+1.15,me.z+Math.cos(me.yaw)*.5);
         for(const f of[Z.hand,Z.hearth,...Object.values(Z.fires)])if(f.visible)f.userData.go(now);

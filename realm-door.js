@@ -19,6 +19,8 @@
 const RL_DOOR={g:'g6',e:'e6',t:'t6',l:'l6',d:'d6',s:'s6',a:'a9'},RL_DOORN={g:1,e:1,t:2,l:2,d:3,s:3,a:3};
 function rlForged(p){const st=rlSt(p);if(!st.forged){st.forged={};for(const g of p.gear){const r=RL_SETS[g.set]&&RL_SETS[g.set].reg;if(r)st.forged[r]=1}}return st.forged}
 const rlKeys=(p,r)=>{const f=rlForged(p)[r];return Array.isArray(f)?f:[]},rlKeysAll=(p,r)=>rlForged(p)[r]===1||rlKeys(p,r).length>=RL_DOORN[r];
+// the labyrinths a student can walk into now
+const rlMazesIn=p=>Object.keys(RL_MAZE).filter(id=>rlNodeOpen(p,id)&&(rlHasKey(p,id)||p.clr[id])&&!rlDoorShut(p,id));
 const rlHasKey=(p,id)=>!!rlSt(p).flags[RL_MAZE[id].key||'key'];
 // is this door still waiting for a piece? Without the 3D world there is nothing to gather, so it never waits there
 function rlDoorShut(p,id){const r=Object.keys(RL_DOOR).find(k=>RL_DOOR[k]===id);
@@ -34,9 +36,17 @@ function rlDoorPiece(p,r){const left=s=>rlRecipe(r,s).reduce((a,x)=>a+Math.max(0
 // the monsters of a land that drop a part, and their names: 'a golem or treant'
 const rlPartMons=(r,k)=>[...new Set(RL_REG[r].pool.map(m=>m[0]))].filter(m=>RL_PART[m]===k);
 const rlOneOf=L=>{const n=L.map(m=>RL_MON[m].n.toLowerCase()),s=n.length>1?n.slice(0,-1).join(', ')+' or '+n[n.length-1]:n[0];return(/^[aeiou]/.test(s)?'an ':'a ')+s};
+// where to fight for a part: in land r if one of its monsters that drop it is about today (which ones wander where changes every day), else in the nearest land where one is
+const rlPartAbout=(r,k)=>{try{return RL3.f.contentWindow.__rlAbout(r,rlPartMons(r,k))}catch(e){return true}};   // the world isn't there yet: as if they were
+function rlPartLand(p,k,r){const L=Object.keys(RL_REGPART).filter(q=>rlRegOpen(p,q)&&rlPartMons(q,k).length),A=L.filter(q=>rlPartAbout(q,k)),at=Object.keys(RL_REG),
+    // best a land the student has been to, then one whose monsters always drop it, then the nearest, and of two just as near the earlier one
+    far=q=>Math.abs(at.indexOf(q)-at.indexOf(r)),been=q=>RL_NODES.some(n=>n.reg===q&&p.vis[n.id]),sure=q=>RL_REGPART[q].includes(k),near=Q=>[...Q].sort((a,b)=>been(b)-been(a)||sure(b)-sure(a)||far(a)-far(b)||at.indexOf(a)-at.indexOf(b))[0]||'';
+  return A.includes(r)?r:near(A)||(L.includes(r)?r:near(L))}
 // how to get a material in land r: what to do, how far it is, and what the marker looks for
-function rlMatStep(p,k,n,r){const M=RL_MAT[k],job=RL_JOBOF[M.t]||(M.t==='food'?'pick':''),of=`${M.n} ${rlMatHave(p,k)}/${n}`;
-  return job?{d:`${{chop:'Chop trees',mine:M.t==='shard'?'Mine crystals':'Mine rocks',pick:'Pick bushes'}[job]}: ${of}`,go:job+':'+r+(job==='mine'?':'+k:'')}:{d:`Fight ${rlOneOf(rlPartMons(r,k))}: ${of}`,go:`fight:${r}:${rlPartMons(r,k)}`}}
+// wood, ore and crystals need Bram's tools: without them the way leads there first. Bushes are picked by hand
+function rlMatStep(p,k,n,r){const M=RL_MAT[k],job=RL_JOBOF[M.t]||(M.t==='food'?'pick':'');if(job&&job!=='pick'&&!rlHasTools(p)){const m=rlSideNow(p,'miller');return{n:'Find Bram’s tools',d:`You need them to get ${M.n}. Follow the footprints.`,at:m.at,xy:m.xy}}
+  const q=job?r:rlPartLand(p,k,r)||r,of=`${q===p.pos[0]?'':` in ${RL_REG[q].n}`}: ${M.n} ${rlMatHave(p,k)}/${n}`;   // another land than the one the student is in is named
+  return job?{d:`${{chop:'Chop trees',mine:M.t==='shard'?'Mine crystals':'Mine rocks',pick:'Pick bushes'}[job]}${of}`,go:job+':'+r+(job==='mine'?':'+k:'')}:{d:`Fight ${rlOneOf(rlPartMons(q,k))}${of}`,at:q+'0',go:`fight:${q}:${rlPartMons(q,k)}`}}
 // d is one short line: what to do, and how far it is. k is the row it belongs to on the door;
 // steps without a row (Bram, the workbench) have b, the words on a button
 function rlDoorStep(p,id){const r=id[0],N={n:`Open ${RL_MAZE[id].n}${RL_DOORN[r]>1?` ${rlKeys(p,r).length}/${RL_DOORN[r]}`:''}`,at:r+'0',door:1};
@@ -58,29 +68,55 @@ const _rlDataD=rl3dData;rl3dData=function(){const d=_rlDataD();d.drops={};for(co
 const _rlNextD=rlNext;rlNext=function(p){const N=_rlNextD(p);return!rlTut(p)&&!N.side&&!N.xy&&RL_MAZE[N.at]&&rlHasKey(p,N.at)&&rlDoorShut(p,N.at)?rlDoorStep(p,N.at):N};
 
 /* ---------- a material tapped in any window ----------
-   The marker leads to it until the student has enough: p.st.want = {k: material, meal or 'coins', n: how many} */
+   The marker leads to it until the student has enough: p.st.want = {k: material, meal or 'coins', n: how many}, or a goal of the day (rlDayStep) */
 // the land to look in: its own, or for enemy parts the land the student is in if its monsters drop them. '' while that land is sealed
 function rlMatLand(p,k){const M=RL_MAT[k],here=p.pos[0];if(k==='coins')return here;if(M.reg)return rlRegOpen(p,M.reg)?M.reg:'';if(M.t==='shard'){const L=['l','s'].filter(r=>rlRegOpen(p,r));return L.includes(here)?here:L[0]||''}if(M.t==='made')return'';
-  const L=Object.keys(RL_DOOR).filter(r=>rlRegOpen(p,r)&&rlPartMons(r,k).length);return L.includes(here)?here:L.find(r=>RL_REGPART[r].includes(k))||L[0]||''}
+  return rlPartLand(p,k,here)}
 // a cooked meal can be asked for too (village orders): k is then the meal's land, one letter
 const rlIsMeal=k=>Object.hasOwn(RL_MEAL,k);
 const rlCanSeek=(p,k)=>rl3dOn()&&!rlTut(p)&&(rlIsMeal(k)?rlRegOpen(p,k):!!rlMatLand(p,k)),rlWantHave=(p,k)=>k==='coins'?p.gold:rlIsMeal(k)?rlMeals(p)[k]||0:rlMatHave(p,k);
 // what the meal still needs, then the pot in the bakery of its land
 function rlWantMeal(p,w){const M=RL_MEAL[w.k],r=w.k,N={n:`Cook ${M.n}`,at:rlTown(r),side:'want'},x=p.pot?null:M.need.find(x=>rlMatHave(p,x.k)<x.n);
   return x?{...N,at:r+'0',...rlMatStep(p,x.k,x.n,r)}:{...N,d:p.pot?'Finish your meal in the bakery.':`Cook in the bakery: ${rlWantHave(p,w.k)}/${w.n}`,go:'fire:'+r}}
-function rlWantStep(p){const w=rlSt(p).want;if(w&&rlIsMeal(w.k))return rlTut(p)||rlWantHave(p,w.k)>=w.n||!rlRegOpen(p,w.k)?null:rlWantMeal(p,w);
-  if(!w||rlTut(p)||w.k!=='coins'&&!RL_MAT[w.k])return null;const h=rlWantHave(p,w.k),r=rlMatLand(p,w.k);if(h>=w.n||!r)return null;
+// the piece the material is for, when it was tapped on the Raise page: then the marker leads back to the workbench, which opens on that piece
+const rlWantUp=(p,w)=>w&&w.up&&p.gear.find(g=>g.i===w.up&&(rlRaiseCost(g)||[]).some(x=>x.k===w.k));
+// found: it is forgotten, or the marker would send the student for it again once it is used
+// tapped in a village order: want.o is the half hour of that order. The marker stays with it until it is handed in, or new orders have come (realm-orders.js)
+const rlWantOrd=(p,w)=>w&&w.o===rlOrdSlot()&&p.ord&&p.ord.w===w.o&&p.ord.l.find(o=>!o.d&&o.need.some(([k,n])=>k===w.k&&n===w.n))||null;
+// what the order still needs, the tapped thing first, or null when it can be handed in
+const rlWantLeft=(p,w,o)=>[[w.k,w.n],...o.need].find(([k,n])=>rlWantHave(p,k)<n)||null;
+// the way to a trading stand, in a village the student knows
+function rlStandStep(p,o){const r=p.pos[0],T=RL_NODES.filter(n=>n.reg===r&&n.t==='town'),n=T.find(n=>p.vis[n.id])||T[0];
+  return{n:`Order for ${o.who}`,d:'All collected. Take it to the trading stand in the shop.',at:n.id,go:'stand:'+r,side:'want'}}
+function rlWantDone(p){const st=p&&p.st,w=st&&st.want;if(w&&w.o){if(w.o===rlOrdSlot()&&!rlWantOrd(p,w))delete st.want;return}if(w&&w.k!=='day'&&rlWantHave(p,w.k)>=w.n&&!rlWantUp(p,w))delete st.want}
+const _rlSaveW=rlSave;rlSave=function(sid){if(sid===ui.sId)rlWantDone(P_());return _rlSaveW(sid)};
+const _rlMatSpendW=rlMatSpend;rlMatSpend=function(p,k,n){rlWantDone(p);return _rlMatSpendW(p,k,n)};
+const _rlRaiseW=rlRaise;rlRaise=function(p,g){const ok=_rlRaiseW(p,g),w=rlSt(p).want;if(ok&&w&&w.up===g.i)delete rlSt(p).want;return ok};
+const _rlBenchW=rlBench;rlBench=function(){_rlBenchW();const M=rlUI().modal,g=rlWantUp(P_(),rlSt(P_()).want);if(M&&M.t==='craft'&&g){M.tab='raise';M.g=g.i;render();const e=document.querySelector('.rl-bmodal .rl-bdet');if(e)e.scrollIntoView({block:'nearest'})}};
+function rlWantStep(p){let w=rlSt(p).want;if(w&&w.k==='day')return rlDayStep(p,w);
+  if(w&&w.o){const o=rlTut(p)?null:rlWantOrd(p,w),x=o&&rlWantLeft(p,w,o);if(!x)return o&&rlStandStep(p,o);w={k:x[0],n:x[1]}}
+  if(w&&rlIsMeal(w.k))return rlTut(p)||rlWantHave(p,w.k)>=w.n||!rlRegOpen(p,w.k)?null:rlWantMeal(p,w);
+  if(!w||rlTut(p)||w.k!=='coins'&&!RL_MAT[w.k])return null;const h=rlWantHave(p,w.k),r=rlMatLand(p,w.k),up=h>=w.n&&rlWantUp(p,w);
+  if(up){const q=RL_SETS[up.set].reg;return{n:`Raise the ${rlGearName(up)}`,d:'Raise it at the workbench in the smithy.',at:rlTown(q),go:'bench:'+q,side:'want'}}
+  if(h>=w.n||!r)return null;
   const M=RL_MAT[w.k],N={n:`Find ${M?M.n:'gold'}`,at:r+'0',side:'want'};
   if(!M)return{...N,d:`Fight monsters: Gold ${rlNum(h)}/${rlNum(w.n)}`,go:'fight:'+r};
   if(M.t==='core'){const b=RL_NODES.find(n=>n.reg===r&&n.t==='boss');return{...N,d:`Beat ${b.boss[2]}: ${M.n} ${h}/${w.n}`,at:b.id}}
   return{...N,...rlMatStep(p,w.k,w.n,r)}}
+/* a goal of the day the student follows: p.st.want = {k: 'day', id: of RL_DAILY, d: its day}. Fights lead to the nearest monsters, a labyrinth to its door;
+   the others are done in a window, which just opens */
+const RL_DAYWIN={da:'arena',ds:'summon',du:'bag'},rlDailyWay=id=>!!RL_DAYWIN[id]||rl3dOn()&&(id!=='dd'||rlMazesIn(P_()).length>0);
+function rlDayStep(p,w){const D=RL_DAILY.find(x=>x.id===w.id),g=p.daily&&p.daily.day===w.d&&p.daily.list.find(x=>x.id===w.id),here=p.pos[0];if(!D||!g||g.p>=D.goal.n||rlTut(p))return null;
+  if(w.id==='dd'){const L=rlMazesIn(p),id=L.find(q=>q[0]===here)||L[L.length-1];return id?{n:D.n,d:`Go to ${RL_N[id].n}.`,at:id,side:'want'}:null}
+  return{n:D.n,d:`Fight monsters: ${g.p}/${D.goal.n}`,at:here+'0',go:'fight:'+here,side:'want'}}
 // a piece the student set out to make after a loss: p.st.make = {r: land, s: slot}, for as long as they track that piece
 function rlMakeStep(p){const m=rlSt(p).make;return m&&!rlTut(p)&&p.pin&&p.pin.reg===m.r&&p.pin.s===m.s?rlPieceStep(p,{n:`Craft the ${rlPieceName(rlRegSet(m.r),m.s)}`,at:m.r+'0',side:'make'},m.r,m.s):null}
-const _rlNextW=rlNext;rlNext=function(p){return rlCoStep(p)||rlWantStep(p)||rlMakeStep(p)||_rlNextW(p)};   // first of all the way to a group that is meeting (realm-coop.js)
+const _rlNextW=rlNext;rlNext=function(p){return rlCoStep(p)||rlRoamStep(p)||rlWantStep(p)||rlMakeStep(p)||_rlNextW(p)};   // first of all the way to a group that is meeting (realm-coop.js)
 const _rlFollowW=REALM_ACTIONS.rlFollow;
 Object.assign(REALM_ACTIONS,{rlSeek(d){const p=P_(),M=rlUI().modal;if(!rlCanSeek(p,d.v))return;
     if(M&&M.t==='craft'&&['craft','jewel'].includes(M.tab))p.pin={reg:M.reg,s:M.s,...M.set&&{set:M.set}};   // from the workbench: the piece it is for is tracked, so the bench opens on it again
-    rlSt(p).want={k:d.v,n:+d.w};rlUI().node=null;rlSave(ui.sId);rl3dPush();rlMenuClose()},
+    rlSt(p).want={k:d.v,n:+d.w,...M&&M.t==='market'&&M.tab==='orders'&&{o:p.ord.w},...M&&M.t==='craft'&&M.tab==='raise'&&{up:M.g}};rlUI().node=null;rlSave(ui.sId);rl3dPush();rlMenuClose()},
+  rlDailyGo(d){const p=P_();if(d.v==='du')rlUI().btab='gear';if(RL_DAYWIN[d.v])return rlMenuOpen(RL_DAYWIN[d.v]);if(!rlDailyWay(d.v))return render();rlSt(p).want={k:'day',id:d.v,d:rlDay()};rlUI().node=null;rlSave(ui.sId);rl3dPush();rlMenuClose()},
   rlFollow(d){const st=rlSt(P_());delete st.want;delete st.make;return _rlFollowW.call(this,d)}});
 
 /* ---------- the door ---------- */
@@ -99,7 +135,8 @@ Object.assign(REALM_ACTIONS,{rlMazeIn(d){if(RL_MAZE[d.v]&&rlDoorShut(P_(),d.v))r
   // a tapped row: the marker leads to that one until it is complete, and the piece it is for stays the chosen one
   rlDoorSeek(d){const p=P_();delete rlSt(p).want;rlSt(p).seek=d.v;p.pin={reg:d.w[0],s:+d.w.slice(1)};REALM_ACTIONS.rlDoorGo()},
   // the marker already leads to the work, so the panel only has to get out of the way
-  rlDoorGo(){const p=P_(),st=rlSt(p);delete st.follow;rlUI().node=null;rlSave(ui.sId);rl3dPush();render()}});
+  // what the student was looking for before gives way to this door
+  rlDoorGo(){const p=P_(),st=rlSt(p);delete st.want;delete st.make;delete st.follow;rlUI().node=null;rlSave(ui.sId);rl3dPush();render()}});
 
 /* ---------- after a lost fight ----------
    The one crafted piece that helps this team most, and the way to it. realm-tips.js shows it with the other tips. */
@@ -111,7 +148,7 @@ function rlLossCraft(p,b){const q=b.piece;if(!q)return'';
   const set=rlRegSet(q.r),need=[...rlRecipe(q.r,q.s).map(x=>[rlMatIcon(x.k),esc(RL_MAT[x.k].n),rlMatHave(p,x.k),x.n]),[`<span class="rl-mi rl-mgold">${RL_ICON.gold}</span>`,'Gold',p.gold,RL_CRAFT_GOLD[q.r]]];
   return`<div class="rl-lossp"><p>Craft this to get stronger:</p><div class="rl-lossh">${rlGearTile({set,s:q.s,r:'rare',lv:0})}<div class="rl-doorpiece"><h4>${esc(rlPieceName(set,q.s))}</h4>${rlDoorStats(p,q.r,q.s)}</div></div>
   <div class="rl-lns">${need.map(([ic,n,h,k])=>rlLine(ic,n,`${rlNum(h)}/${rlNum(k)}`,{ok:h>=k,pct:h/k})).join('')}</div></div>`}
-REALM_ACTIONS.rlLossMake=()=>{const p=P_(),q=rlUI().b.piece,st=rlSt(p);p.pin={reg:q.r,s:q.s};st.make={r:q.r,s:q.s};delete st.want;delete st.follow;delete st.seek;rlSave(ui.sId);REALM_ACTIONS.rlbQuit()};
+REALM_ACTIONS.rlLossMake=()=>{const p=P_(),q=rlUI().b.piece,st=rlSt(p);p.pin={reg:q.r,s:q.s};st.make={r:q.r,s:q.s};delete st.want;delete st.follow;delete st.seek;rlSave(ui.sId);REALM_ACTIONS.rlbQuit();rlUI().node=null;render()};   // the place's own window would cover the way
 
 /* ---------- a piece is made ---------- */
 const _rlCraftDoneD=rlCraftDone;rlCraftDone=function(p,ok){const f=rlForged(p),id=p.bench&&RL_DOOR[p.bench.reg],shut=id&&rlHasKey(p,id)&&rlDoorShut(p,id),g=_rlCraftDoneD(p,ok),r=g&&RL_SETS[g.set].reg;

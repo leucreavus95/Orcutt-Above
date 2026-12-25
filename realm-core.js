@@ -37,7 +37,7 @@ function rlGiftHero(p,g){const[id,f]=String(g).split('@');if(!RL_H[id])return nu
 function rlAddHero(p,id){if(p.heroes[id])return false;p.heroes[id]={lv:1,xp:0,st:1,sk:[1,1,1],g:Array(12).fill(0)};return true}
 
 /* ---------- storage: one document per student ---------- */
-const RLS={cache:{},timers:{},busy:{},again:{},job:{},bad:{}};
+const RLS={cache:{},timers:{},busy:{},again:{},job:{},bad:{},unsure:{}};   // unsure: a trade was sent, and the line broke before the answer (rlSafe)
 // Fails when the save can't be read: a new, empty one in its place would soon be written over the real one.
 // again: read it even if this page has a copy (that one stays if it fails, or if this page still has something of its own to save)
 function rlLoad(sid,again){
@@ -46,12 +46,14 @@ function rlLoad(sid,again){
     if(store.db){const sn=await store.db.doc('realm/'+sid).get();if(sn.exists)d=JSON.parse(JSON.stringify(sn.data()))}
     else if(store.kind==='local'){const raw=localStorage.getItem('clutch-realm-'+sid);if(raw)try{d=JSON.parse(raw)}catch(e){}}
     if(RLS.cache[sid]&&(RLS.cache[sid]!==old||rlOwes(sid)))return RLS.cache[sid];
-    return RLS.cache[sid]=rlMigrate(d)||rlNew()})().then(p=>{delete RLS.bad[sid];return p},e=>{console.warn('Realm save not read',e);RLS.bad[sid]=true;throw e}).finally(()=>{delete RLS.job[sid]}));
+    return RLS.cache[sid]=rlMigrate(d)||{...rlNew(),...d&&d.tn&&{tn:d.tn,tk:d.tk}}})().then(p=>{delete RLS.bad[sid];return p},e=>{console.warn('Realm save not read',e);RLS.bad[sid]=true;throw e}).finally(()=>{delete RLS.job[sid]}));
 }
 // something this page changed is still on its way to the database
 const rlOwes=sid=>!!(RLS.timers[sid]||RLS.busy[sid]);
 // the teacher comes to a student's Realm: the student may have played on since this page read the save, so it is read again
 function rlForget(sid){if(RLS.busy[sid]||ui.rl&&ui.rl.b)return;if(RLS.timers[sid])rlFlush(sid);delete RLS.cache[sid];delete RLS.bad[sid]}
+// admin mode (realm-admin.js): the test account on this page has it switched on. Never true for anyone else
+const rlAdOn=()=>{const p=RLS.cache[ui.sId];return!!(p&&p.adm)&&rlTestAccount(ui.sId)};
 function rlSave(sid){clearTimeout(RLS.timers[sid]);RLS.timers[sid]=setTimeout(()=>rlFlush(sid),700)}
 async function rlFlush(sid){
   clearTimeout(RLS.timers[sid]);delete RLS.timers[sid];
@@ -123,7 +125,11 @@ const RL_ADDON={
   herb:[{s:'Heals the team 8%',fx:[['team','healT',8]]},{s:'DEF Up for the team, 2 turns',fx:[['team','defUp',2]]}],
   stag:[{s:'Heals the team 6%',fx:[['team','healT',6]]},{s:'50% chance to slow all enemies, 1 turn',fx:[['slow',1,50]]}],
   lance:[{s:'40% ATK Break, 2 turns',fx:[['atkBreak',2,40]]},{s:'50% Stun, 1 turn',fx:[['stun',1,50]]}],
-  med:[{s:'ATK Up for the team, 2 turns',fx:[['team','atkUp',2]]},{s:'Heals the team 10%',fx:[['team','healT',10]]}]};
+  med:[{s:'ATK Up for the team, 2 turns',fx:[['team','atkUp',2]]},{s:'Heals the team 10%',fx:[['team','healT',10]]}],
+  pan:[{s:'DEF Up, 2 turns',fx:[['self','defUp',2]]},{s:'Kestran takes 25% less damage, 2 turns',fx:[['self','bulwark',2]]}],
+  sal:[{s:'Crit Up, 2 turns',fx:[['self','critUp',2]]},{s:'50% chance: enemies take 25% more damage, 1 turn',fx:[['mark',1,50]]}],
+  raven:[{s:'Removes 1 buff',fx:[['strip',1]]},{s:'ATK Up for the team, 2 turns',fx:[['team','atkUp',2]]}],
+  star:[{s:'Crit Up, 2 turns',fx:[['self','critUp',2]]},{s:'Next turn comes sooner',fx:[['self','atb',25]]}]};
 // a champion's skills at a stage, add-ons included
 function rlStageSk(id,st){const A=RL_ADDON[id],K=RL_H[id].sk;return!A||!(st>1)?K:K.map((k,i)=>i&&st>i&&A[i-1]?{...k,add:A[i-1]}:k)}
 
@@ -212,16 +218,18 @@ const rlOwner=(p,gid)=>Object.keys(p.heroes).find(id=>p.heroes[id].g.includes(gi
 /* ---------- summoning ---------- */
 function rlFeatured(){const top=Math.max(...RL_HEROES.map(h=>h.r)),f=RL_HEROES.filter(h=>h.r===top);return f[rlWeek()%f.length].id}
 // rates: chances of its own, for a summon that isn't paid with gems
-function rlSummon(p,n,rates){
+// fresh: the first one is a champion the student doesn't have yet, as long as there is one (the guided call, realm-lesson.js)
+function rlSummon(p,n,rates,fresh){
   const c=rlCfg(),out=[],R=rates||c.rates,tot=(+R[3]||0)+(+R[4]||0)+(+R[5]||0)||100,feat=rlFeatured();
   for(let i=0;i<n;i++){
     p.pity++;p.pulls++;
+    let all=fresh&&!i?RL_HEROES.filter(h=>!p.heroes[h.id]):RL_HEROES;if(!all.length)all=RL_HEROES;
     let x=Math.random()*tot,r=x<(+R[5]||0)?5:x<(+R[5]||0)+(+R[4]||0)?4:3;
     if(c.pity>0&&p.pity>=c.pity)r=5;
     if(n>=10&&i===n-1&&!out.some(o=>RL_H[o.id].r>=4)&&r<4)r=4;
     // the 3★ slot also covers Common/Uncommon heroes: 40% of those pulls land on one when any exist
-    if(r===3&&RL_HEROES.some(h=>h.r<3)&&Math.random()<.4)r=Math.random()<.6||!RL_HEROES.some(h=>h.r===2)?(RL_HEROES.some(h=>h.r===1)?1:2):2;
-    let pool=RL_HEROES.filter(h=>h.r===r);if(!pool.length){const rs=[...new Set(RL_HEROES.map(h=>h.r))].sort((a,b)=>Math.abs(a-r)-Math.abs(b-r)||b-a);pool=RL_HEROES.filter(h=>h.r===rs[0])}let id=(r===5&&Math.random()<.5)?feat:rlRand(pool).id;
+    if(r===3&&all.some(h=>h.r<3)&&Math.random()<.4)r=Math.random()<.6||!all.some(h=>h.r===2)?(all.some(h=>h.r===1)?1:2):2;
+    let pool=all.filter(h=>h.r===r);if(!pool.length){const rs=[...new Set(all.map(h=>h.r))].sort((a,b)=>Math.abs(a-r)-Math.abs(b-r)||b-a);pool=all.filter(h=>h.r===rs[0])}let id=(r===5&&Math.random()<.5&&all.some(h=>h.id===feat))?feat:rlRand(pool).id;
     if(r===5)p.pity=0;
     const isNew=rlAddHero(p,id),note=isNew?'new':rlCopy(p,id);
     out.push({id,note,st:p.heroes[id].st});
@@ -256,57 +264,85 @@ function rlMonUnit(type,el,lv,o){
 const RL_HARD={
  re:2.3,  // a camp that monsters took back: they are as high as the team there
  again:2.25,  // a labyrinth played again, Floor I to V: a team as high as the monsters, with 8 of 10 answers right, wins 8 or 9 of 10 fights (Albert, Dec 23, 2026)
- 'g1/0':2.6,'g1/1':1.42,
- 'g2/0':2.30,'g2/1':2.18,'g2/2':1.93,
- 'g4/0':2.26,'g4/1':2.06,'g4/2':1.99,
- 'g7/0':2.68,'g7/1':2.27,'g7/2':2.72,'g7/3':2.26,
- 'g6/nest':3.12,'g6/guard':2.84,'g6/bridge':2.52,'g6/gate':3.74,'g6/warden':1.61,
- 'g8':2.62,fold:2.2,
- 'e0/0':3.83,'e0/1':3.37,'e0/2':3.84,
- 'e1/0':3.48,'e1/1':3.54,'e1/2':2.93,
- 'e3/0':5.05,'e3/1':3.06,'e3/2':2.87,
- 'e7/0':2.98,'e7/1':4.72,'e7/2':4.09,'e7/3':2.76,
- 'e6/store':3.82,'e6/guard':4.53,'e6/cast':4.38,'e6/gate':4.11,'e6/warden':2.41,
- 'e8':3.75,
- 't0/0':5.17,'t0/1':5.53,'t0/2':5.03,
- 't2/0':5.55,'t2/1':5.26,'t2/2':3.81,
- 't4/0':5.35,'t4/1':4.41,'t4/2':3.56,
- 't7/0':4.86,'t7/1':5.85,'t7/2':3.46,'t7/3':3.18,
- 't6/store':5.75,'t6/guard':4.94,'t6/rope':4.90,'t6/clap':4.29,'t6/gate':3.77,'t6/warden':3.28,
- 't8':3.64,
- 'l0/0':4.40,'l0/1':5.76,'l0/2':3.86,
- 'l1/0':5.34,'l1/1':3.42,'l1/2':4.40,
- 'l4/0':4.24,'l4/1':4.36,'l4/2':3.20,
- 'l7/0':5.93,'l7/1':3.56,'l7/2':4.02,'l7/3':3.05,
- 'l6/store':4.91,'l6/guard':5.92,'l6/blue':3.67,'l6/cut':5.53,'l6/gate':3.96,'l6/warden':4.89,
- 'l8':3.93,
- 'd0/0':5.06,'d0/1':4.55,'d0/2':4.11,
- 'd2/0':4.31,'d2/1':3.56,'d2/2':3.37,
- 'd4/0':4.54,'d4/1':3.82,'d4/2':3.42,
- 'd7/0':3.37,'d7/1':3.77,'d7/2':4.05,'d7/3':2.99,
- 'd6/store':4.66,'d6/guard':4.53,'d6/blue':4.31,'d6/cut':4.38,'d6/gate':3.96,'d6/warden':3.17,
- 'd8':3.48,
- 's0/0':5.48,'s0/1':6.19,'s0/2':5.53,
- 's1/0':6.31,'s1/1':3.73,'s1/2':3.38,
- 's4/0':4.85,'s4/1':4.85,'s4/2':5.48,
- 's7/0':3.56,'s7/1':4.34,'s7/2':5.12,'s7/3':2.89,
- 's6/store':5.90,'s6/guard':6.56,'s6/blue':3.74,'s6/cut':4.22,'s6/gate':4.78,'s6/warden':5.27,
- 's8':5.08,
- 'a0/0':6.95,'a0/1':5.53,'a0/2':4.64,
- 'a1/0':6.28,'a1/1':3.07,'a1/2':5.16,
- 'a4/0':4.17,'a4/1':4.65,'a4/2':3.36,
- 'a7/0':6.09,'a7/1':2.81,'a7/2':2.88,'a7/3':4.67,
- 'a9/store':5.18,'a9/guard':5.36,'a9/blue':2.76,'a9/cut':3.86,'a9/gate':4.57,'a9/warden':3.02,
+ 'g1/0':3.99,'g1/1':2.49,
+ 'g2/0':2.75,'g2/1':2.51,'g2/2':2.15,
+ 'g4/0':2.57,'g4/1':2.31,'g4/2':2.27,
+ 'g7/0':2.37,'g7/1':1.92,'g7/2':2.26,'g7/3':2.16,
+ 'g6/nest':2.57,'g6/guard':3.20,'g6/bridge':2.71,'g6/gate':3.17,'g6/warden':1.88,
+ 'g8':2.14,fold:2.2,
+ 'e0/0':3.22,'e0/1':2.99,'e0/2':3.02,
+ 'e1/0':3.16,'e1/1':3.14,'e1/2':2.58,
+ 'e3/0':3.66,'e3/1':2.94,'e3/2':2.81,
+ 'e7/0':2.94,'e7/1':4.06,'e7/2':3.50,'e7/3':2.87,
+ 'e6/store':3.81,'e6/guard':3.95,'e6/cast':4.32,'e6/gate':3.74,'e6/warden':2.68,
+ 'e8':3.83,
+ 't0/0':4.99,'t0/1':5.47,'t0/2':5.09,
+ 't2/0':5.30,'t2/1':5.03,'t2/2':4.17,
+ 't4/0':5.09,'t4/1':4.82,'t4/2':4.02,
+ 't7/0':4.98,'t7/1':6.16,'t7/2':4.02,'t7/3':3.82,
+ 't6/store':5.51,'t6/guard':5.01,'t6/rope':5.14,'t6/clap':4.63,'t6/gate':4.28,'t6/warden':4.02,
+ 't8':3.94,
+ 'l0/0':5.09,'l0/1':6.38,'l0/2':4.34,
+ 'l1/0':6.08,'l1/1':3.67,'l1/2':4.89,
+ 'l4/0':4.48,'l4/1':4.91,'l4/2':4.03,
+ 'l7/0':6.07,'l7/1':3.95,'l7/2':4.69,'l7/3':3.64,
+ 'l6/store':5.54,'l6/guard':5.90,'l6/blue':4.37,'l6/cut':6.09,'l6/gate':4.90,'l6/warden':5.84,
+ 'l8':4.32,
+ 'd0/0':5.54,'d0/1':5.47,'d0/2':4.86,
+ 'd2/0':4.96,'d2/1':4.19,'d2/2':4.36,
+ 'd4/0':5.30,'d4/1':4.27,'d4/2':4.26,
+ 'd7/0':4.49,'d7/1':4.55,'d7/2':4.80,'d7/3':3.57,
+ 'd6/store':5.88,'d6/guard':5.24,'d6/blue':4.62,'d6/cut':5.07,'d6/gate':4.59,'d6/warden':4.23,
+ 'd8':4.08,
+ 's0/0':5.82,'s0/1':7.66,'s0/2':6.56,
+ 's1/0':7.59,'s1/1':4.18,'s1/2':4.33,
+ 's4/0':5.36,'s4/1':5.74,'s4/2':5.80,
+ 's7/0':4.53,'s7/1':5.13,'s7/2':5.33,'s7/3':3.67,
+ 's6/store':6.07,'s6/guard':7.15,'s6/blue':4.37,'s6/cut':4.78,'s6/gate':5.51,'s6/warden':6.21,
+ 's8':5.14,
+ 'a0/0':5.5,'a0/1':5.53,'a0/2':4.64,
+ 'a1/0':5.1,'a1/1':3.07,'a1/2':5.16,
+ 'a4/0':4.05,'a4/1':4.65,'a4/2':3.36,
+ 'a7/0':4.8,'a7/1':2.81,'a7/2':2.88,'a7/3':4.67,
+ 'a9/store':5.18,'a9/guard':4.5,'a9/blue':2.76,'a9/cut':3.86,'a9/gate':3.75,'a9/warden':3.02,
  'a8':3.99};
+// Emberpeak and Tidecrest open together, and so do Lumen Spires and Hollowmere. The land a student does second has stronger monsters (rlUp), and a stronger
+// team walks in. RL_HARD holds Emberpeak and Lumen done first, Tidecrest and Hollowmere done second. This is the other way round.
+const RL_HARD_TURN={
+ 'e0/0':4.82,'e0/1':4.57,'e0/2':4.97,
+ 'e1/0':4.66,'e1/1':4.52,'e1/2':3.83,
+ 'e3/0':5.87,'e3/1':3.88,'e3/2':4.00,
+ 'e7/0':3.92,'e7/1':5.58,'e7/2':5.12,'e7/3':3.87,
+ 'e6/store':5.10,'e6/guard':5.90,'e6/cast':6.29,'e6/gate':5.30,'e6/warden':3.67,
+ 'e8':4.85,
+ 't0/0':3.54,'t0/1':3.66,'t0/2':3.37,
+ 't2/0':3.60,'t2/1':3.63,'t2/2':3.08,
+ 't4/0':3.79,'t4/1':3.77,'t4/2':3.14,
+ 't7/0':3.82,'t7/1':4.99,'t7/2':3.12,'t7/3':3.01,
+ 't6/store':4.31,'t6/guard':3.80,'t6/rope':3.99,'t6/clap':3.64,'t6/gate':3.34,'t6/warden':3.10,
+ 't8':3.27,
+ 'l0/0':6.07,'l0/1':7.61,'l0/2':5.10,
+ 'l1/0':7.64,'l1/1':4.21,'l1/2':5.90,
+ 'l4/0':5.16,'l4/1':5.77,'l4/2':4.64,
+ 'l7/0':6.99,'l7/1':4.37,'l7/2':5.24,'l7/3':4.10,
+ 'l6/store':6.02,'l6/guard':6.63,'l6/blue':4.70,'l6/cut':6.69,'l6/gate':5.35,'l6/warden':6.59,
+ 'l8':4.59,
+ 'd0/0':5.16,'d0/1':4.99,'d0/2':4.40,
+ 'd2/0':4.61,'d2/1':3.91,'d2/2':3.94,
+ 'd4/0':5.13,'d4/1':3.98,'d4/2':4.03,
+ 'd7/0':4.19,'d7/1':4.49,'d7/2':4.52,'d7/3':3.42,
+ 'd6/store':5.76,'d6/guard':5.21,'d6/blue':4.70,'d6/cut':5.04,'d6/gate':4.51,'d6/warden':4.14,
+ 'd8':4.09};
+const rlHardOf=(key,up)=>(('el'.includes(key[0])?up:'td'.includes(key[0])&&!up)&&RL_HARD_TURN[key])||RL_HARD[key];
 const RL_HARD_HP=.6;
 // a golem hits with its armour, so there the skill itself grows
 function rlHarden(units,s){if(!s||s===1)return units;for(const u of units){u.stats={...u.stats,hp:Math.round(u.stats.hp*Math.pow(s,RL_HARD_HP)),atk:rlR1(u.stats.atk*s)};u.sk=u.sk.map(k=>k.sc==='def'&&k.m?{...k,m:k.m*s}:k)}return units}
 // when the horn calls every pack at once, each one that comes is weaker, by how many there are
 const RL_HARD_HORN=[1,1,.68,.62,.57];
 const rlHorn=W=>{W.forEach(w=>rlHarden(w,RL_HARD_HORN[W.length]||.45));return W};
-const rlHardBoss=(id,enc)=>{enc.waves.forEach(w=>rlHarden(w,RL_HARD[id]));return enc};
+const rlHardBoss=(id,enc)=>{const p=typeof P_==='function'?P_():null,up=p?rlUp(p,id[0]):0;enc.waves.forEach(w=>rlHarden(w,rlHardOf(id,up)));return enc};
 // wandering monsters, by level: [level, strength], a straight line between two points
-const RL_HARD_WILD=[[1,2.4],[2,3.5],[4,2.8],[7,2.5],[8,2.75],[13,2.8],[14,3.2],[24,3.3],[25,3.6],[28,3.3],[32,3.5],[36,3.85],[41,3.35],[45,2.95]];
+const RL_HARD_WILD=[[1,3.6],[2,3.77],[3,3.91],[4,2.61],[6,2.66],[8,3.12],[11,2.31],[13,3.77],[14,3.2],[24,3.3],[25,3.6],[28,3.3],[32,3.5],[36,3.85],[41,3.35],[45,2.95]];
 function rlHardWild(lv){const T=RL_HARD_WILD;for(let i=1;i<T.length;i++)if(lv<T[i][0]){const[a,b]=[T[i-1],T[i]];return b[1]+(a[1]-b[1])*Math.max(0,b[0]-Math.max(lv,a[0]))/(b[0]-a[0])}return T[T.length-1][1]}
 // a monster met on the road, and the ones that join it
 function rlWildWave(reg,mon,lv,rnd){const w=[rlMonUnit(mon.id,mon.el,lv)],n=lv<4?1:2;for(let i=0;i<n;i++){const q=RL_REG[reg].pool[Math.floor(rnd()*RL_REG[reg].pool.length)];w.push(rlMonUnit(q[0],q[1],Math.max(1,lv-1)))}return rlHarden(w,rlHardWild(lv))}
@@ -572,7 +608,9 @@ function rlVisit(p,id){p.pos=id;p.vis[id]=1;p.seen[id]=1;rlAdj(id).forEach(a=>{p
 const rlStageXp=lv=>Math.round(100+lv*lv*.17);
 
 /* ---------- quests ---------- */
-function rlDailies(p){const d=rlDay();if(!p.daily||p.daily.day!==d){const r=rlSeed(d+(p.pulls||0)),pool=RL_DAILY.filter(q=>q.id!=='da'||rlCfg().arena).sort(()=>r()-.5);p.daily={day:d,list:pool.slice(0,3).map(q=>({id:q.id,p:0,c:0}))}}return p.daily}
+// only goals that can be done today: the arena is open, the gems for a summon are there, a labyrinth lets the student in
+const RL_DAILYCAN={da:()=>rlCfg().arena,ds:p=>p.gems>=rlCfg().summonCost,dd:p=>rlMazesIn(p).length>0};
+function rlDailies(p){const d=rlDay();if(!p.daily||p.daily.day!==d){const r=rlSeed(d+(p.pulls||0)),pool=RL_DAILY.filter(q=>!RL_DAILYCAN[q.id]||RL_DAILYCAN[q.id](p)).sort(()=>r()-.5);p.daily={day:d,list:pool.slice(0,3).map(q=>({id:q.id,p:0,c:0}))}}return p.daily}
 function rlQ(p,t,o){
   const hit=(goal)=>{if(goal.t!==t)return 0;if(goal.node&&goal.node!==o.node)return 0;if(goal.el&&goal.el!==o.el)return 0;return o.n||1};
   for(const Q of RL_QUESTS){const s=p.q[Q.id];if(!s||s.done)continue;const g=Q.goal;

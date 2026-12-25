@@ -61,7 +61,7 @@ function rlEdgeStep(p){const u=rlEdgeQ(p).u||0,g=rlEdgePiece(p);
   if(u>=RL_EDGEUPS)return{d:'Tell Bram about your upgrades.',xy:RL_BRAM};
   if(!g)return{d:'Craft a piece of gear at the workbench in the smithy, then put it on a champion.',go:'bench'};
   const c=rlUpCost(g);if(p.gold<c)return{d:`Fight monsters for your next upgrade: Gold ${rlNum(p.gold)}/${rlNum(c)}`,go:'fight:'+rlMatLand(p,'coins')};
-  return{look:true,d:u?`Upgrade gear until it works ${RL_EDGEUPS} times: ${u}/${RL_EDGEUPS}.`:'Open Champions (C), pick a champion and tap a piece of gear they wear. Then press Upgrade.'}}
+  return{look:true,d:u?`Upgrade gear until it works ${RL_EDGEUPS} times: ${u}/${RL_EDGEUPS}.`:`Open Champions${rlByHand()?' in the menu':' (C)'}, pick a champion and tap a piece of gear they wear. Then press Upgrade.`}}
 const _rlUpgradeL=rlUpgrade;rlUpgrade=function(p,g,safe){const r=_rlUpgradeL(p,g,safe),q=rlEdgeQ(p);if(q&&/ok|fail|down/.test(r)){q.i=g.i;if(r==='ok')q.u=(q.u||0)+1}return r};
 function rlEdgeGo(p){const st=rlSt(p);st.side.edge={s:1};st.follow='edge';rlScene('edgehow');rlSave(ui.sId);rlTeachShow()}
 // looked at when the student is back in the world, so Bram never talks over an upgrade
@@ -84,25 +84,49 @@ const _rlBenchL=rlBench;rlBench=function(){const p=P_(),q=rlCraftQ(p),R=rlUI();
 for(const k of['rlWho','rlBest','rlEquipG','rlOldGo','rlEat','rlModalX','rlModalClose','rlMenuClose']){const f=REALM_ACTIONS[k];if(f)REALM_ACTIONS[k]=function(...a){const r=f.apply(this,a),p=P_();if(p&&rlCraftQ(p)){rlTeach(p);rlTeachShow()}return r}}
 
 /* ---------- calling a champion ----------
-   Right after Bram is safe Odette has the student call one more champion, put the new one in the fourth place and use an Experience Tome.
-   Saved in p.st.side.call: s 1, id who came, nu 1 when that one is new, tome 1 once a tome is used, done. A copy fills no place, so then it ends there. */
+   Right after Bram is safe the student calls one more champion, decides about the team, and uses an Experience Tome.
+   The team is full since the first ten, so the student chooses who makes room, or keeps the team; both count.
+   The one who comes is always new (Albert, Dec 24, 2026), because a copy fills no place and the lesson would end there. All other summons keep their chances.
+   Saved in p.st.side.call: s 1, id who came, nu 1 when that one is new, room 1 once that is decided, tome 1 once a tome is used, done. */
+RL_TALK.callmore=[['dot','You have gems, too! Gems call even more champions out of the lost pages.'],['odette','Nobody knows who will answer. Try it.']];   // the team is full since the first ten
 RL_TALK.call=[['odette','Your team has room for one more, and you have gems. Gems call champions out of the lost pages.'],['odette','Nobody knows who will answer. Try it.']];
 const rlCallQ=p=>{const q=rlSt(p).side.call;return q&&!q.done?q:null};
-// false: there is nothing to teach, because the team is full or the gems are gone
-function rlCallGo(p){if(p.team.length>=4||p.gems<rlCfg().summonCost)return false;rlSt(p).side.call={s:1};rlScene('call');return true}
+// false: there is nothing to teach, because the gems are gone
+function rlCallGo(p){if(p.gems<rlCfg().summonCost)return false;rlSt(p).side.call={s:1};rlScene(p.team.length<4?'call':'callmore');return true}
 function rlCallOver(){rlScene('open',{end:()=>{rlUI().v='quests';render()}})}
 // what is left: call, team, tome, or nothing
-const rlCallStep=(p,q)=>!q.id?'call':!q.nu?'':!p.team.includes(q.id)&&p.team.length<4?'team':!q.tome&&p.tomes>0&&p.heroes[q.id].lv<rlMaxLv(q.id)?'tome':'';
-const _rlSummonL=rlSummon;rlSummon=function(p,n,rates){const out=_rlSummonL(p,n,rates),q=rlCallQ(p);if(q&&!q.id){q.id=out[0].id;q.nu=out[0].note==='new'?1:0}return out};
+// who gets the tome: the new one, or the best of a full team that was kept as it is
+const rlCallWho=(p,q)=>p.team.includes(q.id)||p.team.length<4||!q.room?q.id:p.team.slice().sort((a,b)=>RL_H[b].r-RL_H[a].r)[0];
+const rlCallStep=(p,q)=>!q.id?'call':!q.nu?'':!p.team.includes(q.id)&&(p.team.length<4||!q.room)?'team':!q.tome&&p.tomes>0&&p.heroes[rlCallWho(p,q)].lv<rlMaxLv(rlCallWho(p,q))?'tome':'';
+const _rlSummonL=rlSummon;rlSummon=function(p,n,rates){const q=rlCallQ(p),first=!!q&&!q.id,out=_rlSummonL(p,n,rates,first);if(first){q.id=out[0].id;q.nu=out[0].note==='new'?1:0}return out};
 const _rlUseTomeL=rlUseTome;rlUseTome=function(p,id){const r=_rlUseTomeL(p,id),q=rlCallQ(p);if(q&&q.id)q.tome=1;return r};
 function rlCallCheck(p){const q=p&&rlCallQ(p);if(!q||rlCallStep(p,q))return;q.done=1;rlCallOver();rlSave(ui.sId);rlTeachShow()}
 const _rlMenuCloseC=rlMenuClose;rlMenuClose=function(){_rlMenuCloseC();rlCallCheck(P_())};
 
+/* ---------- a full team ----------
+   "Add to team" with four in the team asks who makes room. The new one takes that place, so the leader's place stays the leader's. */
+const rlRoomTile=(p,id)=>{const m=p.heroes[id],h=RL_H[id];return`<div class="rl-pframe r${h.r}">${rlHeroSVG(id,{motes:false})}</div><b>${esc(crName(id,m.st))}</b><span class="muted">${RL_ROLE[h.role]}</span><span class="num">Level ${m.lv} · Power ${rlNum(rlPower(rlHeroStats(p,id)))}</span>`};
+function rlRoomHTML(p,id){return`<h3>Who makes room?</h3><p>Your team has four champions. Tap the one ${esc(RL_H[id].n)} should replace.</p>
+  <div class="rl-room"><div class="rl-roomnew">${rlRoomTile(p,id)}</div>${rlSlots(p).map(t=>`<button data-a="rlRoom" data-v="${t}">${rlRoomTile(p,t)}</button>`).join('')}<button class="btn" data-a="rlRoom" data-v="">Keep my team</button></div>`}
+const _rlModalR=rlModal;rlModal=function(s,p){const M=rlUI().modal;return M&&M.t==='room'?`<div class="scrim" data-a="rlModalClose"><div class="modal rl-roomm" role="dialog" aria-modal="true" aria-label="Who makes room">${rlRoomHTML(p,M.id)}</div></div>`:_rlModalR(s,p)};
+const _rlTeamToggleR=REALM_ACTIONS.rlTeamToggle;REALM_ACTIONS.rlTeamToggle=function(d,...r){const s=rlSlots(P_());if(s.includes(d.v)||s.includes(null))return _rlTeamToggleR.call(this,d,...r);rlUI().modal={t:'room',id:d.v};render()};
+REALM_ACTIONS.rlRoom=function(d){const p=P_(),R=rlUI(),id=R.modal&&R.modal.id,s=rlSlots(p).slice(),i=s.indexOf(d.v),q=rlCallQ(p);if(!id)return;R.modal=null;if(q&&q.id===id)q.room=1;
+  if(i>=0)s[i]=id;rlSetSlots(p,s);if(i>=0)toast(`${RL_H[id].n} joins your team. ${RL_H[d.v].n} stays in your collection.`)};
+document.head.insertAdjacentHTML('beforeend',`<style>
+.rl-roomm{width:min(620px,100%);display:flex;flex-direction:column;gap:12px}
+.rl-room{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.rl-room>.btn,.rl-roomnew{grid-column:1/-1}
+.rl-room>button:not(.btn){display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 6px;text-align:center;font-size:14px;color:inherit;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);border-radius:12px;cursor:pointer}.rl-room>button:not(.btn):hover{background:rgba(255,255,255,.11)}
+.rl-room .rl-pframe{width:min(84px,100%);box-sizing:border-box}
+.rl-roomnew{display:grid;grid-template-columns:64px minmax(0,1fr);column-gap:12px;align-items:center;font-size:14px}.rl-room .rl-roomnew .rl-pframe{grid-row:1/4;width:64px;box-sizing:border-box}.rl-roomnew b{font-size:16px}
+@media(max-width:600px){.rl-room{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-height:500px){.rl-roomm{gap:6px}.rl-room .rl-pframe{width:52px}.rl-room>button:not(.btn){padding:5px;font-size:13px;gap:1px}.rl-roomnew{grid-template-columns:44px minmax(0,1fr);font-size:13px}.rl-room .rl-roomnew .rl-pframe{width:44px}}
+</style>`);
+
 /* ---------- following a side quest ---------- */
 // where a side quest is right now, for the marker. null: its place on the map (at) will do. false: the student has to find it, so nothing may point anywhere
-const RL_SIDEXY={miller:(p,st)=>RL_PRINTS[(st.side.miller||{}).s||0],fold:()=>RL_FOLD,flame:(p,st)=>(st.side.flame||{}).s?RL_SMOLDER[0]:[RL_N.e5.x+14,RL_N.e5.y+16],duel:()=>RL_SMOLDER[1],craft:p=>rlCraftQ(p)?null:RL_BRAM,edge:p=>{const S=rlEdgeQ(p)&&rlEdgeStep(p);return!S?RL_BRAM:S.look?false:S.xy||null},
+const RL_SIDEXY={miller:(p,st)=>RL_PRINTS[(st.side.miller||{}).s||0],fold:()=>RL_FOLD,flame:(p,st)=>(st.side.flame||{}).s?RL_SMOLDER[0]:[RL_N.e5.x+14,RL_N.e5.y+16],duel:(p,st)=>rlJoryAt(p,st)==='a2'?RL_SCRIPT.jory:RL_SMOLDER[1],craft:p=>rlCraftQ(p)?null:RL_BRAM,edge:p=>{const S=rlEdgeQ(p)&&rlEdgeStep(p);return!S?RL_BRAM:S.look?false:S.xy||null},
   lost:(p,st)=>{const L=st.side.lost||{};return L.s&&(L.n||0)<RL_LOST.length?false:RL_DOCKS.silas},bells:(p,st)=>(st.side.bells||{}).s?null:RL_DOCKS.nerys,
-  words:(p,st)=>{const W=st.side.words||{},i=W.s?W.t.findIndex(v=>!v):-1;return i<0?RL_HEARTH.sanna:RL_FROZEN[i].at()},patrol:(p,st)=>(st.side.patrol||{}).s?RL_FLAG:RL_HEARTH.bruni,
+  words:(p,st)=>{const W=st.side.words||{},i=W.s?W.t.findIndex(v=>!v):-1;return i<0?RL_HEARTH.sanna:RL_FROZEN[i].at()},patrol:(p,st)=>{const C=st.side.patrol||{};return !C.s?RL_HEARTH.bruni:C.n?RL_CLIMB[C.n-1].at:RL_FLAG},
   tune:(p,st)=>{const T=st.side.tune||{},i=T.s?T.t.findIndex(v=>!v):-1;return i<0?RL_SUNSPIRE.ilse:rlOff(RL_TUNE[i][0],RL_TUNE[i][2])},mirror:(p,st)=>{const Q=st.side.mirror||{};return Q.s&&!Q.won?rlOff(...RL_MIRROR):RL_SUNSPIRE.fenn},
   names:(p,st)=>{const Q=st.side.names||{},i=Q.s?Q.t.findIndex(v=>!v):-1;return i<0?RL_HAMLET.nessa:Q.s<2?rlOff(...RL_GUESTBOOK):RL_HAMLET[RL_WHO[i][0]]},lamps:(p,st)=>{const L=st.side.lamps||{};return L.s?RL_POSTS[L.t>Date.now()?L.n||0:0]:RL_HAMLET.tam},...RL_SIDEXY_A};   // while searching, the clue is all they get
 // which line of the quest's text (d) counts now, where that is more than asked and not asked yet

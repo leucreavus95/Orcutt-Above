@@ -6,7 +6,7 @@
    ================================================================ */
 
 /* ---------- which land the battle is in: its colors are in RL_BGART (realm-images.js), its 3D arena in realm-arena3d.js ---------- */
-function rlStageKind(ctx){if(ctx.arenaVs)return'arena';const r=ctx.reg||(ctx.node||'')[0];if(r==='a')return'archive';if(r==='s')return'snow';return ctx.el||'wind'}
+function rlStageKind(ctx){if(ctx.arenaVs)return'arena';if(ctx.stage)return ctx.stage;const r=ctx.reg||(ctx.node||'')[0];if(r==='a')return'archive';if(r==='s')return'snow';return ctx.el||'wind'}
 
 /* ---------- effects engine (canvas) ---------- */
 const RL_VP={fire:['#fff3c4','#ffb03d','#ff5a1f','#c4251a'],water:['#ffffff','#bfe9ff','#5fb8ff','#1f6fd1'],wind:['#ffffff','#d9ffd6','#7be08a','#2fa35a'],light:['#ffffff','#fffbe0','#ffe27a','#ffc61a'],dark:['#f0e0ff','#c9a6ff','#8a4dff','#3a1a7a']};
@@ -61,10 +61,14 @@ function vfxShot(x0,y0,x1,y1,el,big){
       if(el==='light'){c.fillStyle='#fff';c.save();c.translate(x,y);c.rotate(rot);for(let i=0;i<4;i++){c.rotate(Math.PI/2);c.fillRect(-1.5,0,3,R*1.6)}c.restore()}
       c.restore();if(k>=1){this.done=true;vfxBurst(x1,y1,el,big?34:18,big?1.4:1);res()}}})});
 }
+// a column of light from above: soft at both sides, and it thins out round his feet. Made once
+const vfxBeam=()=>{if(VFX.beam)return VFX.beam;const cv=VFX.beam=document.createElement('canvas'),W=cv.width=96,H=cv.height=192,x=cv.getContext('2d'),d=x.createImageData(W,H);
+  for(let j=0;j<H;j++)for(let i=0;i<W;i++){const u=Math.abs((i+.5)/W*2-1),v=(j+.5)/H,low=Math.max(0,(v-.72)/.28),a=(Math.exp(-u*u*7)*.72+Math.exp(-u*u*34)*.28)*(1-u*u)**2*(1-low*low*(3-2*low)),k=(j*W+i)*4;d.data[k]=255;d.data[k+1]=252-20*u;d.data[k+2]=226-70*u;d.data[k+3]=a*225}
+  x.putImageData(d,0,0);return cv};
 function vfxAoe(el,pts){
   const P=RL_VP[el],sp=vSp();
   if(el==='fire')return Promise.all(pts.map((q,i)=>new Promise(r=>setTimeout(()=>vfxShot(q.x+220,-40,q.x,q.y,'fire',true).then(r),i*110/sp))));
-  if(el==='light'){pts.forEach(q=>{let t=0;VFX.items.push({step(dt,c){t+=dt*sp;const a=t<.15?t/.15:Math.max(0,1-(t-.15)/.45);c.save();c.globalCompositeOperation='lighter';const g=c.createLinearGradient(q.x-30,0,q.x+30,0);g.addColorStop(0,'rgba(255,240,180,0)');g.addColorStop(.5,`rgba(255,255,230,${.9*a})`);g.addColorStop(1,'rgba(255,240,180,0)');c.fillStyle=g;c.fillRect(q.x-30,0,60,q.y+10);c.restore();if(t>.6)this.done=true}});vfxBurst(q.x,q.y,'light',16,1.1);for(let i=0;i<10;i++)vfxP({x:q.x+vR(-20,20),y:q.y,vy:vR(-260,-120),life:.6,s:vR(2,4),c:rlRand(P),shape:'star',vr:4})});return new Promise(r=>setTimeout(r,520/sp))}
+  if(el==='light'){pts.forEach(q=>{let t=0;VFX.items.push({step(dt,c){t+=dt*sp;const a=t<.15?t/.15:Math.max(0,1-(t-.15)/.45);c.save();c.globalCompositeOperation='lighter';c.globalAlpha=a;c.drawImage(vfxBeam(),q.x-84,0,168,q.y+52);c.restore();if(t>.6)this.done=true}});vfxBurst(q.x,q.y,'light',16,1.1);for(let i=0;i<10;i++)vfxP({x:q.x+vR(-20,20),y:q.y,vy:vR(-260,-120),life:.6,s:vR(2,4),c:rlRand(P),shape:'star',vr:4})});return new Promise(r=>setTimeout(r,520/sp))}
   if(el==='dark'){pts.forEach(q=>{for(let i=0;i<34;i++)vfxP({x:q.x+vR(-30,30),y:q.y+30,vx:vR(-30,30),vy:vR(-320,-120),drag:.94,life:vR(.4,.8),s:vR(3,8),c:rlRand(P)});vfxBurst(q.x,q.y,'dark',14,1)});return new Promise(r=>setTimeout(r,480/sp))}
   if(el==='water'){const minX=Math.min(...pts.map(q=>q.x))-120,maxX=Math.max(...pts.map(q=>q.x))+80,y=Math.max(...pts.map(q=>q.y));let t=0;
     return new Promise(res=>{VFX.items.push({step(dt,c){t+=dt*sp;const k=Math.min(1,t/.6),x=minX+(maxX-minX)*k;for(let i=0;i<10;i++)vfxP({x:x+vR(-20,20),y:y+40-vR(0,150)*Math.sin(Math.min(1,k*1.2)*Math.PI),vx:vR(80,200),vy:vR(-120,40),ay:400,life:vR(.3,.6),s:vR(3,7),c:rlRand(P)});if(k>=1){this.done=true;pts.forEach(q=>vfxBurst(q.x,q.y,'water',14,1));res()}}})})}
@@ -87,7 +91,7 @@ let rlSpeedT=0;
 function rlSpeedTip(){const e=document.querySelector('.rlb-tip');if(!e)return;e.textContent=`Beat the last boss, ${RL_N.a8.boss[2]}, to unlock 2×`;e.classList.add('on');clearTimeout(rlSpeedT);
   rlSpeedT=setTimeout(()=>{e.classList.remove('on');e.textContent=''},3500)}
 function rlBattleShell(s,p){const R=rlUI(),b=R.b,kind=rlStageKind(b.ctx);
-  return`<div class="rlb" id="rlb"><div class="rlb-top"><div><b>${esc(b.ctx.title)}</b><span class="muted" id="rlb-wave"></span>${b.ctx.meal?`<span class="good rlb-meal"> · ${esc(b.ctx.meal)}</span>`:''}</div><div class="row">${rlSpeedBtns(b)}${typeof rlSoundBtn==='function'?rlSoundBtn():''}${rlCfg().auto&&!b.ctx.arenaVs?`<button class="btn sm${b.auto?' pri':''}" data-a="rlbAuto">Auto ${b.auto?'on':'off'}</button>`:''}<button class="btn sm" data-a="rlbQuit">${b.res?'Leave':'Retreat'}</button></div></div>
+  return`<div class="rlb" id="rlb"><div class="rlb-top"><div><b>${esc(b.ctx.title)}</b><span class="muted" id="rlb-wave"></span>${b.ctx.meal?`<span class="good rlb-meal"> · ${esc(b.ctx.meal)}</span>`:''}</div><div class="row">${rlLineTag()}${rlSpeedBtns(b)}${typeof rlSoundBtn==='function'?rlSoundBtn():''}${rlCfg().auto&&!b.ctx.arenaVs&&!b.ctx.drill?`<button class="btn sm${b.auto?' pri':''}" data-a="rlbAuto">Auto ${b.auto?'on':'off'}</button>`:''}<button class="btn sm" data-a="rlbQuit">${b.res?'Leave':'Retreat'}</button></div></div>
    <div class="rlb-order" id="rlb-order"></div>
    <div class="rlb-stage k-${kind}" id="rlb-stage"><div class="rlb-cam" id="rlb-cam"><div class="rlb-bg">${rlStageBG(kind)}</div><div class="rlb-units" id="rlb-units"></div></div><canvas id="rlb-vfx" aria-hidden="true"></canvas><div class="rlb-dim" id="rlb-dim"></div><div class="rlb-floats" id="rlb-floats"></div></div>
    <div class="rlb-panel" id="rlb-panel"></div></div>`}
@@ -99,19 +103,20 @@ function rlbBuild(es){const b=rlUI().b,B=b.B,box=document.getElementById('rlb-un
   rlbHold(box,enter&&es==null);vfxInit(rlStageKind(b.ctx));rlbSync();if(!rlbTagRaf)rlbTags()}
 // Fighters wait off the field until every picture and 3D model is there, then they all run in together.
 // rlbReady: a promise for that moment. The first turn waits for it (rlbStep in realm-ui.js), and so does every new wave.
-let rlbReady=Promise.resolve();const rlbMet=new Set();   // everybody who has been in a battle since the page was opened: their models are at hand
+let rlbReady=Promise.resolve();const rlbMet=new Set();   // everybody who was in the last battle: their models are at hand. The others' leave the memory after it (renbattle/shelf.js)
 function rlbHold(box,first){const late=()=>typeof rlArtWaiting==='function'&&[...box.querySelectorAll('.rl-artcv')].some(rlArtWaiting);if(!late())return;
   const E=[...box.children].filter(el=>el.classList.contains('enter')||[...el.querySelectorAll('.rl-artcv')].some(rlArtWaiting));E.forEach(el=>el.classList.add('wait'));
   // the comic loading screen (comic.js) covers the start of a battle with somebody whose model has to be fetched, or any other long wait
-  const t0=performance.now(),b=rlUI().b,who=[...box.querySelectorAll('.rl-artcv')].map(cv=>cv.parentNode.dataset.id+cv.parentNode.dataset.s),known=who.every(k=>rlbMet.has(k));who.forEach(k=>rlbMet.add(k));
-  const comic=first?RlComic.open('battle',{label:b.ctx.title,delay:known?600:0}):null;rlbReady=new Promise(done=>{// once the fighters are in, what their skills need is made too (realm-arena3d.js, once per visit), for 2.5 seconds at most
+  const t0=performance.now(),b=rlUI().b,who=[...box.querySelectorAll('.rl-artcv')].map(cv=>cv.parentNode.dataset.id+cv.parentNode.dataset.s),known=who.every(k=>rlbMet.has(k));if(first)rlbMet.clear();who.forEach(k=>rlbMet.add(k));
+  // the same fighters again: mostly too short a wait to show anything. A slow computer (steady.js) stands still longer than that, so there the picture comes at once
+  const slow=typeof steadyRun!=='undefined'&&steadyRun.capped,comic=first?RlComic.open('battle',{label:b.ctx.title,delay:known&&!slow?600:0}):null;rlbReady=new Promise(done=>{// once the fighters are in, what their skills need is made too (realm-arena3d.js, once per visit), for 2.5 seconds at most
   let all=0;const making=()=>{const F=window.RlFig3d;if(!comic||!F)return false;all=all||performance.now();return performance.now()-all<2500&&(fx3Busy()||!F.warmed)};
   const look=()=>{if(box.isConnected&&(late()||making())){const h=document.querySelector('#rlb-panel .rlb-hint.wide span');if(h&&performance.now()-t0>500&&h.textContent==='…')h.textContent='Getting the fighters ready…';
-      if(comic){const cv=[...box.querySelectorAll('.rl-artcv')];comic.set(Math.min(late()?1:.96,Math.max(cv.filter(c=>!rlArtWaiting(c)).length/(cv.length||1),(performance.now()-t0)/FIG_WAIT)))}return setTimeout(look,40)}
+      if(comic){const cv=[...box.querySelectorAll('.rl-artcv')];comic.set(Math.min(late()?1:.96,Math.max(cv.filter(c=>!rlArtWaiting(c)).length/(cv.length||1),(performance.now()-t0)/FIG_WAIT)));if(late())comic.stay()}return setTimeout(look,40)}
     const h=document.querySelector('#rlb-panel .rlb-hint.wide span');if(h&&h.textContent==='Getting the fighters ready…')h.textContent='…';
     (comic?comic.done():Promise.resolve()).then(()=>{E.forEach(el=>el.classList.remove('wait'));done()})};look()})}
 function rlbSync(){const b=rlUI().b;if(!b)return;const B=b.B;
-  for(const u of B.all()){const el=document.getElementById('rlu-'+u.uid);if(!el)continue;
+  for(const u of B.all()){const el=document.getElementById('rlu-'+u.uid);if(!el)continue;if(b.owed===u.uid){el.classList.toggle('turn',b.actor===u.uid);continue}
     const pend=!!(b.rezPend&&b.rezPend.has(u.uid));el.classList.toggle('dead',!u.alive||pend);el.classList.toggle('turn',b.actor===u.uid&&u.alive);el.classList.toggle('stunned',rlHas(u,'stun'));el.classList.toggle('veiled',u.alive&&rlHas(u,'veil'));el.classList.toggle('iced',u.alive&&rlHas(u,'freeze'));
     const hp=el.querySelector('.hp'),sh=el.querySelector('.sh'),tx=el.querySelector('.rlb-hp span'),fx=el.querySelector('.rlb-chips');
     hp.style.width=(u.hp/u.maxHp*100)+'%';hp.classList.toggle('low',u.hp/u.maxHp<.3);sh.style.width=Math.min(100,u.shield/u.maxHp*100)+'%';tx.textContent=u.alive?rlNum(u.hp):'';
@@ -163,34 +168,56 @@ function rlbTags(){const box=document.getElementById('rlb-units'),st=document.ge
     const boss=el.classList.contains('rlboss'),up=q=>q&&y-high<S.top+q[3],[order,btns,title]=rlbTop;let x=x0;
     if(low&&boss){for(const q of[order,title])if(up(q))x=Math.max(x,S.left+q[2]+4+wide/2);if(up(btns))x=Math.min(x,S.left+btns[0]-4-wide/2)}   // nor under the title or the buttons
     // the last two: where his head begins, and that he is a boss
-    todo.push([el,tag,(x-E.left)/k,(y-E.top)/k]);el.__pt=[x-S.left,y-S.top,high,wide,(o?S.top+o[1]:y)-S.top,boss]}
+    // a classmate's name and what stands under it are wider than a bar: they stay on the screen while the camera moves, and go when the fighter is out of the picture
+    if(el.classList.contains('co-pal')){const half=wide/2+4;tag.classList.toggle('away',x<S.left-20||x>S.right+20);x=Math.max(S.left+half,Math.min(S.right-half,x))}
+    // on an upright phone the bar of whoever stands at the edge slides inward, a little at most
+    else if(bhTall()){const half=wide/2+3,to=Math.max(S.left+half,Math.min(S.right-half,x));x+=Math.max(-30,Math.min(30,to-x))}
+    // out of sight (under the floor): his bar fades where it was
+    const gone=window.RlFig3d&&RlFig3d.away?+RlFig3d.away(el):0;if(gone!==1||!el.__bar)el.__bar=[(x-E.left)/k,(y-E.top)/k];
+    todo.push([el,tag,...el.__bar,gone]);el.__pt=[x-S.left,y-S.top,high,wide,(o?S.top+o[1]:y)-S.top,boss]}
   // everything is measured first and moved afterwards: in turns, the browser would lay out the page again each time
-  const say=[];document.querySelectorAll('.rlb-say').forEach(f=>{const u=document.getElementById('rlu-'+f.dataset.u);if(u&&u.__pt)say.push([f,u.__pt,S.width,f.offsetWidth,f.offsetHeight])});if(say.length||low)rlbBars(S);
-  for(const[el,tag,x,y]of todo){tag.classList.add('on');tag.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`}
+  const say=[];document.querySelectorAll('.rlb-say').forEach(f=>{const u=document.getElementById('rlu-'+f.dataset.u);if(u&&u.__pt)say.push([f,u.__pt,S.width,f.offsetWidth,f.offsetHeight])});if(say.length||low||document.querySelector('.tw-chips')&&bhTall())rlbBars(S);
+  for(const[,tag,x,y,gone]of todo){tag.classList.add('on');tag.classList.toggle('away',gone>0);tag.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`}
+  // a boss's name gives way to the Tower's signs, which name him too
+  if(bhTall())for(const[el,tag]of todo)if(el.classList.contains('rlboss')){const g=rlbTop[3],p=el.__pt;tag.classList.toggle('signed',!!g&&p[1]-p[2]<g[3]&&p[0]-p[3]/2<g[2])}
   const all=say.length?[...box.children].filter(el=>el.__pt&&!el.classList.contains('dead')&&!el.classList.contains('wait')):[];
-  for(const q of say){const own='rlu-'+q[0].dataset.u;rlbSayAt(...q,all.filter(el=>el.id!==own).map(el=>el.__pt),S.height)}
+  // on an upright phone the big words lie where somebody flies over the monsters: they make way for his face
+  if(bhTall())document.querySelectorAll('.rlb-ult:not(.foe):not(.bye)').forEach(f=>{const u=document.getElementById('rlu-'+f.dataset.u),p=u&&u.__pt;if(p&&p[4]<f.offsetTop+f.offsetHeight&&performance.now()-f.__t>400)f.classList.add('bye')});
+  let over=false;for(const q of say){const own='rlu-'+q[0].dataset.u;over=rlbSayAt(...q,all.filter(el=>el.id!==own).map(el=>el.__pt),S.height)&&!q[0].classList.contains('bye')||over}
+  const signs=document.querySelector('.tw-chips');if(signs)signs.classList.toggle('off',over);
   rlbTagRaf=requestAnimationFrame(rlbTags)}
 // The name of a skill stands above the health bar. Where the screen ends there, as over a guardian on a phone held sideways, it stands beside the bar; and it keeps clear of the
 // turn order, the buttons and, on a phone held sideways, the title (rlbTop: where those are on the stage)
 let rlbTop=[];
-function rlbBars(S){rlbTop=['#rlb-order','.rlb-top .row',...S.height<=500?['.rlb-top>div:first-child']:[]].map(q=>{const e=document.querySelector(q),r=e&&e.getBoundingClientRect();return r&&r.width?[r.left-S.left,r.top-S.top,r.right-S.left,r.bottom-S.top]:null})}
+function rlbBars(S){rlbTop=['#rlb-order','.rlb-top .row',S.height<=500?'.rlb-top>div:first-child':'',S.height<=500||bhTall()?'.tw-chips':''].map(q=>{const e=q&&document.querySelector(q),r=e&&e.getBoundingClientRect();return r&&r.width?[r.left-S.left,r.top-S.top,r.right-S.left,r.bottom-S.top]:null})}
 // others: where the bars of the other fighters are. Their faces are right below, and the name slides aside so that it doesn't cover them
-function rlbSayAt(f,p,W,wide=f.offsetWidth,high=f.offsetHeight,others=[],H=0){const w=wide/2+6,[order,btns,title]=rlbTop,on=(r,x,y)=>r&&x+w>r[0]&&x-w<r[2]&&y>r[1]&&y-high<r[3];let x=Math.max(w,Math.min(W-w,p[0])),y=p[1]-p[2]-2;
+function rlbSayAt(f,p,W,wide=f.offsetWidth,high=f.offsetHeight,others=[],H=0){const w=wide/2+6,[order,btns,title,signs]=rlbTop,on=(r,x,y)=>r&&x+w>r[0]&&x-w<r[2]&&y>r[1]&&y-high<r[3];let x=Math.max(w,Math.min(W-w,p[0])),y=p[1]-p[2]-2;
   if(y-high<2){x=Math.min(W-w,p[0]+(p[3]||90)/2+w);y=Math.max(p[1]+2,high+2)}
   if(on(title,x,y))x=title[2]+w;
   if(on(btns,x,y))y=btns[3]+high+4;
   if(on(order,x,y)){if(order[2]+w-x<90)x=order[2]+w;else y=order[3]+high+4}
   if(on(btns,x,y))y=btns[3]+high+4;
-  x+=rlbAside(f,x,y,wide,high,others,H,W,q=>on(btns,q,y)||on(order,q,y)||on(title,q,y),(p[3]||90)/2);
-  f.style.left=x.toFixed(1)+'px';f.style.top=y.toFixed(1)+'px'}
+  const d=rlbAside(f,x,y,wide,high,others,H,W,(q,v)=>on(btns,q,v)||on(order,q,v)||on(title,q,v),(p[3]||90)/2);x+=d[0];y+=d[1];
+  // the Tower's signs: a name goes past them when that is a small step, otherwise they fade for as long as it is there
+  if(on(signs,x,y)&&signs[2]+w-x<40)x=signs[2]+w;
+  f.style.left=x.toFixed(1)+'px';f.style.top=y.toFixed(1)+'px';return on(signs,x,y)}
 // how far to the side a name goes: where it covers the least of the others' faces and bars, but still over a part of its own fighter's bar.
 // It glides there, and stays with its place as long as another one isn't clearly better
-function rlbAside(f,x,y,wide,high,others,H,W,taken,bar){if(!H)return 0;const over=(a,b,c,d)=>Math.max(0,Math.min(b,d)-Math.max(a,c));
+function rlbAside(f,x,y,wide,high,others,H,W,taken,bar){if(!H)return[0,0];const over=(a,b,c,d)=>Math.max(0,Math.min(b,d)-Math.max(a,c));
+  // up: on an upright phone everybody is as large as the picture is wide, not as it is high
   // a boss has a larger face, which counts for more, and next to it a name may go as far as the end of its own fighter's bar
-  const head=o=>o[5]?[H*.085,o[4],H*.16,3]:[H*.055,o[1],H*.1,2],near=others.filter(o=>{const[,t,h]=head(o);return y>o[1]-o[2]&&y-high<Math.max(o[1],t+h)}),far=wide/2+bar*(near.some(o=>o[5])?1.15:.6),cost=d=>{const l=x+d-wide/2,r=l+wide;let n=Math.abs(d)*.004+Math.abs(d-(f.__to||0))*.002;
-    for(const o of near){const[face,t,tall,much]=head(o);n+=over(l,r,o[0]-face,o[0]+face)/(2*face)*over(y-high,y,t,t+tall)/Math.min(tall,high)*much+over(l,r,o[0]-o[3]/2,o[0]+o[3]/2)/o[3]*over(y-high,y,o[1]-o[2],o[1])/o[2]}return n};
-  let to=0;if(near.length){let best=cost(0);for(let d=6;d<=far;d+=6)for(const q of[-d,d]){if(x+q-wide/2<4||x+q+wide/2>W-4||taken(x+q))continue;const n=cost(q);if(n<best){best=n;to=q}}}
-  const now=performance.now(),k=f.__aside==null?1:1-Math.exp((f.__when-now)/90);f.__to=to;f.__when=now;return f.__aside=(f.__aside||0)+(to-(f.__aside||0))*k}
+  const up=bhTall(),head=o=>o[5]?[up?W*.11:H*.085,o[4],up?W*.17:H*.16,3]:[up?W*.075:H*.055,o[1],up?W*.115:H*.1,2],by=v=>others.filter(o=>{const[,t,h]=head(o);return v>o[1]-o[2]&&v-high<Math.max(o[1],t+h)}),was=f.__to||[0,0];
+  const cost=(d,e,near)=>{const l=x+d-wide/2,r=l+wide,v=y+e;let n=Math.abs(d)*.004+Math.abs(d-was[0])*.002-e*.004+Math.abs(e-was[1])*.002;
+    for(const o of near){const[face,t,tall,much]=head(o);n+=over(l,r,o[0]-face,o[0]+face)/(2*face)*over(v-high,v,t,t+tall)/Math.min(tall,high)*much+over(l,r,o[0]-o[3]/2,o[0]+o[3]/2)/o[3]*over(v-high,v,o[1]-o[2],o[1])/o[2]}return n};
+  let to=[0,0],best=1e9;const row=e=>{const v=y+e,near=by(v);if(e&&(v-high<2||taken(x,v)))return;const far=wide/2+bar*(near.some(o=>o[5])?1.15:.6),n=cost(0,e,near);if(n<best){best=n;to=[0,e]}
+    if(near.length)for(let d=6;d<=far;d+=6)for(const q of[-d,d]){if(x+q-wide/2<4||x+q+wide/2>W-4||taken(x+q,v))continue;const n=cost(q,e,near);if(n<best){best=n;to=[q,e]}}};
+  // on an upright phone the fighters stand close together and there is no room beside them, but there is above them: the name rises until it is clear of the faces and bars
+  row(0);if(up&&best>.25)for(let e=-10;e>=-H*.24;e-=10)row(e);
+  const now=performance.now(),k=f.__aside==null?1:1-Math.exp((f.__when-now)/90),a=f.__aside||[0,0];f.__to=to;f.__when=now;return f.__aside=[0,1].map(i=>a[i]+(to[i]-a[i])*k)}
+// A student may already choose while a boss still walks home. He passes in front of a smaller monster then, and a tap on that one goes to it, not to him
+addEventListener('click',e=>{const el=e.isTrusted&&e.detail&&e.target.closest&&e.target.closest('.rlb-u.targetable'),away=u=>typeof BH_AZ!=='undefined'&&(BH_AZ[u.id.slice(4)]||{}).way;if(!el||!away(el))return;
+  const to=[...document.querySelectorAll('.rlb-u.targetable')].filter(u=>{if(u===el||away(u))return false;const r=u.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom}).sort((a,b)=>b.style.getPropertyValue('--y')-a.style.getPropertyValue('--y'))[0];
+  if(to){e.stopImmediatePropagation();e.preventDefault();to.click()}},true);
 // the name of the skill, over the fighter who uses it, from the wind-up until the skill is over (and never too short to read)
 function rlbSay(uid,text,note,col){const box=document.getElementById('rlb-floats'),el=document.getElementById('rlu-'+uid);if(!box||!el)return;
   rlbHush(uid,true);const f=document.createElement('div');f.className='rlb-say';f.dataset.u=uid;f.__t=performance.now();f.style.setProperty('--uc',col);f.innerHTML=`<b>${esc(text)}</b>${note?`<small>${esc(note)}</small>`:''}`;
@@ -226,6 +253,9 @@ async function rlbPlay(ev){
     if(e.go)e.go();   // a skill that draws each blow as it lands
     if(e.k!=='act'&&typeof rlSfxEvent==='function')rlSfxEvent(e,B); // realm-battlesound.js
     const own=e.k!=='act'&&e.k!=='fx'&&typeof fxNews==='function'&&fxNews(e,ev[at+1],ev[at-1]); // fire, poison and frost: realm-elemfx.js
+    // he will fall in his own turn, to a counter: until that blow lands he is seen alive (rlbSync)
+    if(e.k==='act'&&ev.slice(at+1).some(x=>x.k==='counter')&&ev.slice(at+1).some(x=>x.k==='die'&&x.u===e.u))b.owed=e.u;
+    if(b.owed!=null&&(e.k==='die'||e.k==='hit')&&e.u===b.owed)b.owed=null;
     if(e.k==='act'){if(ev.slice(0,at).some(x=>x.k==='act'))await rlbSettle();if(!rlUI().b)return;if(typeof rlSfxEvent==='function')rlSfxEvent(e,B);
       const u=B.find(e.u),s=u.sk[e.s],el=document.getElementById('rlu-'+e.u),spr=el&&el.querySelector('.rlb-spr');lastEl=u.el;b.actor=e.u;if(s.res){b.rezPend=new Set(e.t.filter(t=>{const x=document.getElementById('rlu-'+t);return x&&x.classList.contains('dead')}))}rlbTurn(e.u);
       const foe=s.tg==='e1'||s.tg==='eA',ult=e.s===(u.tale?3:2),col=RL_EL[u.el].c,src=rlbPt(e.u);
@@ -280,7 +310,7 @@ async function rlbPlay(ev){
       const q=ev.slice(0,at).reverse().find(x=>x.k==='die'),u=q&&B.find(q.u);if(u&&u.side&&u.kind!=='hero')await rlbDelay(u.boss||u.elite?1100:900)}
     else if(e.k==='fxgone')rlbSync();
   }
-  rlbHush();rlbSync();
+  b.owed=null;rlbHush();rlbSync();
 }
 window.addEventListener('resize',()=>{if(VFX.cv)vfxSize()});
 
@@ -314,6 +344,8 @@ html:has(#rlb){overflow:hidden}
 .rlb-units:has(.targetable) .rlb-u:not(.targetable){pointer-events:none}.rlb-u.targetable::before{content:'';position:absolute;inset:-14% -22% -4%}
 .rlb-u.targetable .rlb-ring{opacity:1;border-color:#ff4d6d;box-shadow:0 0 18px #ff4d6d;animation:rlRing .9s ease-in-out infinite}
 .rlb-u.targetable:hover .rlb-spr{filter:brightness(1.25) drop-shadow(0 0 10px #ff4d6d)}
+/* one of their own, to heal or protect: green */
+.rlb-u.targetable:not(.e) .rlb-ring{border-color:#34d378;box-shadow:0 0 18px #34d378}.rlb-u.targetable:not(.e):hover .rlb-spr{filter:brightness(1.25) drop-shadow(0 0 10px #34d378)}
 @keyframes rlRing{50%{transform:scale(1.08)}}
 .rlb-tag{position:absolute;left:50%;bottom:100%;transform:translate(-50%,-4px);width:clamp(64px,58%,130px);display:flex;flex-direction:column;gap:2px;pointer-events:none}
 .rlb-nm{opacity:0;transition:opacity .15s;display:flex;gap:4px;align-items:center;justify-content:center;font-size:12px;line-height:1;text-shadow:0 1px 3px #000;white-space:nowrap}.rlb-nm b{overflow:hidden;text-overflow:ellipsis;max-width:110px}.rlb-nm .rl-elc{width:15px;height:15px}.rlb-nm .rl-elc svg{width:10px;height:10px}.rlb-nm .num{opacity:.75}
@@ -324,6 +356,7 @@ html:has(#rlb){overflow:hidden}
 .rlb-hp span{position:absolute;inset:0;display:grid;place-items:center;font-size:9px;font-weight:800;text-shadow:0 1px 2px #000;line-height:1}
 .rlb-u.turn .rlb-nm,.rlb-u.targetable .rlb-nm,.rlb-u:hover .rlb-nm,.rlb-u.rlboss .rlb-nm{opacity:1}
 .rlb-tag,.rlb-say{transition:translate .22s cubic-bezier(.3,.7,.3,1),opacity .2s}
+.rlb-tag.away{opacity:0;transition-duration:.12s}
 .rlb-tag.on{left:0;top:0;bottom:auto!important;padding-bottom:4px}
 .rlb-chips{--c:26px;display:flex;gap:3px;justify-content:center;flex-wrap:wrap-reverse;align-self:center;width:max-content;max-width:calc(var(--c)*4 + 9px)}.rlb-chips.many{--c:22px;max-width:calc(var(--c)*5 + 12px)}
 .rlb-fx{position:relative;width:var(--c);height:var(--c);box-sizing:border-box;display:grid;place-items:center;background:color-mix(in srgb,var(--fc) 45%,#140c1a);border:2px solid #ff3b52;border-radius:4px;box-shadow:0 0 0 1px #000,0 2px 5px rgba(0,0,0,.6)}
@@ -339,7 +372,7 @@ html:has(#rlb){overflow:hidden}
 .rlb-fx.new{animation:rlFxIn .5s cubic-bezier(.2,1.6,.4,1)}@keyframes rlFxIn{0%{transform:scale(2.2);opacity:0}45%{transform:scale(1.5);opacity:1}}
 .rlb-u.rlboss .rlb-tag{width:clamp(110px,62%,240px)}.rlb-u.rlboss .rlb-hp{height:14px}
 .rlb-u.wait{visibility:hidden}.rlb-u.wait .rlb-spr{animation:none!important}
-.rlb-u.enter.a .rlb-spr{animation:rlEnterL .7s cubic-bezier(.2,.8,.3,1) both}.rlb-u.enter.e .rlb-spr{animation:rlEnterR .7s cubic-bezier(.2,.8,.3,1) both}
+.rlb-u.enter.a .rlb-spr{animation:rlEnterL .7s cubic-bezier(.2,.8,.3,1) backwards}.rlb-u.enter.e .rlb-spr{animation:rlEnterR .7s cubic-bezier(.2,.8,.3,1) backwards}
 @keyframes rlEnterL{from{transform:translateX(-160%);opacity:0}}@keyframes rlEnterR{from{transform:translateX(160%);opacity:0}}
 .rlb-spr.dash{transform:translate(var(--dx),var(--dy)) scale(1.08)!important;animation:none!important;z-index:300}
 .rlb-spr.cast{animation:rlCast .5s ease-out!important}@keyframes rlCast{30%{transform:translateY(-8%) scale(1.05);filter:brightness(1.4) drop-shadow(0 0 14px #fff)}}
@@ -367,9 +400,9 @@ html:has(#rlb){overflow:hidden}
 .rlb-banner{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--display);font-size:60px;color:#fff;text-shadow:0 0 30px #000,0 4px 0 #000;animation:rlBanner 1.3s ease-out forwards}
 @media(max-aspect-ratio:1/1){.rlb{--rt:124px;--rb:168px}.rlb-u{left:calc(var(--px)*1%);top:calc(var(--py)*1%);z-index:var(--py);--h:min(21cqh,33cqw)}.rlb-bg{top:-66%;height:170%}.k-wind .rlb-bg{top:-54%;height:158%}}
 @media(max-height:500px){.rlb{--rt:52px;--rb:90px}.rlb-chips{--c:20px;gap:2px}.rlb-chips.many{--c:17px}.rlb-say b{font-size:17px;padding:2px 8px 3px}.rlb-ult span{font-size:28px}
-/* big words stand beside the middle, where the boss is: a champion's at the right under the buttons, an enemy's at the left under the turn order (in a group fight there is none) */
-.rlb:not(:has(.tw-chips)) .rlb-ult:not(.foe){left:auto;top:42px}.rlb:not(:has(.tw-chips)) .rlb-ult:not(.foe) span{font-size:24px;padding:3px 14px 3px 34px;background:linear-gradient(270deg,color-mix(in srgb,var(--uc) 70%,#000) 70%,transparent)}
-.rlb:not(:has(.tw-chips)) .rlb-ult.foe{top:68px;right:auto}.rlb.co .rlb-ult.foe{top:36px}.rlb:not(:has(.tw-chips)) .rlb-ult.foe span{font-size:24px;padding:4px 34px 4px 14px;background:linear-gradient(90deg,color-mix(in srgb,var(--uc) 70%,#000) 70%,transparent)}}
+/* big words stand beside the middle, where the boss is: a champion's at the right under the buttons, an enemy's at the left under the turn order (in a group fight there is none; the Tower's signs hide while they show) */
+.rlb .rlb-ult:not(.foe){left:auto;top:42px}.rlb .rlb-ult:not(.foe) span{font-size:24px;padding:3px 14px 3px 34px;background:linear-gradient(270deg,color-mix(in srgb,var(--uc) 70%,#000) 70%,transparent)}
+.rlb .rlb-ult.foe{top:68px;right:auto}.rlb.co .rlb-ult.foe{top:36px}.rlb .rlb-ult.foe span{font-size:24px;padding:4px 34px 4px 14px;background:linear-gradient(90deg,color-mix(in srgb,var(--uc) 70%,#000) 70%,transparent)}}
 @media(max-width:700px){.rlb-nm b{max-width:64px}.rlb-nm{font-size:10px}.rlb-hp{height:7px}.rlb-hp span{display:none}.rlb-chips{--c:20px;gap:2px}.rlb-chips.many{--c:17px}.rlb-fx{border-width:1.5px}.rlb-fx i{font-size:9px;line-height:10px}.rlb-fx b{font-size:9px;line-height:10px;min-width:10px}.rlb-say b{font-size:17px;padding:2px 8px 3px}.rlb-ult span{padding:4px 24px}.rlb-float{font-size:18px}.rlb-float.crit{font-size:24px}}
 @media(prefers-reduced-motion:reduce){.rlb *{animation:none!important;transition:none!important}}
 `;document.head.appendChild(st)})();
@@ -384,7 +417,7 @@ html:has(#rlb){overflow:hidden}
 /* health bars: thick enough to read the number; a champion in danger turns orange, so nobody takes him for a monster */
 .rlb .rlb-tag{gap:3px}.rlb .rlb-hp{height:14px;border-radius:7px;border-color:#000c;box-shadow:0 0 0 1px #ffffff2e,0 2px 6px #0008}.rlb .rlb-hp span{font-size:11px;letter-spacing:.02em;text-shadow:0 0 2px #000,0 0 2px #000,0 1px 2px #000}
 .rlb .rlb-u.a .rlb-hp .hp.low{background:linear-gradient(180deg,#ffc46b,#d9760f)}.rlb .rlb-u.rlboss .rlb-hp{height:18px;border-radius:9px}.rlb .rlb-u.rlboss .rlb-hp span{font-size:13px}
-.rlb .rlb-nm{align-self:center;padding:2px 8px 2px 3px;border-radius:10px;background:#0c0912b8;text-shadow:none}.rlb .rlb-nm .num{opacity:1;color:#cfc8de}.rlb .rlb-u.rlboss .rlb-nm b{max-width:170px}
+.rlb .rlb-nm{align-self:center;padding:0 8px;line-height:1.4;border-radius:10px;background:#0c0912b8;text-shadow:none}.rlb .rlb-nm .num{opacity:1;color:#cfc8de}.rlb .rlb-u.rlboss .rlb-nm b{max-width:170px}
 /* effects: the turns left stand on their own dark plate, clear of the next icon */
 .rlb .rlb-chips{gap:4px 6px;max-width:calc(var(--c)*4 + 18px)}.rlb .rlb-chips.many{max-width:calc(var(--c)*5 + 24px)}
 .rlb .rlb-chips .rlb-fx i{right:-5px;bottom:-4px;min-width:13px;box-sizing:border-box;padding:0 2px;border-radius:5px;background:#0c0912e6;text-align:center;text-shadow:none;font-size:10.5px;line-height:12px}
@@ -409,15 +442,26 @@ html:has(#rlb){overflow:hidden}
 .rlb-xp .rl-pframe{grid-row:1/3;width:40px;box-sizing:border-box}.rlb-xp b{align-self:end;font-size:14px}.rlb-xp>span:not(.rl-pframe){align-self:start;font-size:13px;color:#cfc8de}.rlb-xp.up{box-shadow:inset 0 0 0 1px #38d39f}.rlb-xp em{grid-column:1/-1;font-style:normal;font-weight:700;font-size:13px;color:#5fe0b0;text-align:center}
 @media(max-width:1000px){.rlb .tw-chips{top:112px}.rlb .rlb-order{gap:4px;padding:3px 5px 3px 8px;border-radius:10px;background:#0c0912a8}.rlb .rlb-oc{width:28px}.rlb .rlb-order .muted+.rlb-oc{width:34px}}
 @media(max-width:700px){
-.rlb .rlb-hp{height:9px}.rlb .rlb-u.rlboss .rlb-hp{height:12px}.rlb .rlb-nm{font-size:11px;padding:1px 6px 1px 2px}
+.rlb .rlb-hp{height:9px}.rlb .rlb-u.rlboss .rlb-hp{height:12px}.rlb .rlb-nm{font-size:11px;padding:0 6px}
 .rlb .rlb-chips{gap:3px 4px;max-width:calc(var(--c)*4 + 12px)}.rlb .rlb-chips.many{gap:3px;max-width:calc(var(--c)*5 + 12px)}.rlb .rlb-chips .rlb-fx i{font-size:9.5px;line-height:10px;min-width:10px;padding:0 1px;right:-4px}
 .rlb-mh .rl-kicker{letter-spacing:.04em}.rlb-mathov.sheet .q{padding:12px}.rlb-mathov .rlb-verdict{font-size:18px}.rlb .rlb-hint.wide{justify-content:center}.rlb-clock span{display:none}}
 @media(max-width:700px) and (min-height:501px){
+/* the four stand about 80px apart: three icons in a row, more go on top, so it stays clear whose they are */
+.rlb .rlb-chips{max-width:calc(var(--c)*3 + 8px)}.rlb .rlb-chips.many{--c:18px;max-width:calc(var(--c)*3 + 6px)}
 /* the description of a skill stands above the whole panel, not over the points */
 .rlb .rlb-sk .tip{bottom:calc(100% + 88px)}.rlb .rlb-sk.ic{padding:8px 4px 7px;min-height:78px}.rlb .rlb-sk b{font-size:13px}.rlb .rlb-sk .st{font-size:12px;align-self:center}.rlb .rlb-sk .rl-skfx{top:6px;right:5px;bottom:auto}
 .rlb .rlb-top .row{gap:6px}.rlb .rlb-order{top:92px}.rlb .tw-chips{top:140px}
 .rlb .rlb-panel:has(.rlb-res){padding:18px 14px 0}.rlb-res>.row:last-child{margin:0 -14px;padding:10px 14px 14px}.rlb-res>.row:last-child .btn{flex:1;min-width:0;min-height:46px}.rlb-res h2{font-size:48px}
 .rlb-res .rl-ritems{align-self:stretch}.rlb-res .rl-ritem{width:calc((100% - 16px)/3)}.rlb-xps{display:grid;grid-template-columns:1fr 1fr;align-self:stretch}}
+@media(max-width:1000px){.tw-chips.off{opacity:0}.rlb-tag.signed .rlb-nm{visibility:hidden}}
+/* a short upright phone: the Tower's signs are small and side by side, above the boss's name */
+@media(max-width:700px) and (min-height:501px) and (max-height:700px){.rlb .tw-chips{top:137px;left:8px;display:flex;gap:4px}.tw-chips .tw-chip{font-size:12px;gap:4px;padding:1px 8px 1px 3px;white-space:nowrap}.tw-chips .tw-ic{width:20px;height:20px}.tw-chips .tw-pips{gap:2px}.tw-chips .tw-pips i{width:8px;height:8px}
+/* and the big words take the place of the turn order for as long as they stand, or they lie on a boss's face */
+.rlb .rlb-ult{top:92px}.rlb .rlb-order{transition:opacity .2s}.rlb:has(.rlb-ult:not(.bye)) .rlb-order{opacity:0}}
+/* choosing one of their own: above their names (rlbAllyTip) */
+.rlb .ally .rlb-sk .tip{bottom:calc(100% + var(--lift,10px))}
+/* on an upright phone: the skills are low, so the whole team stands above them */
+@media(max-width:700px) and (min-height:501px) and (max-height:700px){.rlb .ally .rlb-sk.ic .rl-skic,.rlb .ally .rl-skfx{display:none}.rlb .ally .rlb-sk.ic{min-height:44px;padding:4px}}
 @media(max-height:500px) and (max-width:700px){
 .rlb .rlb-panel.skillbar{flex-direction:row;align-items:center;gap:8px}.rlb .rlb-who{flex:0 0 178px}.rlb .rlb-who .rl-pframe{display:none}.rlb .rlb-sk.ic{align-items:flex-start;text-align:left}.rlb .rlb-sk.ic .rl-skic{position:absolute;margin:0;transform:translateY(-50%)}.rlb .rlb-sk .rl-skfx{height:auto;flex-flow:row;top:auto;--c:16px}
 .rlb-mathov .rlb-mg{grid-template:"q p" auto "c p" auto "n p" auto/minmax(0,1fr) minmax(0,1.15fr)}}
@@ -433,9 +477,14 @@ html:has(#rlb){overflow:hidden}
 .rlb-res .rl-ritems:has(>:nth-child(10)){max-width:none;align-self:stretch}.rlb-res .rl-ritems:has(>:nth-child(10))>.rl-ritem{width:calc((100% - 18px)/4);padding-right:6px}
 .rlb-xps{gap:6px}.rlb-xp{grid-template-columns:32px auto;padding:3px 10px 3px 4px}.rlb-xp .rl-pframe{width:32px}
 .rlb-res .rl-tips{width:min(620px,100%);gap:5px}.rlb-res .rl-tips h3{font-size:16px}.rlb-res .rl-lns{gap:4px}.rlb-res .rl-lns>*{min-height:36px;padding:2px 10px}.rlb-res .rl-lns>*>i:is(.rl-tipf,.rl-tipi){width:28px;height:28px}.rlb-res .rl-tipf .rl-pframe,.rlb-res .rl-tipi :is(svg,img){width:28px;height:28px}}
+/* a tablet held upright: the skills stand below the champion, so that all of them fit beside each other */
+@media(min-height:501px) and (min-width:701px) and (max-width:960px){.rlb .rlb-panel.skillbar{flex-direction:column;align-items:stretch;gap:8px}.rlb .rlb-panel.skillbar .rlb-who{flex:none;width:auto;max-width:none}.rlb .rlb-sk .tip{bottom:calc(100% + 88px)}}
+/* three effects on a phone held sideways: small enough to stand beside the line below the name, up to 800 px two and one */
+@media(max-height:500px) and (min-width:801px){.rlb .rlb-sk .rl-skfx.n3:not(.n4){--c:13px;gap:1px;right:4px}}
+@media(max-height:500px) and (min-width:701px) and (max-width:800px){.rlb .rlb-sk .rl-skfx.n3.n3{display:grid;grid-template-columns:auto auto;bottom:5px}}
 /* four effects stand two and two */
 @media(max-height:500px){.rlb .rlb-sk .rl-skfx.n4{display:grid;grid-template-columns:auto auto}}
-@media(max-height:500px) and (max-width:700px){
+@media(max-height:500px) and (max-width:800px){
 /* a smaller picture, so that the effects stand beside the line below the name and not on it */
 .rlb .rlb-sk.ic{padding:5px 4px 5px 44px}.rlb .rlb-sk.ic .rl-skic{left:6px;width:34px;height:34px}.rlb .rlb-sk .st{font-size:11.5px;letter-spacing:-.01em}.rlb .rlb-sk .rl-skfx{--c:15px;gap:1px;right:5px;bottom:6px}.rlb .rlb-sk:has(.n3) .st{font-size:11px}.rlb .rlb-sk .rl-skfx.n3{--c:11px;gap:1px;right:3px;bottom:8px}}
 `;document.head.appendChild(st)})();
