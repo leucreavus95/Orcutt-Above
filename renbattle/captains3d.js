@@ -25,4 +25,6 @@ export const CAPTAINS={
   cap_overdue:cap('stamp',.74,1.65,'closed',.9,1.95),
   cap_bookworm:cap('pageslam',.78,1.7,'speedread',.95,2.5,'pHead','pHead',.94,2.5,['pHead','pFan']),
   cap_sentinel:cap('turnkey',.7,1.7,'lockdown',.84,1.9),
+  // the bandit of the roads (realm-caravan.js)
+  cap_bandit:cap('twin',.5,1.55,'vanish',.8,2.25),
 };

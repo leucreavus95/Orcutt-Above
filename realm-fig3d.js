@@ -340,8 +340,8 @@ export const fig={
   // the same with his real 3D effects (renbattle/live-fx.js). foes, team: the fighters it is for. liveSkill: what it needs (null: he has none, or it can't be shown now)
   liveSkill(uid,k){const F=full&&byUid(uid),M=F&&!F.dead&&LFX.skill(F.ch,k);return M?{...M,beat:F.tripo[MOVE[k]].beat}:null},
   // given(uid, effect): does this skill give it to him. wait: he only sets out now, and strikes with strike() on what this gives
-  // single 3D pieces of a captain's skill (renbattle/fx/captains.js): `what` for those it is for. False when they can't be shown now
-  thing(uid,foes,what,...a){const F=full&&byUid(uid),T=foes.map(byUid).filter(q=>q&&q.see);return!!(F&&!F.dead&&(T.length||!foes.length)&&LFX.cast(F,0,T,[],null,['captains',what,a]))},
+  // single 3D pieces of a captain's skill (renbattle/fx/captains.js): `what` for those it is for ('vanish@capways': from another file there). False when they can't be shown now
+  thing(uid,foes,what,...a){const F=full&&byUid(uid),T=foes.map(byUid).filter(q=>q&&q.see),[k,from='captains']=what.split('@');return!!(F&&!F.dead&&(T.length||!foes.length)&&LFX.cast(F,0,T,[],null,[from,k,a]))},
   // own way home after a blow. from: whose they are (bosses, monsters or capways in renbattle/fx/), land: whose colors it has. Null: he runs, as everybody does
   wayHome(uid,from,what,land){const F=full&&byUid(uid);return F&&!F.dead?LFX.cast(F,0,[],[F,...[...figs.values()].filter(G=>G!==F&&G.side===F.side&&!G.dead&&G.see&&G.unit.isConnected)],null,[from,what,[land],1]):null},
   // what a captain leaves behind him on his way in, for `time` seconds

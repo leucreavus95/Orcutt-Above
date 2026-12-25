@@ -9,7 +9,7 @@
 const RLLV={ws:null,key:'',me:'',all:new Map(),ears:new Set(),tries:0,timer:0,ping:0,last:null,sent:0,n:0,look:'',pos:null,ride:null};
 function rlLvCan(){return store.kind==='live'&&typeof LIVE!=='undefined'&&!!LIVE.auth&&!!LIVE.auth.currentUser}
 function rlLvToken(){return LIVE.auth.currentUser.getIdToken()}
-const rlLvLook=s=>{const l=lookOf(s.equip);return RLLV.ride?{...l,ride:RLLV.ride}:l};   // ride: the mount they are on (realm-ride.js)
+const rlLvLook=s=>{const l=lookOf(s.equip);return RLLV.ride||RLLV.pack?{...l,...RLLV.ride?{ride:RLLV.ride}:{},...RLLV.pack?{pack:1}:{}}:l};   // ride: the mount they are on (realm-ride.js), pack: they carry a traveler's pack (realm-travelers.js)
 const rlLvRide=k=>{if(k===RLLV.ride)return;RLLV.ride=k;rlLvSync()};
 const rlLvTell=(k,o)=>{if(RLLV.also&&k!=='at')RLLV.also();for(const f of RLLV.ears)try{f(k,o)}catch(e){RLLV.ears.delete(f)}};
 const rlLvSay=o=>{const w=RLLV.ws;if(!w||w.readyState!==1||!RLLV.me)return false;w.send(JSON.stringify(o));RLLV.n++;return true};
@@ -28,9 +28,10 @@ async function rlLvOpen(room,sid,key){let w,tok;try{tok=await rlLvToken();if(RLL
       // in a roaming boss's fight something comes all the time: ten seconds of nothing, and the answers go nowhere either
       else if(RLRB.on&&!document.hidden&&++still>1)dead()},5000)};
   w.onmessage=e=>{if(RLLV.ws!==w)return;if(e.data==='pong'){const t=RLLV.sentAt.shift();if(t)RLLV.rtt=performance.now()-t;return}let m;try{m=JSON.parse(e.data)}catch(_){return}const A=RLLV.all;
-    if(m.k==='all'){A.clear();for(const o of m.who)A.set(o.id,o);RLLV.me=m.me;RLLV.tries=0;RLLV.last=null;if(m.now){const d=m.now-Date.now();if(RLLV.skew===undefined||Math.abs(d-RLLV.skew)>1e4)RLLV.skew=d;rlLvTime(w)}if(m.mon){RLLV.mon.clear();rlLvMonGot(m.mon)}if(RLLV.pos){const[p,x,z,u,,w,h]=RLLV.pos,E=RLLV.emo;rlLvMe(p,x,z,u,E&&/^(dance|disco|sit)$/.test(E[0])&&E[1]===p&&Math.hypot(E[2]-x,E[3]-z)<.3?E[0]:undefined,w,h)}rlLvTell('all')}
+    if(m.k==='all'){A.clear();for(const o of m.who)A.set(o.id,o);RLLV.me=m.me;RLLV.tries=0;RLLV.last=null;if(m.now){const d=m.now-Date.now();if(RLLV.skew===undefined||Math.abs(d-RLLV.skew)>1e4)RLLV.skew=d;rlLvTime(w)}if(m.mon){RLLV.mon.clear();rlLvMonGot(m.mon)}RLTV.knows=false;if(m.tv)rlTvGot(m.tv,true);if(RLLV.pos){const[p,x,z,u,,w,h]=RLLV.pos,E=RLLV.emo;rlLvMe(p,x,z,u,E&&/^(dance|disco|sit)$/.test(E[0])&&E[1]===p&&Math.hypot(E[2]-x,E[3]-z)<.3?E[0]:undefined,w,h)}rlLvTell('all')}
     else if(m.k==='now')rlLvTimeGot(m.now);
     else if(m.k==='mon')rlLvMonGot(m.l);
+    else if(m.k==='tv')rlTvGot(m.l);   // the travelers and the bandit (realm-travelers.js)
     else if(/^rb(:|$)/.test(m.k))rlRbGot(m);   // a roaming boss (realm-roamdoor.js)
     else if(m.k==='pv')rlPvGot(m);   // the Live Arena (realm-pvp.js)
     else if(m.k==='in'){A.set(m.who.id,m.who);rlLvTell('in',m.who)}
