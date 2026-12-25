@@ -53,8 +53,9 @@ function rlPvStop(){RLPV.again=false;if(RLPV.find)rlLvSay({k:'pv',s:'stop'});if(
 function rlPvAnswer(yes){const v=RLPV.inv;if(!v)return;RLPV.inv=null;if(yes&&!rlPvCan()){rlPvNo();yes=false}rlLvSay({k:'pv',s:yes?'in':'no',by:v,...yes?rlPvMe():{}});rlPvDraw()}
 function rlPvGot(m){const c=rlPvOn();
   if(m.s==='q'){const q=(Array.isArray(m.q)?m.q:[]).filter(id=>id!==RLLV.me),fresh=q.find(id=>!RLPV.line.includes(id));RLPV.line=q;if(fresh&&rlPvCan()&&!rlPvBusy()&&rlUI().v!=='arena')toast(`${rlCoFirst(rlCoName(fresh))} wants a Live Arena match (${rlHowTo('p','Arena')})`);return rlPvDraw()}
-  if(m.s==='ask'){if(rlPvBusy()||RLPV.inv||!rlPvCan())return rlLvSay({k:'pv',s:'no',by:m.by});RLPV.inv=m.by;if(typeof rlSfx==='function')rlSfx('warn');return rlPvDraw()}
-  if(m.s==='un'){if(RLPV.inv===m.by)RLPV.inv=null;return rlPvDraw()}
+  if(m.s==='ask'){if(rlTalking()&&!rlUI().b&&!RLCO.lob&&!RLCO.inv&&!rlPaused()&&!RLPV.inv&&!RLHOLD.pv&&rlPvCan()){rlHold('pv',m.by,()=>rlPvGot(m),()=>rlLvSay({k:'pv',s:'no',by:m.by}));return toast(`${rlCoFirst(rlCoName(m.by))} challenges you to a Live Arena match. Finish reading first.`,0,5000)}
+    if(rlPvBusy()||RLPV.inv||!rlPvCan())return rlLvSay({k:'pv',s:'no',by:m.by});RLPV.inv=m.by;if(typeof rlSfx==='function')rlSfx('warn');return rlPvDraw()}
+  if(m.s==='un'){rlUnhold('pv',m.by);if(RLPV.inv===m.by)RLPV.inv=null;return rlPvDraw()}
   if(m.s==='no'||m.s==='busy'){if(RLPV.ask===m.id)RLPV.ask=null;{const id=m.id;clearTimeout(RLPV.noT);delete RLPV.no[id];if(m.s==='no'){RLPV.no[id]=m.s;RLPV.noT=setTimeout(()=>{RLPV.no={};rlPvDraw()},60e3)}}toast(`${rlCoFirst(rlCoName(m.id))} ${m.s==='busy'?'is in another match':'can’t play right now'}`);return rlPvDraw()}
   if(m.s==='late'){toast('That match is no longer open');return rlPvDraw()}
   if(m.s==='go'){Object.assign(RLPV,{find:false,ask:null,inv:null,no:{},go:m});rlPvDraw();if(rlPvBusy()||!rlPvCan())return rlLvSay({k:'pv',s:'out'});return rlLvSay({k:'pv',s:'team',t:rlPvTeam(P_())})}

@@ -3,9 +3,9 @@
    A loose piece of the floor must look like all the rest, so both are made by boxes(). Everything is made in code. */
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
-import {makeStudent} from './student3d.js?v=202612242306';
-import * as K from './rumble-pose.js?v=202612242306';
-import {newGame,PLACES,POWERS,LEVELS,W,H,FL,CE,ME} from './trick-rules.js?v=202612242306';
+import {makeStudent} from './student3d.js?v=202612250008';
+import * as K from './rumble-pose.js?v=202612250008';
+import {newGame,PLACES,POWERS,LEVELS,W,H,FL,CE,ME} from './trick-rules.js?v=202612250008';
 
 const QS=new URLSearchParams(location.search),HOST=(()=>{try{return parent!==window&&parent.__horde||null}catch(e){return null}})();
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*(3-2*t)},PI=Math.PI,TAU=PI*2,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
