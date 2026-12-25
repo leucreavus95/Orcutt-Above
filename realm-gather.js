@@ -9,13 +9,13 @@
    a workbench here, which opens the crafting screen; the scene
    that plays there is in realm-forge.js.
    ============================================================ */
-import {inTurn} from './realm-light.js?v=202612250521';
+import {inTurn} from './realm-light.js?v=202612250533';
 import * as THREE from './three.module.min.js';
-import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612250521';
-import {makeForge} from './realm-forge.js?v=202612250521';
-import {signPost} from './realm-village.js?v=202612250521';
-import {readRooms} from './realm-rooms.js?v=202612250521';
-import {makeCook} from './realm-cook.js?v=202612250521';
+import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612250533';
+import {makeForge} from './realm-forge.js?v=202612250533';
+import {signPost} from './realm-village.js?v=202612250533';
+import {readRooms} from './realm-rooms.js?v=202612250533';
+import {makeCook} from './realm-cook.js?v=202612250533';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),UP=V(0,1,0);
 export const TALL=1.65;            // how tall the student stands
 const BACK=30*60*1000;             // how long things stay cut down
@@ -286,7 +286,7 @@ export function makeGather(A){
   function look(){near=null;if(forge.on||!mats()||A.busy()||A.maze()||A.data().story&&A.data().story.calm)return;
     {let bd=1.7;for(const b of[...stations(),...sellers,...ferries]){if(!within(b))continue;const d=Math.hypot(b.fx-me.x,b.fz-me.z);if(d<bd){bd=d;near=b}}if(near)return}
     // of the things within reach, the one the student is facing: a rock beside a tree can still be picked out
-    let bs=9;for(const t of things){const dx=t.x-me.x,dz=t.z-me.z,l=Math.hypot(dx,dz)||1,d=l-t.r;if(d>=1.7||down.has(t.id))continue;
+    let bs=9;const mx=me.x,mz=me.z;for(const t of things){const dx=t.x-mx,dz=t.z-mz,far=t.r+1.8;if(dx*dx+dz*dz>far*far)continue;const l=Math.hypot(dx,dz)||1,d=l-t.r;if(d>=1.7||down.has(t.id))continue;
       const s=d+(1-(dx*Math.sin(me.yaw||0)+dz*Math.cos(me.yaw||0))/l)*1.5;if(s<bs){bs=s;near=t}}}
   const smith=makeForge(A,{TALL,chips,ring,onScreen,float,benches,rigOf:()=>R&&R.r}),cook=makeCook(A,{TALL,chips,ring,onScreen,float,rigOf:()=>R&&R.r,busy:()=>!!work||forge.on});
   // the workbench scene and the cooking scene, as one: whichever is playing (or still fading out) answers
