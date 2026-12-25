@@ -9,14 +9,14 @@
    a workbench here, which opens the crafting screen; the scene
    that plays there is in realm-forge.js.
    ============================================================ */
-import {inTurn} from './realm-light.js?v=202612251637';
+import {inTurn} from './realm-light.js?v=202612251640';
 import * as THREE from './three.module.min.js';
-import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612251637';
-import {makeForge} from './realm-forge.js?v=202612251637';
-import {signPost} from './realm-village.js?v=202612251637';
-import {readRooms} from './realm-rooms.js?v=202612251637';
-import {makeCook} from './realm-cook.js?v=202612251637';
-import {makeMateWork} from './realm-matework.js?v=202612251637';
+import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612251640';
+import {makeForge} from './realm-forge.js?v=202612251640';
+import {signPost} from './realm-village.js?v=202612251640';
+import {readRooms} from './realm-rooms.js?v=202612251640';
+import {makeCook} from './realm-cook.js?v=202612251640';
+import {makeMateWork} from './realm-matework.js?v=202612251640';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),UP=V(0,1,0);
 export const TALL=1.65;            // how tall the student stands
 const BACK=30*60*1000;             // how long things stay cut down
@@ -179,7 +179,7 @@ export function makeGather(A){
     B(.32,.045,.045,'#6d4526',.08,.2);B(.09,.09,.15,'#59626b',-.06,.276);g.userData.ham=g.children.slice(n0);g.scale.setScalar(.84);return g}
   const SAYS={craft:['Workbench','#ffd96a',2.3,2.3],cook:['Cooking pot','#ffb35a',2.3,1.75],trade:['Trading stand','#ffd96a',2.6,2.1]};   // words, color, how wide and how high up
   function raise(b){const g=b.g=b.job==='craft'?benchModel():b.job==='cook'?cook.model():new THREE.Group(),[words,c,w,h]=SAYS[b.job],T=A.labelTex(words,'',c),k=g.scale.x;g.position.set(b.x,b.y,b.z);g.rotation.y=b.yaw;scene.add(g);
-    b.lab=A.shy(new THREE.Sprite(new THREE.SpriteMaterial({map:T.t,transparent:true,depthTest:false})));b.lab.scale.set(w/k*.7,w/k*.7/T.a,1);b.lab.position.y=h/k;b.lab.renderOrder=5;g.add(b.lab)}
+    b.lab=A.shy(new THREE.Sprite(new THREE.SpriteMaterial({map:T.t,transparent:true,depthTest:false})));b.lab.scale.set(w/k*.7,w/k*.7/T.a,1);b.lab.position.y=h/k;b.lab.renderOrder=5;b.lab.userData.face=true;g.add(b.lab)}
   const stations=()=>[...benches,...cook.fires,...stands];
   // they show while their room does, and their words while the student is in it
   function showStations(){for(const b of stations()){const o=home(b),on=!!o&&!!o.room&&o.room.visible;if(on&&!b.g)raise(b);if(b.g){b.g.visible=on;b.lab.visible=within(b)&&!work&&!forge.on;if(b.fire&&on)solidForge(b,o)}}}
