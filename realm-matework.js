@@ -15,10 +15,10 @@
    from it. What a classmate cut down is gone here too, and grows back as after a villager.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {makeForge} from './realm-forge.js?v=202612250947';
-import {makeFire} from './realm-fire.js?v=202612250947';
-import {loadOf,BACK} from './realm-campgoals.js?v=202612250947';
-import {makeCook} from './realm-cook.js?v=202612250947';
+import {makeForge} from './realm-forge.js?v=202612251005';
+import {makeFire} from './realm-fire.js?v=202612251005';
+import {loadOf,BACK} from './realm-campgoals.js?v=202612251005';
+import {makeCook} from './realm-cook.js?v=202612251005';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,ease=x=>x*x*(3-2*x),UP=V(0,1,0),none=()=>{};
 // the steps at the bench and the pot in their order. Those of one number belong to different pieces
 const STEP={lay:0,heat:1,cut:1,fold:2,pour:2,work:3,bend:4,cool:4,set:4,tap:5,ask:6,lift:7,show:8},HOLD=/^(heat|cut|fold|pour|bend|set)$/,HELD=/^(lift|show)$/;
