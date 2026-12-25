@@ -12,14 +12,14 @@ const T_FLAME=canvasTex(64,x=>{const f=(w,h,c0,c1)=>{const g=x.createLinearGradi
 const T_SUN=canvasTex(256,x=>{x.translate(128,128);x.filter='blur(1.5px)';x.fillStyle='rgba(255,226,160,1)';x.beginPath();x.arc(0,0,33,0,7);x.fill();for(let i=0;i<8;i++){x.save();x.rotate(i*Math.PI/4);x.beginPath();x.moveTo(0,-43);x.quadraticCurveTo(19,-68,0,i%2?-96:-112);x.quadraticCurveTo(-19,-68,0,-43);x.fill();x.restore()}x.lineWidth=3;x.strokeStyle='rgba(255,200,110,.75)';x.beginPath();x.arc(0,0,120,0,7);x.stroke()});
 // light in the air (its colors lie in the shape), and the two kinds of light on the ground
 const glass=()=>new T.MeshBasicMaterial({vertexColors:true,transparent:true,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending}),sunLight=()=>onFloor(new T.MeshBasicMaterial({map:T_SUN,color:0xffb54e,blending:T.AdditiveBlending})),ringLight=()=>onFloor(new T.MeshBasicMaterial({color:0xffc268,blending:T.AdditiveBlending}));
-// the column of light: a flat sheet that turns to the camera and fades out to both sides, so it has no edge
-const GBEAM=(()=>{const g=new T.PlaneGeometry(1.5,1.9,12,8).translate(0,.95,0),p=g.attributes.position,c=new Float32Array(p.count*4);for(let i=0;i<p.count;i++){const u=Math.cos(p.getX(i)/.75*Math.PI/2)**2,y=p.getY(i)/1.9;c.set([1,.78,.42,.42*u*(1-y)**1.2*Math.min(1,.35+y*5)],i*4)}g.setAttribute('color',new T.BufferAttribute(c,4));return g})();
+// the column of light: a flat sheet that turns to the camera. It is brightest in the middle and runs out long and thin to both sides, so no edge shows, in the dark either
+const GBEAM=(()=>{const g=new T.PlaneGeometry(2.1,1.9,28,8).translate(0,.95,0),p=g.attributes.position,c=new Float32Array(p.count*4);for(let i=0;i<p.count;i++){const u=Math.cos(p.getX(i)/1.05*Math.PI/2)**4,y=p.getY(i)/1.9;c.set([1,.78,.42,.42*u*(1-y)**1.2*Math.min(1,.35+y*5)],i*4)}g.setAttribute('color',new T.BufferAttribute(c,4));return g})();
 function toCam(r,sc,cam){this.rotation.y=Math.atan2(cam.matrixWorld.elements[8],cam.matrixWorld.elements[10]);this.updateMatrixWorld()}
 const GRING=new T.RingGeometry(.945,1,64,1).rotateX(-Math.PI/2);
 // drawn once behind the loading picture, not for the first time in the middle of a skill (LFX.ready)
 export const maps=[T_FLAME,T_SUN,T_WARM];
 export const ready=()=>[new T.Mesh(GBEAM,glass()),new T.Mesh(FLOOR,sunLight()),new T.Mesh(GRING,ringLight())];
-export default E=>{const{MATES,TG,stage,add,later,tipAt,butt,hitFoe,shake,halo,on,here,way,put,clip,home,HOME,HOMEZ}=E;
+export default E=>{const{MATES,TG,stage,add,later,tipAt,butt,hitFoe,shake,halo,on,here,way,put,clip,home,HOME,HOMEZ,sound}=E;
   function puff(p,n,s=.4,o={}){for(let i=0;i<n;i++){const q=sprite(T_DUST,false),v=(o.v||V(0,.5,0)).clone().add(V(rnd(o.sp??.4),rnd(.25),rnd(o.sp??.4))),L=(o.life||.8)*(.7+Math.random()*.6),R=o.r??.12;q.material.rotation=rnd(3);q.position.copy(at(p)).add(V(rnd(R),rnd(R),rnd(R)));q.scale.setScalar(.001);add(q,(f,dt)=>{v.multiplyScalar(1-1.5*dt);v.y+=(o.rise??.2)*dt;q.position.addScaledVector(v,dt);if(q.position.y<.06)q.position.y=.06;const k=f.t/L;q.scale.setScalar(s*(.4+.9*k));q.material.opacity=(1-k)**1.2*Math.min(1,k*8);return k<1})}}
   const dust=(p,n,s=.36,out=.7)=>{for(let i=0;i<n;i++){const a=i/n*6.283+rnd(.6);puff(p.clone().setY(.07),1,s,{v:V(Math.cos(a)*out*2,.15+Math.random()*.25,Math.sin(a)*out*2),sp:.2,life:.6,rise:.1})}};
   const lamp=()=>tipAt(-.24*K[stage-1]);
@@ -63,11 +63,11 @@ export default E=>{const{MATES,TG,stage,add,later,tipAt,butt,hitFoe,shake,halo,o
   function wayHome(dt){const z=float,b=z.t,t=z.t+=dt,past=x=>b<x&&t>=x,k=Math.max(0,Math.min(1,(t-.36)/1.10)),e=k<.3?k*k/.42:k>.7?1-(1-k)**2/.42:(k-.15)/.70,q=z.p.clone().addScaledVector(z.d,z.L*Math.min(1,e));
     put(q.x,q.z,z.a0+(z.a1-z.a0)*sstep(t,.16,.62)+(z.a2-z.a1)*sstep(t,.86,1.42));
     if(past(.12))lifted();
-    if(past(.24)){glowTo=2.8;halo(lamp,1.3,.5,0xffcf80);sparks(lamp,8,{speed:1.1,up:1})}
-    if(past(.36)){ring(z.p.clone(),1.15,.6);dust(z.p.clone(),6,.3,.5);for(let i=0;i<8;i++){const a=i/8*6.283;flame(z.p.clone().add(V(Math.cos(a)*.42,.08,Math.sin(a)*.42)),{life:1.0,size:.19,v:V(z.d.x*.5,.75,z.d.z*.5)})}}
+    if(past(.24)){sound('lamp-up');glowTo=2.8;halo(lamp,1.3,.5,0xffcf80);sparks(lamp,8,{speed:1.1,up:1})}
+    if(past(.36)){sound('lamp-ride',1.05);ring(z.p.clone(),1.15,.6);dust(z.p.clone(),6,.3,.5);for(let i=0;i<8;i++){const a=i/8*6.283;flame(z.p.clone().add(V(Math.cos(a)*.42,.08,Math.sin(a)*.42)),{life:1.0,size:.19,v:V(z.d.x*.5,.75,z.d.z*.5)})}}
     // little flames stay hanging in the air where she flew
     if(t>.44&&t<1.36){z.n+=dt;while(z.n>.055){z.n-=.055;const c=here().p;flame(c.add(V(rnd(.26),.30+Math.random()*.55,rnd(.26))),{life:.95,size:.15,v:V(rnd(.08),.22+Math.random()*.16,rnd(.08))})}}
-    if(past(1.46)){const c=z.to.clone();glowTo=1;dust(c,8,.32,.6);ring(c,1.35,.7);sunMark(c,1.15,{life:1.1,op:.45});shake(.03)}
+    if(past(1.46)){sound('lamp-land');const c=z.to.clone();glowTo=1;dust(c,8,.32,.6);ring(c,1.35,.7);sunMark(c,1.15,{life:1.1,op:.45});shake(.03)}
     if(t>=2.00){float=null;home()}}
   // ---- end of the way home
   return{beat,onUse,goHome,tick(dt){if(float)wayHome(dt)}}};

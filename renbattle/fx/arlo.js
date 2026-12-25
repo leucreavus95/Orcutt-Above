@@ -19,7 +19,7 @@ const MROAD=onFloor(new T.MeshStandardMaterial({vertexColors:true,roughness:.10,
 const T_RUNE=canvasTex(512,(x,n)=>{x.translate(n/2,n/2);x.strokeStyle='#a8e2ff';x.lineCap=x.lineJoin='round';const ring=(r,w)=>{x.lineWidth=w;x.beginPath();x.arc(0,0,r,0,7);x.stroke()},dia=(r,a,b,w)=>{x.lineWidth=w;x.beginPath();x.moveTo(0,-r-b);x.lineTo(a,-r);x.lineTo(0,-r+b);x.lineTo(-a,-r);x.closePath();x.stroke()};ring(244,7);ring(200,4);ring(108,4);for(let i=0;i<8;i++){x.save();x.rotate(i/8*6.283);if(i%2)dia(222,9,15,4);else{x.lineWidth=5;x.beginPath();x.moveTo(-9,-212);x.lineTo(0,-234);x.lineTo(9,-212);x.moveTo(0,-234);x.lineTo(0,-208);x.stroke()}x.restore()}for(let i=0;i<6;i++){x.save();x.rotate(i/6*6.283);x.lineWidth=5;x.beginPath();x.moveTo(0,-40);x.lineTo(0,-196);for(const r of[92,126,160]){x.moveTo(-20,-r-20);x.lineTo(0,-r);x.lineTo(20,-r-20)}x.stroke();x.restore()}x.strokeStyle='#ffffff';dia(0,20,34,7)});
 // the cut: a thin crescent of cold light that opens across the target
 const GCUT=(()=>{const N=40,p=[],ix=[];for(let i=0;i<=N;i++){const v=i/N,f=-1.25+2.5*v,w=.26*Math.sin(Math.PI*v)**.9;p.push(Math.sin(f),Math.cos(f),0,Math.sin(f)*(1-w),Math.cos(f)*(1-w)-.02,0);if(i<N)ix.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ix);return g})();
-export default E=>{const{HOME,HOMEZ,MATES,TG,way,add,later,tipAt,bone,lpalm,hitFoe,shake,halo,on,time,here,put,clip,home}=E;
+export default E=>{const{HOME,HOMEZ,MATES,TG,way,add,later,tipAt,bone,lpalm,hitFoe,shake,halo,on,time,here,put,clip,home,sound}=E;
   function mist(p,n,s=.5,out=.6,life=.7){for(let i=0;i<n;i++){const o=sprite(T_MIST,false),a=i/n*6.283+rnd(.6),v=V(Math.cos(a)*out,.10+Math.random()*.25,Math.sin(a)*out).multiplyScalar(.5+Math.random()*.7),L=life*(.8+Math.random()*.5);o.position.copy(p).add(V(rnd(.1),rnd(.08),rnd(.1)));add(o,(f,dt)=>{v.multiplyScalar(1-2.4*dt);o.position.addScaledVector(v,dt);const k=f.t/L;o.scale.setScalar(s*(.5+k));o.material.opacity=(1-k)**1.3;return k<1})}}
   function frost(p,n,sp=1,o={}){for(let i=0;i<n;i++){const q=sprite(T_FROST),a=Math.random()*6.283,s=.035+.05*Math.random(),v=V(Math.cos(a)*Math.random(),(o.up??.4)+rnd(.7),Math.sin(a)*Math.random()).multiplyScalar(sp),L=(o.life||.6)*(.7+Math.random()*.6);q.position.copy(p).add(V(rnd(o.r||.1),rnd(o.h||.1),rnd(o.r||.1)));add(q,(f,dt)=>{v.multiplyScalar(1-1.4*dt);v.y-=.6*dt;q.position.addScaledVector(v,dt);const k=f.t/L;q.scale.setScalar(s*(1-k*.5));q.material.opacity=Math.min(1,k*8)*(1-k);return k<1})}}
   // chips of ice that fly, bounce once and lie still before they melt
@@ -73,16 +73,16 @@ export default E=>{const{HOME,HOMEZ,MATES,TG,way,add,later,tipAt,bone,lpalm,hitF
   function wayHome(dt){const z=skate,b=z.t,t=z.t+=dt,past=x=>b<x&&t>=x,k=clamp((t-.44)/1.30,0,1),w=k<.3?k*k/.6/.70:k>.70?1-(1-k)**2/.6/.70:(k-.15)/.70,go=sst(t,.6,.8)*(1-sst(t,1.36,1.52));
     z.q=lane(z,w);put(z.q.x,z.q.z,z.a0+(z.a1-z.a0)*sst(t,.28,.76)+(z.a2-z.a1)*sst(t,1.38,1.80)+.16*Math.sin((t-.62)*5.6)*go);
     const foot=s=>{const q=bone(s+'_ToeBase',0,0,0);return q.setY(.03)};
-    if(past(.24)){road(z);const c=z.p.clone().setY(.03);mist(c,8,.5,.9,.6);frost(c,16,1.3,{r:.3});chips(c.clone().setY(.06),8,1.4,.032);shake(.05);
+    if(past(.24)){sound('ice-road');road(z);const c=z.p.clone().setY(.03);mist(c,8,.5,.9,.6);frost(c,16,1.3,{r:.3});chips(c.clone().setY(.06),8,1.4,.032);shake(.05);
       // needles of ice stand up along both sides of the road, one after the other
       const S=[],n=Math.round(z.L*3.4);for(let i=0;i<n;i++){const u=(i+.6+rnd(.3))/n,s=i%2?1:-1,q=lane(z,u).addScaledVector(z.side,s*(.46+.05*Math.random())).sub(z.p);if(u*z.L>z.L-.55)continue;S.push([q.x,q.z,.11+.13*Math.random(),.030+.014*Math.random(),.22,.10+.62*u])}cluster(z.p,S,1.15)}
-    if(past(.44)){spray(foot('R'),z.b+Math.PI,14,1.8,{up:.6});shake(.03)}
-    if(past(1.0))spray(foot('L'),z.b+Math.PI,12,1.8,{up:.5});
+    if(past(.44)){sound('ice-skate');spray(foot('R'),z.b+Math.PI,14,1.8,{up:.6});shake(.03)}
+    if(past(1.0)){sound('ice-skate');spray(foot('L'),z.b+Math.PI,12,1.8,{up:.5})}
     // the skates throw up a little ice dust, and the point of his sword scratches a line of it
     if(t>.5&&t<1.42){z.n+=dt;while(z.n>.022){z.n-=.022;const s=tipAt(-.03);if(s.y<.35)frost(s.setY(Math.max(.03,s.y-.04)),1,.5,{r:.03,h:.02,up:.7,life:.45});if(Math.random()<.6)spray(foot(t<1?'L':'R'),z.b+Math.PI,1,.9,{up:.4,life:.4})}}
     // he brakes: a fan of ice shoots out in front of his feet, the way he was going
     if(t>1.46&&t<1.74){z.n+=dt;while(z.n>.020){z.n-=.020;const c=z.q.clone().addScaledVector(z.d,.14).setY(.03);spray(c,z.b,6,3.2*(1-.5*sst(t,1.5,1.74)),{fan:1.0,up:.95,life:.6,r:.24,s:1.5});if(Math.random()<.5)chips(c,1,2.0,.03,{dir:z.b,fan:.9,up:.9})}}
-    if(past(1.50))shake(.06);if(past(1.62))mist(z.q.clone().addScaledVector(z.d,.3).setY(.05),7,.5,.7,.7);
+    if(past(1.46))sound('ice-stop');if(past(1.50))shake(.06);if(past(1.62))mist(z.q.clone().addScaledVector(z.d,.3).setY(.05),7,.5,.7,.7);
     if(t>=2.16){skate=null;home()}}
   // ---- end of the way home
   return{beat,goHome,tick(dt){tick(dt);if(skate)wayHome(dt)}}}

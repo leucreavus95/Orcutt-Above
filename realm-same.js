@@ -29,5 +29,8 @@ export function pass(w,x,z,S,room,dt){let dx=x-w.x,dz=z-w.z,l=Math.hypot(dx,dz);
   if(!met)w.way=w.turns=0;return[nx,nz,met]}
 // the same for somebody who comes to a halt where a student stands: right beside them
 export function beside(x,z,S){let ox=0,oz=0;for(const s of S){const dx=x-s[0],dz=z-s[1],d=Math.hypot(dx,dz);if(d>=WIDE)continue;const a=d<.02?1:Math.atan2(dx,dz);ox+=Math.sin(a)*(WIDE-d);oz+=Math.cos(a)*(WIDE-d)}return[ox,oz]}
+/* Turning toward the angle to: gently in and out, and never faster than a person turns round (w.spin: radians a second). keen: how directly */
+const SPIN=4;
+export function turnTo(w,to,keen,dt){const d=Math.atan2(Math.sin(to-w.rot),Math.cos(to-w.rot)),want=Math.max(-SPIN,Math.min(SPIN,d*keen));w.spin=(w.spin||0)+(want-(w.spin||0))*Math.min(1,dt*14);w.rot+=w.spin*dt}
 export function dice(...a){let h=2166136261;const s=a.join('|');for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);
   h=Math.imul(h^h>>>15,2246822507);h=Math.imul(h^h>>>13,3266489909);return((h^h>>>16)>>>0)/4294967296}

@@ -9,9 +9,9 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {decoder} from './renbattle/brontos3d.js';
-import * as props from './realm-props3d.js?v=202612250048';
-import {softCircle} from './realm-rounds.js?v=202612250048';
-import {fitPictures,freshBones,easyShadows,keptStep} from './realm-light.js?v=202612250048';
+import * as props from './realm-props3d.js?v=202612250136';
+import {softCircle} from './realm-rounds.js?v=202612250136';
+import {fitPictures,freshBones,easyShadows,keptStep} from './realm-light.js?v=202612250136';
 easyShadows();   // before the first material is drawn
 
 const BASE=new URL('.',import.meta.url).href,VER='?3';
@@ -99,11 +99,15 @@ function ring(){const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.Sh
 /* ---------- a fighter's looks ----------
    What the battle screen does to a painted fighter with a CSS filter, done to the model: white when he is hit, grey when frozen, a glow
    around him, fading away. Every figure gets his own copies of his materials for it. */
-export function wear(F){const fx=F.fx={gain:{value:new THREE.Vector4(1,0,0,1)},glow:{value:new THREE.Vector4(0,0,0,0)}};F.mats=[];F.meshes=[];
+export function wear(F){const fx=F.fx={gain:{value:new THREE.Vector4(1,0,0,1)},glow:{value:new THREE.Vector4(0,0,0,0)},cut:{value:new THREE.Vector4(0,0,1,0)},edge:{value:new THREE.Color()}};F.mats=[];F.meshes=[];
   F.api.root.traverse(o=>{const m=o.material;if(!o.isMesh||!m||m.isShaderMaterial||Array.isArray(m)||!m.isMeshStandardMaterial)return;const c=m.clone(),old=m.onBeforeCompile,key=m.customProgramCacheKey();
-    c.onBeforeCompile=(s,r)=>{old.call(c,s,r);s.uniforms.fxGain=fx.gain;s.uniforms.fxGlow=fx.glow;
-      s.fragmentShader='uniform vec4 fxGain,fxGlow;\n'+s.fragmentShader.replace('#include <dithering_fragment>',`#include <dithering_fragment>
-{vec3 c=gl_FragColor.rgb;c=mix(c,vec3(dot(c,vec3(.3,.59,.11))),fxGain.y)*fxGain.x+fxGain.z;float e=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),1.6);gl_FragColor=vec4(mix(c,fxGlow.rgb,min(1.,e*fxGlow.a)),gl_FragColor.a*fxGain.w);}`)};
+    c.onBeforeCompile=(s,r)=>{old.call(c,s,r);s.uniforms.fxGain=fx.gain;s.uniforms.fxGlow=fx.glow;s.uniforms.fxCut=fx.cut;s.uniforms.fxEdge=fx.edge;
+      // cut: he is only there up to this height (how ragged the rim is, how broad its color, how fine; less than 0: hatched like a drawing)
+      s.vertexShader='varying vec3 vFx;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvFx=(modelMatrix*vec4(transformed,1.)).xyz;');
+      s.fragmentShader='uniform vec4 fxGain,fxGlow,fxCut;uniform vec3 fxEdge;varying vec3 vFx;\nfloat fxH(vec3 p){return fract(sin(dot(p,vec3(41.3,289.1,97.7)))*43758.5);}\n// torn flakes: the number of the nearest of many scattered points\nfloat fxN(vec3 q){vec3 c=floor(q);float m=9.,id=0.;for(int i=-1;i<2;i++)for(int j=-1;j<2;j++)for(int k=-1;k<2;k++){vec3 g=c+vec3(i,j,k);float h=fxH(g);vec3 o=g+vec3(h,fxH(g+3.7),fxH(g+9.1))-q;float d=dot(o,o);if(d<m){m=d;id=fract(h*7.31);}}return id;}\n'+s.fragmentShader.replace('#include <dithering_fragment>',`#include <dithering_fragment>
+{vec3 c=gl_FragColor.rgb;c=mix(c,vec3(dot(c,vec3(.3,.59,.11))),fxGain.y)*fxGain.x+fxGain.z;float e=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),1.6);gl_FragColor=vec4(mix(c,fxGlow.rgb,min(1.,e*fxGlow.a)),gl_FragColor.a*fxGain.w);
+if(fxCut.w!=0.&&vFx.y>fxCut.x-fxCut.y*.5-fxCut.z){float n;if(fxCut.w>0.)n=fxN(vFx*fxCut.w*vec3(1.3,.75,1.3));else n=abs(fract((vFx.x+vFx.z*.7-vFx.y*.55)*-fxCut.w)-.5)*2.;
+ float d=vFx.y-fxCut.x+(n-.5)*fxCut.y;if(d>0.)discard;gl_FragColor.rgb=mix(gl_FragColor.rgb,fxEdge,smoothstep(-fxCut.z,-fxCut.z*.25,d));}}`)};
     c.customProgramCacheKey=()=>key+'|fx';o.material=c;F.mats.push(c);F.meshes.push(o);o.renderOrder=5;o.castShadow=true;o.receiveShadow=true})}
 // the CSS filter of his box: brightness, grey, and the color of a glow
 const FILTER={};
@@ -162,7 +166,7 @@ function stand(F,now){const uid=F.unit.id.slice(4),A=BH_AZ[uid];if(!A)return nul
 const _s=V(),_r=new THREE.Matrix4(),_t=new THREE.Matrix4();
 // put the model there: figures are posed at the origin facing +x, so only the group around them moves. squash: a skill folds him up: how long, high and wide he still is, and how far off the floor (live-fx.js)
 function seat(F){const s=F.see,k=F.unitH/F.h;F.hold.matrix.makeTranslation(s.p.x,s.p.y+(F.squash?F.squash[3]:0),s.p.z);if(s.roll)F.hold.matrix.multiply(_r.makeRotationZ(-s.roll));F.hold.matrix.multiply(_r.makeRotationY(s.turn)).multiply(F.squash?_t.makeScale(k*F.squash[0],k*F.squash[1],k*F.squash[2]):_t.makeScale(k,k,k)).multiply(_t.makeTranslation(-F.mid.x,0,-F.mid.z));F.hold.updateMatrixWorld(true);
-  const f=s.filter==='none'?null:filterOf(s.filter),G=F.fx.gain.value,W=F.fx.glow.value,a=s.alpha<.99;G.set(f?f.gain:1,f?f.grey:0,f?f.add:0,s.alpha);if(f&&f.glow)W.set(f.glow[0],f.glow[1],f.glow[2],.85);else W.w=0;
+  const f=s.filter==='none'?null:filterOf(s.filter),G=F.fx.gain.value,W=F.fx.glow.value,a=s.alpha<.99;G.set(f?f.gain:1,f?f.grey:0,f?f.add:0,s.alpha);if(f&&f.glow)W.set(f.glow[0],f.glow[1],f.glow[2],.85);else if(F.heat)W.set(...F.heat);else W.w=0;const C=F.fx.cut.value,Q=F.cut;if(Q){C.set(Q[0],Q[1],Q[2],Q[3]);F.fx.edge.value.set(Q[4])}else C.w=0;
   if(F.clear!==a){F.clear=a;for(const m of F.mats){m.transparent=a||!!m.userData.clear;m.needsUpdate=true}}F.hold.visible=s.alpha>.02}
 // back to where he was seen last, to measure him there
 // a root, a bell or a fire as something a skill can strike
@@ -181,9 +185,9 @@ export function draw({R,scene,sun,rim,hemi,figs,box,now,fx,lights}){enter(scene)
   P.U.time.value=now/1000%1e4;const night=document.querySelector('.rlb-night');P.U.dark.value=night?+night.style.opacity||0:0;
   for(const F of figs){if(stand(F,now))seat(F);else F.hold.visible=false}
   if(fx)fx();
-  // rings
+  // rings. Whoever is out of sight (Digby under the floor) leaves none behind
   for(const[F,r]of rings)if(!figs.includes(F)){scene.remove(r);rings.delete(F)}
-  for(const F of figs){if(!F.see)continue;let r=rings.get(F);const n=F.see.ring;if(!r){if(!n)continue;rings.set(F,r=ring());scene.add(r)}const u=r.material.uniforms;if(n)u.t.value=aura(n);u.a.value+=((n?1:0)-u.a.value)*.2;r.visible=u.a.value>.02&&!!u.t.value.image;u.f.value=Math.floor(now/1000*16)%16;u.w.value=1.38*F.boxH;r.position.copy(F.see.p).setY(BH.floor);r.updateMatrixWorld()}
+  for(const F of figs){if(!F.see)continue;let r=rings.get(F);const n=F.gone?'':F.see.ring;if(!r){if(!n)continue;rings.set(F,r=ring());scene.add(r)}const u=r.material.uniforms;if(n)u.t.value=aura(n);u.a.value+=((n?1:0)-u.a.value)*.2;r.visible=u.a.value>.02&&!!u.t.value.image;u.f.value=Math.floor(now/1000*16)%16;u.w.value=1.38*F.boxH;if(!F.gone){r.position.copy(F.see.p).setY(BH.floor);r.updateMatrixWorld()}}
   // the effects on the floor and of a blow from close by, moved along with the camera like their canvases (bhCamera)
   for(const[o,c,set]of[[sheet,fxFloorCv,fxFloorOn],[hits,fxHitCv,fxHitOn]]){const on=c&&c.isConnected&&c.width&&set.size&&send(R,o.material.uniforms,c);o.visible=!!on;if(on){const u=o.material.uniforms;
     const[s,x,y]=BH_EYE.m||[1,0,0],{S,bw,bh,x0,y0}=view;u.m.value.set(2*S.width*s/bw,2*S.height*s/bh,(x-x0)/bw*2-1,1-(y-y0)/bh*2)}}

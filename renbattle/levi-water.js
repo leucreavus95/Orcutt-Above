@@ -19,10 +19,11 @@ void main(){float r=length(p),a=atan(p.y,p.x),edge=.9+.05*sin(a*5.+time*1.7)+.03
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
 }`;
-export function makePool(root){
+// open: it is there at once, as wide as this (the pool he leaves behind on his way home, fx/bosses.js)
+export function makePool(root,open=0){
   const g=new THREE.CircleGeometry(1,72).rotateX(-Math.PI/2),U={time:{value:0},rough:{value:0}},m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:U,vertexShader:VS,fragmentShader:FS,depthTest:false,depthWrite:false}));
-  m.position.y=.012;m.renderOrder=4;m.visible=false;m.frustumCulled=false;m.name='pool';root.add(m);let x=.22,w=0;
-  return{step(dt,clip,t){const f=AT[clip],[X,W]=f?f(t):[x,0];
+  m.position.y=.012;m.renderOrder=4;m.visible=false;m.frustumCulled=false;m.name='pool';root.add(m);let x=.22,w=open;
+  return{wide(v){w=v},step(dt,clip,t){const f=AT[clip],[X,W]=f?f(t):[x,0];
     // it opens and closes as his clips say; when something else cuts in, it closes by itself
     const k=1-Math.exp(-dt*(clip==='under'?5:f?18:6));if(f&&w<.02)x=X;x+=(X-x)*k;w+=(W-w)*k;
     U.time.value+=dt;U.rough.value+=((clip==='under'?0:1)-U.rough.value)*Math.min(1,dt*5);m.visible=w>.02;m.position.x=x;m.scale.set(w,1,w)}}}
