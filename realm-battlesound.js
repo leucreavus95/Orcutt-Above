@@ -67,7 +67,7 @@ const RL_SFX_FILE={
   // Wick, a candle: a flame, soft wax, and it lands; fire grows and sweeps over all three
   'charge:wick.1':{f:'wick-kindle',g:.38,at:.6},'shot:wick.1':{f:'wick-toss',g:.60},'hit:wick.1':{f:'wick-splat',g:.95},
   'charge:wick.3':{f:'wick-swell',g:.38,at:.8},'shot:wick.3':{f:'wick-sweep',g:.67},'hit:wick.3':{f:'wick-blaze',g:.95},
-  // Origa folds herself into a paper crane, cuts, and flies home; three feathers with a hit for each; wind grows until the paper flies
+  // Origa folds himself into a paper crane, cuts, and flies home; three feathers with a hit for each; wind grows until the paper flies
   'start:crane.1':{f:'orig-fold',g:.38,len:1.1,fit:1},'swing:crane.1':{f:'orig-cut',g:.45,at:.001,of:.79},'hit:crane.1':{f:'orig-slash',g:.95},'way:crane.paper-home':{f:'orig-home',g:.3,at:.001,of:.36},
   'charge:crane.2':{f:'orig-draw',g:.38,at:.5},'shot:crane.2':{f:'orig-feather',g:.56,again:[.18,.34]},'hit:crane.2':{f:'orig-pierce',g:.89},
   'charge:crane.3':{f:'orig-wind',g:.43,at:1.32},'shot:crane.3':{f:'orig-loose',g:.60},'hit:crane.3':{f:'orig-storm',g:.95},
