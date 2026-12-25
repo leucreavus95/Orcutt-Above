@@ -24,8 +24,8 @@ export const FOES={
   // the imp's Snatch: its beat is the moment he grabs the target; he hurls it down 1.05 s later (impSnatch in realm-foefx.js)
   imp:{moves:{slash:{clip:'firebolt',beat:.92,end:1.92,after:1},bolt:{clip:'snatch',beat:.45,end:2.55,after:1},ward:{clip:'firebolt',beat:.92,end:1.92,after:1},hit:{end:.9},down:{end:2.4}},body:'pHip',top:'pHead',hand:'pR_Fing',open:'pL_Fing'},
   crab:{moves:{slash:{clip:'pinch',beat:.56,end:2,after:1},bolt:{clip:'shell',beat:.62,end:2.1,after:1},ward:{clip:'shell',beat:.62,end:2.1,after:1},hit:{end:.84},down:{end:2.6}},body:'pBody',top:'pBody',hand:'pR_FU',open:'pL_FU'},
-  // the Leviathan: Dive takes him under water, and there he stays (rest: 'under') until Rising Tide. In the group fight he shows his belly afterwards ('belly'). His water is in levi-water.js
-  leviathan:{moves:{slash:{clip:'bite',beat:.56,end:1.95,after:1},bolt:{clip:'dive',beat:.72,end:1.75,after:1},ward:{clip:'rise',beat:1.3,end:2.4,after:1},hit:{end:.84},down:{end:2.4}},body:'pT20',top:'pHead',hand:'pJaw',open:'pHead',water:1,soft:.42},
+  // the Leviathan: Dive takes him under water, and there he stays (rest: 'under') until Rising Tide. In the group fight he shows his belly afterwards ('belly'), and as long as he does, his moves are those that start from there (in). His water is in levi-water.js
+  leviathan:{moves:{slash:{clip:'bite',beat:.56,end:1.95,after:1},bolt:{clip:'dive',beat:.72,end:1.75,after:1},ward:{clip:'rise',beat:1.3,end:2.4,after:1},hit:{end:.84},down:{end:2.4},over:{end:1.7}},body:'pT20',top:'pHead',hand:'pJaw',open:'pHead',water:1,soft:.42,in:{belly:{ward:'called',hit:'flinch',down:'fallen',leave:'over'}}},
   // Frostfang: Ice Claw, Frost Breath (his breath starts at its beat and lasts a second) and Avalanche, where both fists hit the ground. kneel to slump: he chokes on the smoke, doubled over (the group fight)
   frostfang:{moves:{slash:{clip:'claw',beat:.62,end:1.6,after:1},bolt:{clip:'breath',beat:1,end:2.6,after:1},ward:{clip:'avalanche',beat:1,end:2.4,after:1},hit:{end:.94},down:{end:2.5},kneel:{end:1.25},jolt:{end:.6},rise:{end:1.2},leap:{end:2.4},slump:{end:1}},body:'pTrunk',top:'pHead',hand:'R_Claw',open:'Mouth'},
   // the Gilded Arbiter: Sentence is a slam of his palm. With Verdict he only lifts his hands, the scythe swings by itself (bossVerdict in realm-bossfx.js).
@@ -74,7 +74,7 @@ export async function makeFoe(name,reg=''){
       held={b:D.grip.map(bone),un:new THREE.Quaternion().fromArray(at(top+'.quaternion')).invert(),off:sheet.position.clone().sub(mid),q:sheet.quaternion.clone(),t:new THREE.Quaternion()};follow()}}
   // the page stays in his fists: it goes where they go and leans and turns with his chest
   function follow(){const[top,a,b]=held.b,t=held.t.copy(top.quaternion).multiply(held.un);sheet.position.copy(held.off).applyQuaternion(t).addScaledVector(a.position,.5).addScaledVector(b.position,.5);sheet.quaternion.copy(t).multiply(held.q)}
-  function start(name,fade){const m=M[name],a=A[name==='idle'?rest:m&&m.clip||name];if(!a)return;if(name==='idle'&&cur===a&&curName==='idle')return;   // he already stands
+  function start(name,fade){const m=M[name],I=D.in&&D.in[rest],a=A[name==='idle'?rest:I&&I[name]||m&&m.clip||name];if(!a)return;if(name==='idle'&&cur===a&&curName==='idle')return;   // he already stands
     // soft: whose run looks nothing like his other moves (a coil that stretches out) takes that long from one to the other, and gently
     const slow=D.soft&&cur&&cur!==a&&(name==='run'||curName==='run'),had=ease||a===cur?a.getEffectiveWeight():0,was=D.soft?Object.values(A).filter(x=>x!==a&&(x===cur||x.isRunning())).map(x=>[x,x.getEffectiveWeight()]):null;
     a.reset();a.setLoop(m?THREE.LoopOnce:THREE.LoopRepeat,Infinity);a.clampWhenFinished=!!m;a.play();
@@ -85,7 +85,8 @@ export async function makeFoe(name,reg=''){
   const api={root,stage:1,mixer:mx,hand,body:bone(D.body),top:bone(D.top),tops:(D.tops||[D.top]).map(bone),whole:!!D.whole,open:D.open?bone(D.open):null,
     play(name,{fade=.18,then='idle',done}={}){onDone=M[name]?()=>{done&&done();if(then)api.play(then,{fade:.3})}:null;start(name,fade)},
     // what he does while he waits: another clip than his idle. Gives the one he has
-    rest(n){if(n&&n!==rest){rest=n;if(curName==='idle')start('idle',.35);if(D.sheet&&n==='read'&&!sheet)hold()}return rest},
+    // later: only once the move that comes now is over
+    rest(n,later){if(n&&n!==rest){const I=D.in&&D.in[rest];rest=n;if(curName==='idle'&&!later){if(I&&I.leave)api.play(I.leave,{fade:.2});else start('idle',.35)}if(D.sheet&&n==='read'&&!sheet)hold()}return rest},
     get name(){return curName},seek(t){if(cur)cur.time=t},time(){return cur?cur.time:0},
     lookAt(){},   // his moves already face the team
     // his pool of water, if he has one: as wide as this at once

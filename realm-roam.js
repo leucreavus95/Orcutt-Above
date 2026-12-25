@@ -96,9 +96,9 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
   const $=q=>el.querySelector(q),bodyOf=id=>id===door.me()?me:help&&help.body(id)||friends&&friends.crowd.all.get(id),color=id=>{let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))|0;return COLORS[Math.abs(h)%COLORS.length]};
   /* ---------- effects ---------- */
   const fx=[],add=(o,T,step,end)=>{scene.add(o);fx.push({o,T,t:0,step,end})};
-  const glow=(c,s,tex=GLOW,normal)=>{const o=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,color:c,transparent:true,depthWrite:false,blending:normal?THREE.NormalBlending:THREE.AdditiveBlending}));o.scale.setScalar(s);return o};
-  const icy=boss0.reg==='s',puff=(x,y,z,s,c=icy?'#eef5fb':'#b9a88a')=>{const o=glow(c,s,DUST,true),dx=(random()-.5)*2.4,dz=(random()-.5)*2.4,up=.6+random();o.position.set(x,y,z);add(o,.9,(k,dt)=>{o.position.x+=dx*dt;o.position.z+=dz*dt;o.position.y+=up*dt;o.scale.setScalar(s*(1+k*1.4));o.material.opacity=.8*(1-k)})};
-  const rockG=new THREE.IcosahedronGeometry(1,0),rockM=new THREE.MeshLambertMaterial({color:icy?'#a9c6dc':'#6d6a5c',flatShading:true});
+  const glow=(c,s,tex=GLOW,normal)=>{const o=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,color:c,transparent:true,depthWrite:false,blending:normal?THREE.NormalBlending:THREE.AdditiveBlending}));o.scale.setScalar(s);o.renderOrder=4;return o};   // after the sea, which would cut every cloud off at the horizon
+  const icy=boss0.reg==='s',puff=(x,y,z,s,c=icy?'#eef5fb':'#b9a88a',a=.8)=>{const o=glow(c,s,DUST,true),dx=(random()-.5)*2.4,dz=(random()-.5)*2.4,up=.6+random();o.position.set(x,y,z);add(o,.9,(k,dt)=>{o.position.x+=dx*dt;o.position.z+=dz*dt;o.position.y+=up*dt;o.scale.setScalar(s*(1+k*1.4));o.material.opacity=a*(1-k)})};
+  const rockG=new THREE.IcosahedronGeometry(1,0),rockM=new THREE.MeshLambertMaterial({color:icy?'#a9c6dc':boss0.reg==='g'?'#6c7150':'#6d6a5c',flatShading:true});
   const stones=(x,y,z,n,s,v=5)=>{for(let i=0;i<n;i++){const o=new THREE.Mesh(rockG,rockM),a=random()*6.283,r=random(),vx=cos(a)*r*v*.6,vz=sin(a)*r*v*.6;let vy=v*(.6+random()*.6);o.scale.set(s*(.5+random()),s*(.5+random()),s*(.5+random()));o.position.set(x+cos(a)*r,y,z+sin(a)*r);o.castShadow=true;const g=heightAt(x,z);
     add(o,1.5,(k,dt)=>{vy-=14*dt;o.position.x+=vx*dt;o.position.z+=vz*dt;o.position.y=max(g+s*.3,o.position.y+vy*dt);if(o.position.y>g+s*.35){o.rotation.x+=dt*6;o.rotation.z+=dt*4}if(k>.7)o.scale.multiplyScalar(1-dt*5)})}};
   // side: how far beside the middle, in pixels, so that several students' numbers don't cover each other
@@ -111,9 +111,14 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
   function mark([x,z,r],T,after){const g=redCircles([[x,z,r]],heightAt);const m={x,z,r};marks.push(m);
     add(g,T,k=>{g.visible=!m.off;g.show(k)},()=>{const at=marks.indexOf(m);if(at>=0)marks.splice(at,1);if(m.off)return;const y=heightAt(x,z);stones(x,y,z,8+r*2|0,.18+r*.05,4+r*.5);for(let i=0;i<4+r;i++){const a=random()*6.283,q=random()*r;puff(x+cos(a)*q,y+.3,z+sin(a)*q,1.6)}
       if(help)help.fall(x,z,r);const d=hypot(me.x-x,me.z-z);shake=max(shake,max(0,.5-d*.02));if(d<r)hurt();if(after)after()})}
-  // a boulder from his raised hands to the middle of a red circle, there when the circle is full
-  function boulder([x,z,r],T){const o=new THREE.Mesh(rockG,rockM),A=V(bx,heightAt(bx,bz)+tall*1.02,bz),y=heightAt(x,z)+.3,s=r*(.24+random()*.08),up=6+random()*2.5;o.castShadow=true;o.scale.set(s,s*.86,s*1.1);o.position.copy(A);
-    add(o,max(.3,T),(k,dt)=>{o.position.set(A.x+(x-A.x)*k,A.y+(y-A.y)*k+up*4*k*(1-k),A.z+(z-A.z)*k);o.rotation.x+=dt*5;o.rotation.z+=dt*3.4})}
+  // the boulders of his rain: he tears them out of the ground, half of them in each hand, lifts them over his head and hurls them (after `held` seconds).
+  // Each one comes down in the middle of its red circle when the circle is full
+  function boulders(at,T,held){const H=['gR_Hand','gL_Hand'].map(n=>boss&&boss.getObjectByName(n)),y0=heightAt(bx,bz),up=V(0,1,0);
+    at.forEach(([x,z,r],i)=>{const o=new THREE.Mesh(rockG,rockM),h=H[i%2],n=i>>1,y=heightAt(x,z)+.3,s=r*(.24+random()*.08),rise=6+random()*2.5,A=V(),B=V(),turn=n*2.1+i,fly=max(.3,T-held);let t=0,thrown=false;o.castShadow=true;o.rotation.set(turn,turn*.7,0);
+      add(o,held+fly,(k,dt)=>{t+=dt;if(t<held&&h&&boss){h.getWorldPosition(A);B.set(bx,A.y,bz).sub(A).setY(0).multiplyScalar(.06);   // toward the other hand
+          const high=min(1,max(0,(A.y-y0)/tall));A.add(B).addScaledVector(up,s*(.55+(n>2?.8:n?.1:0))*high);if(n%3){const w=yaw+(n%3===1?1:-1)*PI/2;A.x+=sin(w)*s*.62;A.z+=cos(w)*s*.62}A.y=max(A.y,y0+s*.25);o.position.copy(A);const g=ease(t/.16)*.72;o.scale.set(s*g,s*.86*g,s*1.1*g);return}
+        if(!thrown){thrown=true;if(!h)A.set(bx,y0+tall*1.02,bz)}
+        const q=min(1,max(0,(t-held)/fly));const g=h?.72+.28*ease(q*5):1;o.scale.set(s*g,s*.86*g,s*1.1*g);o.position.set(A.x+(x-A.x)*q,A.y+(y-A.y)*q+rise*4*q*(1-q),A.z+(z-A.z)*q);o.rotation.x+=dt*5;o.rotation.z+=dt*3.4})})}
   const wave=()=>{// a ring over the ground. Whoever is in the air when it passes is fine
     const x=bx,z=bz,g=new THREE.Group(),mat=matOf('#ff1f14',.95),low=matOf('#ff1f14',.45);let hit=false,was=hypot(me.x-x,me.z-z),r=BODY;scene.add(g);stones(x,heightAt(x,z),z,14,.3,6);shake=max(shake,.4);
     add(g,RB.reach/RB.speed,(k,dt)=>{r+=RB.speed*dt;g.children.forEach(c=>c.geometry.dispose());g.clear();g.add(sheet(x,z,max(0,r-.35),r,mat,1),sheet(x,z,max(0,r-1.5),r-.35,low,1));mat.opacity=.9*(1-k*.6);if(help)help.wave(x,z,r);
@@ -226,7 +231,7 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
           if(then&&!m.go&&!m.hops)wind(T,()=>{hold={n:then,till:performance.now()+m.haz[0].D*1000}})}
       // Boulderback: he jumps and lands with everything he has, and in rage stamps once more
       else if(m.rings)for(let i=0;i<m.rings;i++){const t=T+i*m.gap/1000;if(M&&M.A.quake)wind(max(0,t-(i?.68:1.18)),()=>play(i?'stomp':'quake',1));else if(!i||m.gap>1500)wind(max(0,t-SLAM[0]),()=>play('slam',SLAM[1]));wind(t,wave)}
-      else if(m.m==='rain'&&M&&M.A.heave){const t=max(0,T-2.05);wind(t,()=>play('heave',1));wind(t+.6,()=>stones(bx+sin(yaw)*1.6,heightAt(bx,bz)+.2,bz+cos(yaw)*1.6,7,.22,3));wind(t+1.16,()=>{shake=max(shake,.15);for(const c of m.at)boulder(c,T-t-1.16)});for(const c of m.at)mark(c,T)}
+      else if(m.m==='rain'&&M&&M.A.heave){const t=max(0,T-2.05);wind(t,()=>play('heave',1));wind(t+.6,()=>stones(bx+sin(yaw)*1.6,heightAt(bx,bz)+.2,bz+cos(yaw)*1.6,7,.22,3));wind(t+.62,()=>boulders(m.at,T-t-.62,.6));wind(t+1.22,()=>{shake=max(shake,.15)});for(const c of m.at)mark(c,T)}
       else{const st=m.m==='step'&&M&&M.A.stomp;wind(max(0,T-(st?.68:1.2)),()=>st?play('stomp',1):play('slam',.75));for(const c of m.at)mark(c,T)}}
     else if(m.e==='dim'){say(m.why==='lit'?'Stand in a circle of light. Only answers from there count now.':'Your books are back! Give the others a moment to return theirs.',2400)}
     else if(m.e==='end'){halt();hold=null;lights();finish(m)}};

@@ -354,7 +354,7 @@ export const fig={
   // how wide he is near the floor, from his middle
   girth(uid){const F=byUid(uid);return F&&F.unitH?F.wide*F.unitH/F.h:1},
   // how he waits from now on: under water ('under'), or as always ('pose'). Gives how he waits now
-  stance(uid,name){const F=byUid(uid);return F&&F.api.rest&&!F.dead?F.api.rest(name):'pose'},
+  stance(uid,name,later){const F=byUid(uid);return F&&F.api.rest&&!F.dead?F.api.rest(name,later):'pose'},
   // keep a move going until the next call: running, or a hop home (once)
   loop(uid,name,rate=1){const F=byUid(uid);if(F&&!F.dead){F.api.play(name,{fade:.12,then:null});F.move=name;F.rate=rate;F.hitAt=1e9}},
   // brought to his knees: he drops, then breathes there until he rises or falls for good (needs the clips kneel, kneeling, jolt, rise and slump)
