@@ -14,7 +14,7 @@
 const SFX_KIND={};
 for(const[k,who]of Object.entries({
   fire:'fox wick phx chain sal',water:'turtle ray crab marsh',ice:'ice frowl glass',wind:'bow lance jack crane',light:'star deer flag med',dark:'moth raven bas sab m:arbiter m:wraith',
-  bolt:'lynx thun',earth:'ram mole boar tort bug pan m:golem',leaf:'tree shroom herb stag beav m:treant m:papergolem',bell:'bell drum'}))for(const w of who.split(' '))SFX_KIND[w]=k;
+  bolt:'lynx thun',earth:'ram mole boar tort bug pan m:golem',leaf:'tree shroom herb stag beav m:treant m:papergolem m:dummy',bell:'bell drum'}))for(const w of who.split(' '))SFX_KIND[w]=k;
 /* Real recordings: audio/sfx/<f>.mp3. The key is the sound's name, alone or with whose or which magic it is: 'swing:lynx' (one champion,
    by id), 'shot:phx.1' (only that champion's first skill), 'hit:fire' (one kind of magic), 'heal' (everyone). The closest match wins, 0 keeps
    the made sound and {} is silence. 'start' is the wind-up of a skill from its first moment (len: how long it may last), also before a run; 'way:thun.haul-off' is one champion's
@@ -290,12 +290,13 @@ function makeBattleSound(ctx,rand=Math.random){
 }
 
 /* ---------- in a battle ---------- */
-const RLBS={S:null,got:{},nap:0,last:{},n:0,since:0,el:null,by:null,line:null,lines:{}};
+const RLBS={S:null,got:{},nap:0,last:{},n:0,since:0,el:null,by:null,line:null,lines:{},busy:0,roam:[]};
+const rlSfxGet=f=>{const s=RLBS.S;if(!s||RLBS.got[f])return;RLBS.got[f]=1;const to=s.buf,ver=((document.querySelector('script[src*="realm-battlesound"]')||{}).src||'').split('?')[1]||'';rlSfxBytes(f,ver).then(a=>s.ctx.decodeAudioData(a)).then(d=>{to[f]=d}).catch(()=>{RLBS.got[f]=0})};
 // fetches the recordings this battle can need: the ones for everybody, and those of the champions, enemies and magic in it, also of its later waves
 function rlSfxLoad(){const s=RLBS.S,b=rlUI().b;if(!s||!b||!b.B)return;const all=[...b.B.all(),...(b.B.waves||[]).flat().map(d=>({...d,side:1}))],ai=rlAiSounds(),of=ai+all.map(u=>rlSfxKey(u)+u.el).join();if(RLBS.of===of)return;RLBS.of=of;
   if(ai!==RLBS.ai){RLBS.ai=ai;RLBS.got={};s.buf={}}   // another student: other files
-  const has=new Set(all.flatMap(u=>[rlSfxWho(u),rlSfxKind(u)])),ver=((document.querySelector('script[src*="realm-battlesound"]')||{}).src||'').split('?')[1]||'';
-  const get=f=>{if(RLBS.got[f])return;RLBS.got[f]=1;const to=s.buf;rlSfxBytes(f,ver).then(a=>s.ctx.decodeAudioData(a)).then(d=>{to[f]=d}).catch(()=>{RLBS.got[f]=0})};
+  const has=new Set(all.flatMap(u=>[rlSfxWho(u),rlSfxKind(u)]));
+  const get=rlSfxGet;
   for(const[k,q]of Object.entries(RL_SFX_FILE)){if(!q||!q.f)continue;const w=q.for||(k.split(':')[1]||'').split('.')[0];if(!w||has.has(w))get(q.f)}
   for(const u of all){const k=rlSfxKey(u);if(RL_MOVES[k])get('move-'+k);if(RL_FEET[k])get('step-'+RL_FEET[k][0])}}
 // ready to play right now? Browsers only allow sound after the first key or tap, and by a battle there has always been one
@@ -304,7 +305,7 @@ function rlSfxOn(){const v=typeof rlSoundNow==='function'?rlSoundNow():0;if(!v||
     try{let c;try{c=new C({latencyHint:'interactive',sampleRate:32000})}catch(e){c=new C()}RLBS.S=makeBattleSound(c);RLBS.S.out.gain.value=v*v*RL_SFX_GAIN}catch(e){return null}}
   const c=RLBS.S.ctx;if(c.state!=='running')c.resume().catch(()=>{});RLBS.S.volume(v);rlSfxLoad();
   // the audio engine sleeps once the battle is over
-  clearTimeout(RLBS.nap);const nap=()=>{RLBS.nap=setTimeout(()=>rlUI().b?nap():c.suspend().catch(()=>{}),6000)};nap();return RLBS.S}
+  clearTimeout(RLBS.nap);const nap=()=>{RLBS.nap=setTimeout(()=>rlUI().b||performance.now()<RLBS.busy?nap():c.suspend().catch(()=>{}),6000)};nap();return RLBS.S}
 // the same sound twice in a moment is one sound, and a crowd of them stays a few: an area skill hits everyone at once
 // and a sign that comes up over one ally after another sounds once for the whole team
 const SFX_TEAM={shield:900,buff:700,debuff:700,heal:500,block:350,stun:500};
@@ -332,6 +333,15 @@ function rlSfxLineStop(uid){const o=RLBS.lines[uid];if(o&&o.on){const t=RLBS.S.c
 // his feet while he runs for `time` seconds, his clip at `rate` (bhRun in realm-view.js)
 function rlSfxFeet(u,rate,time){const F=RL_FEET[rlSfxKey(u)],s=F&&rlSfxOn();if(!s||!s.buf['step-'+F[0]])return;const P=RL_STEPS[F[0]],T=F[3],n=T.length,gap=(T[n-1]-T[0])/(n-1),sp=vSp(),pan=rlSfxPan(u.uid);let j=Math.random()*6|0;
   for(let i=0;i<40;i++){const t=(i<n?T[i]:T[n-1]+gap*(i-n+1))/rate;if(t>time-.02)break;const[from,len]=P[j++%P.length];s.part('step-'+F[0],from,len,{t:t/sp,g:F[2]*(.88+.24*Math.random()),rate:F[1]*(.96+.08*Math.random()),pan:pan+.08*(-1)**i})}}
+/* A roaming boss in the open world (realm-roam.js): r is the letter of its land, what: the move it was told to make (m: that message), 'won' or 'gone', 'ready' (its recordings are fetched)
+   or 'stop' (what it was about to do is off). far: how far away it is, side: -1 to 1, from which side it is heard. The sounds of a move hang on its blows, which come sooner the angrier it is */
+function rlSfxRoam(r,what,m,far=0,side=0){const f='move-r-'+r,R=RL_ROAMS[r],A=RLBS.roam;
+  if(what==='stop'){if(RLBS.S)for(const x of A.splice(0))if(x.at>RLBS.S.ctx.currentTime)x.s.stop();return}
+  const s=R&&rlSfxOn();if(!s)return;if(!s.buf[f])return rlSfxGet(f);const C=R[1][what],near=Math.min(1,Math.max(0,1-(far-16)/30));if(!C||!near)return;rlSfxRoam(r,'stop');let L=[[0,'']];
+  if(m&&m.rings)L=Array.from({length:m.rings},(_,i)=>[(m.in+i*m.gap)/1000,'ring']);
+  else if(m&&m.haz)L=m.haz.filter((z,i)=>m.haz.findIndex(q=>q.T===z.T)===i).map(z=>[z.T,z.look]).sort((a,b)=>a[0]-b[0]);else if(m)L=[[m.in/1000,'']];
+  // more blows than there were on the sample: the last one again, when it looks the same
+  L.forEach(([t,look],i)=>{const c=C[Math.min(i,C.length-1)];if(c[0]!==look)return;for(const[n,dt,g,run]of c[1]){const[from,len]=R[0][n],at=Math.max(0,t+dt),x=s.part(f,from,len,{t:at,g:g*near,rate:.97+.06*Math.random(),pan:side*.5,max:run&&m.go?m.go.ms/1000+.15:99});if(x)A.push(x);RLBS.busy=Math.max(RLBS.busy,performance.now()+(at+len)*1000)}})}
 function rlSfxPan(uid){const p=typeof rlbPt==='function'&&rlbPt(uid);return p&&VFX.W?Math.max(-.6,Math.min(.6,(p.x/VFX.W-.5)*1.3)):0}
 const rlSfxUnit=uid=>{const b=rlUI().b;return b&&b.B.find(+uid)};
 function rlSfxMove(uid,k,lead){const u=rlSfxUnit(uid);if(!u||!u.sk[k])return;

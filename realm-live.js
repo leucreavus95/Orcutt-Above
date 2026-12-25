@@ -66,12 +66,14 @@ function rlLvMe(p,x,z,up,e,w=0,h=''){const now=Date.now(),L=RLLV.last,f=rlUI().b
    The same ones for everybody in the room: where each starts and walks comes from its key, the day and how often it has come back (n),
    so no page has to be told. The server only passes on who is fighting one and which are beaten. Without a connection, or with a
    server that doesn't know them, the student's own page keeps the same rules for itself.
-   key -> {n, by: who fights it, x, z: where, end: until when by this page's clock} */
+   key -> {n, by: who fights it, x, z: where, end: until when by this page's clock, base: only for those on a trail} */
 RLLV.mon=new Map();const RLLV_REST=2*60e3,RLLV_FIGHT=15*60e3;
-function rlLvMonGot(L){if(Array.isArray(L))for(const[k,n,by,x,z,left]of L)RLLV.mon.set(k,{n,by,x,z,end:left?Date.now()+left:0})}
-function rlLvMon(k){const o=RLLV.mon.get(k);if(!o)return{n:0,by:'',rest:false};const on=o.end>Date.now();return{n:o.n,by:on?o.by:'',mine:on&&!!o.by&&o.by===RLLV.fights,x:o.x,z:o.z,rest:on&&!o.by,back:o.end-Date.now()}}
-function rlLvMonOn(k,x,z){const o=rlLvMon(k);if(o.by||o.rest)return;RLLV.fight=k;RLLV.fights=RLLV.me||'me';RLLV.mon.set(k,{n:o.n,by:RLLV.fights,x,z,end:Date.now()+RLLV_FIGHT});rlLvSay({k:'mon',m:k,s:'on',x:Math.round(x*100)/100,z:Math.round(z*100)/100})}
-function rlLvMonEnd(won){const k=RLLV.fight,o=k&&rlLvMon(k);if(!k)return;RLLV.fight='';if(!o.by||o.mine)RLLV.mon.set(k,{n:o.n+(won?1:0),by:'',x:0,z:0,end:won?Date.now()+RLLV_REST:0});rlLvSay({k:'mon',m:k,s:won?'won':'lost'})}
+function rlLvMonGot(L){if(Array.isArray(L))for(const[k,n,by,x,z,left,base]of L)RLLV.mon.set(k,{n,by,x,z,base:base==null?undefined:base,end:left?Date.now()+left:0})}
+// one that walks through the whole land (key 'gr0'): beaten, the next one is there as soon as it has shrunk away. base: where on its trail the clock counts from (__rlTrail in realm3d.html)
+const rlLvRest=k=>k[1]==='r'?3e3:RLLV_REST,rlLvBase=(k,won)=>{if(k[1]==='r')try{return Math.round(RL3.f.contentWindow.__rlTrail(k,won)*100)/100}catch(e){}};
+function rlLvMon(k){const o=RLLV.mon.get(k);if(!o)return{n:0,by:'',rest:false};const on=o.end>Date.now();return{n:o.n,by:on?o.by:'',mine:on&&!!o.by&&o.by===RLLV.fights,x:o.x,z:o.z,base:o.base,rest:on&&!o.by,back:o.end-Date.now()}}
+function rlLvMonOn(k,x,z){const o=rlLvMon(k);if(o.by||o.rest)return;RLLV.fight=k;RLLV.fights=RLLV.me||'me';RLLV.mon.set(k,{n:o.n,by:RLLV.fights,x,z,base:o.base,end:Date.now()+RLLV_FIGHT});rlLvSay({k:'mon',m:k,s:'on',x:Math.round(x*100)/100,z:Math.round(z*100)/100})}
+function rlLvMonEnd(won){const k=RLLV.fight,o=k&&rlLvMon(k);if(!k)return;RLLV.fight='';const b=rlLvBase(k,won),base=b>=0?b:o.base;if(!o.by||o.mine)RLLV.mon.set(k,{n:o.n+(won?1:0),by:'',x:0,z:0,base,end:won?Date.now()+rlLvRest(k):0});rlLvSay({k:'mon',m:k,s:won?'won':'lost',...(b>=0?{b}:{})})}
 // what the 3D pages get
 // clock: the server's time in ms, so what goes by the time (villagers) is the same on every screen, also where a computer's clock is wrong
 const rlLvDoor={mon:rlLvMon,clock:()=>Date.now()+(RLLV.skew||0),day:()=>{const s=S(ui.sId);return(s?rlHmIsle(s.classId):'')+rlDay()},all:()=>[...RLLV.all.values()],id:()=>RLLV.me,me:rlLvMe,card:(id,shut)=>rlMateShow(id,shut),hear(f){RLLV.ears.add(f);return()=>RLLV.ears.delete(f)}};
