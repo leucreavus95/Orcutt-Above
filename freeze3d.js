@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Teacher's Looking. What happens in the game is decided in freeze-rules.js; this draws it. */
-import * as P from './play-kit.js?v=202612251704';
-import * as Y from './play-yard.js?v=202612251704';
-import {newGame,HEARTS,ROUNDS,WIDE,SHOCK,POWERS,LEVELS,bot,SKILL} from './freeze-rules.js?v=202612251704';
+import * as P from './play-kit.js?v=202612251713';
+import * as Y from './play-yard.js?v=202612251713';
+import {newGame,HEARTS,ROUNDS,WIDE,SHOCK,POWERS,LEVELS,bot,SKILL} from './freeze-rules.js?v=202612251713';
 const {THREE,V,clamp,mix,ease,PI,TAU,J,SIZE,noise,scene,part,box,bar,rod,slab,mesh,paint,solid,mark,puff,burst,sound,tone,hiss,say,pop,teach,men,kid,wear,run,$}=P;
 
 /* ---------- the running lane and the yard ---------- */
