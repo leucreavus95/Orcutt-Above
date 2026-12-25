@@ -192,19 +192,20 @@ function makeBattleSound(ctx,rand=Math.random){
   };
   // evened out by measuring how loud each one is to the ear: blows on top, small signs under them
   const LOUD={big:1.4,buff:1.3,debuff:1.6,dot:1.9,miss:1.8,stun:1.9,warn:2.1,wave:1.3,win:.85,lose:1.9,ready:1.3,shield:1.2,block:1.2};
-  const buf={};   // the recordings that have arrived
-  function real(p,t,q,o){const s=ctx.createBufferSource(),v=ctx.createGain();s.buffer=buf[q.f];v.gain.value=(q.g||1)*(o.g||1);s.connect(v);v.connect(p);const late=q.at?t+(o.len||0)*(q.of||1)-q.at:t,skip=Math.max(0,t-late);s.start(Math.max(t,late),skip);if(q.fit&&o.len&&o.len+.1<s.buffer.duration){v.gain.setValueAtTime(v.gain.value,t+o.len*.8);v.gain.linearRampToValueAtTime(0,t+o.len+.1);s.stop(t+o.len+.12)}}
-  return{ctx,out,buf,names:Object.keys(S),kinds:Object.keys(LAND),
+  const me={buf:{}};   // the recordings that have arrived
+  function real(p,t,q,o){const s=ctx.createBufferSource(),v=ctx.createGain();s.buffer=me.buf[q.f];v.gain.value=(q.g||1)*(o.g||1);s.connect(v);v.connect(p);const late=q.at?t+(o.len||0)*(q.of||1)-q.at:t,skip=Math.max(0,t-late);s.start(Math.max(t,late),skip);if(q.fit&&o.len&&o.len+.1<s.buffer.duration){v.gain.setValueAtTime(v.gain.value,t+o.len*.8);v.gain.linearRampToValueAtTime(0,t+o.len+.1);s.stop(t+o.len+.12)}}
+  return Object.assign(me,{ctx,out,names:Object.keys(S),kinds:Object.keys(LAND),
     volume(v){out.gain.setTargetAtTime(v*v*RL_SFX_GAIN,ctx.currentTime,.02)},
-    play(n,o={},t=ctx.currentTime+.005){const p=ctx.createStereoPanner();p.pan.value=o.pan||0;p.connect(mix);const q=rlSfxFile(n,o);if(q&&buf[q.f])return real(p,t,q,o);S[n](p,t,{...o,g:(o.g||1)*(LOUD[n]||1)})}};
+    play(n,o={},t=ctx.currentTime+.005){const p=ctx.createStereoPanner();p.pan.value=o.pan||0;p.connect(mix);const q=rlSfxFile(n,o);if(q&&me.buf[q.f])return real(p,t,q,o);S[n](p,t,{...o,g:(o.g||1)*(LOUD[n]||1)})}});
 }
 
 /* ---------- in a battle ---------- */
 const RLBS={S:null,got:{},nap:0,last:{},n:0,since:0,el:null,by:null};
 // fetches the recordings this battle can need: the ones for everybody, and those of the champions and magic on the field
-function rlSfxLoad(){const s=RLBS.S,b=rlUI().b;if(!s||!b||!b.B||RLBS.of===b)return;RLBS.of=b;const all=b.B.all(),has=new Set(all.flatMap(u=>[u.id,rlSfxKind(u)])),ver=((document.querySelector('script[src*="realm-battlesound"]')||{}).src||'').split('?')[1]||'';
+function rlSfxLoad(){const s=RLBS.S,b=rlUI().b;if(!s||!b||!b.B||RLBS.of===b)return;RLBS.of=b;const ai=rlAiSounds();if(ai!==RLBS.ai){RLBS.ai=ai;RLBS.got={};s.buf={}}   // another student: other files
+  const all=b.B.all(),has=new Set(all.flatMap(u=>[u.id,rlSfxKind(u)])),ver=((document.querySelector('script[src*="realm-battlesound"]')||{}).src||'').split('?')[1]||'';
   for(const[k,q]of Object.entries(RL_SFX_FILE)){if(!q)continue;const w=q.for||(k.split(':')[1]||'').split('.')[0];if(RLBS.got[q.f]||w&&!has.has(w))continue;RLBS.got[q.f]=1;
-    fetch('audio/sfx/'+q.f+'.mp3?'+ver).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(a=>s.ctx.decodeAudioData(a)).then(d=>{s.buf[q.f]=d}).catch(()=>{RLBS.got[q.f]=0})}}
+    const to=s.buf;rlSfxBytes(q.f,ver).then(a=>s.ctx.decodeAudioData(a)).then(d=>{to[q.f]=d}).catch(()=>{RLBS.got[q.f]=0})}}
 // ready to play right now? Browsers only allow sound after the first key or tap, and by a battle there has always been one
 function rlSfxOn(){const v=typeof rlSoundNow==='function'?rlSoundNow():0;if(!v||document.hidden)return null;
   if(!RLBS.S){if(navigator.userActivation&&!navigator.userActivation.hasBeenActive)return null;const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;

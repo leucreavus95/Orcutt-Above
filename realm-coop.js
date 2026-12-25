@@ -518,9 +518,9 @@ async function rlCoStory(c,n){const X=c.boss;c.ph='open';c.sh=n;rlCoMark();await
   X.tale.read=1;X.fx=[{k:'defBreak',t:n}];c.last=true;if(window.RlFig3d&&!STILL)RlFig3d.stance(X.uid,rlMonRest(X));rlbSync();rlCoMark();await rlbDelay(700)}
 // an area skill also asks which page the line goes on, as long as there is a choice
 const _rlbSkillCo=REALM_ACTIONS.rlbSkill;REALM_ACTIONS.rlbSkill=function(d){const c=rlCoOn(),b=rlUI().b,i=+d.v,u=c&&b.phase==='pick'&&c.B.find(b.actor);if(!u||!c.K.tale||c.last||c.B.side[1].length<2||!u.sk[i]||u.sk[i].tg==='e1'||!rlUsable(u,i))return _rlbSkillCo(d);
-  rlPressTap('skill');b.pick=i;b.leaf=1;rlbPanel();document.querySelectorAll('[id^="rlu-"]').forEach(x=>x.classList.remove('targetable'));for(const r of c.B.side[1]){const e=document.getElementById('rlu-'+r.uid);if(e)e.classList.add('targetable')}};
+  window.rlPressTap&&rlPressTap('skill');b.pick=i;b.leaf=1;rlbPanel();document.querySelectorAll('[id^="rlu-"]').forEach(x=>x.classList.remove('targetable'));for(const r of c.B.side[1]){const e=document.getElementById('rlu-'+r.uid);if(e)e.classList.add('targetable')}};
 const _rlbTargetCo=REALM_ACTIONS.rlbTarget;REALM_ACTIONS.rlbTarget=function(d){const c=rlCoOn(),b=rlUI().b,r=c&&c.K.tale&&!c.last&&b.phase==='pick'&&b.pick!=null&&c.B.side[1].find(x=>x.uid===+d.v);if(!r)return _rlbTargetCo(d);
-  rlPressTap('target');document.querySelectorAll('[id^="rlu-"]').forEach(x=>x.classList.remove('targetable'));const i=b.pick;b.phase='busy';rlbUse(i,r.uid)};
+  window.rlPressTap&&rlPressTap('target');document.querySelectorAll('[id^="rlu-"]').forEach(x=>x.classList.remove('targetable'));const i=b.pick;b.phase='busy';rlbUse(i,r.uid)};
 // the pages: scrolls from the Unwritten Wing
 RL_MON.storypage={n:'Page',m:[1.5,.1,.9,50],sk:[rlSk('Glow',{m:0})]};
 CR_CACHE.storypage={box:[62,42,178,228],top:[120,44],art:'<g class="rl-root"><image class="on" href="models/realm/storypage-blank.webp" x="13.500" y="21" width="213" height="230"/><image class="off" href="models/realm/storypage-full.webp" x="13.500" y="21" width="213" height="230"/></g>'};
