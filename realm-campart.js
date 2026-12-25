@@ -10,7 +10,7 @@
    Each camp is built into a few merged meshes, so all its detail costs
    about as many draw calls as one tree.
    ================================================================ */
-import {thinStill} from './realm-light.js?v=202612252120';
+import {thinStill} from './realm-light.js?v=202612252131';
 const DOOR=2.3,HOLE=1.7,ASIDE=.95;   // ASIDE: how far from the middle of the secret way its rubble starts
 // the brook of Whispering Brook, from its pond to the sea, as seen from the middle of the camp. Trees, rocks and grass keep off it
 export const BROOK={id:'g2',path:[[7.6,1.1],[10,1],[12.6,1.7],[15.6,1.9],[18.4,.7],[21,-.6],[24.5,-1]]};
@@ -119,6 +119,7 @@ export function doorway(g,gz){
   return{low,top,in:inn,out,turn,half}}
 
 /* ---------- a kit of coloured pieces, merged by material ---------- */
+let shapes=null;   // the plain shapes of every kit, made once: they are only read. A camp takes four kits, and making them anew each time took 4 ms
 export function makeKit(A,seed){const{THREE}=A,bins={},M=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),C=new THREE.Color();
   let s=seed;const rnd=(a=1,b)=>{s=(s*16807)%2147483647;const v=(s&0xffff)/0x10000;return b===undefined?v*a:a+v*(b-a)};
   // u goes round or across (0 to 1, n steps), v along (m steps). f says where that spot is
@@ -126,7 +127,7 @@ export function makeKit(A,seed){const{THREE}=A,bins={},M=new THREE.Matrix4(),Q=n
     lathe=(L,n)=>new THREE.LatheGeometry(L.map(q=>new THREE.Vector2(...q)),n),fold=(x,v,k)=>[x,-v*(1-.24*(1-Math.min(1,Math.abs(x)*2))*v*v),(.05+.05*v)*Math.sin(x*11+v*1.6)+.03*Math.sin(v*5)+k],
     both=f=>{const a=f(.024).toNonIndexed(),b=f(-.024).toNonIndexed(),g=new THREE.BufferGeometry();for(const k of['position','normal'])g.setAttribute(k,new THREE.Float32BufferAttribute([...a.attributes[k].array,...b.attributes[k].array],3));return g};
   const geo={};const raw=(k,f)=>geo[k]||(geo[k]=(g=>g.index?g.toNonIndexed():g)(f()));
-  const G={box:raw('box',()=>new THREE.BoxGeometry(1,1,1)),log:raw('log',()=>new THREE.CylinderGeometry(1,1,1,7)),peg:raw('peg',()=>new THREE.CylinderGeometry(.8,1,1,5)),cone:raw('cone',()=>new THREE.ConeGeometry(1,1,7)),pyr:raw('pyr',()=>new THREE.ConeGeometry(1,1,4).rotateY(Math.PI/4)),
+  const G=shapes||(shapes={box:raw('box',()=>new THREE.BoxGeometry(1,1,1)),log:raw('log',()=>new THREE.CylinderGeometry(1,1,1,7)),peg:raw('peg',()=>new THREE.CylinderGeometry(.8,1,1,5)),cone:raw('cone',()=>new THREE.ConeGeometry(1,1,7)),pyr:raw('pyr',()=>new THREE.ConeGeometry(1,1,4).rotateY(Math.PI/4)),
     ball:raw('ball',()=>new THREE.SphereGeometry(1,12,8)),mound:raw('mound',()=>new THREE.SphereGeometry(1,20,7,0,Math.PI*2,0,Math.PI/2)),clod:raw('clod',()=>new THREE.IcosahedronGeometry(1,1)),rock:raw('rock',()=>new THREE.DodecahedronGeometry(1,0)),drum:raw('drum',()=>new THREE.CylinderGeometry(1,1,1,12)),ring:raw('ring',()=>new THREE.TorusGeometry(1,.1,5,14)),bow:raw('bow',()=>new THREE.TorusGeometry(1,.09,5,10,Math.PI)),dome:raw('dome',()=>new THREE.SphereGeometry(1,10,5,0,Math.PI*2,0,Math.PI/2)),
     ridge:raw('ridge',()=>{const g=new THREE.BufferGeometry(),v=[[-1,0,1],[1,0,1],[0,1,1],[-1,0,-1],[1,0,-1],[0,1,-1]],t=[0,1,2,4,3,5,0,2,5,0,5,3,1,4,5,1,5,2],p=[];t.forEach(i=>p.push(...v[i]));g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));return g}),
     // a heap of loose stuff (1 high, 1 wide each way), a bone's shaft with its knob, an oil jar (1 high), a reed's leaf
@@ -136,7 +137,7 @@ export function makeKit(A,seed){const{THREE}=A,bins={},M=new THREE.Matrix4(),Q=n
     blade:raw('blade',()=>sheet(1,4,(u,v)=>[(u-.5)*(1-v*v)*(.6+v*.8),v,.3*v*v])),
     // a banner, 1 wide and 1 high, that hangs from its upper edge in soft folds, with two tails. crest and hem lie on both sides of it
     cloth:raw('cloth',()=>sheet(12,10,(u,v)=>fold(u-.5,v,0))),hem:raw('hem',()=>both(k=>sheet(12,1,(u,v)=>fold(u-.5,.88+v*.12,k)))),
-    crest:raw('crest',()=>both(k=>sheet(6,10,(u,v)=>fold((u-.5)*.5*(v<.4?1:Math.pow(Math.max(0,1-((v-.4)/.6)**2),.7)),.17+v*.42,k))))};
+    crest:raw('crest',()=>both(k=>sheet(6,10,(u,v)=>fold((u-.5)*.5*(v<.4?1:Math.pow(Math.max(0,1-((v-.4)/.6)**2),.7)),.17+v*.42,k))))});
   const ROUND=new Set(['ball','drum','dome','mound','heap','shaft','knob','jar','band','blade','cloth','hem','crest']);   // these keep their own normals, so they are lit as one curve. Everything else shows its flat faces
   /* put(kind,'box','#color',[x,y,z],[w,h,d],[rx,ry,rz]). Everything sits in the camp's own axes;
      at(x,z,rot) starts a group of pieces, so a wagon can be written once and stood anywhere. */
