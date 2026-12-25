@@ -46,7 +46,7 @@ function rlLoad(sid,again){
     if(store.db){const sn=await store.db.doc('realm/'+sid).get();if(sn.exists)d=JSON.parse(JSON.stringify(sn.data()))}
     else if(store.kind==='local'){const raw=localStorage.getItem('clutch-realm-'+sid);if(raw)try{d=JSON.parse(raw)}catch(e){}}
     if(RLS.cache[sid]&&(RLS.cache[sid]!==old||rlOwes(sid)))return RLS.cache[sid];
-    return RLS.cache[sid]=rlMigrate(d)||rlNew()})().then(p=>{delete RLS.bad[sid];return p},e=>{console.warn('Realm save not read',e);RLS.bad[sid]=true;throw e}).finally(()=>{delete RLS.job[sid]}));
+    return RLS.cache[sid]=rlMigrate(d)||{...rlNew(),...d&&d.tn&&{tn:d.tn,tk:d.tk}}})().then(p=>{delete RLS.bad[sid];return p},e=>{console.warn('Realm save not read',e);RLS.bad[sid]=true;throw e}).finally(()=>{delete RLS.job[sid]}));
 }
 // something this page changed is still on its way to the database
 const rlOwes=sid=>!!(RLS.timers[sid]||RLS.busy[sid]);
