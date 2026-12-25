@@ -12,13 +12,14 @@
   :root{--use:14px}@media(max-width:900px){:root{--use:84px}}@media(max-width:600px){:root{--use:128px}}
   /* an upright phone: the button stands above the walking circle and left of Jump, a long text takes two lines */
   @media(max-width:600px) and (min-height:481px){body.touch{--use:178px}body.touch .mzu{left:12px;right:102px;transform:none;margin:auto;width:max-content;max-width:calc(100vw - 114px);white-space:normal}}
-  .reg{position:absolute;top:18%;left:50%;transform:translate(-50%,-10px);text-align:center;opacity:0;transition:opacity .6s,transform .6s;text-shadow:0 2px 12px #000}
+  .reg{position:absolute;top:max(18%,var(--low,0px));left:50%;transform:translate(-50%,-10px);text-align:center;opacity:0;transition:opacity .6s,transform .6s;text-shadow:0 2px 12px #000}
   .reg.on{opacity:1;transform:translate(-50%,0)}
   .reg b{display:block;font:900 clamp(24px,4vw,44px) Georgia,serif;letter-spacing:.06em}
   .reg span{font:600 15px system-ui,sans-serif;opacity:.85;letter-spacing:.1em;text-transform:uppercase}
   .msg{position:absolute;bottom:calc(var(--use) + 90px);left:50%;transform:translateX(-50%);max-width:min(560px,90vw);padding:10px 16px;border-radius:12px;
     background:rgba(10,16,30,.82);border:1px solid rgba(255,255,255,.18);font:600 15px system-ui,sans-serif;text-align:center;opacity:0;transition:opacity .3s}
   .msg.on{opacity:1}
+  @media(max-width:600px) and (min-height:481px){body:not(.roam) .msg{left:70px;right:12px;margin:auto;transform:none;width:max-content;box-sizing:border-box;max-width:calc(100vw - 82px);font-size:14px}}   /* upright: all the room beside the wave button, or a long message grows up over the student */
   /* a phone held sideways: with a card open at the right (344px), messages and the bars at the top stand in the room left of it */
   @media(max-height:480px){.msg{width:max-content;box-sizing:border-box;max-width:min(500px,60vw)}body.card .msg{left:calc((100vw - 364px)/2);max-width:calc(100vw - 388px)}
     body.card :is(.tide,.cold,.flm){left:calc(100vw - 469px)}}
@@ -251,10 +252,11 @@ const MAT={};const mat=(c,o)=>MAT[c+(o?JSON.stringify(o):'')]||(MAT[c+(o?JSON.st
    Pixels near the line from the camera to the student are thinned out in a dot pattern,
    so a tree, a roof or a rock never hides them. Shadows stay whole.
    near: what comes closer to the camera than this clears away too, from the second number to the first (metres).
-   Camp gates and walls stay whole until they almost touch the camera, because dots on a door look like a fault. */
-const SEE={value:new THREE.Vector3(0,0,-1)};   // the student, in camera space
+   Camp gates and walls stay whole until they almost touch the camera, because dots on a door look like a fault.
+   see: a quest's own thing hands over AHEAD instead of the student, and then stays whole between the two as well. */
+const SEE={value:new THREE.Vector3(0,0,-1)},AHEAD={value:new THREE.Vector3(0,0,-1)};   // the student, in camera space; a fixed spot just in front of the camera
 const NEAR_ALL=[3,6.5],NEAR_CAMP=[1.2,2.4],NEAR_HOUSE=[.4,1.2];   // a house's walls stay whole next to the camera, or its hollow inside shows
-function seeThrough(m,near=NEAR_ALL){if(m.userData.see)return m;m.userData.see=1;const was=m.onBeforeCompile,key=m.userData.key||'';m.onBeforeCompile=sh=>{was(sh);sh.uniforms.uSee=SEE;sh.uniforms.uNear={value:new THREE.Vector2(...near)};
+function seeThrough(m,near=NEAR_ALL,see=SEE){if(m.userData.see)return m;m.userData.see=1;const was=m.onBeforeCompile,key=m.userData.key||'';m.onBeforeCompile=sh=>{was(sh);sh.uniforms.uSee=see;sh.uniforms.uNear={value:new THREE.Vector2(...near)};
     sh.fragmentShader='uniform vec3 uSee;uniform vec2 uNear;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
     {vec3 sp=-vViewPosition;float st=dot(sp,uSee)/dot(uSee,uSee);
      float keep=st<.88?max(.16,smoothstep(.7,1.,length(sp-st*uSee)/(.4+.95*max(st,0.)))):1.;
@@ -1249,7 +1251,9 @@ addEventListener('keydown',e=>{if(e.code==='KeyF'&&!e.repeat&&!e.ctrlKey&&!e.met
 
 /* ---------- messages ---------- */
 let msgT=0;function say(t,ms){const m=document.getElementById('msg');m.textContent=t;m.classList.add('on');clearTimeout(msgT);msgT=setTimeout(()=>m.classList.remove('on'),ms||2600)}
-let regT=0;function regionBanner(r){const R=D.regs[r],el=document.getElementById('reg');el.querySelector('b').textContent=R.n;el.querySelector('span').textContent=(R.open?'Level '+R.lv:'Locked');el.classList.add('on');clearTimeout(regT);regT=setTimeout(()=>el.classList.remove('on'),2600)}
+let regT=0;function regionBanner(r){const R=D.regs[r],el=document.getElementById('reg');el.querySelector('b').textContent=R.n;el.querySelector('span').textContent=(R.open?'Level '+R.lv:'Locked');
+  // upright, it stands below the quest box and the bars, however many lines those have
+  el.style.setProperty('--low',(innerWidth<=760&&innerHeight>480?Math.max(0,...[...document.querySelectorAll('.next,.hudbar')].map(e=>e.getBoundingClientRect().bottom))+8:0)+'px');el.classList.add('on');clearTimeout(regT);regT=setTimeout(()=>el.classList.remove('on'),2600)}
 
 /* ---------- minimap ---------- */
 const mini=document.getElementById('minic'),mx2=mini.getContext('2d'),MINI=document.createElement('canvas');
@@ -1282,7 +1286,7 @@ let hold=false,gather=null,arriving=null;const faceTurn=makeFaceTurn();const rig
 const PEACE=6;let peace=0,peaceAt=0;const toward=(x,z)=>{const dx=x-me.x,dz=z-me.z;return me.vx*dx+me.vz*dz>1.5*Math.hypot(dx,dz)};
 function moveTo(x,z,yaw){faceTurn.stop();me.x=x;me.z=z;me.tr=me.dip=0;me.vx=me.vz=0;me.jy=me.jv=me.fl=0;me.yaw=yaw;camYaw=yaw+Math.PI;
   const y=heightAt(x,z);camera.position.set(x+Math.sin(camYaw)*11,y+6.2,z+Math.cos(camYaw)*11);loadTowns();stepHomes();camera.position.x=x+Math.sin(camYaw)*camNow[0]+camNow[1];camera.position.z=z+Math.cos(camYaw)*camNow[0]+camNow[2]}   // an arrival, too, never starts inside a house
-const API={want:{x:0,z:0},shy,covers,THREE,scene,camera,mat,me,say:(t,ms)=>say(t,ms),B,data:()=>D,W2,M2,spotAt,stallOf,NODE,PACE,BODY,seed,heightAt,doorAt,seeThrough,NEAR_CAMP,solidB,solidC,dropSolid,pushOut,figure,person,enemyModel,captain,modelAnim,modelTurn,modelRest,stands:(x,z,r)=>x>FAR?maze.walk(x,z)&&!(solidGrid.get(Math.floor(x/SG)+','+Math.floor(z/SG))||[]).some(o=>inSolid(o,x,z,r-.001)):walkable(x,z)&&roomFor(x,z,r),sight:(x,z)=>x<=FAR||maze.clear(x,z),chestModel,dropChest,chestGlow,tiled,prop,soon,reach,piece,partOf,propMat,offer,labelTex,right,moveTo,
+const API={want:{x:0,z:0},shy,covers,THREE,scene,camera,mat,me,say:(t,ms)=>say(t,ms),B,data:()=>D,W2,M2,spotAt,stallOf,NODE,PACE,BODY,seed,heightAt,doorAt,seeThrough,NEAR_CAMP,AHEAD,solidB,solidC,dropSolid,pushOut,figure,person,enemyModel,captain,modelAnim,modelTurn,modelRest,stands:(x,z,r)=>x>FAR?maze.walk(x,z)&&!(solidGrid.get(Math.floor(x/SG)+','+Math.floor(z/SG))||[]).some(o=>inSolid(o,x,z,r-.001)):walkable(x,z)&&roomFor(x,z,r),sight:(x,z)=>x<=FAR||maze.clear(x,z),chestModel,dropChest,chestGlow,tiled,prop,soon,reach,piece,partOf,propMat,offer,labelTex,right,moveTo,
   busy:still,held:k=>!!friends&&friends.held.has(k),peace:()=>peace>0,toward,hold:v=>{hold=v},hear:(k,n)=>sound.hit(k,true,n),others:()=>friends&&!maze.on?friends.crowd.all.values():[],camYaw:()=>camYaw,freeze(){busy=true;me.vx=me.vz=0;setTimeout(()=>{busy=false},800)},
   outside(v){room.at=1;hop(!v&&maze&&maze.Z&&NODE[maze.Z.on]?NODE[maze.Z.on].n:'');decor.visible=v;homes.forEach(o=>o.h.visible=v);if(terrain)terrain.visible=v;sea.visible=v;locks.visible=v;for(const id in places)places[id].userData.off=!v;camps.hide(!v)}};
 camps=makeCamps(API,CAMPS);maze=makeMaze(API,camps.makePack);CAMPS.forEach((c,i)=>{shapeAt(c.x,c.z);camps.camps[i].h=c.h});

@@ -65,6 +65,8 @@ body.bossnear .reg{top:max(18%,162px)}
 @media(max-height:480px){.rb:not(.fight) .rb-top{top:58px}body.bossnear .reg{top:156px}.rb:not(.fight) .rb-note{white-space:nowrap}body.bossnear:not(.roam) :is(.tide,.cold,.flm){top:136px}body.card .rb:not(.fight) .rb-top{top:104px}body.card .rb:not(.fight) .rb-note{display:none}}
 @media(max-height:480px) and (min-width:761px){.rb:not(.fight) .rb-top{width:400px}body.card .rb:not(.fight) .rb-top{left:calc(100vw - 519px);width:300px}body.card.bossnear:not(.roam) :is(.tide,.cold,.flm){top:62px}}
 @media(max-height:480px) and (max-width:760px){.rb:not(.fight) .rb-top{left:205px;right:100px}body.card .rb:not(.fight) .rb-top{left:12px;right:376px}body.card.bossnear:not(.roam) :is(.tide,.cold,.flm){top:154px}}
+/* sideways, the clue opened in the quest box (up to 46vw): the boss's bar and the ones for the tide, the cold and the flame stand in the room right of it */
+@media(max-height:480px){body:has(.next.open):not(.card) .rb:not(.fight) .rb-top{left:calc(46vw + 48px);right:100px;width:auto;transform:none}body:has(.next.open) .rb:not(.fight) .rb-note{display:none}body:has(.next.open):not(.card) :is(.tide,.cold,.flm){left:calc(73vw - 26px)}body.card:has(.next.open) .rb:not(.fight) .rb-top{visibility:hidden}}
 body.roam .msg{top:auto;bottom:190px}body.roam.touch .msg{bottom:auto;top:270px;width:max-content;box-sizing:border-box;max-width:min(420px,94vw)}
 @media(max-height:480px){body.roam.touch .msg{left:calc(50% + 28px);max-width:calc(100vw - 296px)}}
 body.roam .tide,body.roam .next,body.roam .mini,body.roam .keys,body.roam .emo-b,body.roam .jump.ride{visibility:hidden}`;
@@ -72,12 +74,14 @@ export {ROAMERS,roamAt,LANE,lanes};
 /* All of them: one boss in each land, each made once the student comes within sight of it. Everything the world asks is asked of the
    one the student is fighting, or else of the nearest. A.door: a land's letter in, that boss's door out */
 const SEEN=190,SIGHT=165;   // from here on he is there, where the haze still hides most of him, as with the camps
+// a boss's name and health are on the screen: the other bars make room, here and on the page around the world
+const mark=v=>{document.body.classList.toggle('bossnear',v);try{parent.document.body.classList.toggle('rl-bossnear',v)}catch(e){}};
 export function makeRoams(A){const made=new Map();let cur=null;const near=b=>{const p=roamAt(b,Date.now());return hypot(A.me.x-p.x,A.me.z-p.z)},to=r=>r.at?hypot(A.me.x-r.at.x,A.me.z-r.at.z):1e9;
   return{all:made,get on(){return!!cur&&cur.on},get down(){return!!cur&&cur.down},get safe(){return!!cur&&cur.safe},get at(){return cur&&cur.at},get state(){return cur&&cur.state},helping:r=>{const m=made.get(r);return m&&m.help?m.help.all.length:0},get helpers(){return[...made.values()].flatMap(r=>r.help?r.help.all:[])},red:(x,z)=>!!cur&&cur.red(x,z),beside:(x,z,more)=>[...made.values()].some(r=>r.beside(x,z,more)),get places(){return[...made.values()].map(r=>r.at).filter(Boolean)},
-    pick:i=>!!cur&&cur.pick(i),key:c=>!!cur&&cur.key(c),use:mine=>cur&&cur.use(mine),shake:dt=>{for(const r of made.values())r.shake(dt)},stop(){for(const r of made.values())r.stop()},
+    pick:i=>!!cur&&cur.pick(i),key:c=>!!cur&&cur.key(c),use:mine=>cur&&cur.use(mine),shake:dt=>{for(const r of made.values())r.shake(dt)},stop(){for(const r of made.values())r.stop();mark(false)},
     // card: the student stands at a land's boss and reads its card, so this one doesn't put its name and health over it
     step(dt,now,hide,card){for(const[k,b]of Object.entries(ROAMERS))if(!made.has(k)&&near(b)<SEEN)made.set(k,makeRoam({...A,boss:b,door:A.door(k)}));
-      const all=[...made.values()];cur=all.find(r=>r.on)||all.reduce((a,r)=>!a||to(r)<to(a)?r:a,null);for(const r of all)r.step(dt,now,hide,r!==cur||!!card&&!r.on)}}}
+      const all=[...made.values()];cur=all.find(r=>r.on)||all.reduce((a,r)=>!a||to(r)<to(a)?r:a,null);for(const r of all)r.step(dt,now,hide,r!==cur||!!card&&!r.on);mark(all.some(r=>r.close))}}}
 let styled=false;
 // ms before he sets off from a meadow: from then on his fight isn't offered, because the answer would reach the server too late
 const LEAVES=600;
@@ -162,10 +166,10 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
   qb.addEventListener('pointerdown',e=>e.stopPropagation());qb.addEventListener('click',e=>{const b=e.target.closest('button');if(b){b.blur();pick(+b.dataset.i)}});
   addEventListener('pointerdown',()=>{cam=performance.now()+2500},true);addEventListener('keydown',e=>{if(e.code==='KeyQ'||e.code==='KeyE')cam=performance.now()+2500});
   /* ---------- the words on the screen ---------- */
-  let hid=false,mut=false,listed='',told=false,view='0';const small=()=>innerWidth<760||innerHeight<=480;
+  let hid=false,mut=false,close=false,listed='',told=false,view='0';const small=()=>innerWidth<760||innerHeight<=480;
   // upright, his name stands below the quest box, however many lines that has
   let looked=0,low=150;const below=now=>{if(now<looked||innerWidth>760||innerHeight<=480)return;looked=now+400;const q=document.querySelector('.next'),b=q?ceil(q.getBoundingClientRect().bottom)+6:0,y=max(150,b);if(y!==low){low=y;document.body.style.setProperty('--rbtop',y+'px')}};
-  function hud(now){const near=!hid&&!mut&&boss&&S&&/roam|fight/.test(S.on)&&hypot(me.x-bx,me.z-bz)<34;el.classList.toggle('on',!!(near||fight||ended));el.classList.toggle('fight',fight);document.body.classList.toggle('bossnear',!!near);if(!fight)below(now);if(fight!==told){told=fight;document.body.classList.toggle('roam',fight);door.fight(fight)}
+  function hud(now){const near=!hid&&!mut&&boss&&S&&/roam|fight/.test(S.on)&&hypot(me.x-bx,me.z-bz)<34;el.classList.toggle('on',!!(near||fight||ended));el.classList.toggle('fight',fight);close=!!near;if(!fight)below(now);if(fight!==told){told=fight;document.body.classList.toggle('roam',fight);door.fight(fight)}
     // the question is at the top of an upright phone and at the right of one held sideways, so the picture moves out from under it and the boss stays in view
     const W=innerWidth,H=innerHeight,side=!fight||!document.body.classList.contains('touch')?0:H>W?1:H<=480?2:0,v=side?side+' '+W+' '+H:'0';if(v!==view){view=v;if(side)camera.setViewOffset(W,H,side===2?round(W*.15):0,side===1?-round(H*.13):0,W,H);else camera.clearViewOffset()}if(!S)return;
     el.classList.toggle('stone',!!S.stone);el.classList.toggle('weak',weak>0);$('.rb-top').style.display=near||fight?'':'none';if(near||fight){{const b=$('.rb-top b'),t=small()?short:name;if(b.textContent!==t)b.textContent=t}const s=max(0,left/1000|0);$('.rb-top span').textContent=S.on==='fight'?(s/60|0)+':'+String(s%60).padStart(2,'0'):'';const k=max(0,S.hp/S.top);$('.rb-hp i').style.transform=$('.rb-hp u').style.transform=`scaleX(${k})`;$('.rb-hp').setAttribute('aria-valuenow',round(k*100));$('.rb-hp em').textContent=S.hp.toLocaleString('en-US')+' / '+S.top.toLocaleString('en-US')}
@@ -225,7 +229,7 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
   let later=[],leaps=[],short=name.split(',')[0],zoned={hit:false,say:''},after=0;
   if(door)off=door.hear(hear);
   const beside=(x,z,more=0)=>!!boss&&!hid&&hypot(x-bx,z-bz)<RB.join+8+more;   // so near to him that no wandering monster attacks
-  return{help,red,get on(){return fight},get safe(){return fight||beside(me.x,me.z)},beside,get down(){return performance.now()<down},get state(){return S},get at(){return boss?{x:bx,z:bz}:null},hud:el,pick,stop(){if(off)off()},
+  return{help,red,get on(){return fight},get close(){return close},get safe(){return fight||beside(me.x,me.z)},beside,get down(){return performance.now()<down},get state(){return S},get at(){return boss?{x:bx,z:bz}:null},hud:el,pick,stop(){if(off)off()},
     key(code){const i=/^(?:Digit|Numpad)([1-9])$/.exec(code);return fight&&i?(pick(+i[1]-1),true):false},
     // mine: how far off the tree, rock or bush in reach is (9: none). The nearer one gets F, so a boss that passes by doesn't take it; a fight that is on always does
     use(mine=9){const far=hypot(me.x-bx,me.z-bz);if(hid||fight||!S||!boss||!M||!/roam|fight/.test(S.on)||S.on==='roam'&&on&&(on.meadow<0||on.left<LEAVES)||far>RB.join||S.on==='roam'&&mine<9&&mine<far)return null;return[S.on==='fight'?'Join the fight':'Fight '+short,()=>door.say({a:'in'})]},
