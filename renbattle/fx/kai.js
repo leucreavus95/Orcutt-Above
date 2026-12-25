@@ -26,7 +26,7 @@ const WT=.62;
 const sst=(t,a,b)=>{const x=Math.max(0,Math.min(1,(t-a)/(b-a)));return x*x*(3-2*x)};
 const SWELL=new T.CatmullRomCurve3([[-1.25,0],[-.92,.14],[-.60,.60],[-.36,.92],[-.12,1],[.14,1],[.34,1.05],[.52,.97],[.60,.77],[.54,.66],[.43,.66],[.34,.46],[.39,.18],[.58,0]].map(a=>V(a[0],a[1],0)),false,'centripetal').getSpacedPoints(44);
 // ---- that was it
-export default E=>{const{HOME,HOMEZ,ROWX,FOES,MATES,TG,way,add,later,tipAt,tipDir,butt,sideTip,hitFoe,shake,halo,on,time,here,put:place,clip,home}=E;
+export default E=>{const{HOME,HOMEZ,ROWX,FOES,MATES,TG,way,add,later,tipAt,tipDir,butt,sideTip,hitFoe,shake,halo,on,time,here,put:place,clip,home,sound}=E;
   function drops(p,n,sp=2,up=1,dx=0){for(let i=0;i<n;i++){const m=new T.Mesh(DROP,DM),s=.010+.024*Math.random()**2,a=Math.random()*6.283,q=.35+.65*Math.random(),v=V(Math.cos(a)*q+dx,up*(.7+Math.random()*1.1),Math.sin(a)*q).multiplyScalar(sp*(.6+Math.random()*.5));m.position.copy(p);add(m,(f,dt)=>{v.y-=7.5*dt;m.position.addScaledVector(v,dt);const L=v.length();m.scale.set(s,s*(1+Math.min(1.6,L*.35)),s);m.quaternion.setFromUnitVectors(V(0,1,0),v.clone().divideScalar(L||1));return m.position.y>.005&&f.t<1.6})}}
   function foam(p,n,s=.3,out=.7,up=.4){for(let i=0;i<n;i++){const o=sprite(T_FOAM,false),a=i/n*6.283+rnd(.7);o.position.copy(p);const v=V(Math.cos(a)*out,up*(.4+Math.random()),Math.sin(a)*out).multiplyScalar(.6+Math.random()*.7),L=.4+Math.random()*.4,z=s*(.6+Math.random()*.7);add(o,(f,dt)=>{v.multiplyScalar(1-2.4*dt);v.y-=.6*dt;o.position.addScaledVector(v,dt);if(o.position.y<.04)o.position.y=.04;const k=f.t/L;o.scale.setScalar(z*(.5+k*.9));o.material.opacity=.85*(1-k)**1.3;return k<1})}}
   function wetFlash(p,s=.9,life=.16){const o=sprite(T_FOAM);o.position.copy(p);add(o,f=>{const k=f.t/life;o.scale.setScalar(s*(.5+k));o.material.opacity=1-k;return k<1})}
@@ -93,12 +93,13 @@ export default E=>{const{HOME,HOMEZ,ROWX,FOES,MATES,TG,way,add,later,tipAt,tipDi
     z.h=SURF*(t<1.62?sst(t,.32,.62):1-sst(t,1.62,2.0))+(t<1.62?.017*Math.sin(6.2832*(t-.62)*1.9)*sst(t,.62,.8)*(1-sst(t,1.45,1.62)):0);
     place(z.q.x,z.q.z,t<1.2?z.a0+(z.a1-z.a0)*sst(t,.30,.90):z.a1+(z.a2-z.a1)*sst(t,1.54,1.87));
     const at=(x,y,s)=>z.q.clone().addScaledVector(z.d,x).addScaledVector(side,s).setY(y);
-    if(past(.30)){const p=butt().setY(0);crown(p,.34,.5,.6);drops(p.clone().setY(.1),16,2,1);foam(p,8,.3,1);wetRing(p,1.5,.7);shake(.05)}
+    if(past(.30)){sound('surf-up');const p=butt().setY(0);crown(p,.34,.5,.6);drops(p.clone().setY(.1),16,2,1);foam(p,8,.3,1);wetRing(p,1.5,.7);shake(.05)}
+    if(past(.52))sound('surf-ride',1.2);
     if(past(.40))foam(at(0,.05,0),12,.34,1.1,.5);
     // foam tears off the lip, drops fly forward, and the floor stays wet behind him
     if(t>.5&&t<1.7){z.n+=dt;while(z.n>.022){z.n-=.022;const s=rnd(.42);foam(at(.52,z.h*.95,s),1,.17,.3,.6);if(Math.random()<.6)foam(at(.55,.05,rnd(.5)),1,.24,.4,.2);if(Math.random()<.55)drops(at(.5,z.h,s),1,1.5,.9);if(Math.random()<.3)foam(at(-.8,.06,rnd(.35)),1,.22,.25,.2)}
       z.w+=dt;while(z.w>.075){z.w-=.075;wake(at(-.75,0,rnd(.16)))}}
-    if(past(1.66)){crown(at(.42,0,0),.50,.55,.75);drops(at(.5,.2,0),24,2.6,1,.4);foam(at(.4,.06,0),14,.40,1.5,.6);shake(.06)}
+    if(past(1.66)){sound('surf-end');crown(at(.42,0,0),.50,.55,.75);drops(at(.5,.2,0),24,2.6,1,.4);foam(at(.4,.06,0),14,.40,1.5,.6);shake(.06)}
     if(past(1.90)){foam(z.to.clone().setY(.05),10,.3,1);wetRing(z.to,1.4,.65);drops(z.to.clone().setY(.08),10,1.6,.9);shake(.05)}
     if(t>=2.36){surf=null;home()}}
   // ---- end of the way home

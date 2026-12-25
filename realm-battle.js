@@ -61,10 +61,14 @@ function vfxShot(x0,y0,x1,y1,el,big){
       if(el==='light'){c.fillStyle='#fff';c.save();c.translate(x,y);c.rotate(rot);for(let i=0;i<4;i++){c.rotate(Math.PI/2);c.fillRect(-1.5,0,3,R*1.6)}c.restore()}
       c.restore();if(k>=1){this.done=true;vfxBurst(x1,y1,el,big?34:18,big?1.4:1);res()}}})});
 }
+// a column of light from above: soft at both sides, and it thins out round his feet. Made once
+const vfxBeam=()=>{if(VFX.beam)return VFX.beam;const cv=VFX.beam=document.createElement('canvas'),W=cv.width=96,H=cv.height=192,x=cv.getContext('2d'),d=x.createImageData(W,H);
+  for(let j=0;j<H;j++)for(let i=0;i<W;i++){const u=Math.abs((i+.5)/W*2-1),v=(j+.5)/H,low=Math.max(0,(v-.72)/.28),a=(Math.exp(-u*u*7)*.72+Math.exp(-u*u*34)*.28)*(1-u*u)**2*(1-low*low*(3-2*low)),k=(j*W+i)*4;d.data[k]=255;d.data[k+1]=252-20*u;d.data[k+2]=226-70*u;d.data[k+3]=a*225}
+  x.putImageData(d,0,0);return cv};
 function vfxAoe(el,pts){
   const P=RL_VP[el],sp=vSp();
   if(el==='fire')return Promise.all(pts.map((q,i)=>new Promise(r=>setTimeout(()=>vfxShot(q.x+220,-40,q.x,q.y,'fire',true).then(r),i*110/sp))));
-  if(el==='light'){pts.forEach(q=>{let t=0;VFX.items.push({step(dt,c){t+=dt*sp;const a=t<.15?t/.15:Math.max(0,1-(t-.15)/.45);c.save();c.globalCompositeOperation='lighter';const g=c.createLinearGradient(q.x-30,0,q.x+30,0);g.addColorStop(0,'rgba(255,240,180,0)');g.addColorStop(.5,`rgba(255,255,230,${.9*a})`);g.addColorStop(1,'rgba(255,240,180,0)');c.fillStyle=g;c.fillRect(q.x-30,0,60,q.y+10);c.restore();if(t>.6)this.done=true}});vfxBurst(q.x,q.y,'light',16,1.1);for(let i=0;i<10;i++)vfxP({x:q.x+vR(-20,20),y:q.y,vy:vR(-260,-120),life:.6,s:vR(2,4),c:rlRand(P),shape:'star',vr:4})});return new Promise(r=>setTimeout(r,520/sp))}
+  if(el==='light'){pts.forEach(q=>{let t=0;VFX.items.push({step(dt,c){t+=dt*sp;const a=t<.15?t/.15:Math.max(0,1-(t-.15)/.45);c.save();c.globalCompositeOperation='lighter';c.globalAlpha=a;c.drawImage(vfxBeam(),q.x-84,0,168,q.y+52);c.restore();if(t>.6)this.done=true}});vfxBurst(q.x,q.y,'light',16,1.1);for(let i=0;i<10;i++)vfxP({x:q.x+vR(-20,20),y:q.y,vy:vR(-260,-120),life:.6,s:vR(2,4),c:rlRand(P),shape:'star',vr:4})});return new Promise(r=>setTimeout(r,520/sp))}
   if(el==='dark'){pts.forEach(q=>{for(let i=0;i<34;i++)vfxP({x:q.x+vR(-30,30),y:q.y+30,vx:vR(-30,30),vy:vR(-320,-120),drag:.94,life:vR(.4,.8),s:vR(3,8),c:rlRand(P)});vfxBurst(q.x,q.y,'dark',14,1)});return new Promise(r=>setTimeout(r,480/sp))}
   if(el==='water'){const minX=Math.min(...pts.map(q=>q.x))-120,maxX=Math.max(...pts.map(q=>q.x))+80,y=Math.max(...pts.map(q=>q.y));let t=0;
     return new Promise(res=>{VFX.items.push({step(dt,c){t+=dt*sp;const k=Math.min(1,t/.6),x=minX+(maxX-minX)*k;for(let i=0;i<10;i++)vfxP({x:x+vR(-20,20),y:y+40-vR(0,150)*Math.sin(Math.min(1,k*1.2)*Math.PI),vx:vR(80,200),vy:vR(-120,40),ay:400,life:vR(.3,.6),s:vR(3,7),c:rlRand(P)});if(k>=1){this.done=true;pts.forEach(q=>vfxBurst(q.x,q.y,'water',14,1));res()}}})})}
@@ -165,10 +169,12 @@ function rlbTags(){const box=document.getElementById('rlb-units'),st=document.ge
     // the last two: where his head begins, and that he is a boss
     // a classmate's name and what stands under it are wider than a bar: they stay on the screen while the camera moves, and go when the fighter is out of the picture
     if(el.classList.contains('co-pal')){const half=wide/2+4;tag.classList.toggle('away',x<S.left-20||x>S.right+20);x=Math.max(S.left+half,Math.min(S.right-half,x))}
-    todo.push([el,tag,(x-E.left)/k,(y-E.top)/k]);el.__pt=[x-S.left,y-S.top,high,wide,(o?S.top+o[1]:y)-S.top,boss]}
+    // out of sight (under the floor): his bar fades where it was
+    const gone=window.RlFig3d&&RlFig3d.away?+RlFig3d.away(el):0;if(gone!==1||!el.__bar)el.__bar=[(x-E.left)/k,(y-E.top)/k];
+    todo.push([el,tag,...el.__bar,gone]);el.__pt=[x-S.left,y-S.top,high,wide,(o?S.top+o[1]:y)-S.top,boss]}
   // everything is measured first and moved afterwards: in turns, the browser would lay out the page again each time
   const say=[];document.querySelectorAll('.rlb-say').forEach(f=>{const u=document.getElementById('rlu-'+f.dataset.u);if(u&&u.__pt)say.push([f,u.__pt,S.width,f.offsetWidth,f.offsetHeight])});if(say.length||low)rlbBars(S);
-  for(const[el,tag,x,y]of todo){tag.classList.add('on');tag.classList.toggle('away',!!(window.RlFig3d&&RlFig3d.away&&RlFig3d.away(el)));tag.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`}
+  for(const[,tag,x,y,gone]of todo){tag.classList.add('on');tag.classList.toggle('away',gone>0);tag.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`}
   const all=say.length?[...box.children].filter(el=>el.__pt&&!el.classList.contains('dead')&&!el.classList.contains('wait')):[];
   let over=false;for(const q of say){const own='rlu-'+q[0].dataset.u;over=rlbSayAt(...q,all.filter(el=>el.id!==own).map(el=>el.__pt),S.height)&&!q[0].classList.contains('bye')||over}
   const signs=document.querySelector('.tw-chips');if(signs)signs.classList.toggle('off',over);

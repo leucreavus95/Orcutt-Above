@@ -17,7 +17,7 @@ const glass=()=>new T.MeshBasicMaterial({vertexColors:true,transparent:true,side
 const TINT=new T.PlaneGeometry(1,1);TINT.setAttribute('color',new T.BufferAttribute(new Float32Array(16).fill(1),4));
 export const maps=[T_BOLT,T_WAVE];
 export const ready=()=>[new T.Mesh(TINT,glass()),new T.Mesh(TINT,light(T_BOLT)),new T.Mesh(FLOOR,ground())];
-export default E=>{const{FOES,TG,stage,add,later,tipAt,butt,hitFoe,shake,halo,here,put,clip,home,leg,HOME,HOMEZ}=E;
+export default E=>{const{FOES,TG,stage,add,later,tipAt,butt,hitFoe,shake,halo,here,put,clip,home,leg,HOME,HOMEZ,sound}=E;
   function puff(p,n,s=.4,o={}){for(let i=0;i<n;i++){const q=sprite(T_DUST,false),v=(o.v||V(0,.5,0)).clone().add(V(rnd(o.sp??.4),rnd(.25),rnd(o.sp??.4))),L=(o.life||.8)*(.7+Math.random()*.6),R=o.r??.12;q.material.rotation=rnd(3);q.position.copy(at(p)).add(V(rnd(R),rnd(R),rnd(R)));q.scale.setScalar(.001);add(q,(f,dt)=>{v.multiplyScalar(1-1.5*dt);v.y+=(o.rise??.2)*dt;q.position.addScaledVector(v,dt);if(q.position.y<.06)q.position.y=.06;const k=f.t/L;q.scale.setScalar(s*(.4+.9*k));q.material.opacity=(1-k)**1.2*Math.min(1,k*8);return k<1})}}
   const dust=(p,n,s=.36,out=.7)=>{for(let i=0;i<n;i++){const a=i/n*6.283+rnd(.6);puff(p.clone().setY(.07),1,s,{v:V(Math.cos(a)*out*2,.15+Math.random()*.25,Math.sin(a)*out*2),sp:.2,life:.6,rise:.1})}};
   // the middle of the hammer's head
@@ -82,9 +82,9 @@ export default E=>{const{FOES,TG,stage,add,later,tipAt,butt,hitFoe,shake,halo,he
   function goHome(){const o=here(),p=o.p.setY(0),h=V(HOME,0,HOMEZ),d=h.clone().sub(p),a=Math.atan2(-d.z,d.x),left=(f,g)=>((g-f)%6.2832+6.2832)%6.2832;haul={t:0,p,h,a0:o.a,d0:left(o.a,a),a,d1:left(a,0)};last=null;tk=0;put(p.x,p.z,o.a);clip('haul',.08);trail(.46,.75)}
   function wayHome(dt){const z=haul,b=z.t,t=z.t+=dt,past=x=>b<x&&t>=x,u=Math.min(1,Math.max(0,(t-HOPUP-.02)/(HOPDOWN-HOPUP-.02))),k=u<.3?u*u/(.6*.85):(u-.15)/.85,q=z.p.clone().lerp(z.h,k);
     put(q.x,q.z,t<HOPDOWN?z.a0+z.d0*sstep(t,.10,.50):z.a+z.d1*evenly(t,1.02,1.84));
-    if(past(HOPUP)){wave(z.p,2.2,.5,.75);dust(z.p,9,.38,.9);for(let i=0;i<3;i++){const a=i*2.1+rnd(1);bolt(z.p.clone().setY(.05),z.p.clone().add(V(Math.cos(a)*.8,.05,Math.sin(a)*.8)),{w:.09,life:.2,n:8,jag:.35})}shake(.06)}
+    if(past(HOPUP)){sound('haul-off',HOPDOWN-HOPUP);wave(z.p,2.2,.5,.75);dust(z.p,9,.38,.9);for(let i=0;i<3;i++){const a=i*2.1+rnd(1);bolt(z.p.clone().setY(.05),z.p.clone().add(V(Math.cos(a)*.8,.05,Math.sin(a)*.8)),{w:.09,life:.2,n:8,jag:.35})}shake(.06)}
     if(t>.24&&t<HOPDOWN){tk+=dt;while(tk>.045){tk-=.045;streak(butt(),.19,.34);sparks(butt,1,{speed:.8})}}
-    if(past(HOPDOWN)){const g=low();wave(g,3.0,.6);dust(g,10,.42,1.1);sparks(g,16,{speed:2.6,up:1.3});halo(g.clone().setY(.25),1.4,.24,0xa9e0ff);for(let i=0;i<5;i++){const a=i*1.257+rnd(.6);bolt(g,g.clone().add(V(Math.cos(a)*1.1,0,Math.sin(a)*1.1)),{w:.10,life:.26,n:9,jag:.30,twigs:1})}shake(.14)}
+    if(past(HOPDOWN)){sound('haul-down');const g=low();wave(g,3.0,.6);dust(g,10,.42,1.1);sparks(g,16,{speed:2.6,up:1.3});halo(g.clone().setY(.25),1.4,.24,0xa9e0ff);for(let i=0;i<5;i++){const a=i*1.257+rnd(.6);bolt(g,g.clone().add(V(Math.cos(a)*1.1,0,Math.sin(a)*1.1)),{w:.10,life:.26,n:9,jag:.30,twigs:1})}shake(.14)}
     if(t>=1.97){haul=null;home()}}
   function tick(dt){const W=leg();if(W&&W.n==='in')charge(W,dt);if(haul)wayHome(dt)}
   return{beat,tick,goHome}};
