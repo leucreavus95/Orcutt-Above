@@ -1,0 +1,14 @@
+// What only School Store can do, for tools/kit/play.js, site.js and card.js
+const kit='const R=await import("/grow-kit.js"),H=await import("/store-rules.js");const bot=(n=3)=>{T.A.bot=H.player(H.SKILL.good,R.seeded(n))},still=()=>{T.A.bot=()=>[0,0]},go=(own=[],n=3)=>{const g=fresh(R.seeded(n));own.forEach(k=>{g.own[k]=true});still();return g},at=(g,x,z)=>{g.me.x=x;g.me.z=z;g.me.vx=g.me.vz=0},all=["apple","skates","popcorn","clerk","crate","juice","pack"];';
+module.exports={page:'store3d.html',test:'STORE',name:'School Store',steer:{at:()=>[T.G.me.x,T.G.me.z],wait:1},
+ list:[['the machine fills your hands, the stand takes it',kit+'const g=go();at(g,-8.4,-4.7);run(2.4);window.a=[...g.me.hand];at(g,-4.5,-.7);run(1);return[a,g.stock.pencil]','a.length===4&&T.G.me.hand.length===0&&T.G.stock.pencil>=3','carry'],
+ ['a student buys, pays, and the money is yours',kit+'const g=go();g.stock.pencil=8;run(9,()=>g.line[0]&&g.line[0].ready);at(g,6.6,1.6);run(3);return[g.served,g.money]','T.G.served>=1&&T.G.money>0','till'],
+ ['money on a pad opens the next part',kit+'const g=go();g.money=60;const p=g.pads[0];run(.1);at(g,p.x,p.z);run(1.6);return[p.k,g.money,Object.keys(g.own)]','T.G.own.apple&&T.G.money===40&&T.G.pads.length===2&&T.G.pads.some(p=>p.k==="popcorn")','open'],
+ ['apples become juice',kit+'const g=go(["apple","juice"]);g.me.hand=["apple","apple","apple","apple"];at(g,4.2,-4.8);run(5);return[g.apples,g.made.juice,g.me.hand]','T.G.made.juice+T.G.me.hand.filter(k=>k==="juice").length>=2'],
+ ['running to the crow scares it off',kit+'const g=go(["apple"]);g.stock.apple=8;g.crow={k:"apple",t:0,x:-4.5,z:2.3,y:1.7,mode:"eat",eat:.2};run(.5);window.m=g.money;const s=g.stock.apple;at(g,-4.5,3.6);run(.3);return[s,g.crow.mode,g.money]','T.G.crow.mode==="out"&&T.G.money===m+8'],
+ ['a student who waits too long leaves',kit+'const g=go();run(33);return[g.lost,g.score]','T.G.lost>=1','late'],
+ ['Leo and Maya do their jobs',kit+'const g=go(all);g.own.helper=true;g.leo={x:-2.25,z:-4.3,vx:0,vz:0,hand:[],wait:0,want:null};g.own.sign=false;at(g,10,7);run(30);return[g.served,g.stock]','T.G.served>=3&&Object.values(T.G.stock).some(n=>n>0)','full'],
+ ['on skates with the crate full',kit+'const g=go(all);g.cap=8;g.me.hand=["pack","juice","apple","pencil","popcorn","pack","juice","pencil"];at(g,-6,7);T.A.bot=()=>[1,-.1];run(1.1)','T.G.me.vx>5','skates','','',null],
+ ['buying the golden sign wins',kit+'const g=go(all.concat("helper"));g.leo={x:-2.25,z:-4.3,vx:0,vz:0,hand:[],wait:0,want:null};for(const k in g.stock)g.stock[k]=8;g.pads.length=0;g.pads.push({k:"sign",n:"",cost:400,left:3,at:0,x:-9.3,z:1.2});g.money=90;at(g,-9.3,1.2);run(3);return[g.phase,g.score]','T.G.won&&T.G.phase==="win"&&T.G.score>1000','won'],
+ ['the bell ends it',kit+'const g=go();g.left=.3;run(1)','T.G.phase==="over"&&!T.G.won']],
+ card:`T.title=true;T.clock=2.1;T.advance(1/60);view([.55,2.0,9.6],[.45,1.15,3],27)`};

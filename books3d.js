@@ -1,0 +1,91 @@
+/* The look and the controls of Book Blocks. The shelf, the pieces and the points are in books-rules.js; puzzle-kit.js has what all small puzzle games share.
+   One place on the shelf is 1 wide: the middle of place x,y is at x+.5, y+.5. */
+import {THREE,P,V,clamp,mix,ease,TAU,J,any,$,CALM,seeded,part,join,ball,cube,rod,slab,flatSlab,canvas,texture,solid,starGeo,star,tone,hiss,notes,step5,FONT,PAPER,paintWood,makeKit} from './puzzle-kit.js?v=202612251401';
+import {newGame,S,SHIFT,turn} from './books-rules.js?v=202612251401';
+const O='stroke="#1b2440" stroke-width="3"',POW={turn:{n:'Turn around',d:'Tap a piece, or press R, to turn it',i:`<path d="M38 18A16 16 0 1 0 40 28" stroke="#2f8bff" stroke-width="5"/><path d="M40 6v13H27" stroke="#2f8bff" stroke-width="5"/><rect x="17" y="19" width="13" height="13" rx="2" fill="#ffc62e" ${O}/>`},broom:{n:'Second broom',d:'One more broom, which sweeps out the four fullest rows',i:`<path d="M34 5L20 28" stroke="#b97a3d" stroke-width="5"/><path d="M13 25l15 9-6 10H6z" fill="#ffc62e" ${O}/><path d="M12 34l-2 8M19 36l-3 7" ${O}/>`},time:{n:'Open longer',d:'40 more seconds until the library closes',i:`<circle cx="24" cy="26" r="16" fill="#ffd45a" ${O}/><path d="M24 17v9l6 5" ${O}/><path d="M19 5h10" stroke="#e5453a" stroke-width="5"/>`},ink:{n:'Quick stamp',d:'Two or more rows at once give 5 extra seconds',i:`<rect x="8" y="32" width="32" height="9" rx="3" fill="#8d4be0" ${O}/><path d="M17 32c4-8 1-12 1-17a6 6 0 0 1 12 0c0 5-3 9 1 17z" fill="#c9a0ff" ${O}/>`},gold:{n:'Gold edition',d:'Twice as many golden books, each worth 100',i:`<rect x="10" y="7" width="28" height="34" rx="3" fill="#ffc62e" ${O}/><path d="M24 14l3 6 7 1-5 4 1 7-6-3-6 3 1-7-5-4 7-1z" fill="#fff" ${O}/>`},worm:{n:'Bird feeder',d:'No more bookworms: the bird eats them all',i:`<path d="M10 28c0-10 8-17 17-15 6 1 8 6 8 10l8 2-8 4c-2 8-8 11-14 11-7 0-11-5-11-12z" fill="#4fc3ff" ${O}/><circle cx="28" cy="21" r="2.4" fill="#1b2440"/><path d="M14 30c4 3 9 2 11-3" ${O}/>`}};
+const CLOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="13" r="8.5"/><path d="M12 8.5V13l3 2M9 2h6"/></svg>';
+const K=makeKit({id:'books3d',win:'BOOKS',title:'Book Blocks',text:'Fit the blocks of books into the shelf. A full row or column gets checked out, and several at once are worth a lot more.',
+  how:['Drag a block onto the shelf with the <kbd>mouse</kbd>','or <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd>, arrow keys and <kbd>Space</kbd>'],howTouch:['Drag a block onto the shelf with your finger'],
+  fov:24,back:'#3e8f88',under:'#c5a98a',fill:1.9,sunny:2.1,powers:POW,next:()=>'You keep it until the library closes',music:{bpm:92,root:220,swing:.3},hurry:G=>G.time<20?1.3:1,
+  newGame:()=>newGame(),hud:G=>({main:[CLOCK,`${Math.floor(Math.ceil(G.time)/60)}:${String(Math.ceil(G.time)%60).padStart(2,'0')}`,G.time<20],where:G.combo>1?`Combo x${Math.min(6,G.combo)}`:'',extra:G.picks<4?`${G.need-G.lines} more for a power`:`${G.lines} rows`,hint:hint(G)}),
+  info:G=>`${G.lines} ${G.lines===1?'row':'rows'} checked out, longest combo x${Math.max(1,G.best)}`,ended:G=>G.why==='full'?'The shelf is full':'The library closes',
+  sounds:{lift:()=>tone(420,560,.06,.12,'triangle'),place:n=>{tone(200,120,.09,.3);hiss(700,300,.06,.16,1)},back:()=>tone(360,230,.09,.12,'triangle'),clear:(n,c)=>{for(let i=0;i<3+n*2;i++)tone(step5(i+c),step5(i+c)*1.01,.2,.12,'triangle',i*.045);hiss(2500,6000,.25,.1,1)},gold:()=>notes([1047,1319,1568,2093],.05,.25,.12,'sine'),worm:()=>{tone(240,420,.14,.14);tone(420,260,.14,.14,'sine',.15)},sweep:()=>{for(let i=0;i<3;i++)hiss(1400,2800,.16,.22,.8,i*.17)},turn:()=>tone(520,780,.06,.12,'triangle'),deal:()=>{for(let i=0;i<3;i++)hiss(1600,900,.05,.12,1,i*.07)}},
+  begin(G){pos=[];held=null;sel=-1;dying=[];born.clear()},happened,draw,key,down,move,up,letGo(){held=null}});
+const{scene,mesh,many}=K;
+const broom=K.act('broom','Broom','<path d="M17 3 9.5 13M6 12l7.500 5-3.500 4.500H3zM6.500 16.500 5.500 20"/>',()=>{if(!K.G.sweep())K.sound('bad')});
+const hint=G=>{if(G.stuck>.1&&G.brooms<1)return'Nothing fits any more!';if(K.best>0||G.placed>3)return'';return G.placed===0?K.touch()?'Drag a block onto the shelf':'Drag a block onto the shelf with the mouse':G.placed<3?'Fill a whole row or a whole column':'New blocks come once all three are placed'};
+
+/* ---------- the library ---------- */
+let room=null;   // its floor: lower on a tall screen, where the cart stands in front of the shelf
+const COL=['#ef4b46','#2f8bff','#ffb31f','#35b873','#9450e6','#ff7a35','#7c9a4a'],DARK=['#b92a2c','#1b62c4','#d98a00','#1f8a50','#6a2cb8','#d0530f','#566f2f'];
+{const L=[],r=seeded(12),wood='#b9793f',deep='#8f5728';
+ // the big shelf
+ const w=S+.9;L.push(part(slab(.45,S+.9,1.9,.06,.03),wood,[-.22,S/2,0]),part(slab(.45,S+.9,1.9,.06,.03),wood,[S+.22,S/2,0]),part(slab(w+.5,.5,2.2,.08,.04),'#c98a4c',[S/2,S+.25,0]),part(slab(w+.2,.45,2,.06,.03),wood,[S/2,-.22,0]),part(slab(w+.5,.55,2.2,.08,.04),deep,[S/2,-.7,0]),part(cube,'#21305e',[S/2,S/2,-.62],[0,0,0],[S,S,.1]));
+ for(let y=0;y<S;y++)for(let x=0;x<S;x++)L.push(part(slab(.93,.93,.06,.1,.02),(x+y)%2?'#2b3d74':'#304583',[x+.5,y+.5,-.55]));
+ // shelves along the wall, full of books
+ for(const X of[-13.5,-7.2,15.2,21.5]){L.push(part(slab(5.9,12.6,.3,.05,.03),'#7a4a24',[X,5.1,-7.4]));for(const s of[-1,1])L.push(part(slab(.3,12.6,1.5,.05,.03),deep,[X+s*2.95,5.1,-6.8]));for(let k=0;k<6;k++){const y=-1.1+k*2.45;L.push(part(slab(5.9,.26,1.5,.04,.02),'#9a6232',[X,y,-6.8]));if(k===5)break;let q=X-2.7;while(q<X+2.6){const b=.22+r()*.26,h=1.3+r()*.7;if(r()<.09){q+=.5;continue}L.push(part(slab(b-.03,h,1,.03,.015),['#c9574a','#4a7fb8','#d9a441','#4f9c74','#7a62a8','#c9805a','#e7dcc3'][Math.floor(r()*7)],[q+b/2,y+.13+h/2,-6.7],[0,0,r()<.06?.12:0]));q+=b}}}
+ // window with a view, lamp, plant, globe
+ L.push(part(slab(8.6,6.6,.3,.1,.05),'#fff6e4',[4,11.4,-7.5]));
+ mesh(join(L),solid,scene).matrixAutoUpdate=false;
+ const view=texture(canvas(512,384,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#ff9d6e');g.addColorStop(.6,'#ffd9a0');g.addColorStop(1,'#ffe9c4');x.fillStyle=g;x.fillRect(0,0,w,h);x.fillStyle='#fff4d0';x.beginPath();x.arc(150,210,44,0,TAU);x.fill();x.fillStyle='#d9795f';x.beginPath();x.moveTo(0,300);x.quadraticCurveTo(140,210,290,300);x.quadraticCurveTo(400,240,512,290);x.lineTo(512,384);x.lineTo(0,384);x.fill();x.fillStyle='#8a5a6e';x.beginPath();x.moveTo(0,350);x.quadraticCurveTo(200,290,512,350);x.lineTo(512,384);x.lineTo(0,384);x.fill();x.fillStyle='#fff6e4';x.fillRect(w/2-7,0,14,h);x.fillRect(0,h/2-7,w,14)}));
+ const v=mesh(new THREE.PlaneGeometry(7.8,5.8),new THREE.MeshBasicMaterial({map:view,toneMapped:false}),scene,false,false);v.position.set(4,11.4,-7.32);
+ const wall=mesh(new THREE.PlaneGeometry(110,60),new THREE.MeshStandardMaterial({color:'#4aa39a',roughness:.95}),scene,false);wall.position.set(4,18,-7.7);
+ const f=mesh(new THREE.PlaneGeometry(110,60).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({map:texture(canvas(1024,1024,(x,w,h)=>{paintWood('#d8a267')(x,w,h);x.strokeStyle='rgba(110,60,20,.4)';x.lineWidth=3;for(let i=0;i<17;i++){x.beginPath();x.moveTo(0,i*64);x.lineTo(w,i*64);x.stroke();for(let k=0;k<4;k++){const q=(k*256+(i%2)*128)%w;x.beginPath();x.moveTo(q,i*64);x.lineTo(q,i*64+64);x.stroke()}}}),[7,4]),roughness:.6}),scene,false);f.position.set(4,-1,22);room=f}
+// the cart that brings the next blocks: beside the shelf, or in front of it on a tall screen
+const cartA=new THREE.Group(),cartB=new THREE.Group();scene.add(cartA,cartB);
+{const L=[],c='#e5453a';for(const s of[-1,1])L.push(part(slab(.16,9,.16,.05,.03),c,[s*1.75,3.9,-.5]),part(slab(.16,9,.16,.05,.03),c,[s*1.75,3.9,.7]));for(const y of[-.35,2.55,5.45])L.push(part(flatSlab(3.7,.18,1.7,.08,.04),'#ff6a5c',[0,y,.1]));L.push(part(slab(3.7,.18,.18,.06,.03),c,[0,8.4,-.5]),part(slab(3.7,.18,.18,.06,.03),c,[0,8.4,.7]));for(const s of[-1,1])for(const z of[-.5,.7])L.push(part(rod(.22,.22,.14,18),'#2b3350',[s*1.6,-.76,z],[Math.PI/2,0,0]));L.push(part(slab(3.5,8.6,.06,.05,.02),'#ffe3d4',[0,4,-.62]));mesh(join(L),solid,cartA);cartA.position.set(11.6,0,0);
+ const M=[part(flatSlab(9.4,.3,2.6,.2,.05),'#ff6a5c',[4,-4.75,.6]),part(slab(9.4,3.1,.12,.2,.04),'#ffe3d4',[4,-3.1,-.65])];for(const x of[.9,4,7.1])M.push(part(slab(2.85,2.8,.06,.18,.02),'#ffd0bb',[x,-3.1,-.57]));mesh(join(M),solid,cartB)}
+
+/* ---------- the books: one place on the shelf is one thick book, with a sign on its cover ---------- */
+const sign=(l,c,z=.4)=>part(new THREE.ExtrudeGeometry(new THREE.Shape(l.map(([a,b])=>new THREE.Vector2(a,b))),{depth:.03,bevelEnabled:false}),c,[.05,0,z]),circle=(r,n=26)=>Array.from({length:n},(_,i)=>[Math.cos(i/n*TAU)*r,Math.sin(i/n*TAU)*r]);
+const SIGN=[()=>[sign(star(.25,.5),'#fff')],()=>[sign(circle(.24),'#fff'),sign(circle(.13),COL[1],.415)],()=>[sign([[-.07,.26],[.2,.26],[.05,.04],[.21,.04],[-.13,-.3],[-.03,-.06],[-.19,-.06]],'#fff')],()=>[sign([[0,.27],[.24,-.02],[.11,-.02],[.24,-.24],[-.24,-.24],[-.11,-.02],[-.24,-.02]],'#fff')],()=>[sign([[0,.28],[.21,0],[0,-.28],[-.21,0]],'#fff')],()=>[sign([[0,-.26],[.25,.03],[.24,.18],[.12,.24],[0,.13],[-.12,.24],[-.24,.18],[-.25,.03]],'#fff')],()=>[]];
+const bookG=COL.map((c,i)=>{const L=[part(cube,'#fff8e8',[.03,0,-.02],[0,0,0],[.87,.85,.66]),part(slab(.94,.94,.13,.07,.035),c,[0,0,.34]),part(slab(.94,.94,.12,.07,.03),DARK[i],[0,0,-.36]),part(slab(.13,.94,.82,.05,.03),DARK[i],[-.405,0,0]),part(slab(.62,.78,.03,.06,.01),i===6?'#94b25c':c,[.07,0,.405],[0,0,0])];
+  for(const s of[-1,1])L.push(part(cube,'#ffffff',[.07,s*.37,.408],[0,0,0],[.62,.025,.012]));L.push(...SIGN[i]());
+  if(i===6)for(const[x,y,r]of[[-.16,-.2,.15],[-.02,-.07,.15],[.1,.08,.16],[.12,.25,.19]])L.push(part(ball,'#d6f06a',[x,y,.52],[0,0,0],[r,r,r]));if(i===6)L.push(part(ball,'#fff',[.05,.3,.7],[0,0,0],[.055,.065,.03]),part(ball,'#fff',[.19,.3,.7],[0,0,0],[.055,.065,.03]),part(ball,'#1b2440',[.055,.295,.73],[0,0,0],[.028,.034,.02]),part(ball,'#1b2440',[.185,.295,.73],[0,0,0],[.028,.034,.02]));return join(L)});
+const bookM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5}),books=bookG.map(g=>many(g,bookM,90));
+const goldM=many(join([part(slab(.94,.94,.13,.07,.035),'#ffc62e',[0,0,.35]),part(slab(.13,.94,.82,.05,.03),'#d99a00',[-.405,0,0]),part(cube,'#fff8e8',[.03,0,-.02],[0,0,0],[.87,.85,.66]),part(slab(.94,.94,.12,.07,.03),'#d99a00',[0,0,-.36]),sign(star(.3,.5),'#fffbe0',.42)]),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.25,metalness:.25,emissive:'#ff9d00',emissiveIntensity:.18}),40);
+const ghostM=many(slab(.9,.9,.1,.1,.03),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.5,depthWrite:false}),12,false),glowM=many(new THREE.PlaneGeometry(.98,.98),new THREE.MeshBasicMaterial({color:'#fff3a8',transparent:true,opacity:.42,depthWrite:false,blending:THREE.AdditiveBlending}),64,false);
+
+/* ---------- what happened ---------- */
+let dying=[],sweepT=0;const born=new Map();
+function happened(e){const G=K.G;switch(e.k){
+  case'place':K.sound('place');e.p.s.forEach(([a,b])=>{const c=G.get(e.x+a,e.y+b);if(c)born.set(c.id,0)});break;
+  case'clear':{K.sound('clear',30,e.n,e.combo);if(e.gold)K.sound('gold');e.cells.forEach(q=>dying.push({...q,t:-Math.hypot(q.x+.5-e.x,q.y+.5-e.y)*.035}));K.pop(e.x+.5,e.y+.5,1,'+'+e.pts,'#ffe27a',clamp(26+Math.sqrt(e.pts),30,58));me.cheer(e.n>1||e.combo>2?1.7:.9);if(e.n>1||e.combo>2)K.say(e.n>1?['','','Two at once!','Three at once!','Four at once!'][Math.min(4,e.n)]:'Combo x'+Math.min(6,e.combo),e.n>1&&e.combo>1?'Combo x'+Math.min(6,e.combo):'',.9);if(e.n>1)K.shake(.12*e.n);break}
+  case'empty':K.sound('win');K.say('Empty shelf!','500 points',1.3);K.burst(4,4,1,60,PAPER,4,.16);me.cheer(2);break;
+  case'worm':K.sound('worm');K.pop(e.x+.5,e.y+1,1,'A bookworm!','#d6f06a',24);break;case'sweep':K.sound('sweep');K.say('Swept out!','',.9);sweepT=.8;e.cells.forEach(q=>dying.push({...q,t:-q.x*.05,sweep:1}));break;
+  case'turn':K.sound('turn');break;case'deal':pos=[];K.sound('deal');break;case'tick':K.sound('tick');break;case'over':G.why==='full'?me.sad(9):me.cheer(9);held=null;break}}
+
+/* ---------- controls ---------- */
+let held=null,sel=-1,cx=3,cy=3,pos=[];const ray=new THREE.Raycaster(),plane=new THREE.Plane(V(0,0,1),-.6),hit=V();
+function at(x,y){ray.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},K.camera);return ray.ray.intersectPlane(plane,hit)?[hit.x,hit.y]:null}
+const size=p=>[Math.max(...p.map(q=>q[0]))+1,Math.max(...p.map(q=>q[1]))+1],tall=()=>innerHeight>innerWidth*1.02,spot=i=>tall()?[.9+i*3.1,-3.1,.5]:[11.6,7-i*2.9,.72];
+function down(x,y){const q=at(x,y);if(!q)return;sel=-1;let b=-1,d=tall()?1.7:1.75;K.G.tray.forEach((p,i)=>{if(!p)return;const[a,c]=spot(i),k=Math.max(Math.abs(q[0]-a)*(tall()?1:.85),Math.abs(q[1]-c));if(k<d){d=k;b=i}});if(b<0)return;held={i:b,x:q[0],y:q[1],from:[x,y],moved:false,up:0};K.sound('lift')}
+function move(x,y,h){if(!held||!h)return;const q=at(x,y);if(!q)return;held.x=q[0];held.y=q[1];if(Math.hypot(x-held.from[0],y-held.from[1])>8)held.moved=true}
+const lift=()=>K.touch()?tall()?2.1:1.6:0;
+// the place for the piece that is held: the nearest one where it fits, not farther than most of a book
+function target(){const G=K.G;if(sel>=0&&G.tray[sel]){const p=G.tray[sel].s;return{p:G.tray[sel],i:sel,x:cx,y:cy,ok:G.fits(p,cx,cy)}}if(!held||!G.tray[held.i])return null;const p=G.tray[held.i],[w,h]=size(p.s),fx=held.x-w/2,fy=held.y+lift()-h/2;let b=null,d=.85;for(const[x,y]of G.room(p.s)){const k=Math.hypot(x-fx,y-fy);if(k<d){d=k;b={p,i:held.i,x,y,ok:true}}}return b}
+function up(x,y){if(!held)return;const h=held,q=target();if(!h.moved){held=null;if(K.G.rotate(h.i))return;K.sound('back');return}if(q&&q.ok){pos[h.i]=null;K.G.place(h.i,q.x,q.y)}else K.sound('back');held=null}
+function key(c,again){const G=K.G,n=['Digit1','Digit2','Digit3'].indexOf(c),lim=()=>{const[w,h]=size(G.tray[sel].s);cx=clamp(cx,0,S-w);cy=clamp(cy,0,S-h)};if(n>=0&&G.tray[n]){sel=n;held=null;lim();K.sound('lift');return}if(c==='KeyB'&&!again){broom.click();return}
+  if(sel<0||!G.tray[sel]){const f=G.tray.findIndex(Boolean);if(/^Arrow|^Key[WASD]$|Space/.test(c)&&f>=0){sel=f;held=null;lim();K.sound('lift')}return}
+  if(c==='KeyR'){if(G.rotate(sel))lim();return}const d={ArrowLeft:[-1,0],KeyA:[-1,0],ArrowRight:[1,0],KeyD:[1,0],ArrowUp:[0,1],KeyW:[0,1],ArrowDown:[0,-1],KeyS:[0,-1]}[c];if(d){cx+=d[0];cy+=d[1];lim();return}
+  if((c==='Space'||c==='Enter')&&!again){if(G.place(sel,cx,cy)){pos[sel]=null;sel=-1}else K.sound('bad')}}
+
+/* ---------- drawing one moment ---------- */
+let me=null;
+function draw(G,dt,t){const T=tall();if(T)K.fit([[-.6,-4.9,1],[8.6,-4.9,1],[-.6,10.7,0],[8.6,10.7,0]],[0,-.06,-1],K.title?{top:innerHeight*.12,bottom:innerHeight*.24,left:26,right:26}:{top:112,bottom:70,left:8,right:8});
+  else K.fit([[-5.2,-1.1,1],[13.7,-1.1,1],[-5.2,9.3,0],[13.7,9.3,0]],[-.03,-.09,-1],K.title?{top:innerHeight*.15,bottom:innerHeight*.33,left:10,right:10}:{top:54,bottom:innerHeight<430?12:18,left:10,right:10});
+  K.lamp([-1,15,17],[4,2.5,0],12.5,45);cartA.visible=!T;room.position.y=T?-5.2:-1;cartB.visible=T;for(const b of books)b.begin();goldM.begin();ghostM.begin();glowM.begin();
+  const book=(c,x,y,z,s,rz=0,rx=0)=>(c.gold?goldM:books[c.c]).put(x,y,z,rx,0,rz,s);
+  const q=K.title||K.paused?null:target();let lit=null;if(q&&q.ok){const f=G.full(q.p,q.x,q.y);lit=(x,y)=>f.R.includes(y)||f.C.includes(x)}
+  for(let y=0;y<S;y++)for(let x=0;x<S;x++){const c=G.get(x,y);if(c){let k=born.get(c.id),s=1;if(k!==undefined){k+=dt*5;if(k>=1)born.delete(c.id);else{born.set(c.id,k);s=1+Math.sin(k*Math.PI)*.13}}else if(c.worm)s=1;book(c,x+.5,y+.5,0,s,c.worm?Math.sin(t*5+c.id)*.05:0)}if(lit&&lit(x,y))glowM.put(x+.5,y+.5,.5+(c?.02:-1),0,0,0,1)}
+  // books that leave: they hop out and turn away
+  for(let i=dying.length;i--;){const d=dying[i];d.t+=dt;if(d.t<0){book(d.c,d.x+.5,d.y+.5,0,1);continue}const k=d.t/.45;if(k>=1){dying.splice(i,1);continue}if(!d.b){d.b=1;if(!CALM&&Math.random()<.5)K.burst(d.x+.5,d.y+.5,.8,3,[COL[d.c.c],'#fff8e8'],1.6,.12)}book(d.c,d.x+.5+(d.sweep?k*k*5:0),d.y+.5+(d.sweep?0:Math.sin(k*Math.PI*.6)*.35),k*1.6,1-k*k,k*(d.sweep?3:.9))}
+  if(q){q.p.s.forEach(([a,b])=>ghostM.put(q.x+a+.5,q.y+b+.5,q.ok?-.1:.55,0,0,0,1,q.ok?COL[q.p.c]:'#ff5a5a'))}
+  G.tray.forEach((p,i)=>{if(!p)return;const[w,h]=size(p.s),[a,b,s0]=spot(i),big=Math.max(w,h),mine=held&&held.i===i&&(held.moved||K.touch()),pick=sel===i,s=mine?1:s0*Math.min(1,3.6/Math.max(big,3.6))*(big>4?.94:1),to=mine?[held.x,held.y+lift(),1.5]:pick?[cx+w/2,cy+h/2,1.35]:[a,b,.5],ss=pick?1:s,o=pos[i]??={x:a+(T?0:4),y:b-(T?3:0),z:.5,s:s0*.5},f=1-Math.exp(-dt*(mine?34:16));if(o.id!==p.id){o.id=p.id;o.x=a+(T?0:4);o.y=b-(T?4:0)}o.x=mix(o.x,to[0],f);o.y=mix(o.y,to[1],f);o.z=mix(o.z,to[2],f);o.s=mix(o.s,ss,f);const dead=!G.usable(p)&&!K.title;
+    p.s.forEach(([c,d],n)=>{const bob=!mine&&!pick&&!dead?Math.sin(t*2+i)*.03:0;(p.gold===n?goldM:books[p.c]).put(o.x+(c+.5-w/2)*o.s,o.y+(d+.5-h/2)*o.s+bob,o.z,0,0,0,o.s,dead?'#77707c':'#ffffff')})});
+  for(const b of books)b.end();goldM.end();ghostM.end();glowM.end();
+  const n=broom.lastChild,l=`Broom ${G.brooms}`;if(n.textContent!==l)n.textContent=l;broom.disabled=G.brooms<1;broom.hidden=false;
+  sweepT=Math.max(0,sweepT-dt);const z=T?1.75:4.4;me.root.scale.setScalar(z);me.root.position.set(T?1.5:-2.9,T?S+.5:-.98,T?.1:.6);const look=q?clamp((q.x-3)*4,-20,24):T?0:14;me.root.rotation.y=T?.1:.32;
+  // points at the shelf now and then, and sweeps along with the broom
+  me.act(dt,t,(A,B)=>{if(sweepT>0){const w=Math.sin(sweepT*16);P.blend(A,P.build(B,{hip:[0,-.02,0],hips:[0,w*8,0],chest:[12,w*22,0],head:[4,w*10,0],armL:{u:[.45+w*.2,-.75,.5],f:[w*.5,-.55,.8]},armR:{u:[-.45+w*.2,-.75,.5],f:[w*.5,-.55,.8]},legL:{at:[.12,.068,.03],out:12},legR:{at:[-.12,.068,-.03],out:12}}),ease(Math.min(1,sweepT*4)))}},[T?6:2,look])}
+K.start(async bar=>{me=await K.student(4.4);bar(.8);let s=8;const rnd=()=>((s=(s*16807)%2147483647)/2147483647),G=newGame({rnd});for(let i=0;i<13;i++){const l=G.tray.map((p,i)=>[p,i]).filter(q=>q[0]&&G.room(q[0].s).length);if(!l.length)break;const[p,k]=l[Math.floor(rnd()*l.length)],r=G.room(p.s).filter(([x,y])=>y<5);if(r.length)G.place(k,...r[Math.floor(rnd()*Math.min(4,r.length))])}G.phase='play';G.events=[];return G});

@@ -1,0 +1,3 @@
+// Plays Brick Club many times without a picture: node tools/brick/bot.mjs [games]
+import {play,SKILL,KEYS} from '../../brick-rules.js';const n=+process.argv[2]||12,R=s=>()=>((s=Math.imul(s^s>>>15,1|s)+0x6D2B79F5|0,(s^s>>>14)>>>0)/4294967296);
+for(const[w,h]of[[6,9.6],[3.9,10.6]])for(const k in SKILL){const r=Array.from({length:n},(_,i)=>play(SKILL[k],R(i*77+5),w,h)),a=f=>Math.round(r.reduce((s,x)=>s+f(x),0)/n);console.log(w,k,'won',r.filter(x=>x.won).length,'of',n,'score',a(x=>x.score),'seconds',a(x=>x.t),'walls',a(x=>x.at.length*10)/10,'times',r[0].at.join(' '),KEYS.map(q=>a(x=>x.own[q])).join(' '))}
