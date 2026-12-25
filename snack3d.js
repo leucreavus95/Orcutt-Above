@@ -2,10 +2,10 @@
    You stand inside the snack bar and look out through its window: x goes right, y up, and z out of the picture, so the dark schoolyard lies at negative z. Everything is made in code. */
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
-import {makeStudent} from './student3d.js?v=202612250136';
-import {early,programs,breath,also,made,fetchLooks,lighter,nextStep} from './arcade-fast.js?v=202612250136';
-import * as K from './rumble-pose.js?v=202612250136';
-import {newGame,player,SKILL,SIGNS,ITEMS,POWERS,HEARTS,WALK,LINE,DARK,SHIFT} from './snack-rules.js?v=202612250136';
+import {makeStudent} from './student3d.js?v=202612250244';
+import {early,programs,breath,also,made,fetchLooks,lighter,nextStep} from './arcade-fast.js?v=202612250244';
+import * as K from './rumble-pose.js?v=202612250244';
+import {newGame,player,SKILL,SIGNS,ITEMS,POWERS,HEARTS,WALK,LINE,DARK,SHIFT} from './snack-rules.js?v=202612250244';
 
 const QS=new URLSearchParams(location.search),HOST=(()=>{try{return parent!==window&&parent.__horde||null}catch(e){return null}})();
 try{HOST&&HOST.look}catch(e){}   // the site closes a game that has not asked for the student 1.5 seconds after its page loaded
@@ -351,9 +351,11 @@ function things(dt,t){// the shutter
   const D=G.dark&&!title;dim=near(dim,D?.1:1,D?9:7,dt);const fl=D?0:Math.sin(t*3.1)*.02+Math.sin(t*7.7)*.012;lamp.intensity=9*(dim+fl);front.intensity=.75*dim;hemi.intensity=mix(.55,1.25,dim)+up*1.3;hemi.color.set('#a9b8ee').lerp(DAWN,up*.6);sun.intensity=mix(.7,2.3,dim);for(const m of glows)m.opacity=m.userData.o*clamp((dim-.1)/.9);bulbs[0].color.setScalar(mix(.18,1,dim));glowM.color.setScalar(mix(.16,1,dim));ringM.emissiveIntensity=.12*dim;
   for(const e of eyes){const u=e.userData,k=D?clamp((G.dark.t-u.i*.5)/(DARK-1.2)):0;e.visible=k>0;if(k>0){const z=mix(-9,-1.5,k);e.position.set(u.x*mix(1.4,.75,k),u.h+Math.abs(Math.sin(t*3+u.i))*.07,z);e.scale.setScalar(1.5);e.scale.y=(t*.8+u.i*.37)%1>.94?.12:1.5;u.m.opacity=clamp(k*8)}}
   const z=G.now&&!title&&bodyOf(G.now)?clamp(cust.length&&bodyOf(G.now).st.root.position.z,-8.5,.2):title?-.6:HERE;sun.target.position.set(0,.6,z);sun.position.set(-5.4,4.4,z-2.3)}
+// what the mirror shows.    white light in the mirror, so a pink shirt stays pink
+function reflect(){const s=R.shadowMap.autoUpdate;R.shadowMap.autoUpdate=false;fresh();const h=hemi.color.getHex(),d=sun.color.getHex();hemi.color.set('#f4efe6');sun.color.set('#fff6ea');const c=G.now&&bodyOf(G.now);sun.shadow.intensity=c&&c.sign==='nomirror'?0:1;R.setRenderTarget(mirrorT);R.render(scene,mirrorC);R.setRenderTarget(null);R.shadowMap.autoUpdate=s;sun.shadow.intensity=1;hemi.color.setHex(h);sun.color.setHex(d)}
 function draw(dt,t){shake=Math.max(0,shake-dt);cam(t);people(dt,t);things(dt,t);bits(dt);
   // The mirror is drawn every second picture, and only with a customer in the yard. It uses the shadows of the picture before
-  if(glass&&!title&&G.now&&++mirN%2===0){const s=R.shadowMap.autoUpdate;R.shadowMap.autoUpdate=false;fresh();const h=hemi.color.getHex(),d=sun.color.getHex();hemi.color.set('#f4efe6');sun.color.set('#fff6ea');const c=bodyOf(G.now);sun.shadow.intensity=c&&c.sign==='nomirror'?0:1;R.setRenderTarget(mirrorT);R.render(scene,mirrorC);R.setRenderTarget(null);R.shadowMap.autoUpdate=s;sun.shadow.intensity=1;hemi.color.setHex(h);sun.color.setHex(d)}   // white light in the mirror, so a pink shirt stays pink
+  if(glass&&!title&&G.now&&++mirN%2===0)reflect();
   R.render(scene,camera)}
 
 /* ---------- keeping up on slow computers: extra sharpness and shadows go first, but the picture never gets coarser than the screen's own size ---------- */
@@ -377,8 +379,8 @@ function begin(){audio();if(AC&&AC.state==='suspended')AC.resume();try{best=HOST
     me=await person(mineLook());apron(me);me.st.root.traverse(o=>{if(o.isMesh)o.castShadow=false});bar_(.45);const g=newGame();for(let i=0;i<3;i++){cust.push(await person(g.customer(null).look));bar_(.5+i*.12)}
     G=newGame();quality(0);
     // everything is drawn once now, in both views, so nothing has to be prepared in the middle of a night
-    title=false;place();shutter.visible=inkCat.visible=true;for(const p of cust)p.st.root.visible=p.dark.visible=p.hold.visible=true;for(const e of eyes)e.visible=true;zipper(cust[0]);puff(0,1,-3,'#fff',.01,.1);crumb(0,1,-3,'#fff');bits(.001);await programs(R,scene,camera);R.render(scene,camera);bar_(.95);also(R,scene,mirrorC,scene,mirrorT);also(R,cust[0].st.root,boothC,booth);
-    puffs.length=crumbs.length=0;for(const p of cust){p.ready=false;p.hold.visible=false}title=true;place();bar_(1);resize();draw(.016,0);requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent='Open the snack bar';$('load').hidden=true;$('start').classList.add('ready');$('go').focus();await breath();await made(R);glass=true}   // the mirror has nobody to show until the first customer stands there
+    title=false;place();shutter.visible=inkCat.visible=true;for(const p of cust)p.st.root.visible=p.dark.visible=p.hold.visible=true;for(const e of eyes)e.visible=true;zipper(cust[0]);puff(0,1,-3,'#fff',.01,.1);crumb(0,1,-3,'#fff');bits(.001);await programs(R,scene,camera);R.render(scene,camera);bar_(.95);also(R,scene,mirrorC,scene,mirrorT);R.setRenderTarget(mirrorT);R.setClearColor(scene.fog.color);R.clear();R.setRenderTarget(null);also(R,cust[0].st.root,boothC,booth);
+    puffs.length=crumbs.length=0;for(const p of cust){p.ready=false;p.hold.visible=false}title=true;place();bar_(1);resize();draw(.016,0);requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent='Open the snack bar';$('load').hidden=true;$('start').classList.add('ready');$('go').focus();await breath();await made(R);glass=true;reflect()}   // the mirror has nobody to show until the first customer stands there
   catch(e){console.error(e);$('load').hidden=true;$('go').textContent='Try again';$('go').disabled=false;$('go').onclick=()=>location.reload()}})();
 // for the tests in tools/snack: stop the clock and step it by hand
 if(QS.has('test'))window.SNACK={get G(){return G},set G(g){load(g)},THREE,begin,advance,quality:l=>{settled=true;quality(l)},R,scene,camera,newGame,player,SKILL,SIGNS,ITEMS,onScreen,spots,me:()=>me,cust,bodyOf,keepReady,place,resize,person,zipper,inkCat,choose,SIZE,HERE,TOP,get lay(){return lay},get title(){return title},set title(v){title=v;place()},hold:v=>{hold=v},set auto(f){auto=f},get tier(){return tier},pace,get clock(){return clock},set clock(v){clock=v}};
