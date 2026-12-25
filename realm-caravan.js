@@ -16,9 +16,9 @@ import * as THREE from './three.module.min.js';
 import {dice,around,pass,turnTo} from './realm-same.js?v=202612252332';
 import {ROUTES} from './realm-routes.js?v=202612252332';
 const STEP=1.35,REST=6,LONG=200,BODY=84,LIVE=62,TRIPS=3;   // metres a second, seconds in a town; on ways longer than LONG metres there are three lanes, else two; where they get a body, and where it moves; on every so many trips a bandit waits
-const LOOM=1,GAP=1.45,FIRST=1.1,BLOW=1.5,BLOWS=30,LIFE=FIRST+(BLOWS-1)*BLOW;   // seconds for the bandit to come out of hiding; how far apart they fight; when the first blow lands and how often, and how many the traveler can take
-const THANKS=4,LIES=180,FALL=.9,LEFT=7,FIGHT=15*60;   // seconds: they get their breath back; how long the pack lies there; the fall; when the body is gone; how long somebody's fight holds everything
-const ease=x=>x*x*(3-2*x),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const LOOM=1,GAP=1.24,DART=.28,FIRST=1.1,BLOW=1.5,BLOWS=30,LIFE=FIRST+(BLOWS-1)*BLOW;   // seconds for the bandit to come out of hiding; how far apart they fight; how far the bandit darts in for a blow; when the first blow lands and how often, and how many the traveler can take
+const THANKS=4,LIES=180,FALL=.9,DROP=.3,LEFT=7,FIGHT=15*60;   // seconds: they get their breath back; how long the pack lies there; the fall, and when in it the pack slips off the back; when the body is gone; how long somebody's fight holds everything
+const ease=x=>x*x*(3-2*x),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,k)=>a+(b-a)*k;
 export function makeCaravan(A){
   const{me,people:P,kit}=A,near=new Map(),mod=(n,m)=>((n%m)+m)%m;let scan=0;
   // the ways, and who walks them: each town gives half of the people of every way that begins or ends there
@@ -39,7 +39,7 @@ export function makeCaravan(A){
       if(u>=0){d=q.d;let e=u-(R?R.held:0);S.by=R?R.by:'';S.mine=!!(R&&R.mine);
         if(R&&R.won){const a=t-R.won;S.hp=hpAt(e-a);S.foe=clamp(1-a/.7,0,1);if(a<THANKS){S.st='thanks';S.d=d;S.a=a;return S}d+=(a-THANKS)*STEP}
         else{S.d=d;S.e=e;if(e<LIFE){S.hp=hpAt(e);S.st=S.by?'held':'fight';return S}
-          S.q=e-LIFE;S.hp=0;S.foe=clamp(1-(S.q-1.7)/.9,0,1);S.st=S.q>LEFT&&(S.q>LIES||R&&R.got)?null:'dead';S.pack=S.q>.55&&S.q<LIES&&!(R&&R.got);return S}}}
+          S.q=e-LIFE;S.hp=0;S.foe=clamp(1-(S.q-1.7)/.9,0,1);S.st=S.q>LEFT&&(S.q>LIES||R&&R.got)?null:'dead';S.pack=S.q>DROP&&S.q<LIES&&!(R&&R.got);return S}}}
     S.d=Math.min(d,W.len);S.st=d<W.len?'walk':'rest';if(d>W.len+(n===q.last&&q.d>=0?600:REST+1)*STEP)S.st=null;return S}
   const hpAt=e=>1-clamp(Math.floor((e-FIRST)/BLOW)+1,0,BLOWS)/BLOWS;
   const far2=(x,z)=>{const a=x-me.x,b=z-me.z;return a*a+b*b},unseen=(x,z)=>{const a=x-A.camera.position.x,b=z-A.camera.position.z;return a*Math.sin(A.camYaw())+b*Math.cos(A.camYaw())>0};   // behind the camera
@@ -53,16 +53,18 @@ export function makeCaravan(A){
         if((S.st==='wait'||S.st==='rest'&&k<g)&&d<45*45&&!unseen(p.x,p.z)&&!S.foe)continue;   // nobody comes out of nowhere in front of a student
         near.set(q.key,{q,key:q.key,job:'road',look:q.look,x:p.x,z:p.z,rot:p.rot,i:W.r*3+l,speed:0,sx:0,sz:0,ax:0,az:0,side:0,way:0,turns:0,shut:false,placed:false,at:t,S:{},hp:1,up:1})}}
     for(const w of near.values())if(!seen.has(w.key)&&(!w.S.st||far2(w.x,w.z)>(BODY+8)**2))drop(w)}
-  function drop(w){P.bare(w);if(w.foe){A.scene.remove(w.foe.g);if(w.foe.mats)for(const m of w.foe.mats)m.material.dispose()}if(w.bar)A.scene.remove(w.bar.s);if(w.bag){P.unload(w.bag.g);A.scene.remove(w.bag.ring)}near.delete(w.key)}
+  function drop(w){P.bare(w);if(w.foe){A.scene.remove(w.foe.g);if(w.foe.mats)for(const m of w.foe.mats){m.material.dispose();m.userData.front.material.dispose()}}if(w.bar)A.scene.remove(w.bar.s);if(w.bag){P.unload(w.bag.g);A.scene.remove(w.bag.ring)}near.delete(w.key)}
 
   /* ---------- the bandit ---------- */
   const KIND={id:'cap_bandit',clip:'slash',hit:.3,tall:1.55};   // hit: how far through the clip the blow lands
   function foe(w){const f=w.foe={g:A.figure(KIND.tall),x:0,z:0,k:0,mats:null,placed:false};f.g.visible=false;A.enemyModel(f.g,KIND,KIND.tall,A.land(w.x,w.z)||'g');A.scene.add(f.g);return f}
-  // out of hiding: first only a shimmer in the air, then all of it. Each bandit has a material of its own, or another one far away would make this one fade
-  function show(f,k,now){if(!f.mats){const M=f.g.userData.model;if(!M)return;f.mats=[];M.piv.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.transparent=true;f.mats.push(m)}})}
-    const a=k>=1?1:k<.45?k/.45*.22+.06*Math.sin(now*.03):.22+.78*ease((k-.45)/.55);if(a===f.a)return;f.a=a;for(const m of f.mats){m.material.opacity=Math.max(0,a);m.castShadow=a>.6}}
+  // out of hiding: first only a shimmer in the air, then all of it. Each bandit has a material of its own, or another one far away would make this one fade.
+  // front: the same body, drawn first and only into the depth, so nothing behind his outside shows through while he fades
+  function show(f,k,now){if(!f.mats){const M=f.g.userData.model;if(!M)return;f.mats=[];M.piv.traverse(m=>{if(m.isMesh)f.mats.push(m)});for(const m of f.mats){m.material=m.material.clone();m.material.transparent=true;const o=m.userData.front=m.clone();o.material=m.material.clone();o.material.colorWrite=false;o.castShadow=o.receiveShadow=false;o.renderOrder=m.renderOrder-1;m.parent.add(o)}}
+    const a=k>=1?1:k<.45?k/.45*.22+.06*Math.sin(now*.03):.22+.78*ease((k-.45)/.55);if(a===f.a)return;f.a=a;for(const m of f.mats){m.material.opacity=Math.max(0,a);m.castShadow=a>.6;m.userData.front.visible=a<1}}
   function stepFoe(w,dt,now){const S=w.S,near0=S.foe>0||(S.st==='walk'&&w.q.d>=0&&S.n===w.q.last&&w.q.d-S.d>0&&w.q.d-S.d<30);if(!near0){if(w.foe){A.swords(w.foe,false);w.foe.g.visible=false;w.foe.placed=false}return}
-    const f=w.foe||foe(w),p=P.along(S.way,w.q.d+GAP),M=f.g.userData.model;f.x=p.x;f.z=p.z;f.g.position.set(p.x,A.ground(p.x,p.z),p.z);f.g.visible=S.foe>0;f.placed=S.foe>.4&&!!M;show(f,S.foe,now);
+    const f=w.foe||foe(w),p=P.along(S.way,w.q.d+GAP),M=f.g.userData.model,u=mod(S.e-FIRST+BLOW/2,BLOW)-BLOW/2,dart=S.st==='fight'&&S.e>FIRST-.6?DART*(u<0?ease(clamp(1+u/.3,0,1)):1-ease(clamp((u-.12)/.5,0,1))):0;f.x=p.x;f.z=p.z;
+    {const x=p.x-Math.sin(p.rot)*dart,z=p.z-Math.cos(p.rot)*dart;f.g.position.set(x,A.ground(x,z),z)}f.g.visible=S.foe>0;f.placed=S.foe>.4&&!!M;show(f,S.foe,now);
     if(!M||!f.g.visible){if(M)M.yaw=p.rot+Math.PI;return}
     if(S.foe>.05&&!f.dust&&S.st!=='thanks'&&S.st!=='dead'){f.dust=true;if(S.e<1)puff(f.x,f.z,7)}
     let to=p.rot+Math.PI;if(S.st==='held'){const o=S.mine?me:A.mate(S.by);if(o)to=Math.atan2(o.x-f.x,o.z-f.z)}else if(w.g)to=Math.atan2(w.x-f.x,w.z-f.z);M.yaw+=Math.atan2(Math.sin(to-M.yaw),Math.cos(to-M.yaw))*Math.min(1,dt*6);
@@ -81,8 +83,8 @@ export function makeCaravan(A){
 
   /* ---------- the pack on the ground ---------- */
   function bag(w,now){const S=w.S,on=S.st==='dead'&&S.pack;if(!on){if(w.bag){w.bag.g.visible=w.bag.ring.visible=false}return}
-    if(!w.bag){const a=w.rot+([1.9,-1.9,1.2,-1.2].find(a=>A.room(w.x+Math.sin(w.rot+a)*.8,w.z+Math.cos(w.rot+a)*.8,.9))||1.9),x=w.x+Math.sin(a)*.8,z=w.z+Math.cos(a)*.8,g=P.goods('road'),ring=new THREE.Mesh(new THREE.RingGeometry(.5,.62,30).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#ffd96a',transparent:true,opacity:.7,depthWrite:false}));g.rotation.y=a;A.scene.add(g,ring);w.bag={g,ring,x,z,y:.9}}
-    const b=w.bag;b.y=Math.max(0,.9-9*Math.max(0,S.q-.55)**2);b.g.visible=true;b.ring.visible=S.q>1.4;b.g.position.set(b.x,P.flat(b.g,b.x,b.z)+b.y,b.z);b.ring.position.set(b.x,A.ground(b.x,b.z)+.08,b.z);b.ring.scale.setScalar(1+.06*Math.sin(now*.004))}
+    if(!w.bag){const a=w.rot+([1.9,-1.9,1.2,-1.2].find(a=>A.room(w.x+Math.sin(w.rot+a)*.8,w.z+Math.cos(w.rot+a)*.8,.9))||1.9),x=w.x+Math.sin(a)*.8,z=w.z+Math.cos(a)*.8,g=P.goods('road'),ring=new THREE.Mesh(new THREE.RingGeometry(.5,.62,30).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#ffd96a',transparent:true,opacity:.7,depthWrite:false}));A.scene.add(g,ring);w.bag={g,ring,x,z,a}}
+    const b=w.bag,k=clamp((S.q-DROP)/.42,0,1),o=w.from;b.g.visible=true;b.ring.visible=S.q>1.4;b.g.position.set(b.x,P.flat(b.g,b.x,b.z),b.z);if(o&&k<1){b.g.position.lerpVectors(o,b.g.position,k).y=lerp(o.y,P.flat(b.g,b.x,b.z),k*k);const e=.2*Math.sin(k*Math.PI)*Math.sign(Math.sin(b.a-w.rot));b.g.position.x+=Math.cos(w.rot)*e;b.g.position.z-=Math.sin(w.rot)*e;b.g.rotation.y=w.rot+(b.a-w.rot)*k}else b.g.rotation.y=b.a;b.ring.position.set(b.x,A.ground(b.x,b.z)+.08,b.z);b.ring.scale.setScalar(1+.06*Math.sin(now*.004))}
 
   /* ---------- each frame ---------- */
   function walk(w,p,dt,go){const S=A.students(),ox0=w.sx,oz0=w.sz;let ox=0,oz=0;
@@ -100,11 +102,12 @@ export function makeCaravan(A){
     const dm=Math.sqrt(far2(w.x,w.z)),hid=!!A.locked(w.x,w.z);P.body(w);const o=w.o;
     w.g.visible=!hid&&!w.gone;w.g.position.set(w.x,A.ground(w.x,w.z),w.z);o.speed=down||fight||S.st==='thanks'?0:w.speed;o.fixed=true;if(!w.pack&&!down)w.pack=P.goods('road');
     // their stick against the bandit, half a beat after each of the bandit's blows. Short of breath after it
-    if(S.st==='fight'&&S.e>.25){const[s,give]=kit.swing('mine',S.e+.5,1.7);w.move={s:kit.pose({job:'mine'},s),tool:true,give};const n=Math.floor((S.e-FIRST)/BLOW);if(n!==w.n){if(w.n!=null&&n>w.n&&dm<34)A.hear('chop',clamp(1-dm/34,0,1)*.7);w.n=n}}
+    if(S.st==='fight'&&S.e>.25){const[s,give]=kit.swing('mine',S.e+.77,1.7);w.move={s:kit.pose({job:'mine'},s),tool:true,give};const n=Math.floor((S.e-FIRST)/BLOW);if(n!==w.n){if(w.n!=null&&n>w.n&&dm<34)A.hear('chop',clamp(1-dm/34,0,1)*.7);w.n=n}}
     else if(S.st==='thanks'){const k=Math.sin(Math.min(1,S.a/THANKS)*Math.PI);w.move={s:P.stoop(.3*ease(clamp(k*1.6,0,1)))}}else if(!down)w.move=null;
     // the fall: the knees give way, then backward, away from the bandit
-    const sh=w.g.children[1];if(down){const k=clamp(S.q/FALL,0,1),tip=k<.25?0:((k-.25)/.75)**1.7;w.move={s:P.stoop(.42*ease(Math.min(1,k*2.2))*(1-tip*.8))};w.g.rotation.set(-tip*(Math.PI/2-slope(w)),w.rot,0,'YXZ');w.g.position.y+=.13*tip;sh.visible=tip<.2;
-      const g=clamp((S.q-LEFT+.6)/.6,0,1);w.g.scale.setScalar(Math.max(.001,1-g));if(g>0&&!w.gone&&!w.dust){w.dust=true;puff(w.x-Math.sin(w.rot)*.8,w.z-Math.cos(w.rot)*.8,6,'#f2ead3')}w.gone=g>=1;if(w.pack&&S.q>.5){P.unload(w.pack);w.pack=null}
+    const sh=w.g.children[1];if(down){const k=clamp(S.q/FALL,0,1),tip=k<.25?0:((k-.25)/.75)**1.7;w.move=tip<.12?{s:P.stoop(.42*ease(Math.min(1,k*2.2)))}:null;   // lying they stretch out: a planted stance would push one foot into the ground
+      w.g.rotation.set(-tip*(Math.PI/2-slope(w)),w.rot,0,'YXZ');w.g.position.y+=.13*tip;sh.visible=tip<.2;
+      const g=clamp((S.q-LEFT+.6)/.6,0,1);w.g.scale.setScalar(Math.max(.001,1-g));if(g>0&&!w.gone&&!w.dust){w.dust=true;puff(w.x-Math.sin(w.rot)*.8,w.z-Math.cos(w.rot)*.8,6,'#f2ead3')}w.gone=g>=1;if(w.pack&&S.q>DROP){if(w.pack.userData.K&&was)w.pack.children[0].getWorldPosition(w.from=new THREE.Vector3());P.unload(w.pack);w.pack=null}
       if(was==='fight'&&dm<30)A.hear('lay')}
     else{w.g.rotation.set(0,w.rot,0,'YXZ');sh.visible=true}
     if(w.pack)w.pack.visible=w.g.visible&&!!o.ready&&dm<BODY;if(dm>LIVE&&w.tool)w.tool.visible=false;

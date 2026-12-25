@@ -211,7 +211,7 @@ export default E=>{const{MATES,add,later,HOME,HOMEZ,put,squash,shake,heat,clip,s
       go(t=>{const k=way(t),q=at(k);
         if(t<GO){seek(.36+t*1.2);E.cut(I.h*(1.12-1.3*clamp((t-.12)/(GO-.12),0,1)),.2,.1,8,SMOKE[0])}
         else if(t<OFF){if(!part){part=1;E.show(false);E.cut(-.4)}}
-        else{if(part<2){part=2;E.show(true);clip('rise',0)}if(t<OFF+.3)E.cut(I.h*(1.3*clamp((t-OFF)/.26,0,1)-.1),.2,.1,8,SMOKE[0]);else E.cut();if(t>OFF+.74&&part<3){part=3;clip('idle',.2)}}
+        else{if(part<2){part=2;E.show(true);clip('rise',0)}if(t<OFF+.3)E.cut(I.h*(1.3*clamp((t-OFF)/.26,0,1)-.1),.2,.1,8,SMOKE[0]);else E.cut();if(t>OFF+.5&&part<3){part=3;clip('idle',.22)}}   // rise is .75 s long and would begin again
         put(q.x,q.z,a*(1-soft(k)));if(t>next&&t<OFF-.04){next=t+.07;puff(q.clone().addScaledVector(f,-.35).addScaledVector(s,n++%2?.12:-.12).setY(.08),rr(.2,.32),puffTex(...SMOKE2),.42,V(0,.3,0),.7)}return t<END},.25)},
     /* The bandit's Vanish: smoke, and for a moment there is nothing else */
     vanish(){const p=I.at(0).setY(0),IN=.34,OUT=.98,END=1.3;let part=0;smoke(p,14,.7);later(.3,()=>smoke(p,8,.6));later(OUT-.04,()=>{if(!E.dead())smoke(p,12,.6)});
