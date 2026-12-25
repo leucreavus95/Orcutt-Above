@@ -57,24 +57,24 @@
 <script>try{if(parent!==window&&parent.rlLineOn)parent.rlLineOn(window)}catch(e){}</script>   <!-- realm-line.js: files that a lost connection cost are asked for again -->
 <script type="module">
 window.__up=1;   // the code is all here (rlFrame in realm-line.js)
-import('./realm-press.js?v=202612251002').catch(()=>{});   // buttons that go down and light up
+import('./realm-press.js?v=202612251007').catch(()=>{});   // buttons that go down and light up
 try{if(parent!==window&&parent.steadyOn)parent.steadyOn(window)}catch(e){}   // steady.js: a steady 30 pictures a second on a slow computer
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {MeshoptDecoder} from './three-meshopt.js';
-import * as I from './realm-island.js?v=202612251002';
-import * as P from './realm-plots.js?v=202612251002';
-import {makeRide,loadMount,makeMount} from './realm-ride.js?v=202612251002';
-import {gaitOf,gaitRate,gaitTo,gaitClip,turnTo,leanTo,facing,makeFaceTurn,turnedTo,TURN,RIDE} from './student-gait.js?v=202612251002';
-import {makeStudent,ahead as fetchLook} from './student3d.js?v=202612251002';
-import {campMats} from './realm-campart.js?v=202612251002';
-import {EMOTES,makeEmoter,makePicker,makeSteps} from './realm-emotes.js?v=202612251002';
-import {makeCrowd,nameTag} from './realm-crowd.js?v=202612251002';
-import {makeFriends} from './realm-friends.js?v=202612251002';
-import {makeFurnish} from './realm-furnish.js?v=202612251002';
-import {makeRounds} from './realm-rounds.js?v=202612251002';
-import {keptStep,numbered,fours} from './realm-light.js?v=202612251002';
-import {makeSim,NAMES} from './island-sim.js?v=202612251002';
+import * as I from './realm-island.js?v=202612251007';
+import * as P from './realm-plots.js?v=202612251007';
+import {makeRide,loadMount,makeMount} from './realm-ride.js?v=202612251007';
+import {gaitOf,gaitRate,gaitTo,gaitClip,turnTo,leanTo,facing,makeFaceTurn,turnedTo,TURN,RIDE} from './student-gait.js?v=202612251007';
+import {makeStudent,ahead as fetchLook} from './student3d.js?v=202612251007';
+import {campMats} from './realm-campart.js?v=202612251007';
+import {EMOTES,makeEmoter,makePicker,makeSteps} from './realm-emotes.js?v=202612251007';
+import {makeCrowd,nameTag} from './realm-crowd.js?v=202612251007';
+import {makeFriends} from './realm-friends.js?v=202612251007';
+import {makeFurnish} from './realm-furnish.js?v=202612251007';
+import {makeRounds} from './realm-rounds.js?v=202612251007';
+import {keptStep,numbered,fours} from './realm-light.js?v=202612251007';
+import {makeSim,NAMES} from './island-sim.js?v=202612251007';
 const $=id=>document.getElementById(id),clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,sstep=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
 function seed(str){let h=2166136261;for(const ch of str){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return()=>{h+=0x6D2B79F5;let t=h;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 if('ontouchstart'in window||navigator.maxTouchPoints>0)document.body.classList.add('touch');
@@ -154,8 +154,8 @@ for(const k of[...built.map(b=>b.k),...['tree','pine','birch','blossom','palm'].
 
 /* ---------- ground ---------- */
 const HALF=128,PN=512,patch=new Uint8Array(PN*PN*4),PATCH=new THREE.DataTexture(patch,PN,PN);PATCH.magFilter=PATCH.minFilter=THREE.LinearFilter;
-const {worldSound}=await again(()=>import('./realm-sound.js?v=202612251002'));
-const {HOUSES,STOREY,windowsOf,houseSolids,shapeSolids,buildRoom,makeDoors,inRoom,floorAt,freeView,toGround,farDoor}=await again(()=>import('./realm-village.js?v=202612251002'));
+const {worldSound}=await again(()=>import('./realm-sound.js?v=202612251007'));
+const {HOUSES,STOREY,windowsOf,houseSolids,shapeSolids,buildRoom,makeDoors,inRoom,floorAt,freeView,toGround,farDoor}=await again(()=>import('./realm-village.js?v=202612251007'));
 const segD=(x,z,ax,az,bx,bz)=>{const dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1);return Math.hypot(x-ax-dx*t,z-az-dz*t)};
 function measure(b){const H=HOUSES[b.k],p=b.p,s=b.s=H.s*(H.s>1&&H.s*H.out[0]*2>11.4?11.4/(H.s*H.out[0]*2):1);b.lz=-p.d/2+H.out[1]*s+1;b.door=I.plotAt(p,H.door[0]*s,b.lz+H.d*s);b.front=I.plotAt(p,H.door[0]*s,p.d/2+3.2)}
 built.forEach(measure);
@@ -482,7 +482,7 @@ function step(dt,now){
   emo.before();ride.before();const g=ride.up>.3?'idle':gaitOf(me.gait,spd,mine.clips);if(g!==me.gait&&(me.gt||0)<now){me.gait=g;me.gt=now+.25;cur=gaitTo(cur,gaitClip(g,mine.clips),.22)}
   cur.timeScale=gaitRate(me.gait,spd);feet.off();furnish.body(dt,()=>mine.mixer.update(dt));
   feet.pose(dt,{stop:(il<.1||ahead<.4)&&(spd>.05||Math.abs(me.tr)>.5||me.gait!=='idle'),rest:me.gait==='idle'&&spd<.05&&Math.abs(me.tr)<.1,vx:me.vx,vz:me.vz,ground:(x,z)=>indoors?me.y:I.footAt(x,z),skip:ride.up>.05||deco||!!emo.on,tall:1.65});
-  rideShown();ride.step(dt);if(nextEmote&&ride.state!=='off')emote(nextEmote);if(furnish.on){emo.stop();faceTurn.stop()}{const e=faceTurn.step(me,dt,moves()||il>.1);if(e)playEmote(e)}const held=emo.held,gone=emo.gone;emo.step(dt,moves()||il>.1);if(friends&&!gone&&(emo.gone||held&&!emo.on))friends.emote('stop',me);me.tag.position.y=1.98+ride.up*.77-emo.sunk*.56;
+  rideShown();ride.step(dt);if(nextEmote&&ride.state!=='off')emote(nextEmote);if(furnish.on){emo.stop();faceTurn.stop()}{const e=faceTurn.step(me,dt,moves()||il>.1);if(e)playEmote(e)}const held=emo.held,gone=emo.gone;if(friends)emo.front=friends.ahead;emo.step(dt,moves()||il>.1);if(friends&&!gone&&(emo.gone||held&&!emo.on))friends.emote('stop',me);me.tag.position.y=1.98+ride.up*.77-emo.sunk*.56;
   const tall=camera.aspect<1,cx=me.x+Math.sin(camYaw)*camNow[0]+camNow[1],cz=me.z+Math.cos(camYaw)*camNow[0]+camNow[2],e=1-Math.pow(.002,dt);if(!deco){camera.position.lerp(T3.set(cx,Math.max(me.y+(indoors?(tall?9:7):6.2),I.heightAt(cx,cz)+2),cz),e);camera.lookAt(me.x,me.y+1.4,me.z)}
   if(deco){furnish.view(camYaw,DP,DL);if(deco!==me.deco)camera.position.copy(DP);else camera.position.lerp(DP,1-Math.pow(.002,dt));camera.lookAt(DL)}me.deco=deco;
   camera.updateMatrixWorld();if(deco)SEE.value.set(0,0,-.01);else SEE.value.set(me.x,me.y+.9,me.z).applyMatrix4(camera.matrixWorldInverse);
