@@ -40,12 +40,16 @@ const PLANE=(()=>{const t=canvasTex(256,(x,n)=>{x.fillStyle='#f6ead0';x.fillRect
 // in the paper golem's clip `shuffle` the book spins twice round; that turn, by the time, to take it back out (as in bosses.js)
 const SPIN=[0,20,75,156,253,360,467,564,645,700,720],spun=c=>{const k=clamp((c-.5)*10,0,9.999),i=k|0;return(SPIN[i]+(SPIN[i+1]-SPIN[i])*(k-i))*Math.PI/180};
 
-// fire with a body, for the imp: a cluster of tongues, each one round, twisted and bent to a point, pale at its foot and dark at its tips. Three shapes
-const GFIRE=[0,1,2].map(k=>{const P=[],U=[],X=[],M=7,N=9;for(let i=0;i<5;i++){const a=i*TAU/4+k*.7,tall=i<4?rr(.45,.75):1,wide=i<4?rr(.13,.17):.23,ox=i<4?Math.cos(a)*.19:0,oz=i<4?Math.sin(a)*.19:0,b=rnd(TAU),n0=P.length/3;
-    for(let y=0;y<=N;y++)for(let j=0;j<=M;j++){const v=y/N,g=j/M*TAU+v*1.6,r=wide*(v<.3?.72+.28*Math.sin(v/.3*Math.PI/2):Math.cos((v-.3)/.7*Math.PI/2)**1.15)*(1+.14*Math.sin(g*3)),c=.16*tall*Math.sin(v*4.2+b)*v;P.push(ox*(1+v*.6)+Math.cos(b)*c+Math.cos(g)*r,v*tall,oz*(1+v*.6)+Math.sin(b)*c+Math.sin(g)*r);U.push(j/M,Math.min(.99,v*(.55+.45*tall)));
-      if(y<N&&j<M){const q=n0+y*(M+1)+j;X.push(q,q+M+1,q+1,q+1,q+M+1,q+M+2)}}}
-    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setIndex(X);g.computeVertexNormals();return g}),
-  MFIRE=each(FIRE,C=>{const t=canvasTex(64,(x,n)=>{const g=x.createLinearGradient(0,n,0,0);g.addColorStop(0,C[0]);g.addColorStop(.22,C[0]);g.addColorStop(.45,C[1]);g.addColorStop(.8,C[2]);g.addColorStop(1,C[2]);x.fillStyle=g;x.fillRect(0,0,n,n)});return new T.MeshStandardMaterial({map:t,emissiveMap:t,emissive:'#ffffff',emissiveIntensity:.62,roughness:.7,side:T.DoubleSide})});
+// fire with a body, for the imp: a few soft tongues of very different height, each one round, narrow at its foot, full below and drawn out to a tip that curls over. Four shapes
+const GFIRE=[0,1,2,3].map(k=>{const P=[],U=[],X=[],M=9,N=13,lean=rnd(TAU);[1,.7,.48,.33].forEach((tall,i)=>{const a=lean+i*2.2+rnd(.3),out=i?.12+.05*i:0,wide=[.17,.14,.12,.1][i],b=lean+rnd(.9),b2=b+1.7,bow=tall*rr(.3,.42)*(Math.random()<.5?-1:1),n0=P.length/3;
+    for(let y=0;y<=N;y++)for(let j=0;j<=M;j++){const v=y/N,g=j/M*TAU,r=wide*(v<.24?.42+.58*Math.sin(v/.24*Math.PI/2):(1-(v-.24)/.76)**1.25*(1+.5*(v-.24))),c=bow*(v*v*1.25-.55*v),e=tall*.07*Math.sin(v*6.5+k);
+      P.push(Math.cos(a)*out+Math.cos(b)*c+Math.cos(b2)*e+Math.cos(g)*r,tall*v*(1-.1*v*v),Math.sin(a)*out+Math.sin(b)*c+Math.sin(b2)*e+Math.sin(g)*r);U.push(j/M,Math.min(.99,v*(.72+.28*tall)));
+      if(y<N&&j<M){const q=n0+y*(M+1)+j;X.push(q,q+M+1,q+1,q+1,q+M+1,q+M+2)}}});
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setIndex(X);g.computeVertexNormals();
+    // the seam of each tongue: both edges get the same normal, or a line shows
+    const n=g.attributes.normal,s=V(),w=V();for(let q=0;q<n.count;q+=M+1){s.fromBufferAttribute(n,q).add(w.fromBufferAttribute(n,q+M)).normalize();n.setXYZ(q,s.x,s.y,s.z);n.setXYZ(q+M,s.x,s.y,s.z)}return g}),
+  // its colors from foot to tip, each one licking up into the next
+  MFIRE=each({e:['#ffd257','#ff9a22','#f4560f','#c9260a'],d:['#3d0f8f','#7a22dc','#c98cff','#7a1fd8']},C=>{const t=canvasTex(128,(x,n)=>{x.fillStyle=C[0];x.fillRect(0,0,n,n);x.filter='blur(5px)';for(const[i,at]of[[1,.17],[2,.42],[3,.72]]){x.fillStyle=C[i];x.beginPath();x.moveTo(-20,-20);for(let u=-20;u<=n+20;u+=4)x.lineTo(u,n*(1-at-.085*Math.sin(u/n*TAU*2+i*2)-.04*Math.sin(u/n*TAU*3+i)));x.lineTo(n+20,-20);x.fill()}x.filter='none'});return new T.MeshStandardMaterial({map:t,color:'#8a8a8a',emissiveMap:t,emissive:'#ffffff',emissiveIntensity:.8,roughness:1,side:T.DoubleSide})});
 
 export default E=>{const{MATES,add,later,HOME,HOMEZ,put,here,squash,shake,heat,clip,seek}=E,I=MATES[0],h=V(HOME,0,HOMEZ);
   // moves it: f(seconds) until it says that it is there
@@ -59,8 +63,10 @@ export default E=>{const{MATES,add,later,HOME,HOMEZ,put,here,squash,shake,heat,c
   function dust(p,n,c,size=.34,out=.7){const t=mist(c);for(let i=0;i<n;i++){const o=sprite(t,false),a=i/n*TAU+rnd(.6),v=V(Math.cos(a)*out,rr(.1,.3),Math.sin(a)*out).multiplyScalar(rr(.6,1.2)),life=rr(.45,.75);o.position.copy(p).add(V(0,.06,0));add(o,(q,dt)=>{v.multiplyScalar(1-2.6*dt);o.position.addScaledVector(v,dt);const k=q.t/life;o.scale.setScalar(size*(.5+k));o.material.opacity=(1-k)**1.3;return k<1})}}
   // one lick of fire: it leaps up, leans and shrinks away. v: how it moves, turn: which way its point is
   function flame(p,size,C,life=.4,v=V(0,.5,0),turn=rnd(.5),flies=false){const o=sprite(flies?tail(C):lick(C),false),w=rr(9,14),f0=rnd(6),flip=Math.random()<.5?-1:1;o.renderOrder=5;o.position.copy(p);o.position.y=Math.max(p.y,size*(flies?.2:.45));o.material.rotation=turn;add(o,(q,dt)=>{const k=q.t/life,g=Math.sin(Math.PI*Math.min(1,k*.92+.08)**.6);o.position.addScaledVector(v,dt);o.material.rotation=turn+.16*Math.sin(q.t*w+f0);o.scale.set(size*g*(.72+.1*Math.sin(q.t*w*1.3))*flip,size*g*(1+.12*Math.sin(q.t*w+f0)),1);return k<1})}
-  // a fire that stands on the floor or flies: it shoots up, flickers, and sinks into itself again. v: how it moves
-  function blaze(p,size,m,life=.6,v=null){const o=new T.Mesh(GFIRE[Math.random()*3|0],m),w=rr(13,19),f0=rnd(6),y0=rnd(TAU);o.position.copy(p);o.scale.setScalar(.001);add(o,(q,dt)=>{const k=q.t/life,g=EO(Math.min(1,k*4.5))*(1-sstep(k,.45,1));if(v)o.position.addScaledVector(v,dt);o.rotation.set(.1*Math.sin(q.t*w+f0),y0+q.t*2.4,.1*Math.cos(q.t*w*.8+f0));const e=size*Math.max(.001,g),f=1+.13*Math.sin(q.t*w*1.4+f0);o.scale.set(e*(.75+.25*g)/Math.sqrt(f),e*f,e*(.75+.25*g)/Math.sqrt(f));return k<1})}
+  // a fire that stands on the floor or flies: it shoots up, sways and draws itself thin, its tips swinging most, and sinks into itself again. v: how it moves
+  function blaze(p,size,m,life=.6,v=null){const o=new T.Mesh(GFIRE[Math.random()*4|0],m),w=rr(9,13),f0=rnd(6),y0=rnd(TAU),at=p.clone(),R=new T.Matrix4();o.matrixAutoUpdate=false;o.matrix.makeScale(.001,.001,.001).setPosition(at);
+    add(o,(q,dt)=>{const k=q.t/life,g=EO(Math.min(1,k*4))*(1-sstep(k,.4,1)),f=1+.16*Math.sin(q.t*w*1.5+f0),e=size*Math.max(.001,g),b=e*(.7+.3*g)/Math.sqrt(f),h=e*f;if(v)at.addScaledVector(v,dt);
+      o.matrix.set(b,h*.34*Math.sin(q.t*w+f0),0,at.x,0,h,0,at.y,0,h*.3*Math.sin(q.t*w*.8+f0*2),b,at.z,0,0,0,1).multiply(R.makeRotationY(y0+q.t*1.5));o.matrixWorldNeedsUpdate=true;return k<1})}
   // a small cloud that swells and thins out
   function puff(p,size,t,life,v,a=1){const o=sprite(t,false),f0=rnd(6);o.renderOrder=5;o.position.copy(p);add(o,(q,dt)=>{const k=q.t/life;v.multiplyScalar(1-1.6*dt);o.position.addScaledVector(v,dt);o.material.rotation=f0;o.scale.setScalar(size*(.45+.75*EO(k)));o.material.opacity=a*Math.min(1,k*8)*(1-k*k);return k<1})}
   // a thin rope through the points that at() gives, as many as it likes, drawn anew for every picture
