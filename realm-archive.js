@@ -16,7 +16,7 @@ Object.assign(RL_CAST,{
   philippa:{n:'Philippa',r:'Bookbinder',g:'f'}});
 // the ending the student picked colours Dot from then on
 const RL_ENDINGS={
-  read:{el:'light',ti:'ti-endread',tn:'The One Who Read On',b:'Somebody read it',line:'… and every evening, somebody came, sat down, and read it out loud.',dot:'I’m gold! Look at me! I’m the colour of a reading lamp!'},
+  read:{el:'light',ti:'ti-endread',tn:'The One Who Read On',b:'Somebody read it',line:'… and every evening, somebody came, sat down, and read it out loud.',dot:'I’m gold! Look at me! I’m the color of a reading lamp!'},
   write:{el:'water',ti:'ti-endwrite',tn:'Pen in Hand',b:'It wrote on by itself',line:'… and then it picked up the pen, and wrote the next line all by itself.',dot:'I’m blue! Like fresh ink! It wrote me a second sentence, do you want to hear it?'},
   open:{el:'wind',ti:'ti-endopen',tn:'To Be Continued',b:'Leave the last page open',line:'… and nobody can tell you how it ends, because it is still going on.',dot:'I’m green! Like something that is still growing! That means I can be in ALL the next parts.'}};
 
@@ -79,7 +79,7 @@ function rlWingNew(o){return{v:2,k:{},hp:{},seen:{in:1},page:0,path:rlWingPath()
 const RL_WINGRIDDLE=[['The gate is a sentence with holes in it: “Once there was a …”',['dot','dragon','king'],0],['“… and it waited for somebody to come and …”',['fight it','read on','lock the door'],1],['“But nobody ever wrote the …”',['next line','title','price'],0]];
 RL_DUNGEON.a9={el:'light',sets:['archivist','focus','blade']};
 RL_MAZE.a9={n:'The Unwritten Wing',todo:z=>z.open?'Find the first page':!z.page?'Find the four sentence pieces':!z.shelf?'Get through the shelf store':z.shut&&Object.keys(z.k).length<z.shut?'Win a fight or rest, then try the gate again':'Answer the gate’s questions',cost:6,lv:42,key:'key7',locked:'Philippa, top of the Archive',make:rlWingNew,
-  notes:()=>['A page forgets you when you turn your back. It takes three more pages before it remembers.','Take hold of a shelf by its end. It goes forward or back, and it never turns.','“Once there was a dot.” The rest of the page is white.'],
+  notes:()=>['A page forgets you when you turn your back. It takes three more pages before it remembers.','Take hold of a shelf by its end. It goes forward or back, and it never turns.','Once there was a dot. The rest of the page is white.'],
   rooms:{in:{c:1,r:0,n:'The last written door'},hush:{c:1,r:1,n:'The fading sentence'},guard:{c:1,r:2,n:'Guard room'},ink:{c:0,r:2,n:'The floor that forgets'},chest:{c:0,r:1,n:'Treasure'},red:{c:2,r:0,n:'The copy desks'},fire:{c:3,r:0,n:'A warm corner'},
     blue:{c:3,r:1,n:'The rejected drafts'},green:{c:2,r:1,n:'The shelf store'},cut:{c:2,r:2,n:'The critics'},store:{c:4,r:1,n:'The unread'},gate:{c:3,r:2,n:'Gate keepers'},warden:{c:3,r:3,n:'The first page'},nook:{c:2,r:9,n:'Secret: the footnote'},under:{c:4,r:9,n:'Secret: between the lines'}},
   links:[['in','hush'],['hush','guard'],['guard','ink','pk_guard'],['ink','chest','ask'],['in','red','page'],['red','fire'],['fire','blue'],['red','green'],['green','cut'],['blue','store'],['store','under'],['cut','nook','crack'],['cut','gate','lock'],['gate','warden','pk_gate']],
@@ -102,7 +102,7 @@ RL_MAZE.a9={n:'The Unwritten Wing',todo:z=>z.open?'Find the first page':!z.page?
     if(act==='crack'){if(z.crack)return{ok:false};z.crack=1;return done('The row of books swings back like a door. A secret room!')}
     if(act==='loot'&&(arg==='nook'||arg==='under'||arg==='chest')){const k='loot_'+arg,t=z.tier||0,first=z.tier==null;if(z[k])return{ok:false};z[k]=1;
       const rw=arg==='chest'?{gold:4000*(t+1),find:['a',3]}:arg==='nook'?{gems:first?70:10,tomes:3}:{core:['a',1],gems:first?60:10};
-      rlScene({card:1,t:arg==='chest'?'Treasure room':arg==='nook'?'The footnote':'Between the lines',s:arg==='nook'?'In very small letters at the bottom of the wall: “The one who started this did not forget it. They only ran out of day.”':arg==='under'?'Somebody drew a door in pencil here, and wrote under it: “For later.”':'',got:rlReward(p,rw)});rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}}
+      rlScene({card:1,t:arg==='chest'?'Treasure room':arg==='nook'?'The footnote':'Between the lines',d:arg==='nook'?'In very small letters at the bottom of the wall: “The one who started this did not forget it. They only ran out of day.”':arg==='under'?'Somebody drew a door in pencil here, and wrote under it: “For later.”':'',got:rlReward(p,rw)});rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}}
     return null}};
 
 /* ---------- the main quest ---------- */
@@ -141,7 +141,7 @@ RL_TOUCH.mitten=(p,st)=>{const M=rlMainNow(st);if(!M||M.talk!=='mitten')return{o
 /* ---------- the three endings ---------- */
 function rlEnding(p,k){const st=rlSt(p),E=RL_ENDINGS[k],s=S(ui.sId);st.flags.end=k;
   if(s&&ITEM[E.ti]){if(!s.owned.includes(E.ti))s.owned.push(E.ti);s.equip.title=E.ti;save()}
-  rlScene({card:1,t:'The last line',s:E.line});
+  rlScene({card:1,t:'The last line',d:E.line});
   rlScene({talk:[['dot',E.dot],['jory','And you? What do they call somebody who finishes a story like that?'],['odette','The class will see it next to your name: “'+E.tn+'”.']],end:()=>{st.flags.met_lastline=1;rlStoryTick(p);rlSave(ui.sId);rl3dPush();rlSceneShow()}});
   rlSave(ui.sId);rl3dPush();rlSceneShow()}
 RL_TOUCH.lastline=(p,st)=>{const M=rlMainNow(st);if(!M||M.talk!=='lastline'){if(!st.flags.end)return{ok:false};rlScene({talk:[['dot','It says: “'+RL_ENDINGS[st.flags.end].line+'” I read it every time we come past.']]});rlSceneShow();return{ok:true}}

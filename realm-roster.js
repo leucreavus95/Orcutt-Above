@@ -37,10 +37,10 @@ const RL_ROSTER=[
      sk:[rlSk('Dusk Dash',{m:3.3,exec:.5,again:true}),
          rlSk('Wingblade Volley',{cd:3,m:1.2,h:3,fx:[['mark',2,45]]}),
          rlSk('Nightfall Burst',{cd:4,tg:'eA',m:2.1,fx:[['seal',1,35]]})]}},
-  // Fern, the grove sprite (chibi art). Rare. The healer: roots pin an enemy in place, seeds planted
+  // Fern, the grove sprite (chibi art). Epic. The healer: roots pin an enemy in place, seeds planted
   // on every enemy drain them to heal Fern's team, and the bloom heals, cleanses and regrows the team.
   {id:'tree',col:{c:'#8cc63f',l:'#f0fad8',d:'#24401a'},vp:['#ffffff','#f4ffd0','#a8dc5a','#3d6e1e'],
-   hero:{n:'Fern',r:3,role:'sup',spd:106,it:'staff',o:'tunic',hg:'',lk:[4,9,1,4,1,2,1,1,3,4],ld:{s:'hp',v:15},
+   hero:{n:'Fern',r:4,role:'sup',spd:106,it:'staff',o:'tunic',hg:'',lk:[4,9,1,4,1,2,1,1,3,4],ld:{s:'hp',v:18},
      ev:['Fern','Fern Oakheart','Fern, the Grove Warden'],
      sk:[rlSk('Root Snare',{m:3.2,fx:[['stun',1,30]]}),
          rlSk('Seedburst',{cd:3,tg:'eA',m:1.4,fx:[['seed',2,60]]}),
@@ -137,9 +137,9 @@ const RL_ROSTER=[
      sk:[rlSk('Lightning Cleave',{m:3.8,splash:.3,fx:[['static',2,70]]}),
          rlSk('Chain-Bolt Volley',{cd:3,tg:'eA',m:1.4,bounce:4,vsStatic:.5,fx:[['static',2,40]]}),
          rlSk('Tempest Drive',{cd:5,tg:'eA',m:2.3,discharge:1.6,fx:[['self','spdUp',2]]})]}},
-  // Aster, the astral sorcerer (chibi art). LEGENDARY. Brands enemies with Sigils: his lance pierces and
-  // brands the target, his sigil-bolts each brand a random enemy, and Rift Sweep detonates every Sigil
-  // (bonus damage per Sigil) while his orbiting star-sphere refreshes the team's cooldowns.
+  // Aster, the star mage. LEGENDARY. He fights with a star ring as tall as he is, a crystal floating in its gap, and brands enemies
+  // with Sigils: his lance pierces and brands the target, his sigil-bolts each brand a random enemy, and Rift Sweep, the thrown
+  // ring, detonates every Sigil (bonus damage per Sigil) and refreshes the team's cooldowns.
   {id:'star',col:{c:'#7b5cff',l:'#ece4ff',d:'#15102e'},vp:['#ffffff','#ece4ff','#a98bff','#2a1f5a'],
    hero:{n:'Aster',r:5,role:'atk',spd:115,it:'staff',o:'robe',hg:'',lk:[4,9,1,4,1,2,1,1,3,4],ld:{s:'cd',v:20},
      ev:['Aster','Aster Voidweave','Aster, the Star Sovereign'],
@@ -201,25 +201,25 @@ const RL_ROSTER=[
      sk:[rlSk('Rally Standard',{tg:'aA',fx:[['atkUp',2],['healT',4]]}),
          rlSk('Banner Feint',{cd:3,m:3.6,fx:[['blind',2,65],['self','spdUp',2]]}),
          rlSk('Commanding Sweep',{cd:4,tg:'eA',m:1.7,fx:[['atbDown',20,55],['team','atb',20]]})]}},
-  // Lysa, the glasswright (chibi art). EPIC. Shardline fires a spear of amber glass that pierces armor,
+  // Lysa, the glasswright (chibi art). LEGENDARY. Shardline fires a spear of amber glass that pierces armor,
   // Prism Snare locks one enemy inside a glass prism (may stun, and Marks them), and Glassfall flings
   // shards skyward that rain down on every enemy, cracking their DEF.
   {id:'glass',col:{c:'#e0a030',l:'#fff1d0',d:'#2a1424'},vp:['#fff6dc','#ffd98a','#f0a830','#5a2a3a'],
-   hero:{n:'Lysa',r:4,role:'atk',spd:110,it:'staff',o:'tunic',hg:'',lk:[4,9,1,4,1,2,1,1,3,4],ld:{s:'cd',v:20},
+   hero:{n:'Lysa',r:5,role:'atk',spd:110,it:'staff',o:'tunic',hg:'',lk:[4,9,1,4,1,2,1,1,3,4],ld:{s:'cd',v:25},
      ev:['Lysa','Lysa Glasswright','Lysa, the Prism Maker'],
      sk:[rlSk('Shardline',{m:3.7,ign:.25}),
-         rlSk('Prism Snare',{cd:3,m:2.0,fx:[['stun',1,55],['mark',2,70]]}),
-         rlSk('Glassfall',{cd:4,tg:'eA',m:1.8,fx:[['defBreak',2,55]]})]}},
-  // Brakk, the fiddler-crab tideguard (chibi art). EPIC tank. Clawguard bashes with his giant claw raised
+         rlSk('Prism Snare',{cd:3,m:2.5,fx:[['stun',1,65],['mark',2,80]]}),
+         rlSk('Glassfall',{cd:4,tg:'eA',m:2.0,fx:[['defBreak',2,65]]})]}},
+  // Brakk, the fiddler-crab tideguard (chibi art). RARE tank. Clawguard bashes with his giant claw raised
   // as a shield (DEF-scaled, shields himself), Brine Snap crushes one enemy, Soaking them and sapping their
   // ATK, and Riptide Lunge surges in on a wave: a heavy hit that drags the enemy's turn back (much further
   // if Soaked) and shields the whole team.
   {id:'crab',col:{c:'#3f9a9a',l:'#dffcfc',d:'#12302e'},vp:['#ffffff','#d6fbff','#5fd0d8','#1e5a5a'],
-   hero:{n:'Brakk',r:4,role:'def',spd:98,it:'staff',o:'armor',hg:'',lk:[4,9,1,4,1,2,1,1,3,4],ld:{s:'def',v:15},
+   hero:{n:'Brakk',r:3,role:'def',spd:98,it:'staff',o:'armor',hg:'',lk:[4,9,1,4,1,2,1,1,3,4],ld:{s:'def',v:15},
      ev:['Brakk','Brakk Tideshell','Brakk, the Tideguard'],
      sk:[rlSk('Clawguard',{m:3.2,sc:'def',fx:[['self','shield',10,1]]}),
-         rlSk('Brine Snap',{cd:3,m:3.8,sc:'def',fx:[['soak',2,75],['atkBreak',2,45]]}),
-         rlSk('Riptide Lunge',{cd:4,m:4.4,sc:'def',undertow:true,fx:[['soak',2,70],['team','shield',12,2]]})]}},
+         rlSk('Brine Snap',{cd:3,m:3.5,sc:'def',fx:[['soak',2,75],['atkBreak',2,45]]}),
+         rlSk('Riptide Lunge',{cd:4,m:4.0,sc:'def',undertow:true,fx:[['soak',2,70],['team','shield',10,2]]})]}},
   // Varek, the ashen chain warden (chibi art). LEGENDARY bruiser. Chainhook Strike hooks one enemy and
   // drags their turn back, Cinder Sweep whips a burning chain across every enemy (Burn), and Furnace Break
   // slams the hook down on one enemy: huge damage, more against burning foes, splash to the rest, may stun.
@@ -320,11 +320,11 @@ const RL_ROSTER=[
      sk:[rlSk('Cinder Bolt',{m:3.8,fx:[['burn',2,50]]}),
          rlSk('Scorching Arc',{cd:3,tg:'eA',m:1.7,vsBurn:.4,fx:[['defBreak',1,35]]}),
          rlSk('Ignition Burst',{cd:4,tg:'eA',m:1.5,fx:[['burn',3,90],['burn',3,65]]})]}},
-  // Origa, the origami crane. Epic. He fights with a paper pinwheel on a long handle: Fold Dash strikes and
+  // Origa, the origami crane. LEGENDARY. He fights with a paper pinwheel on a long handle: Fold Dash strikes and
   // refolds him to act sooner, Feather Piercer fires paper shards that pierce armor and crack DEF,
   // and Paper Storm whirls razor paper through the enemy line, Blinding and slowing their turns.
   {id:'crane',col:{c:'#d8453a',l:'#fbefe6',d:'#4a1512'},vp:['#ffffff','#fbefe6','#d8453a','#7a1f1a'],
-   hero:{n:'Origa',r:4,role:'atk',spd:116,it:'staff',o:'tunic',hg:'',lk:[4,9,1,4,1,2,1,1,3,4],ld:{s:'spd',v:12},
+   hero:{n:'Origa',r:5,role:'atk',spd:116,it:'staff',o:'tunic',hg:'',lk:[4,9,1,4,1,2,1,1,3,4],ld:{s:'spd',v:15},
      ev:['Origa','Origa Foldwing','Origa, the Thousand-Fold Lancer'],
      sk:[rlSk('Fold Dash',{m:3.5,fx:[['self','atb',20]]}),
          rlSk('Feather Piercer',{cd:3,m:1.25,h:3,ign:.3,fx:[['defBreak',1,40]]}),
@@ -352,7 +352,7 @@ const RL_ROSTER=[
    old paintings are concept art, kept outside the repository. To bring one in,
    add its models (CHAMP in realm-fig3d.js, MODELS in realm3d.html), its card pictures (art/3d) and its id here; students
    who had it get it back by themselves (rlShelve). */
-const RL_CARD3D=new Set(['fox','turtle','ram','moth','tree','ice','mole','bell','thun','wick','beav','crab','lynx','glass','phx','crane','tort','bug','bas','shroom','herb','stag','lance','med','pan','sal','raven']);
+const RL_CARD3D=new Set(['fox','turtle','ram','moth','tree','ice','mole','bell','thun','wick','beav','crab','lynx','glass','phx','crane','tort','bug','bas','shroom','herb','stag','lance','med','pan','sal','raven','star']);
 RL_EL.any={n:'Star',c:'#ffd96a',d:'#8a6a00',l:'#fff6c9',beats:null};
 (function(){
   for(const R of RL_ROSTER){

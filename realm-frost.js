@@ -86,7 +86,7 @@ RL_MAZE.s6={n:'Glacier Vault',todo:z=>z.open?'Find the First Ember':z.page<2?`Sl
     if(act==='crack'){if(z.crack)return{ok:false};z.crack=1;return done('Behind the thin ice there is a hollow. A secret room!')}
     if(act==='loot'&&(arg==='nook'||arg==='under'||arg==='chest')){const k='loot_'+arg,t=z.tier||0,first=z.tier==null;if(z[k])return{ok:false};z[k]=1;
       const rw=arg==='chest'?{gold:3500*(t+1),find:['s',3]}:arg==='nook'?{gems:first?60:10,tomes:3}:{core:['s',1],gems:first?50:10};
-      rlScene({card:1,t:arg==='chest'?'Treasure room':arg==='nook'?'The listening room':'The first winter',s:arg==='nook'?'You put your ear on the ice. A hundred voices, all very small. One of them says: “Are you still there?”':arg==='under'?'A single word, frozen deep in the wall. It is the oldest one here. It says: “Hello.”':'',got:rlReward(p,rw)});rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}}
+      rlScene({card:1,t:arg==='chest'?'Treasure room':arg==='nook'?'The listening room':'The first winter',d:arg==='nook'?'You put your ear on the ice. A hundred voices, all very small. One of them says: “Are you still there?”':arg==='under'?'A single word, frozen deep in the wall. It is the oldest one here. It says: “Hello.”':'',got:rlReward(p,rw)});rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}}
     return null}};
 
 /* ---------- the main quest ---------- */
