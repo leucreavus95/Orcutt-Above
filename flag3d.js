@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Flag Raid. What happens in the game is decided in flag-rules.js; this draws it. */
-import * as P from './play-kit.js?v=202612252103';
-import * as Y from './play-yard.js?v=202612252103';
-import {newGame,HW,HL,FZ,RING,JX,JZ,HEARTS,DASH,POWERS,TEAMS,blocks,bot,SKILL} from './flag-rules.js?v=202612252103';
+import * as P from './play-kit.js?v=202612252120';
+import * as Y from './play-yard.js?v=202612252120';
+import {newGame,HW,HL,FZ,RING,JX,JZ,HEARTS,DASH,POWERS,TEAMS,blocks,bot,SKILL} from './flag-rules.js?v=202612252120';
 const {THREE,V,clamp,mix,ease,PI,TAU,noise,scene,part,box,rod,slab,mesh,paint,solid,shiny,mark,puff,burst,sound,tone,hiss,say,pop,teach,men,wear,$}=P;
 const US='#2f8be8',THEM='#e8483f',COL=[US,THEM];
 

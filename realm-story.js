@@ -307,7 +307,7 @@ function rlMazeDo(id,act,arg){const p=P_(),z=rlMazeSt(p,id),done=m=>{rlSave(ui.s
     const s=S(ui.sId),q=genQuestion((C(s.classId)||{level:2}).level);
     rlScene({q,end:ok=>{p.math.tot++;if(ok){p.math.ok++;rlQ(p,'math',{});z.door=1}else z.ask=1;rlSave(ui.sId);rl3dPush();rl3dSay(ok?'The stone door grinds open.':'Wrong. The door falls asleep until your next win.')}});rlSceneShow();return{ok:true}}
   if(act==='loot'){const k='loot_'+arg;if(z[k])return{ok:false};z[k]=1;const t=z.tier||0,rw=arg==='chest'?{gear:'rare',set:rlRand(RL_DUNGEON[id].sets),gold:800*(t+1)}:arg==='hidden'?{gems:z.tier==null?40:10,tomes:1,gold:1000*(t+1)}:arg==='loft'?{gear:z.tier==null?'epic':'rare',set:'thornwood',gems:z.tier==null?30:10}:{gold:250*(t+1)};
-    if(arg.startsWith('gold'))return done('Found '+250*(t+1)+' gold.');rlScene({card:1,t:arg==='hidden'?'The walled room':arg==='loft'?'The feather loft':'Treasure room',s:arg==='hidden'?'On the wall someone wrote: “The Blank was a story once. Nobody finished it.”':arg==='loft'?'A note under the chest: “I walked on air to hide this. The owls laughed at me.”':'',got:rlReward(p,rw)});rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}}
+    if(arg.startsWith('gold'))return done('Found '+250*(t+1)+' gold.');rlScene({card:1,t:arg==='hidden'?'The walled room':arg==='loft'?'The feather loft':'Treasure room',d:arg==='hidden'?'On the wall someone wrote: “The Blank was a story once. Nobody finished it.”':arg==='loft'?'A note under the chest: “I walked on air to hide this. The owls laughed at me.”':'',got:rlReward(p,rw)});rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}}
   return{ok:false}}
 const rl3dSay=t=>{try{RL3.f.contentWindow.__rlSay(t)}catch(e){toast(t)}};
 

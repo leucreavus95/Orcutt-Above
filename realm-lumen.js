@@ -78,7 +78,7 @@ RL_MAZE.l6={n:'Gleaming Vault',todo:z=>z.open?'Find the Judge’s Lens':!z.sun?'
     if(act==='crack'){if(z.crack)return{ok:false};z.crack=1;return done('Where the light leaks out there is no stone at all. A secret room!')}
     if(act==='loot'&&(arg==='nook'||arg==='under'||arg==='chest')){const k='loot_'+arg,t=z.tier||0,first=z.tier==null;if(z[k])return{ok:false};z[k]=1;
       const rw=arg==='chest'?{gold:3500*(t+1),find:['l',3]}:arg==='nook'?{gems:first?60:10,tomes:3}:{core:['l',1],gems:first?50:10};
-      rlScene({card:1,t:arg==='chest'?'Treasure room':arg==='nook'?'Behind the cutters':'Over the white bridge',s:arg==='nook'?'Etched into a broken mirror: “It asked me who it was. I did not know what to say.”':arg==='under'?'A child’s letter to the judge: “Please, can you ask the empty page what it wants?”':'',got:rlReward(p,rw)});rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}}
+      rlScene({card:1,t:arg==='chest'?'Treasure room':arg==='nook'?'Behind the cutters':'Over the white bridge',d:arg==='nook'?'Etched into a broken mirror: “It asked me who it was. I did not know what to say.”':arg==='under'?'A child’s letter to the judge: “Please, can you ask the empty page what it wants?”':'',got:rlReward(p,rw)});rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}}
     return null}};
 
 /* ---------- the main quest ---------- */
@@ -126,7 +126,7 @@ RL_SAYS.fenn=(p,st)=>{const Q=st.side.mirror||{};return Q.done?'I put a cloth ov
 RL_TOUCH.fenn=(p,st)=>{const Q=st.side.mirror||(st.side.mirror={});
   if(rlSideOpen(p,'mirror')&&!Q.s){Q.s=1;rlScene('mirror')}
   else if(rlSideOpen(p,'mirror')&&Q.won){const who=p.team.filter(id=>rlSkNext(p,id)!=null),pay=()=>{Q.done=1;rlSidePay(p,'mirror');rlSave(ui.sId);rl3dPush()};
-    rlScene({talk:RL_TALK.mirrorwin,...(who.length?{opts:who.map(id=>[crName(id,p.heroes[id].st),()=>{const k=rlSkNext(p,id);p.heroes[id].sk[k]++;rlScene({card:1,t:'A lesson learned',s:`${crName(id,p.heroes[id].st)}’s ${RL_H[id].sk[k].n} is level ${p.heroes[id].sk[k]} now.`});pay();rlSceneShow()}])}:{end:()=>{p.tomes+=6;rlScene({card:1,t:'A lesson learned',s:'Your team knows every skill already, so Fenn gives you 6 tomes.'});pay()}})})}
+    rlScene({talk:RL_TALK.mirrorwin,...(who.length?{opts:who.map(id=>[crName(id,p.heroes[id].st),()=>{const k=rlSkNext(p,id);p.heroes[id].sk[k]++;rlScene({card:1,t:'A lesson learned',d:`${crName(id,p.heroes[id].st)}’s ${RL_H[id].sk[k].n} is level ${p.heroes[id].sk[k]} now.`});pay();rlSceneShow()}])}:{end:()=>{p.tomes+=6;rlScene({card:1,t:'A lesson learned',d:'Your team knows every skill already, so Fenn gives you 6 tomes.'});pay()}})})}
   else rlSays(p,'fenn','fenn');
   rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}};
 const rlSkNext=(p,id)=>{const h=p.heroes[id],k=h&&[1,2,0].find(k=>h.sk[k]<rlSkMax(id,k));return k==null?null:k};
