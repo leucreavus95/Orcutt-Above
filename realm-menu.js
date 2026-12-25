@@ -6,6 +6,7 @@
      n: its name      k: its key (KeyboardEvent.code)      i: its icon (paths on a 24 x 24 grid)
      view(s,p): its HTML      sub(s,p): one line for the game menu
      dot(s,p): true when something waits there      tile:false keeps it out of the game menu
+     only(): false hides it from this student altogether
      side:true: a card on the right, and the world keeps running
      own:true: no window; the 3D world itself shows it (the map, realm-map.js)
    Open one with rlMenuOpen(id), close with rlMenuClose().
@@ -46,7 +47,8 @@ function rlMapCard(s,p){const N=rlNext(p),n=RL_N[rlUI().pick],K={town:'Village',
   return`<div class="rlm-place"><p class="rl-kicker">${vis?K[n.t]:'Not explored yet'}${!vis||!done?'':back?rlRetaken(p)===n.id?' · taken back':' · monsters are back':' · done'}</p><h3>${vis?esc(n.n):'Unknown place'}</h3><p class="muted">${esc(reg.n)}${lv?' · Level '+lv:''}</p>
    ${n.id===N.at&&!N.look?`<p>${esc(N.d)}</p>`:''}${way?`<button class="btn pri" data-a="rlGo" data-v="${n.id}">Travel here</button>`:`<p class="muted">${!open?`Sealed. First beat ${reg.req.map(id=>esc(RL_N[id].boss[2])).join(' and ')}.`:n.t==='town'&&(vis||p.seen[n.id])?'Walk here once to unlock travel.':'Walk here.'}</p>${near?`<button class="btn" data-a="rlGo" data-v="${near.id}">Travel to ${esc(near.n)}</button>`:''}`}</div>`}
 
-function rlMenuOpen(id){const R=rlUI();if(R.b||rlPaused()||id!=='menu'&&!RL_MENUS[id])return;R.upd=null;if(id==='map'&&!rl3dOn())id='world';
+const rlMenuMay=id=>!RL_MENUS[id].only||RL_MENUS[id].only();
+function rlMenuOpen(id){const R=rlUI();if(R.b||rlPaused()||id!=='menu'&&!(RL_MENUS[id]&&rlMenuMay(id)))return;R.upd=null;if(id==='map'&&!rl3dOn())id='world';
   Object.assign(R,{v:id,hero:null,modal:null});if(id==='map')R.pick=R.node=null;render()}
 function rlMenuClose(){const R=rlUI();Object.assign(R,{v:'world',hero:null,modal:null,upd:null});render()}
 
@@ -74,7 +76,7 @@ function rlHudSync(){const el=document.getElementById('rl-hud'),s=S(ui.sId),p=s&
 /* ---------- the windows ---------- */
 function rlGameMenu(s,p){const pw=p.team.reduce((a,id)=>a+rlPower(rlHeroStats(p,id)),0);
   return`<div class="rlm-who"><div class="rlm-av">${avatarSVG(s.equip,true)}</div><div class="rlm-name"><b>${esc(s.name)}</b><span class="muted">Team power ${rlNum(pw)}</span></div><div class="rlm-faces">${p.team.filter(id=>p.heroes[id]).map(id=>rlFace(p,id)).join('')}</div></div>
-  <div class="rlm-tiles">${Object.keys(RL_MENUS).filter(id=>RL_MENUS[id].tile!==false&&(id!=='map'||rl3dOn())).map(id=>{const M=RL_MENUS[id];return`<button class="rlm-tile" data-a="rlMenu" data-v="${id}">${rlMenuIcon(M.i)}<span><b>${M.n}</b><span class="muted">${esc(M.sub?M.sub(s,p):'')}</span></span><kbd>${rlKeyName(M.k)}</kbd>${M.dot&&M.dot(s,p)?'<i class="rlm-dot"></i>':''}</button>`}).join('')}</div>
+  <div class="rlm-tiles">${Object.keys(RL_MENUS).filter(id=>RL_MENUS[id].tile!==false&&rlMenuMay(id)&&(id!=='map'||rl3dOn())).map(id=>{const M=RL_MENUS[id];return`<button class="rlm-tile" data-a="rlMenu" data-v="${id}">${rlMenuIcon(M.i)}<span><b>${M.n}</b><span class="muted">${esc(M.sub?M.sub(s,p):'')}</span></span><kbd>${rlKeyName(M.k)}</kbd>${M.dot&&M.dot(s,p)?'<i class="rlm-dot"></i>':''}</button>`}).join('')}</div>
   <div class="rlm-foot"><button class="btn" data-a="rlLeave">Leave the Realm</button>${rlCfg().sound===false?'':`<label class="rlm-snd">${rlSoundIcon()}<span>Sound</span><input type="range" min="0" max="100" step="5" value="${RLSO.on?RLSO.v:0}" data-c="rlVolume"></label><label class="rlm-snd">${rlMenuIcon('<path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>')}<span>Music</span><input type="range" min="0" max="100" step="5" value="${RLSO.on?RLSO.m:0}" data-c="rlMusicVol"></label><label class="rlm-snd">${rlMenuIcon('<path d="M4 5h16v11H11l-5 4v-4H4z"/>')}<span>Voices</span><input type="range" min="0" max="100" step="5" value="${RLSO.on?RLSO.s:0}" data-c="rlVoiceVol"></label>`}<button class="btn pri" data-a="rlMenuX">Play</button></div>`}
 function rlMenuHTML(s,p){const v=rlUI().v,M=RL_MENUS[v];if(!M&&v!=='menu')return'';
   const back=`<button class="rlm-b" data-a="rlMenu" data-v="menu" title="Back to the menu" aria-label="Back to the menu">${rlMenuIcon('<path d="M15 5l-7 7 7 7"/>')}</button>`,shut=`<button class="rlm-b" data-a="rlMenuX" title="Close (Esc)" aria-label="Close">${rlMenuIcon('<path d="M6 6l12 12M18 6L6 18"/>')}</button>`;
@@ -108,7 +110,7 @@ function rlMenuKey(code){
   if(R.modal){if(code!=='Escape')return false;R.modal=null;render();return true}
   if(document.querySelector('.modal'))return false;
   if(code==='Escape'){if(R.hero&&R.v==='heroes'){R.hero=null;render()}else if(rlMenuOn())rlMenuClose();else rlMenuOpen('menu');return true}
-  const id=Object.keys(RL_MENUS).find(k=>RL_MENUS[k].k===code);if(!id)return false;
+  const id=Object.keys(RL_MENUS).find(k=>RL_MENUS[k].k===code&&rlMenuMay(k));if(!id)return false;
   if(R.v===id)rlMenuClose();else rlMenuOpen(id);return true}
 addEventListener('keydown',e=>{const t=e.target;if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||t&&(/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.isContentEditable))return;if(rlMenuKey(e.code))e.preventDefault()});
 
