@@ -64,7 +64,7 @@
   @media(max-width:600px){body:not(.touch) .emo-b.inworld{bottom:128px}}@media(max-height:480px){body.touch .emo-b.inworld{left:178px;bottom:24px}}
   .stick-base{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:rgba(255,255,255,.08);opacity:.6}
   .stick-knob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,255,255,.55)}
-  body.forging #keys,body.forging .next{visibility:hidden}
+  body.forging :is(#keys,.next,.mini,.stick,.jump,.emo-b.inworld){visibility:hidden}   /* none of them does anything at the workbench or the pot */
   .mzu{display:none;pointer-events:auto;position:fixed;left:50%;bottom:var(--use);transform:translateX(-50%);font:700 15px system-ui,sans-serif;color:#1c1604;background:#ffd23f;border:0;border-radius:12px;padding:12px 18px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.45);white-space:nowrap}.mzu.on{display:block}
   .load{position:fixed;inset:0;display:grid;place-items:center;background:#0d1a2a;font:700 18px system-ui,sans-serif;transition:opacity .5s}
   .load.off{opacity:0;pointer-events:none}
@@ -264,11 +264,11 @@ const MAT={};const mat=(c,o)=>MAT[c+(o?JSON.stringify(o):'')]||(MAT[c+(o?JSON.st
    just inside, it hangs between the camera and the camp and would fill the picture.
    see: a quest's own thing hands over AHEAD instead of the student, and then stays whole between the two as well. */
 const SEE={value:new THREE.Vector3(0,0,-1)},AHEAD={value:new THREE.Vector3(0,0,-1)};   // the student, in camera space; a fixed spot just in front of the camera
-const NEAR_ALL=[3,6.5],NEAR_CAMP=[1.2,2.4],NEAR_GATE=[4.2,6],NEAR_HOUSE=[.4,1.2];   // a house's walls stay whole next to the camera, or its hollow inside shows
-function seeThrough(m,near=NEAR_ALL,see=SEE){if(m.userData.see)return m;m.userData.see=1;const was=m.onBeforeCompile,key=m.userData.key||'';m.onBeforeCompile=sh=>{was(sh);sh.uniforms.uSee=see;sh.uniforms.uNear={value:new THREE.Vector2(...near)};
-    sh.fragmentShader='uniform vec3 uSee;uniform vec2 uNear;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+const NEAR_ALL=[3,6.5],NEAR_CAMP=[1.2,2.4],NEAR_GATE=[4.2,6],NEAR_HOUSE=[.4,1.2],NEAR_CASE=[3,6.5,.98];   // a house's walls stay whole next to the camera, or its hollow inside shows. The third number: how far along the way to the student things thin out (.88 if not given). A bookcase is taller than the student, so it does right in front of them too
+function seeThrough(m,near=NEAR_ALL,see=SEE){if(m.userData.see)return m;m.userData.see=1;const was=m.onBeforeCompile,key=m.userData.key||'';m.onBeforeCompile=sh=>{was(sh);sh.uniforms.uSee=see;sh.uniforms.uNear={value:new THREE.Vector3(near[0],near[1],near[2]||.88)};
+    sh.fragmentShader='uniform vec3 uSee,uNear;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
     {vec3 sp=-vViewPosition;float st=dot(sp,uSee)/dot(uSee,uSee);
-     float keep=st<.88?max(.16,smoothstep(.7,1.,length(sp-st*uSee)/(.4+.95*max(st,0.)))):1.;
+     float keep=st<uNear.z?max(.16,smoothstep(.7,1.,length(sp-st*uSee)/(.4+.95*max(st,0.)))):1.;
      keep=min(keep,smoothstep(uNear.x,uNear.y,-sp.z));   // and anything right in front of the camera clears away
      if(keep<1.){
       vec2 q=mod(floor(gl_FragCoord.xy),4.);vec2 h=mod(q,2.),k=floor(q/2.);
@@ -909,7 +909,7 @@ let grown=0;const reach=()=>grown||(grown=light?76:fitting()?110:165);
 const FOES=light?100:150;function growReach(dt){if(shown&&!arriving&&grown<1e3)grown=grown>200?1e9:reach()+dt*12}
 function loadTowns(){const calm=light&&built&&shown&&!arriving&&!(map&&map.on);for(let i=farTowns.length;i--;){const t=farTowns[i];if(Math.hypot(t.x-me.x,t.z-me.z)<Math.min(t.foe?FOES:150,reach())||map&&map.on&&Math.hypot(t.x-eye.x,t.z-eye.z)<eye.r){farTowns.splice(i,1);t.go();if(calm){inTurn(loadTowns);return}}}}
 const homes=[];let indoors=null;
-const rooms=makeRooms({THREE,loader:filed(),want,skin:seeThrough,addSolid}),roomKit=()=>({THREE,mat,campMat:API.campMat,roomMat});
+const rooms=makeRooms({THREE,loader:filed(),want,skin:(m,k)=>seeThrough(m,k==='bookcase'?NEAR_CASE:NEAR_ALL),addSolid}),roomKit=()=>({THREE,mat,campMat:API.campMat,roomMat});
 const doors=makeDoors({get me(){return me},addSolid,dropSolid,id:o=>'d'+VILLAGE.indexOf(o.q),held:k=>!!friends&&friends.held.has(k),others:()=>[],hear:(k,g)=>sound.hit(k,true,g),
   open(o){if(o.room)return;const r=buildRoom(roomKit(),o.q,'room');o.room=r.g;o.levels=r.levels;showFloor(o,0);o.h.add(r.g);o.shell.add(o.far=farFloor(roomKit(),o.q));rooms.dress(o)}});
 function house(q){const H=HOUSES[q.k],y=heightAt(q.x,q.z),h=new THREE.Group();h.position.set(q.x,y,q.z);h.rotation.y=q.rot;scene.add(h);
@@ -931,7 +931,7 @@ function stepHomes(dt=0){let now=null,built=0;const sight=Math.min(150,scene.fog
   if(now!==indoors){if(indoors)showFloor(indoors,0);indoors=now}
   clearView(dt);
   for(const o of homes)if(o.far)o.far.visible=o.open>0&&!o.room.visible;   // the grass never shows through a door
-  me.fl=indoors?floorAt(indoors.q,me.x,me.z,me.fl):pieces.lift(me.x,me.z);if(indoors)showFloor(indoors,Math.floor((me.fl+1.2)/STOREY))}
+  me.fl=indoors?floorAt(indoors.q,me.x,me.z,me.fl):pieces.lift(me.x,me.z);if(indoors)showFloor(indoors,Math.floor((me.fl+.15)/STOREY))}   // the floor above comes on the last step: before that it would hide who climbs
 /* The camera never looks out of the inside of a house. A house a few steps behind the student (across the street from a door) stops the camera in front of it.
    One right behind them, such as their own when they turn around at its door, leaves no room for that: it fades away while it stands in the view, as it does when they go in.
    Beside a wall the camera moves a step out from under the roof, and a step aside or closer where a neighbor's roof would fill the picture (freeView). */
