@@ -122,7 +122,7 @@ async function fxRunIn(u,tgt,k,{reach,lead,early=0,run='run',after=.5,own=false,
   await rlbDelay((R.time-Math.min(.1,early))*1000);if(live){A.want=face;if(fly){L.way=null;L.strike()}else L=live.start();if(L){bhStep(u,from,to,live.run.path,.75);await Promise.race([L.hit,rlbDelay(4000)])}}else{F.move(uid,k,lead);await rlbDelay(lead*1000)}A.way={p:to,q:to,t0:0,ms:1};A.want=face;
   // run.own (or, for a boss or a monster, fxOwnWay): he has his own way home, and it ends when he is there (Garrow spins back in his shell)
   const back=L&&live.run.own,home=async()=>{if(back)fxLater(1.2,()=>fxClose(null));await(L?Promise.race([L.end,rlbDelay(back?9000:4000)]):rlbDelay(after*1000));const way=!live&&!F.down(uid)&&F.wayHome&&fxOwnWay(u);if(way){fxLater(.7,()=>fxClose(null));unit.style.zIndex='';await Promise.race([way.end,rlbDelay(6000)])}
-    else if(!F.down(uid)&&!back){const b=bhRun(u,to,p);if(fly)L.leg('back',b.time);fxLater(b.time*.4,()=>fxClose(null));unit.style.transition=`z-index ${b.time/vSp()}s linear`;unit.style.zIndex='';await b.done}if(fly)L.home();
+    else if(!F.down(uid)&&!back){const b=bhRun(u,to,p);if(fly){L.leg('back',b.time);rlSfxWay(uid,'paper-home',b.time)}fxLater(b.time*.4,()=>fxClose(null));unit.style.transition=`z-index ${b.time/vSp()}s linear`;unit.style.zIndex='';await b.done}if(fly)L.home();
     fxClose(null);bhRest(uid);if(!F.down(uid))F.idle(uid,.2);ring.style.visibility=unit.style.transition=unit.style.zIndex=''};
   // `back` tells his next skill when he is home; the damage numbers do not wait for it
   return{q,d,home(){rlArenaBack[uid]=home()}}}

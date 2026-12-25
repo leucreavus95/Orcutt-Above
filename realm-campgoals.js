@@ -116,7 +116,7 @@ export function goalsOf({A,at,local,depth,B,say,G,standUp,darkBy}){
     if(T.k==='cages'){const L=q.items.filter(s=>!s.free);return!L.length?over(c)?o('One cage is left.',pack(),'Open the cage'):o('Everyone is free. Beat the rest.',pack()):over(c)?o(`Open the last cage${L.length>1?'s':''}. Nobody is left behind.`,near(L),'Open the last cage'+(L.length>1?'s':'')):T.keys>0?o('You have a key. Open a cage: they help in your next fight.',near(L),'You have a key'):o('Every pack you beat leaves a key.'+(lamp()?first():''),pack(),`${q.items.length-L.length} of ${q.items.length} free`)}
     const r=q.run;return r?o('Catch it!',r,'Catch it!'):o(st.rang?'They have heard it. Beat them all.':st.off?`The ${T.alarm} ${q.bell?'can’t ring any more':'is gone'}. Beat them all.`:`After a fight, one runs to the ${T.alarm}. Catch it.`,pack())}
   // people and the runner are only drawn when the student is close enough to see them
-  const near=(c,v)=>{const q=c.goal;if(!q||q.seen===v)return;q.seen=v;q.people.forEach(p=>p.visible=v);if(q.run)q.run.g.visible=v};
+  const near=(c,v)=>{if(!v&&load&&load.c===c)drop();const q=c.goal;if(!q||q.seen===v)return;q.seen=v;q.people.forEach(p=>p.visible=v);if(q.run)q.run.g.visible=v};
   // after a lost fight: hands empty, nobody on the run, both sluices shut
   const reset=c=>{drop();const q=c.goal;if(!q)return;if(q.run){scene.remove(q.run.g);q.run=null}for(const s of q.items)if(s.left)s.left=0};
   return{sync,here,reset,step,near,hud,drop,get heavy(){return!!load}}}
