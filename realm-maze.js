@@ -6,14 +6,14 @@
    about each one is in its own file (realm-mazegale.js, realm-mazeforge.js, realm-mazetide.js, realm-mazevault.js, realm-mazenight.js, realm-mazefrost.js, realm-mazewing.js). What is open, beaten or found is
    kept in realm-story.js; this file shows it and reports back.
    ================================================================ */
-import {makeFire,wicks} from './realm-fire.js?v=202612250818';
-import {GALE} from './realm-mazegale.js?v=202612250818';
-import {FORGE} from './realm-mazeforge.js?v=202612250818';
-import {GROTTO} from './realm-mazetide.js?v=202612250818';
-import {VAULT} from './realm-mazevault.js?v=202612250818';
-import {NIGHT} from './realm-mazenight.js?v=202612250818';
-import {GLACIER} from './realm-mazefrost.js?v=202612250818';
-import {WING} from './realm-mazewing.js?v=202612250818';
+import {makeFire,wicks} from './realm-fire.js?v=202612251020';
+import {GALE} from './realm-mazegale.js?v=202612251020';
+import {FORGE} from './realm-mazeforge.js?v=202612251020';
+import {GROTTO} from './realm-mazetide.js?v=202612251020';
+import {VAULT} from './realm-mazevault.js?v=202612251020';
+import {NIGHT} from './realm-mazenight.js?v=202612251020';
+import {GLACIER} from './realm-mazefrost.js?v=202612251020';
+import {WING} from './realm-mazewing.js?v=202612251020';
 const T=2,N=8,WALL=2.75;   // tile size, tiles in a room's plan, wall height
 
 /* One labyrinth. DEF (realm-mazegale.js, realm-mazeforge.js) says where it stands (X0), its rooms, how it looks and what is
@@ -229,13 +229,14 @@ function oneMaze(world,makePack,DEF){
 
   /* ---------- on the screen: the team's health and a way out ---------- */
   const box=document.createElement('div');box.className='mz';document.getElementById('stick').after(box);   // above the walking zone, or its buttons don't get the taps
-  if(!document.getElementById('mzcss')){const css=document.createElement('style');css.id='mzcss';css.textContent='.mz{position:fixed;pointer-events:none;left:12px;top:56px;display:none;flex-direction:column;gap:6px;font:700 12px system-ui,sans-serif;text-shadow:0 1px 3px #000}.mz.on{display:flex}.mz div{width:150px}.mz u{display:block;height:9px;margin-top:2px;border-radius:5px;background:rgba(10,16,30,.75);border:1px solid rgba(255,255,255,.4);overflow:hidden;text-decoration:none}.mz u i{display:block;height:100%;background:#6fd36a}.mz u i.low{background:#e0604c}.mz p{margin:0;max-width:210px;font-weight:600;line-height:1.35}.mz p.v{background:rgba(12,16,28,.78);border-radius:8px;padding:6px 9px;max-width:200px}@media(max-height:480px){.mz{gap:3px}.mz div{white-space:nowrap}}@media(max-width:480px){.mz div{width:96px}.mz p.v{max-width:150px;font-size:11px}}.mz button{pointer-events:auto;align-self:flex-start;font:700 13px system-ui,sans-serif;color:#fff;background:rgba(12,16,28,.8);border:1px solid rgba(255,255,255,.4);border-radius:10px;padding:8px 12px;cursor:pointer}.mz section{display:flex;flex-direction:column;gap:6px}@media(max-height:480px){.mz section{position:absolute;left:216px;top:44px;width:190px}}@media(max-height:460px){.mz{top:46px}.mz div{width:110px}}@media(orientation:portrait){.mz.see{flex-direction:row;align-items:center}.mz.see>*{display:none}.mz.see>button:first-of-type,.mz.see>p.v:first-of-type{display:block}.mz.see>p.v{max-width:none}}';document.head.appendChild(css)}
-  // H.board(room, state): true while the student is at a puzzle that has to be seen whole. On an upright phone only Leave and the goal stay then
-  function hud(){box.innerHTML='';if(H.board)box.classList.toggle('see',!!H.board(Z.room,Z.M.st));for(const[n,v]of Z.M.hp){const d=document.createElement('div'),u=document.createElement('u'),i=document.createElement('i');d.textContent=n;i.style.width=Math.round(v*100)+'%';if(v<.35)i.className='low';u.appendChild(i);d.appendChild(u);box.appendChild(d)}
+  if(!document.getElementById('mzcss')){const css=document.createElement('style');css.id='mzcss';css.textContent='.mz{position:fixed;pointer-events:none;left:12px;top:56px;display:none;flex-direction:column;gap:6px;font:700 12px system-ui,sans-serif;text-shadow:0 1px 3px #000}.mz.on{display:flex}.mz div{width:150px}.mz u{display:block;height:9px;margin-top:2px;border-radius:5px;background:rgba(10,16,30,.75);border:1px solid rgba(255,255,255,.4);overflow:hidden;text-decoration:none}.mz u i{display:block;height:100%;background:#6fd36a}.mz u i.low{background:#e0604c}.mz p{margin:0;max-width:210px;font-weight:600;line-height:1.35}.mz p.v{background:rgba(12,16,28,.78);border-radius:8px;padding:6px 9px;max-width:200px}@media(max-height:480px){.mz{gap:3px}.mz div{white-space:nowrap}}@media(max-width:480px){.mz div{width:96px}.mz p.v{max-width:150px;font-size:11px}}.mz button{pointer-events:auto;align-self:flex-start;font:700 13px system-ui,sans-serif;color:#fff;background:rgba(12,16,28,.8);border:1px solid rgba(255,255,255,.4);border-radius:10px;padding:8px 12px;cursor:pointer}.mz section{display:flex;flex-direction:column;gap:6px}@media(max-height:460px){.mz{top:46px}.mz div{width:110px}}@media(max-height:480px) and (orientation:landscape){.mz.see,.mz.open{top:54px}.mz>button:first-of-type{order:1}.mz>.note{order:2;margin:-37px 0 0 70px}.mz>p,.mz>section{order:3}.mz.see>div,.mz.see>p:not(.v),.mz.open>div,.mz.open>p{display:none}.mz section{position:static;gap:3px;width:min(260px,calc(50vw - 50px))}.mz section p.v{max-width:none}}@media(orientation:portrait){.mz.see{flex-direction:row;align-items:center}.mz.see>*{display:none}.mz.see>button:first-of-type,.mz.see>p.v:first-of-type{display:block}.mz.see>p.v{max-width:none}}';document.head.appendChild(css)}
+  // H.board(room, state): true while the student is at a puzzle that has to be seen whole. On an upright phone only Leave and the goal stay then, on a sideways one the notes' button, too.
+  // Sideways that button (note) stands beside Leave, off the walking circle, and the opened notes (open) take the place of the team's bars, clear of the student in the middle
+  function hud(){box.innerHTML='';box.classList.remove('open');if(H.board)box.classList.toggle('see',!!H.board(Z.room,Z.M.st));for(const[n,v]of Z.M.hp){const d=document.createElement('div'),u=document.createElement('u'),i=document.createElement('i');d.textContent=n;i.style.width=Math.round(v*100)+'%';if(v<.35)i.className='low';u.appendChild(i);d.appendChild(u);box.appendChild(d)}
     const b=document.createElement('button');b.textContent='Leave';b.onclick=()=>leave();box.appendChild(b);
     if(Z.M.todo){const q=document.createElement('p');q.className='v';q.textContent=Z.M.todo;box.appendChild(q)}
     const s=Z.M.st,t=document.createElement('p');t.textContent='Secret rooms '+((s.crack?1:0)+(s.seen[SECRET.roof]?1:0))+' of 2';box.appendChild(t);
-    const V=Z.M.verses.filter((v,i)=>s['v'+i]);if(H.hud)H.hud(s,box);if(V.length&&DEF.noteName){const n=document.createElement('button');n.textContent=Z.notes?'Hide '+DEF.noteName.toLowerCase():DEF.noteName+' '+V.length+' of '+Z.M.verses.length;n.onclick=()=>{Z.notes=!Z.notes;hud()};box.appendChild(n);if(Z.notes){const w=document.createElement('section');box.appendChild(w);for(const v of V){const q=document.createElement('p');q.className='v';q.textContent='“'+v+'”';w.appendChild(q)}}}}
+    const V=Z.M.verses.filter((v,i)=>s['v'+i]);if(H.hud)H.hud(s,box);if(V.length&&DEF.noteName){const n=document.createElement('button');n.textContent=Z.notes?'Hide '+DEF.noteName.toLowerCase():DEF.noteName+' '+V.length+' of '+Z.M.verses.length;n.className='note';n.onclick=()=>{Z.notes=!Z.notes;hud()};box.appendChild(n);if(Z.notes){box.classList.add('open');const w=document.createElement('section');box.appendChild(w);for(const v of V){const q=document.createElement('p');q.className='v';q.textContent='“'+v+'”';w.appendChild(q)}}}}
 
   const sky=scene.background.clone(),fog=[scene.fog.color.clone(),scene.fog.near,scene.fog.far];
   function enter(id,at){if(!Z.g)build(id);Z.on=id;Z.g.visible=true;sync();box.classList.add('on');A.outside(false);

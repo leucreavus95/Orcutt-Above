@@ -311,7 +311,7 @@ const RL_ROSTER=[
      sk:[rlSk('Glacial Talon',{m:3.6,fx:[['chill',3,65]]}),
          rlSk('Shardstorm',{cd:3,m:1.25,h:3,vsChill:.25,fx:[['chill',3,45]]}),
          rlSk('Permafrost Ring',{cd:5,tg:'eA',m:1.3,fx:[['freeze',2,100]]})]}},
-  // Ignis, the kiln-born salamander arcanist (chibi art). LEGENDARY. A fire mage built around Burn:
+  // Ignis, the kiln-born fire salamander. LEGENDARY. No staff: he fights with giant forge bellows in both hands, and is built around Burn:
   // Cinder Bolt scorches one enemy, Scorching Arc sweeps the line and hits burning enemies harder,
   // and Ignition Burst sets every enemy ablaze with 2 stacks of Burn (fire damage each turn for 3 turns).
   {id:'sal',col:{c:'#ff6a2a',l:'#ffe6c8',d:'#4a120a'},vp:['#fff6d0','#ffd27a','#ff8a2a','#c2280f'],
@@ -352,7 +352,7 @@ const RL_ROSTER=[
    old paintings are concept art, kept outside the repository. To bring one in,
    add its models (CHAMP in realm-fig3d.js, MODELS in realm3d.html), its card pictures (art/3d) and its id here; students
    who had it get it back by themselves (rlShelve). */
-const RL_CARD3D=new Set(['fox','turtle','ram','moth','tree','ice','mole','bell','thun','wick','beav','crab','lynx','glass','phx','crane','tort','bug','bas','shroom','herb','stag','lance','med','pan']);
+const RL_CARD3D=new Set(['fox','turtle','ram','moth','tree','ice','mole','bell','thun','wick','beav','crab','lynx','glass','phx','crane','tort','bug','bas','shroom','herb','stag','lance','med','pan','sal']);
 RL_EL.any={n:'Star',c:'#ffd96a',d:'#8a6a00',l:'#fff6c9',beats:null};
 (function(){
   for(const R of RL_ROSTER){

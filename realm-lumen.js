@@ -96,15 +96,15 @@ Object.assign(RL_PICKS,{l1:{r:'rare',o:[[9,'cr','pilgrim'],[7,'hp','pilgrim'],[1
   tune:{r:'rare',o:[[0,'cr','pilgrim'],[5,'hpP','pilgrim'],[0,'atkP','pilgrim']]}});
 
 /* ---------- side quests ----------
-   Out of Tune: three singing towers, each wants two right answers in a row.
+   Out of Tune: three singing towers, each wants two right answers. The first one stays when the second goes wrong (T.h).
    The Honest Mirror: a fight against the reflection of the student's own team. One champion gets better at a skill. */
 const RL_TUNE=[['l1','the tower at Radiant Terrace',[7,-6.5]],['l3','the tower in the Prism Garden',[7.5,6]],['l5','the tower by the Light Shrine',[-11,9.5]]],RL_MIRROR=['l3',[-7,-2]];
 Object.assign(RL_SIDE,{
- tune:{n:'Out of Tune',d:['Three towers still sing the wrong note. Ask Ilse in Sunspire.','Tune the three towers. Each one wants two right answers in a row.','All three towers sing again. Tell Ilse in Sunspire.'],at:'l2',rw:{xp:120,gold:8000,gems:40},pick:'tune',open:(p,st)=>!!p.clr.l4&&!!st.flags.met_ilse},
+ tune:{n:'Out of Tune',d:['Three towers still sing the wrong note. Ask Ilse in Sunspire.','Tune the three towers. Each one wants two right answers.','All three towers sing again. Tell Ilse in Sunspire.'],at:'l2',rw:{xp:120,gold:8000,gems:40},pick:'tune',open:(p,st)=>!!p.clr.l4&&!!st.flags.met_ilse},
  mirror:{n:'The Honest Mirror',d:['Fenn, the mirror maker in Sunspire, has a mirror he cannot sell. Ask him why.','Go to the mirror in the Prism Garden and beat your own team’s reflection.','Tell Fenn in Sunspire that you beat the mirror.'],at:'l3',rw:{xp:120,gems:80},open:(p,st)=>!!st.flags.met_ilse}});
 // which towers are left, in the journal and in the corner
 const _rlTideCluesL=rlTideClues;
-rlTideClues=function(p){_rlTideCluesL(p);const T=rlSt(p).side.tune;if(T&&T.s)RL_SIDE.tune.d[1]=`Tune the three towers. Each one wants two right answers in a row. Still out of tune: ${RL_TUNE.filter((q,i)=>!T.t[i]).map(q=>q[1]).join(', ')}.`};
+rlTideClues=function(p){_rlTideCluesL(p);const T=rlSt(p).side.tune;if(T&&T.s)RL_SIDE.tune.d[1]=`Tune the three towers. Each one wants two right answers. Still out of tune: ${RL_TUNE.filter((q,i)=>!T.t[i]).map(q=>q[1]).join(', ')}.`};
 RL_SPOTS.push((p,st,add)=>{if(!rlRegOpen(p,'l'))return;const M=rlMainNow(st),N=k=>({who:rlFolk(k),label:RL_CAST[k].n}),T=st.side.tune||{},Q=st.side.mirror||{};
   add('ilse',RL_SUNSPIRE.ilse,'npc',{...N('ilse'),mark:rlMark(M&&M.talk==='ilse'||rlSideOpen(p,'tune')&&T.s&&T.t.every(Boolean),rlSideOpen(p,'tune')&&!T.s)});
   add('fenn',RL_SUNSPIRE.fenn,'npc',{...N('fenn'),mark:rlMark(rlSideOpen(p,'mirror')&&Q.won,rlSideOpen(p,'mirror')&&!Q.s)});
@@ -119,9 +119,9 @@ RL_TOUCH.ilse=(p,st)=>{const M=rlMainNow(st),T=st.side.tune||(st.side.tune={});
   rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}};
 RL_TUNE.forEach(([,name],i)=>RL_TOUCH['tune'+i]=(p,st)=>{const T=st.side.tune;if(!T||!T.s||T.done||T.t[i])return{ok:false};
   const left=Math.ceil(((T.w||{})[i]-Date.now())/1000);if(left>0)return{ok:false,msg:`The tower is still ringing from the wrong note. Wait ${left} seconds, or try another one.`};
-  const s=S(ui.sId),ask=n=>rlScene({q:genQuestion((C(s.classId)||{level:2}).level),who:n?'One more, to hold the note':'The tower hums a sum',end:ok=>{p.math.tot++;if(ok){p.math.ok++;rlQ(p,'math',{});if(n){T.t[i]=1;rl3dSay('The note is right, and it holds. '+(T.t.every(Boolean)?'All three towers sing again. Tell Ilse.':'The tower sings.'))}else ask(1)}
-    else{(T.w||(T.w={}))[i]=Date.now()+20000;rl3dSay('The note slips away. Give the tower a moment, then try again.')}rlSave(ui.sId);rl3dPush()}});
-  ask(0);rlSceneShow();return{ok:true}});
+  const s=S(ui.sId),ask=n=>rlScene({q:genQuestion((C(s.classId)||{level:2}).level),who:n?'One more, to hold the note':'The tower hums a sum',end:ok=>{p.math.tot++;if(ok){p.math.ok++;rlQ(p,'math',{});if(n){T.t[i]=1;rl3dSay('The note is right, and it holds. '+(T.t.every(Boolean)?'All three towers sing again. Tell Ilse.':'The tower sings.'))}else{(T.h||(T.h={}))[i]=1;ask(1)}}
+    else{(T.w||(T.w={}))[i]=Date.now()+20000;rl3dSay(n?'The first note holds. Give the tower a moment, then try the second one.':'The note slips away. Give the tower a moment, then try again.')}rlSave(ui.sId);rl3dPush()}});
+  ask((T.h||{})[i]?1:0);rlSceneShow();return{ok:true}});
 RL_SAYS.fenn=(p,st)=>{const Q=st.side.mirror||{};return Q.done?'I put a cloth over that mirror. Some days I lift a corner of it.':Q.s?'The mirror stands in the Prism Garden. Bring your best, because it will.':'Mind your elbows in here. Everything breaks twice, once in front and once behind.'};
 RL_TOUCH.fenn=(p,st)=>{const Q=st.side.mirror||(st.side.mirror={});
   if(rlSideOpen(p,'mirror')&&!Q.s){Q.s=1;rlScene('mirror')}
