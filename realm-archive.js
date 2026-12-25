@@ -73,8 +73,10 @@ const RL_STORE={n:7,start:3,end:4,shelves:[[0,3,3,1],[1,2,3,0],[0,5,3,3],[0,1,2,
 function rlWingPath(){for(;;){const W=7,H=8,P=[[3,7]],has=(x,y)=>P.some(q=>q[0]===x&&q[1]===y);for(let i=0;i<40;i++){const[x,y]=P[P.length-1];if(!y)break;
       const M=[[1,0],[-1,0],[0,-1],[0,-1],[0,1]].map(([a,b])=>[x+a,y+b]).filter(([a,b])=>a>=0&&b>=0&&a<W&&b<H&&!has(a,b)&&[[1,0],[-1,0],[0,1],[0,-1]].filter(([u,v])=>has(a+u,b+v)).length===1);if(!M.length)break;P.push(M[Math.floor(Math.random()*M.length)])}
     if(P[P.length-1][1]===0&&P.length>=15&&P.length<=20)return P}}
+// Dot's tip: how the sentence really begins, counted from its first tile in the middle
+const rlWingTip=P=>rlDotSays('I say it to myself. Start in the middle, then '+P.slice(1,5).map(([x,y],i)=>x<P[i][0]?'left':x>P[i][0]?'right':y<P[i][1]?'up':'down').join(', ')+' …',1);
 function rlWingNew(o){return{v:2,k:{},hp:{},seen:{in:1},page:0,path:rlWingPath(),...o}}
-const RL_WINGRIDDLE=[['The gate is a sentence with holes in it: “Once there was a … “',['dot','dragon','king'],0],['“… and it waited for somebody to come and …“',['fight it','read on','lock the door'],1],['“But nobody ever wrote the …“',['next line','title','price'],0]];
+const RL_WINGRIDDLE=[['The gate is a sentence with holes in it: “Once there was a … ”',['dot','dragon','king'],0],['“… and it waited for somebody to come and …”',['fight it','read on','lock the door'],1],['“But nobody ever wrote the …”',['next line','title','price'],0]];
 RL_DUNGEON.a9={el:'light',sets:['archivist','focus','blade']};
 RL_MAZE.a9={n:'The Unwritten Wing',todo:z=>z.open?'Find the first page':!z.page?'Find the four sentence pieces':!z.shelf?'Get through the shelf store':z.shut&&Object.keys(z.k).length<z.shut?'Win a fight or rest, then try the gate again':'Answer the gate’s questions',cost:6,lv:42,key:'key7',locked:'Philippa, top of the Archive',make:rlWingNew,
   notes:()=>['A page forgets you when you turn your back. It takes three more pages before it remembers.','Take hold of a shelf by its end. It goes forward or back, and it never turns.','“Once there was a dot.” The rest of the page is white.'],
@@ -86,16 +88,17 @@ RL_MAZE.a9={n:'The Unwritten Wing',todo:z=>z.open?'Find the first page':!z.page?
     gate:{n:'Gate keepers',lv:43,m:[['golem','dark'],['treant','wind'],['drake','fire']]},warden:{n:'The Unfinished',lv:44,boss:1,m:[['specter','light'],['wisp','water'],['wolf','dark']]}},
   act(p,z,act,arg,done){const hurt=v=>{for(const h of p.team)z.hp[h]=Math.max(.1,(z.hp[h]==null?1:z.hp[h])-v)},quiet=msg=>{rlSave(ui.sId);rl3dPush();return{ok:true,msg}};
     if(act==='verse'){z['v'+arg]=1;return{...quiet('“'+RL_MAZE.a9.notes(z)[arg]+'”'),ms:7000}}
-    if(act==='slip'){z.slips=(z.slips||0)+1;hurt(.03);return quiet(z.slips===1?'White paper. It lets you sink in, and puts you back where you started.':z.slips===4?rlDotSays('Say it to yourself. Left, left, up, right … I do that, too.',1):'Not there. Back to the lectern.')}
+    if(act==='slip'){z.slips=(z.slips||0)+1;hurt(.03);return quiet(z.slips===1?'White paper. It lets you sink in, and puts you back where you started.':z.slips===4?rlWingTip(z.path):'Not there. Back to the lectern.')}
     if(act==='crossed'){if(z.cross)return{ok:false};z.cross=1;return done('The last word! The whole sentence turns black, and this time it stays.')}
     if(act==='nine'){if(z.page)return{ok:false};z.page=1;return done('“'+RL_NINESAY.join(' ')+'” The floor remembers itself. Far off, near the entrance, bars rise.')}
     if(act==='lost'){z.lost=(z.lost||0)+1;return quiet(z.lost===1?'Every page around you is white. The floor turns over, and you are back at the first one.':z.lost===4?rlDotSays('A page comes back after you leave three more. Go round in a circle, and it is there again.',1):'Nowhere left to go. Back to the first page.')}
     if(act==='store'){if(z.shelf)return{ok:false};z.shelf=1;return done('You squeeze out at the other side. Behind you, every shelf sinks into the floor, as if nothing had happened.')}
     if(act==='lock'){if(z.open)return{ok:false};if(!z.page||!z.shelf)return{ok:false,msg:'The gate is a sentence with three holes in it. You haven’t read enough yet to fill them in.'};
       if(z.shut&&Object.keys(z.k).length<z.shut)return{ok:false,msg:'The ink on the gate is still wet. It will let you try again after your next win, or after a rest at the fire.'};
-      const ask=i=>{const[q,o]=RL_WINGRIDDLE[i];rlScene({talk:[['dot',q]],opts:o.map((t,k)=>[t,()=>{z.said=(z.said||[]).slice(0,i).concat(k);if(i<2)ask(i+1);else{if(z.said.every((v,n)=>v===RL_WINGRIDDLE[n][2])){z.open=1;rlSave(ui.sId);rl3dPush();rl3dSay('The holes fill with ink, and the gate reads itself out loud. It is open.')}else{z.shut=Object.keys(z.k).length+1;hurt(.06);rlSave(ui.sId);rl3dPush();rl3dSay('The gate reads it, and shakes itself. That was not the sentence.')}}rlSceneShow()}])})};
+      const ask=i=>{const[q,o]=RL_WINGRIDDLE[i];rlScene({quiz:1,talk:[['dot',q]],opts:o.map((t,k)=>[t,()=>{z.said=(z.said||[]).slice(0,i).concat(k);if(i<2)ask(i+1);else{if(z.said.every((v,n)=>v===RL_WINGRIDDLE[n][2])){z.open=1;rlSave(ui.sId);rl3dPush();rl3dSay('The holes fill with ink, and the gate reads itself out loud. It is open.')}else{z.shut=Object.keys(z.k).length+1;hurt(.06);rlSave(ui.sId);rl3dPush();rl3dSay('The gate reads it, and shakes itself. That was not the sentence.')}}rlSceneShow()}])})};
       ask(0);rlSceneShow();return{ok:true}}
-    if(act==='fire'){z.shut=0;return null}
+    // a rest dries the ink on the gate, also when the team has nothing left to rest from
+    if(act==='fire'){const n=Object.keys(z.k).length,wet=z.shut&&n<z.shut;z.shut=0;return wet&&z.fire&&z.rest===n?done('The ink on the gate dries in the warmth of the fire. You can try the gate again.'):null}
     if(act==='crack'){if(z.crack)return{ok:false};z.crack=1;return done('The row of books swings back like a door. A secret room!')}
     if(act==='loot'&&(arg==='nook'||arg==='under'||arg==='chest')){const k='loot_'+arg,t=z.tier||0,first=z.tier==null;if(z[k])return{ok:false};z[k]=1;
       const rw=arg==='chest'?{gold:4000*(t+1),find:['a',3]}:arg==='nook'?{gems:first?70:10,tomes:3}:{core:['a',1],gems:first?60:10};
@@ -132,7 +135,7 @@ RL_TOUCH.mitten=(p,st)=>{const M=rlMainNow(st);if(!M||M.talk!=='mitten')return{o
   const ask=i=>{while(i<RL_JORYQ.length&&RL_JORYQ[i][4]&&!(st.side[RL_JORYQ[i][4]]||{}).done)i++;
     if(i>=RL_JORYQ.length){st.flags.met_mitten=1;rlStoryTick(p);rlSave(ui.sId);rl3dPush();rlSceneShow();return}
     const[q,o,a,yes]=RL_JORYQ[i],r=rlSeed('jory'+i+(ui.sId||'')+(st.jq||0)),L=o.map((t,k)=>[r(),k]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
-    rlScene({talk:[['dot',q]],opts:L.map(k=>[o[k],()=>{if(k===a){rlScene({talk:[['dot',yes]],end:()=>ask(i+1)})}else{st.jq=(st.jq||0)+1;rlScene({talk:[['dot','No … that doesn’t feel right. The mitten got a bit paler. Let me think again.']],end:()=>ask(i)})}rlSceneShow()}])})};
+    rlScene({quiz:1,talk:[['dot',q]],opts:L.map(k=>[o[k],()=>{if(k===a){rlScene({talk:[['dot',yes]],end:()=>ask(i+1)})}else{st.jq=(st.jq||0)+1;rlScene({talk:[['dot','No … that doesn’t feel right. The mitten got a bit paler. Let me think again.']],end:()=>ask(i)})}rlSceneShow()}])})};
   ask(0);rlSceneShow();return{ok:true}};
 
 /* ---------- the three endings ---------- */
@@ -142,7 +145,7 @@ function rlEnding(p,k){const st=rlSt(p),E=RL_ENDINGS[k],s=S(ui.sId);st.flags.end
   rlScene({talk:[['dot',E.dot],['jory','And you? What do they call somebody who finishes a story like that?'],['odette','The class will see it next to your name: “'+E.tn+'”.']],end:()=>{st.flags.met_lastline=1;rlStoryTick(p);rlSave(ui.sId);rl3dPush();rlSceneShow()}});
   rlSave(ui.sId);rl3dPush();rlSceneShow()}
 RL_TOUCH.lastline=(p,st)=>{const M=rlMainNow(st);if(!M||M.talk!=='lastline'){if(!st.flags.end)return{ok:false};rlScene({talk:[['dot','It says: “'+RL_ENDINGS[st.flags.end].line+'” I read it every time we come past.']]});rlSceneShow();return{ok:true}}
-  rlScene({talk:[['dot','All our lines are here. It even kept the crossed-out ones. And then there is this gap at the bottom.'],['dot','What do we write, Keeper? There is only room for one line.']],opts:Object.keys(RL_ENDINGS).map(k=>[RL_ENDINGS[k].b,()=>rlEnding(p,k)])});rlSceneShow();return{ok:true}};
+  rlScene({quiz:1,talk:[['dot','All our lines are here. It even kept the crossed-out ones. And then there is this gap at the bottom.'],['dot','What do we write, Keeper? There is only room for one line.']],opts:Object.keys(RL_ENDINGS).map(k=>[RL_ENDINGS[k].b,()=>rlEnding(p,k)])});rlSceneShow();return{ok:true}};
 
 // the boss's window stays shut while the story waits for its last line
 const _rlNodePanelA=rlNodePanel;
@@ -191,7 +194,7 @@ RL_TOUCH.thea=(p,st)=>{const M=rlMainNow(st),B=st.side.books||(st.side.books={})
 RL_BOOKS.forEach((q,i)=>RL_TOUCH['book'+i]=(p,st)=>{const B=st.side.books;if(!B||!B.s||B.b[i])return{ok:false};const w=B.w||(B.w={}),left=Math.ceil(((w[i]||0)-Date.now())/1000);
   if(left>0)return{ok:false,msg:'The stand is still sulking. Try again in '+left+' seconds.'};
   const r=rlSeed('books'+i+(ui.sId||'')+(B.m||0)),L=RL_BOOKS.map((_,k)=>k).filter(k=>!B.b[k]).map(k=>[r(),k]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
-  rlScene({talk:[['dot','A book stand! Which of the books is about '+RL_N[q.at].n+' and the land around it?']],opts:[...L.map(k=>[RL_BOOKS[k].t,()=>{
+  rlScene({quiz:1,talk:[['dot','A book stand! Which of the books is about '+RL_N[q.at].n+' and the land around it?']],opts:[...L.map(k=>[RL_BOOKS[k].t,()=>{
       if(k===i){B.b[i]=1;const n=B.b.filter(Boolean).length;rlScene({talk:[['dot','It fits! The title is coming back.'+(n<6?' That makes '+n+' of 6.':' That was the last one! Thea will be so pleased.')]]})}
       else{B.m=(B.m||0)+1;w[i]=Date.now()+20000;rlScene({talk:[['dot','Ow! It threw it at me. That book is about somewhere else.']]})}rlSave(ui.sId);rl3dPush();rlSceneShow()}]),['Not now',()=>{}]]});rlSceneShow();return{ok:true}});
 RL_SAYS.jory7=(p,st)=>{const G=st.side.page||{};return rlSideOpen(p,'page')?'The last clue I have is: '+RL_PAGECLUE[G.n]:st.flags.end?'I went home on Sunday. I knocked three times, and then once more. … It was a good Sunday.':'I’m all right. Really. Go and read it a story.'};

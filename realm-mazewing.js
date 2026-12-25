@@ -52,6 +52,8 @@ export const WING={X0:7000,LAY,NICHES,MAPS,look:{stone:'#c9b391',floor:'#b98d5e'
       // the one they look at
       grip=()=>grips().map(q=>[Math.sin(me.yaw)*q.dir[0]+Math.cos(me.yaw)*q.dir[1],q]).filter(q=>q[0]>.6).sort((a,b)=>b[0]-a[0]).map(q=>q[1])[0];
     const move=(q,pull)=>{S.mv={i:q.i,o:S.o[q.i],d:pull?-q.d:q.d,t:0,pull,x:me.x,z:me.z,dir:q.dir};S.lean=0;return null};
+    // on an upright phone the team's bars lie over the left side, where the sentence, the nine rooms and the shelves are: until a room is done only Leave and the goal stay
+    if(!document.getElementById('mzseecss')){const c=document.createElement('style');c.id='mzseecss';c.textContent='@media(orientation:portrait){.mz.see{flex-direction:row;align-items:center}.mz.see>*{display:none}.mz.see>button:first-of-type,.mz.see>p.v:first-of-type{display:block}.mz.see>p.v{max-width:none}}';document.head.appendChild(c)}
     return{open:s=>({page:!!s.page}),
       far:()=>P.far,   // from the lectern the whole sentence can be seen
       lock(p,{real,d}){for(const q of[-1,1]){const b=real('maze-a-askdoor',{col:CASE[0],shape:b=>b.scale(.49,.45,.4)});b.position.set(q*.69,.95,0);(d.tags=d.tags||[]).push(b);p.add(b)}},
@@ -99,12 +101,12 @@ export const WING={X0:7000,LAY,NICHES,MAPS,look:{stone:'#c9b391',floor:'#b98d5e'
         P.i=-1;fresh();rack()},
       spots(k,s,add,p){if(k==='green'&&!s.shelf&&!S.mv){add(p.cord.position,1.9,'Pull the cord: every shelf rolls back',()=>{rack();return null});const q=grip();if(q&&q.back)add({x:me.x,z:me.z},1,'Pull the shelf',()=>move(q,true))}},
       sync(s){Z.sheet.visible=Z.stand.visible=!s.cross;paint();if(s.shelf)Z.shelves.forEach(q=>{if(q.solid){A.dropSolid(q.solid);q.solid=null}});if(Z.odd)Z.odd.visible=!s.crack},
-      hud(s,box){if(s.page&&!s.open){const q=document.createElement('p');q.textContent=s.shelf?'The gate past the critics wants a sentence':'The store behind the copy desks leads on';box.appendChild(q)}},
+      hud(s,box){box.classList.toggle('see',Z.room==='hush'&&!s.cross||Z.room==='ink'&&!s.page||Z.room==='green'&&!s.shelf);if(s.page&&!s.open){const q=document.createElement('p');q.textContent=s.shelf?'The gate past the critics wants a sentence':'The store behind the copy desks leads on';box.appendChild(q)}},
       enter(){P.i=-1;P.show=0;fresh();if(!st().shelf)rack()},
       into(k,s){K.hud();if(k!=='ink'&&Q.at>=0)fresh();if(k!=='hush')P.i=-1;if(k==='hush'&&!s.cross)say('White paper, right across the hall. Somebody left a sentence on the lectern. Stand in the ring and look.',4600);if(k==='ink'&&!s.page)say('Four pieces of a sentence. Read them in the right order. A room turns white when you leave it, and three stay white.',5200);if(k==='green'&&!s.shelf)say('Walk against the end of a shelf to push it. Stand at the end and '+(document.body.classList.contains('touch')?'tap the button':'press F')+' to pull it.',4600)},
       step(dt,now,k,s,quiet,p){
         // the sentence: whole while the student stands at the lectern, then gone in a second and a half
-        const[hx,hz]=here('hush');if(!s.cross){const look=k==='hush'&&Math.hypot(hx-LECTERN[0],hz-LECTERN[1])<LOOK;P.show=look?1:Math.max(0,P.show-dt/1.5);P.far+=((look?17:0)-P.far)*Math.min(1,dt*3);if(look)P.i=-1;
+        const[hx,hz]=here('hush');if(!s.cross){const look=k==='hush'&&Math.hypot(hx-LECTERN[0],hz-LECTERN[1])<LOOK;P.show=look?1:Math.max(0,P.show-dt/1.5);P.far+=((look?innerWidth<innerHeight?20:17:0)-P.far)*Math.min(1,dt*3);if(look)P.i=-1;
           Z.steps.forEach((t,i)=>{const o=i<=P.i?1:P.show;t.visible=o>.01;t.userData.forEach(m=>m.opacity=o)});
           if(k==='hush'&&!quiet&&hz<PAPER&&hz>-PAPER&&Math.abs(hx)<7.3&&me.jy<.15){const L=path(),near=L.findIndex((q,i)=>i<=P.i+1&&onTile(q,hx,hz,0)),ok=near>=0?near:L.findIndex((q,i)=>i<=P.i+1&&onTile(q,hx,hz,.34));
             if(ok<0){P.i=-1;put0('hush',LECTERN[0]-1.7,LECTERN[1]-.2,Math.PI);told(act('slip'))}else{if(near>P.i)P.i=near;if(P.i===L.length-1)told(act('crossed'))}}}

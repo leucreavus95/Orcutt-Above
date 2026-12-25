@@ -147,7 +147,7 @@ RL_TOUCH.halla=(p,st)=>{rlSays(p,'halla','halla');rlSceneShow();return{ok:true}}
 // the pieces of a sentence, picked one after another; only at the end does it turn out whether it makes sense
 function rlThaw(p,i,got){const st=rlSt(p),W=st.side.words,Q=RL_FROZEN[i],n=Q.t.length,said=got.map(k=>Q.t[k]).join(' ');
   if(got.length<n){const r=rlSeed('ice'+i+(ui.sId||'')+(W.m||0)),left=Q.t.map((t,k)=>k).filter(k=>!got.includes(k)).map(k=>[r(),k]).sort((a,b)=>a[0]-b[0]).map(q=>q[1]);
-    rlScene({talk:[['dot',said?'“'+said+' …” What comes next?':'It’s melting! There are '+n+' pieces. Which one comes first?']],opts:left.map(k=>[Q.t[k],()=>{rlThaw(p,i,got.concat(k));rlSceneShow()}])});return}
+    rlScene({quiz:1,talk:[['dot',said?'“'+said+' …” What comes next?':'It’s melting! There are '+n+' pieces. Which one comes first?']],opts:left.map(k=>[Q.t[k],()=>{rlThaw(p,i,got.concat(k));rlSceneShow()}])});return}
   if(got.every((k,j)=>k===j)){W.t[i]=1;rlScene({talk:[['dot','“'+said+'”'],['dot',Q.end],...(W.t.every(Boolean)?[['dot','That was the last one! Back to Sanna.']]:[])]})}
   else{W.m=(W.m||0)+1;(W.w||(W.w={}))[i]=Date.now()+20000;rlScene({talk:[['dot','“'+said+'” … No. Nobody talks like that.'],['dot','Oh! It has frozen again. Give the coals a moment to get hot.']]})}
   rlSave(ui.sId);rl3dPush()}
