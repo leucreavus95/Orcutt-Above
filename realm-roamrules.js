@@ -6,7 +6,7 @@
    class, or in the page for a mock.
    Where it walks comes from the clock alone (roamAt), so every page and the server agree without telling each other.
      new Roam({now, tell(id,msg), where(id), rnd})   now: milliseconds, the time of day   where: {x,z} of a student, or null
-     say(id, msg)   a student did something          leave(id)   they are gone     meet(id, key)   they are back, on a new connection
+     say(id, msg)   a student did something          leave(id, broke)   they are gone (broke: their line did, so they may be back)      meet(id, key)   they are back, on a new connection
      tick()         several times a second
    Every message carries k: 'rb' for Boulderback, 'rb:' and the land for the others (tagOf).  From students:  a:'in' {n: name, p: gear, 0 to 1}   a:'out'
      a:'ans' {ok, q: how much of the quick time was left, 0 to 1}   a:'hurt'   a:'get' {i: shard}
@@ -14,11 +14,13 @@
      e:'hit' with id 'npc0' to 'npc4': a villager's
      e:'shard' / 'got'   e:'stone' {on}   e:'end' the scores and the gold
      (ago: ms since the end, for a student who wasn't connected then)
-   Its health, and what cracks its test, go by how many are in the fight right now: who stays behind never has to do the share of those who left.
+   Its health, and what cracks its test, go by how many are fighting right now: nobody has to do the share of those who left, or who only stand there (RB.idle).
    Fair for new students: what counts is their own right answers. Gear adds at most RB.gear.
    ================================================================ */
-export const RB={rest:20*60e3,shy:45e3,hp:1500,time:300e3,join:16,far:48,hit:100,quick:.5,streak:.1,most:.5,gear:.25,shard:.5,weak:2,weakFor:8000,stoneFor:30e3,need:2,downFor:3400,again:700,wrong:[4000,8000,12000],
+export const RB={rest:20*60e3,shy:45e3,hp:1500,time:300e3,join:16,far:48,hit:100,quick:.5,streak:.1,most:.5,gear:.25,shard:.5,weak:2,weakFor:8000,stoneFor:30e3,need:2,downFor:3400,again:700,idle:40e3,alone:20e3,hold:75e3,wrong:[4000,8000,12000],
   enough:3,gold:{base:600,share:900,top:300,lost:.5},speed:9,reach:22};
+// idle: so long (ms) without an answer, and a student no longer counts until the next one. A question gives 30 s at most.
+// alone: so long he waits when nobody is left. hold: and so long when a line broke, because a whole class can lose the wifi at once
 /* Villagers come along while few students fight a boss (Albert, Dec 22, 2026: "3-5 total. if there are at least 5 players present, no
    villagers join in. I want their damage to be almost non existent"). of: how many come for n students in the fight. Together they
    take hit off its health every so often (ms), when one right answer takes RB.hit or more. They never crack its test, never give
@@ -141,8 +143,9 @@ const turn=a=>Math.atan2(sin(a),cos(a));
 export class Roam{
   constructor({now,tell,where,rnd=Math.random,boss}){Object.assign(this,{now,tell,where,rnd,boss,k:tagOf(boss),R:{...RB,...boss.rb}});this.start()}
   start(){Object.assign(this,{on:'roam',who:new Map(),hp:this.R.hp,top:this.R.hp,stone:null,weak:0,act:null,next:0,end:0,shards:[],seq:0,last:'',go:null,home:null,stones:0,rows:null,back:0,alone:0,dirty:false});this.state()}
-  // until: it was beaten before this was made, and comes back then
-  away(until){this.on='beaten';this.back=until}
+  // until: it was beaten before this was made, and comes back then. past: what past() gave when that fight ended, so whoever missed the end can still be paid
+  away(until,past){this.on=past&&!past.won?'gone':'beaten';this.back=until;if(!past)return;this.endAt=past.endAt;this.rows=past.rows.map(({key,...r})=>{this.who.set(r.id,{key,n:r.n,dmg:r.dmg,right:r.right,streak:0,in:false});return r})}
+  past(){return{won:this.on==='beaten',endAt:this.endAt,rows:this.rows.map(r=>({...r,key:this.who.get(r.id).key}))}}
   /* ---------- where the boss is ---------- */
   // the way it is on: of several leaps in a row the one it is in, or the last one it made
   leg(t=this.now()){const g=this.go;if(!g||!g.hops)return g;return g.hops.filter(h=>h.t<=t).pop()||{a:g.hops[0].a,b:g.hops[0].a,t,ms:0}}
@@ -152,21 +155,21 @@ export class Roam{
   to(x,z,speed,wait=0){const t=this.now()+wait,p=this.at(this.now()),d=hypot(x-p.x,z-p.z);this.go={a:[p.x,p.z],b:[x,z],t,ms:d/speed*1000}}
   /* ---------- messages ---------- */
   all(m){for(const id of this.hears?this.hears():this.who.keys())this.tell(id,{k:this.k,...m})}
-  state(id){if(this.back&&this.now()>=this.back)return this.start();const t=this.now(),g=this.leg(t),m={k:this.k,e:'s',on:this.on,t,back:max(0,this.back-t),hp:round(this.hp),top:this.top,left:this.end?this.end-t:0,go:g&&{a:g.a,b:g.b,gone:t-g.t,ms:g.ms,up:g.up},stone:this.stone&&{got:this.stone.got,need:this.stone.need,at:this.stone.at},weak:max(0,this.weak-t),shards:this.shards,help:this.on==='fight'?HELP.of(this.in().length):0,
-      who:[...this.who].map(([i,w])=>({id:i,n:w.n,dmg:round(w.dmg),right:w.right,streak:w.streak,in:w.in})),rows:this.rows};this.dirty=false;if(id!=null)this.tell(id,m);else this.all(m)}
+  state(id){if(this.back&&this.now()>=this.back)return this.start();const t=this.now(),g=this.leg(t),m={k:this.k,e:'s',on:this.on,t,back:max(0,this.back-t),hp:round(this.hp),top:this.top,left:this.end?this.end-t:0,go:g&&{a:g.a,b:g.b,gone:t-g.t,ms:g.ms,up:g.up},stone:this.stone&&{got:this.stone.got,need:this.stone.need,at:this.stone.at},weak:max(0,this.weak-t),shards:this.shards,help:this.on==='fight'?HELP.of(this.busy().length):0,
+      who:[...this.who].map(([i,w])=>({id:i,n:w.n,dmg:round(w.dmg),right:w.right,streak:w.streak,in:w.in,...(w.in&&this.on==='fight'&&!this.awake(w)?{idle:true}:{})})),rows:this.rows};this.dirty=false;if(id!=null)this.tell(id,m);else this.all(m)}
   /* ---------- what students do ---------- */
   say(id,m){const w=this.who.get(id),t=this.now();if(!m)return;if(this.back&&t>=this.back)this.start();
     if(m.a==='look')return this.state(id);
     // key: who it is, from whoever keeps the fight. The same student on a new connection goes on where they were
     if(m.a==='in'){if(!/roam|fight/.test(this.on))return;const p=this.where(id),b=this.at();if(!p||hypot(p.x-b.x,p.z-b.z)>this.R.join+4||this.on==='roam'&&b.meadow<0)return;
       const old=!w&&m.key&&[...this.who].find(([,o])=>o.key===m.key&&!o.in);if(old){this.renamed(old[0],id);old[1].in=true}else if(w)w.in=true;else{this.who.set(id,{key:m.key,n:String(m.n||'Student').slice(0,24),p:cut(m.p,0,1)*this.R.gear,dmg:0,right:0,wrong:0,miss:0,streak:0,best:0,boost:false,down:0,last:0,in:true})}
-      if(this.on==='roam'){this.on='fight';this.end=t+this.R.time;const h=this.boss.stops[b.meadow].at;this.home=[h[0],h[1],FIGHT_IN];this.run=max(FIGHT_IN,h[2]-3);this.go={a:[b.x,b.z],b:[b.x,b.z],t,ms:0};this.next=t+3500;this.helpAt=t+HELP.first}this.share();return this.state()}
+      if(this.on==='roam'){this.on='fight';this.end=t+this.R.time;const h=this.boss.stops[b.meadow].at;this.home=[h[0],h[1],FIGHT_IN];this.run=max(FIGHT_IN,h[2]-3);this.go={a:[b.x,b.z],b:[b.x,b.z],t,ms:0};this.next=t+3500;this.helpAt=t+HELP.first}this.who.get(id).at=t;this.share();return this.state()}
     if(!w||!w.in||this.on!=='fight')return;
     if(m.a==='out'){this.leave(id);return this.state()}
     if(m.a==='hurt'){if(t<w.down)return;w.down=t+this.R.downFor;w.streak=0;this.all({e:'down',id,ms:this.R.downFor});this.dirty=true;return}
     if(m.a==='get'){const i=this.shards.findIndex(s=>s.i===m.i);if(i<0)return;const s=this.shards[i],p=this.where(id);if(!p||hypot(p.x-s.x,p.z-s.z)>4)return;this.shards.splice(i,1);w.boost=true;this.all({e:'got',i:s.i,id});return}
     if(m.a==='ans')this.answer(id,w,m,t)}
-  answer(id,w,m,t){if(t<w.down||t-w.last<this.R.again)return;w.last=t;if(!m.ok){w.last=t+this.R.wrong[min(w.miss++,this.R.wrong.length-1)]-this.R.again;w.wrong++;w.streak=0;this.dirty=true;return}w.miss=0;   // guessing costs time, and more each time in a row
+  answer(id,w,m,t){if(t<w.down||t-w.last<this.R.again)return;w.last=w.at=t;this.share();if(!m.ok){w.last=t+this.R.wrong[min(w.miss++,this.R.wrong.length-1)]-this.R.again;w.wrong++;w.streak=0;this.dirty=true;return}w.miss=0;   // guessing costs time, and more each time in a row
    
     let d=this.R.hit*(1+this.R.quick*cut(m.q,0,1))*(1+min(this.R.most,this.R.streak*w.streak))*(1+w.p);const boost=w.boost;if(boost){d*=1+this.R.shard;w.boost=false}
     w.right++;w.streak++;w.best=max(w.best,w.streak);const weak=t<this.weak;
@@ -177,14 +180,16 @@ export class Roam{
     const line=this.top*[2/3,1/3][this.stones];   // its skin turns to stone twice, at two thirds and at one third
     this.hp=max(this.stones<2?line:0,this.hp-d);this.all({e:'hit',id,d,boost,weak,hp:round(this.hp),top:this.top});this.dirty=true;
     if(this.hp<=0)return this.finish(true);
-    if(this.stones<2&&this.hp<=line){this.stones++;this.weak=0;this.act=null;this.stone={got:0,need:this.R.need*max(1,this.in().length),end:t+this.R.stoneFor,...this.trial(t)};this.next=t+3200;this.halt();this.all({e:'stone',on:true,need:this.stone.need,at:this.stone.at})}}
+    if(this.stones<2&&this.hp<=line){this.stones++;this.weak=0;this.act=null;this.stone={got:0,need:this.R.need*max(1,this.busy().length),end:t+this.R.stoneFor,...this.trial(t)};this.next=t+3200;this.halt();this.all({e:'stone',on:true,need:this.stone.need,at:this.stone.at})}}
   // what is special about this boss's class test
   trial(t){const T=this.boss.test||{},[hx,hz]=this.home,o={};if(T.each)o.by={};if(T.lit){const k=this.rnd()*6.283;o.at=Array.from({length:T.lit},(_,i)=>{const a=k+i*6.283/T.lit;return[r2(hx+cos(a)*6.5),r2(hz+sin(a)*6.5),2.4]})}return o}
   crack(t){this.stone=null;this.weak=t+this.R.weakFor;this.next=max(this.next,this.weak+800);this.act=null;this.all({e:'stone',on:false,weak:this.R.weakFor})}
   in(){return[...this.who].filter(([,w])=>w.in)}
-  leave(id){const w=this.who.get(id);if(w&&w.in){w.in=false;w.streak=0;this.dirty=true;if(this.on==='fight')this.share()}}
+  awake(w){return this.now()-w.at<this.R.idle}
+  busy(){return this.in().filter(([,w])=>this.awake(w))}   // in the fight, and not only standing there
+  leave(id,broke){const w=this.who.get(id);if(w&&w.in){w.in=false;w.broke=!!broke;w.streak=0;this.dirty=true;if(this.on==='fight')this.share()}}
   // one student more or fewer: more or less health, as much of it gone as before, and as many answers more or fewer for its test
-  share(){const n=max(1,this.in().length),top=this.R.hp*n,more=n-round(this.top/this.R.hp);if(!more)return;this.hp*=top/this.top;this.top=top;const s=this.stone;if(s){s.need=max(1,s.need+more*this.R.need);if(s.got>=s.need)this.crack(this.now())}}
+  share(){const n=max(1,this.busy().length),top=this.R.hp*n,more=n-round(this.top/this.R.hp);if(!more)return;this.dirty=true;this.hp*=top/this.top;this.top=top;const s=this.stone;if(s){s.need=max(1,s.need+more*this.R.need);if(s.got>=s.need)this.crack(this.now())}}
   // the same student under a new id
   renamed(old,id){const w=this.who.get(old),by=this.stone&&this.stone.by;this.who.delete(old);this.who.set(id,w);if(by&&by[old]){by[id]=by[old];delete by[old]}for(const r of this.rows||[])if(r.id===old)r.id=id}
   // a student is on the line again: what they did stays theirs, and if the fight ended without them they hear how
@@ -195,14 +200,15 @@ export class Roam{
     if(this.on!=='fight')return;
     for(const[id,w]of this.in()){const p=this.where(id),b=this.at();if(!p||hypot(p.x-b.x,p.z-b.z)>this.R.far){this.leave(id)}}
     if(t>=this.end)return this.finish(false);
-    if(!this.in().length){this.alone=this.alone||t;if(t-this.alone>20e3)return this.finish(false)}else this.alone=0;
+    if(!this.in().length){this.alone=this.alone||t;if(t-this.alone>([...this.who.values()].some(w=>w.broke)?this.R.hold:this.R.alone))return this.finish(false)}else this.alone=0;
+    this.share();if(this.on!=='fight')return;
     if(this.stone&&t>this.stone.end){this.stone=null;this.all({e:'stone',on:false,weak:0});this.dirty=true;if(this.boss.test&&this.boss.test.burst){this.act={t:t+3500};this.next=t+4500;this.all({e:'move',m:'burst',rings:1,in:1500,gap:0})}}
     if(this.act&&t>=this.act.t){const a=this.act;this.act=null;if(a.leaves&&this.shards.length<2){const c=a.leaves,s={i:++this.seq,x:c[0],z:c[1]};this.shards.push(s);this.all({e:'shard',s})}}
     this.help(t);
     if(!this.act&&t>=this.next)this.move(t);
     if(this.dirty&&t-(this.told||0)>400){this.told=t;this.state()}}
   // the villagers' small hits stop short of the next third, and of the end: those belong to the students
-  help(t){const n=HELP.of(this.in().length);if(!n||t<this.helpAt)return;this.helpAt=t+HELP.every;if(this.stone)return;const line=this.stones<2?this.top*[2/3,1/3][this.stones]:0;
+  help(t){const n=HELP.of(this.busy().length);if(!n||t<this.helpAt)return;this.helpAt=t+HELP.every;if(this.stone)return;const line=this.stones<2?this.top*[2/3,1/3][this.stones]:0;
     if(this.hp-HELP.hit<=line+1)return;this.hp-=HELP.hit;this.all({e:'hit',id:'npc'+(this.rnd()*n|0),d:HELP.hit,hp:round(this.hp),top:this.top})}
   move(t){const S=this.in().map(([id])=>this.where(id)).filter(Boolean);if(!S.length){this.next=t+1000;return}
     const pick=S[this.rnd()*S.length|0],b=this.at(t),K=(this.stone&&this.boss.calm||this.boss.moves).filter(k=>k!==this.last&&(!MOVES[k].can||MOVES[k].can(S,b,pick))),kind=K[this.rnd()*K.length|0]||this.boss.moves[0];this.last=kind;
