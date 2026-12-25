@@ -6,15 +6,15 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {rigSheep,stepSheep} from './realm-sheep.js?v=202612252033';
-import {makeFire} from './realm-fire.js?v=202612252033';
-import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612252033';
-import {GATEWAY,offLeaf} from './realm-village.js?v=202612252033';
-import {fuse,inTurn,waitingTurns,turnUsed,turnDone} from './realm-light.js?v=202612252033';
-import {darkOf,hushModel} from './realm-dark.js?v=202612252033';
-import {coldOf,fireBowl} from './realm-cold.js?v=202612252033';
-import {goalsOf} from './realm-campgoals.js?v=202612252033';
-import {shelvesOf} from './realm-shelves.js?v=202612252033';
+import {rigSheep,stepSheep} from './realm-sheep.js?v=202612251738';
+import {makeFire} from './realm-fire.js?v=202612251738';
+import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612251738';
+import {GATEWAY,offLeaf} from './realm-village.js?v=202612251738';
+import {fuse,inTurn,waitingTurns,turnUsed,turnDone} from './realm-light.js?v=202612251738';
+import {darkOf,hushModel} from './realm-dark.js?v=202612251738';
+import {coldOf,fireBowl} from './realm-cold.js?v=202612251738';
+import {goalsOf} from './realm-campgoals.js?v=202612251738';
+import {shelvesOf} from './realm-shelves.js?v=202612251738';
 // what the gate doors are dyed with, by land
 const DOOR={g:'#ffffff',e:'#b08a80',t:'#cfe0dc',l:'#ffe2ac',d:'#a99cc8',s:'#cfe0f0',a:'#e8b890'};
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -61,6 +61,7 @@ export function makeCamps(A,spots){
      Then it walks back, and notices nobody until it is there. */
   const FAR=14,LONG=9,BACK=2.2,VIEW=7,HALF=.95,RUN=(A.PACE.walk+A.PACE.run)/2;   // RUN: faster than this counts as running
   const ASIDE=[0,.45,-.45,.9,-.9,1.4,-1.4,1.9,-1.9,2.4,-2.4];
+  const WATCH={g:{id:'owl',el:'wind'},e:{id:'imp',el:'fire'},t:{id:'wisp',el:'water'}},BESIDE_HORN=.4;
   function makePack(o){// o: m (monsters), lead (which of them stands here), x, z, yaw, reg, cap, boss, sleep, path
     const P={...o,hx:o.x,hz:o.z,yaw0:o.yaw,st:'idle',t:Math.random()*6,cd:0,g:new THREE.Group(),ms:[]};scene.add(P.g);
     // Only the leader stands in the world. The others of the pack join in the fight, so places don't get crowded.
@@ -243,7 +244,7 @@ export function makeCamps(A,spots){
     for(const P of c.packs)if(P.lure&&(P.gone||P.lure.t<=0))unlure(P);
     if(!quiet){const hot=nearFire(c,lx,lz);c.warm=Math.max(0,Math.min(1,c.warm+(hot?.4:!inn?.5:-(blow?2.4:1)/COLD)*dt))}
     if(inn&&!c.told){c.told=1;say(D.gust?'The wind howls up here. It will blow out every fire you light, so light one when it has just been.':'It is bitterly cold. Light the fire bowls and warm up between fights.',4600)}
-    if(raid&&c.warm<NUMB&&!c.numb){c.numb=1;say('Your fingers are going stiff. A fight that starts now starts badly.',3000)}else if(c.warm>.6)c.numb=0;
+    if(raid&&c.warm<NUMB&&!c.numb&&c.packs.some(P=>!P.gone)){c.numb=1;say('Your fingers are going stiff. A fight that starts now starts badly.',3000)}else if(c.warm>.6)c.numb=0;
     if(inn&&!quiet&&c.warm<=0){toGate(c.id);say('You freeze up and wake outside the gate. Go from fire to fire.',4200);return}
     const show=raid&&(dp>-5||c.warm<1);if(FROST){if(show&&!quiet){const L=c.heat.filter(h=>h.t>0).map(h=>[...((q)=>[q[0],c.h+.6,q[1]])(at(c,h.x,h.z)),HOT+.8]);L.push((q=>[q[0],c.h+.6,q[1],HOT+.6])(at(c,...c.fireAt)));
         FROST.draw('camp',now,{w:c.warm,see:D.white?8.5:0,wind:blow?1:warn?.45:D.white?.6:.12,lights:L,text:blow?'The wind bites!':warn?'The wind is coming':''});c.frosted=true}else if(c.frosted&&!show){FROST.off('camp');c.frosted=false}}}
@@ -296,7 +297,8 @@ export function makeCamps(A,spots){
     // the horn tower and its lamp
     if(D.tower){const[tx,tz]=c.tower=c.k.tower,t=new THREE.Group(),foot=buildTower(A,c.id,c.tower,g);t.position.set(tx,0,tz);
       c.hornG=A.piece('camp-horn');c.hornG.position.set(0,4.55,.8);c.hornG.rotation.y=Math.PI/2;c.hornG.scale.setScalar(.85);t.add(c.hornG);g.add(t);A.solidC(...at(c,tx,tz),foot);
-      const lm=D.packs[0].m[0];c.look=A.figure(1.2);c.lookModel=()=>{c.lookModel=null;A.enemyModel(c.look,lm,1.2,c.id[0])};scene.add(c.look);
+      // on watch: whoever flies or climbs in that land, or else the first of the gate guards. It stands back from the horn
+      const lm=WATCH[c.id[0]]||D.packs[0].m[0];c.perch=[tx,tz-BESIDE_HORN];c.look=A.figure(1.2);c.lookModel=()=>{c.lookModel=null;A.enemyModel(c.look,lm,1.2,c.id[0])};scene.add(c.look);
       c.lamp=new THREE.Mesh(new THREE.CircleGeometry(2.1,28).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#fff2a0',transparent:true,opacity:.34,depthWrite:false}));c.lamp.position.y=.12;g.add(c.lamp)}
     // the banner on its pole changes when the camp is won. The pole stands on the ground, just inside the right gatepost.
     // Both clear away as early as a tree in front of the camera, or the cloth fills the screen of a phone held sideways
@@ -487,7 +489,7 @@ export function makeCamps(A,spots){
       if(D.done||quiet||c.blast){for(const P of c.packs)if(!P.gone)P.step(0,now,0);if(c.blast)blast(c,dt);continue}
       const[lx,lz]=local(c,me.x,me.z),inC=depth(c.k.poly,lx,lz)>-.5,left=c.packs.map((P,i)=>P.gone?-1:i).filter(i=>i>=0),raid=c.open&&!c.wait&&(!c.shut||inC||left.some(i=>/alert|chase/.test(c.packs[i].st)));   // nobody notices a student behind the shut gate
       // the lamp of the lookout sweeps the yard
-      if(c.look){c.look.position.set(...(q=>[q[0],c.h+4.6,q[1]])(at(c,...c.tower)));if(!c.off&&left.length){const [mx,mz,ax,az]=c.k.lamp||[0,0,c.r*.52,c.r*.55],px=mx+Math.sin(now*.00052)*ax,pz=mz+Math.cos(now*.00037+1)*az;c.lamp.position.x=px;c.lamp.position.z=pz;
+      if(c.look){c.look.position.set(...(q=>[q[0],c.h+4.6,q[1]])(at(c,...c.perch)));if(!c.off&&left.length){const [mx,mz,ax,az]=c.k.lamp||[0,0,c.r*.52,c.r*.55],px=mx+Math.sin(now*.00052)*ax,pz=mz+Math.cos(now*.00037+1)*az;c.lamp.position.x=px;c.lamp.position.z=pz;
         const M=c.look.userData.model;if(M){const[wx,wz]=at(c,px,pz);M.yaw+=wrap(Math.atan2(wx-c.look.position.x,wz-c.look.position.z)-M.yaw)*Math.min(1,dt*3);A.modelAnim(M,'pose',1);A.modelTurn(M,dt);M.mx.update(dt)}   // the lookout follows its own light
         
           const lit=raid&&!A.peace()&&inC&&Math.hypot(lx-px,lz-pz)<2.1;c.hot=lit?c.hot+dt:Math.max(0,c.hot-dt*2);c.lamp.material.color.set(c.hot>.05?'#ff8a5a':'#fff2a0');

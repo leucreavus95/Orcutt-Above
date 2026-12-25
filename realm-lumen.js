@@ -47,7 +47,7 @@ Object.assign(RL_CAMPS,{
  l7:{r:14.5,cost:6,goal:'Free Maud and take her key',who:'maud',tower:0,beams:[{at:[0,1],a:0,sw:0,sp:.42},{at:[11.2,5.4],a:-112,sw:34,sp:.45},{at:[-11.2,5.6],a:112,sw:34,sp:.38}],packs:[
    {n:'Gate guards',at:[1.6,6.3],face:0,lv:21,m:[['golem','light'],['specter','light'],['owl','light']]},
    {n:'Campfire crew',at:[9.4,-1.6],face:-70,lv:21,m:[['drake','light'],['wisp','light'],['specter','light'],['owl','light']]},
-   {n:'Lamp turners',at:[-9.4,-1.2],face:70,lv:22,m:[['wisp','light'],['drake','light'],['wisp','light']]},
+   {n:'Lamp turners',at:[-9.4,-1.2],face:70,lv:22,lead:0,m:[['wisp','light'],['drake','light'],['wisp','light']]},
    {n:'The captain',at:[-1.6,-6.4],face:0,lv:23,cap:'Seraph Vane',m:[['specter','light'],['golem','light'],['drake','light']]}]}});
 
 /* ---------- the Gleaming Vault ----------
@@ -62,8 +62,8 @@ RL_MAZE.l6={n:'Gleaming Vault',todo:z=>z.open?'Find the Judge’s Lens':!z.sun?'
   rooms:{in:{c:0,r:0,n:'The bright door'},store:{c:1,r:0,n:'The lost lenses'},shade:{c:-1,r:0,n:'Hall of shade'},guard:{c:-2,r:0,n:'Guard room'},twin:{c:-2,r:1,n:'The glass twin'},fire:{c:-1,r:1,n:'A quiet corner'},red:{c:0,r:1,n:'The red lamp'},
     blue:{c:-1,r:2,n:'The blue lamp'},green:{c:0,r:2,n:'The green lamp'},cut:{c:1,r:2,n:'The glass cutters'},chest:{c:-2,r:2,n:'Treasure'},gate:{c:0,r:3,n:'Gate keepers'},warden:{c:1,r:3,n:'The empty court'},nook:{c:1,r:9,n:'Secret: behind the cutters'},under:{c:1,r:9,n:'Secret: over the white bridge'}},
   links:[['in','shade'],['in','store'],['in','red'],['shade','guard'],['guard','twin','pk_guard'],['twin','fire','sun'],['fire','red'],['twin','chest','ask'],['fire','blue'],['red','green'],['blue','green'],['green','cut'],['store','under'],['cut','nook','crack'],['green','gate','lock'],['gate','warden','pk_gate']],
-  packs:{store:{n:'Sleeping owls',lv:21,sleep:1,m:[['owl','light'],['owl','light'],['owl','light']]},guard:{n:'Vault guards',lv:21,m:[['golem','light'],['wisp','light'],['drake','light']]},
-    blue:{n:'The lamp thieves',lv:22,who:'lamp thieves',m:[['drake','light'],['specter','light'],['wisp','light']]},cut:{n:'The glass cutters',lv:22,who:'glass cutters',m:[['golem','light'],['owl','light'],['specter','light']]},
+  packs:{store:{n:'Sleeping owls',lv:21,sleep:1,m:[['owl','light'],['owl','light'],['owl','light']]},guard:{n:'Vault guards',lv:21,lead:1,m:[['golem','light'],['wisp','light'],['drake','light']]},
+    blue:{n:'The lamp thieves',lv:22,who:'lamp thieves',m:[['drake','light'],['specter','light'],['wisp','light']]},cut:{n:'The glass cutters',lv:22,who:'glass cutters',lead:2,m:[['golem','light'],['owl','light'],['specter','light']]},
     gate:{n:'Gate keepers',lv:23,m:[['specter','light'],['drake','light'],['golem','light']]},warden:{n:'The High Bailiff',lv:24,boss:1,m:[['golem','light'],['wisp','light'],['owl','light']]}},
   act(p,z,act,arg,done){const hurt=v=>{for(const h of p.team)z.hp[h]=Math.max(.1,(z.hp[h]==null?1:z.hp[h])-v)},quiet=msg=>{rlSave(ui.sId);rl3dPush();return{ok:true,msg}};
     if(act==='verse'){z['v'+arg]=1;return{...quiet('“'+RL_MAZE.l6.notes(z)[arg]+'”'),ms:7000}}

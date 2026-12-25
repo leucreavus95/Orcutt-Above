@@ -9,7 +9,7 @@
    The rating is kept on the student's arena record (live:{r,w,l}), which every classmate can read.
    Messages go through realm-live.js. Loaded after realm-coop.js.
    ================================================================ */
-const PV={lv:20,hp:.7,pick:20,ask:30,moves:40,back:30,   // the level everyone has (less health, for shorter matches); seconds for a skill, for a question and for a broken line to come back; after this many moves the team with more health left wins
+const PV={lv:20,hp:.7,pick:20,ask:30,moves:40,back:30,held:60,   // the level everyone has (less health, for shorter matches); seconds for a skill, for a question and for a broken line to come back, each time and in the whole match; after this many moves the team with more health left wins
   win:{gems:15,gold:1500},lose:{gems:3,gold:300},paid:5};   // rewards, for the first few matches of a day
 const RL_ARENAS={live:'Live Arena',saved:'Challenger Arena'};
 const RLPV={find:false,ask:null,no:{},inv:null,line:[],again:false,me:''};   // again: the line broke while looking for a match, me: the line this page last knew
@@ -52,10 +52,10 @@ function rlPvAsk(id){if(!rlPvCan())return rlPvNo();if(RLPV.find)rlPvStop();RLPV.
 function rlPvStop(){RLPV.again=false;if(RLPV.find)rlLvSay({k:'pv',s:'stop'});if(RLPV.ask)rlLvSay({k:'pv',s:'un'});RLPV.find=false;RLPV.ask=null;rlPvDraw()}
 function rlPvAnswer(yes){const v=RLPV.inv;if(!v)return;RLPV.inv=null;if(yes&&!rlPvCan()){rlPvNo();yes=false}rlLvSay({k:'pv',s:yes?'in':'no',by:v,...yes?rlPvMe():{}});rlPvDraw()}
 function rlPvGot(m){const c=rlPvOn();
-  if(m.s==='q'){const q=(Array.isArray(m.q)?m.q:[]).filter(id=>id!==RLLV.me),fresh=q.find(id=>!RLPV.line.includes(id));RLPV.line=q;if(fresh&&rlPvCan()&&!rlPvBusy()&&rlUI().v!=='arena')toast(`${rlCoFirst(rlCoName(fresh))} wants a Live Arena match (${rlHowTo('p','Arena')})`);return rlPvDraw()}
-  if(m.s==='ask'){if(rlTalking()&&!rlUI().b&&!RLCO.lob&&!RLCO.inv&&!rlPaused()&&!RLPV.inv&&!RLHOLD.pv&&rlPvCan()){rlHold('pv',m.by,()=>rlPvGot(m),()=>rlLvSay({k:'pv',s:'no',by:m.by}));return toast(`${rlCoFirst(rlCoName(m.by))} challenges you to a Live Arena match. Finish reading first.`,0,5000)}
+  if(m.s==='q'){const q=(Array.isArray(m.q)?m.q:[]).filter(id=>id!==RLLV.me),fresh=q.find(id=>!RLPV.line.includes(id));RLPV.line=q;if(fresh&&rlPvCan()&&!rlPvBusy()&&rlUI().v!=='arena'){RLPV.told=true;toast(`${rlCoFirst(rlCoName(fresh))} wants a Live Arena match (${rlHowTo('p','Arena')})`)}return rlPvDraw()}
+  if(m.s==='ask'){if(rlTalking()&&!rlUI().b&&!RLCO.lob&&!RLCO.inv&&!rlPaused()&&!RLPV.inv&&!RLHOLD.pv&&rlPvCan()){rlHold('pv',m.by,()=>rlPvGot(m),()=>rlLvSay({k:'pv',s:'no',by:m.by}));return rlLoading()?0:toast(`${rlCoFirst(rlCoName(m.by))} challenges you to a Live Arena match. Finish reading first.`,0,5000)}
     if(rlPvBusy()||RLPV.inv||!rlPvCan())return rlLvSay({k:'pv',s:'no',by:m.by});RLPV.inv=m.by;if(typeof rlSfx==='function')rlSfx('warn');return rlPvDraw()}
-  if(m.s==='un'){rlUnhold('pv',m.by);if(RLPV.inv===m.by)RLPV.inv=null;return rlPvDraw()}
+  if(m.s==='un'){if(rlUnhold('pv',m.by))rlTell(`${rlCoFirst(rlCoName(m.by))} wanted to play a Live Arena match with you a moment ago`);if(RLPV.inv===m.by)RLPV.inv=null;return rlPvDraw()}
   if(m.s==='no'||m.s==='busy'){if(RLPV.ask===m.id)RLPV.ask=null;{const id=m.id;clearTimeout(RLPV.noT);delete RLPV.no[id];if(m.s==='no'){RLPV.no[id]=m.s;RLPV.noT=setTimeout(()=>{RLPV.no={};rlPvDraw()},60e3)}}toast(`${rlCoFirst(rlCoName(m.id))} ${m.s==='busy'?'is in another match':'can’t play right now'}`);return rlPvDraw()}
   if(m.s==='late'){toast('That match is no longer open');return rlPvDraw()}
   if(m.s==='go'){Object.assign(RLPV,{find:false,ask:null,inv:null,no:{},go:m});rlPvDraw();if(rlPvBusy()||!rlPvCan())return rlLvSay({k:'pv',s:'out'});return rlLvSay({k:'pv',s:'team',t:rlPvTeam(P_())})}
@@ -71,7 +71,7 @@ function rlPvGot(m){const c=rlPvOn();
 
 /* ---------- the match ---------- */
 function rlPvStart(g,m){const s=S(ui.sId),p=P_(),R=rlUI(),me=g.P.findIndex(q=>q.id===RLLV.me),foe=g.P[1-me],M=me<0||!Array.isArray(m.T)?null:rlPvMatch(m.T,m.seed,me);if(!M||!s||!p)return false;
-  const n=rlCoFirst(foe.n),c={M,me,id:RLLV.me,foe:{...foe,n},n:0,got:{},over:null,wake:()=>{},note:'',until:0,ok:0,tot:0,line:RLLV.me,nr:m.nr||0,said:[],gap:0,asked:0,away:0};
+  const n=rlCoFirst(foe.n),c={M,me,id:RLLV.me,foe:{...foe,n},n:0,got:{},over:null,wake:()=>{},note:'',until:0,ok:0,tot:0,line:RLLV.me,nr:m.nr||0,said:[],gap:0,held:0,asked:0,away:0};
   Object.assign(R,{v:'world',hero:null,modal:null});
   R.b={B:M.B,pv:c,ctx:{pv:1,arenaVs:{name:foe.n},title:`${RL_ARENAS.live}: ${foe.n.split(' ')[0]}`,el:M.B.side[1][0].el,lv:0},team:M.B.side[0].map(u=>u.id),phase:'go',actor:null,pick:null,speed:rlSpeedNow(),auto:false,math:null,res:null,kills:[],mons:[],log:[]};
   // a match counts as lost until it is over, so closing the page in the middle doesn't save the rating
@@ -84,7 +84,7 @@ function rlPvStart(g,m){const s=S(ui.sId),p=P_(),R=rlUI(),me=g.P.findIndex(q=>q.
 const rlPvLost=c=>{c.over={w:'void',why:'lost'};c.wake()};
 const rlPvTell=(c,o)=>{o={k:'pv',...o};if(o.s==='rdy')c.said=[];c.said.push(o);rlLvSay(o)};
 function rlPvLine(c){const now=performance.now();if(c.over)c.gap=0;
-  else if(RLLV.me){if(c.line!==RLLV.me){c.line=RLLV.me;c.gap=0;c.asked=now;rlLvSay({k:'pv',s:'back',id:c.id,nr:c.nr});for(const o of c.said)rlLvSay(o)}else if(c.asked&&now-c.asked>6000)rlPvLost(c)}
+  else if(RLLV.me){if(c.line!==RLLV.me){c.line=RLLV.me;c.held+=now-c.gap;c.gap=0;c.asked=now;rlLvSay({k:'pv',s:'back',id:c.id,nr:c.nr});for(const o of c.said)rlLvSay(o);rlCoLinePanel()}else if(c.asked&&now-c.asked>6000)rlPvLost(c)}
   else{if(!c.gap){c.gap=now;c.line=''}if(!RLLV.key||RLLV.taken||now-c.gap>PV.back*1000){c.gap=0;rlPvLost(c)}}
   rlCoNoLine(c)}
 // what the referee says next, or null when the match has ended
@@ -118,7 +118,8 @@ const _rlbAnswerPv=rlbAnswer;rlbAnswer=function(i){const c=rlPvOn(),b=rlUI().b,m
   const ok=i==null?null:m.q.choices[i]===m.q.answer?1:0;c.tot++;if(ok)c.ok++;rlPvSend(c,m.i,m.tid,ok)};
 function rlPvSee(c,m){if(m.n!==c.n)return;const u=c.M.B.find(rlUI().b.actor),sk=u&&u.sk[m.i];c.note=`${c.foe.n} is answering a question${sk?` for ${sk.n}`:''}`;c.until=performance.now()+PV.ask*1000;rlbPanel();rlPvNote(c)}
 // the line under the battlefield while the other one is busy, with the seconds they have left
-function rlPvNote(c){const b=rlUI().b;if(!c.note||b.res||b.math||b.phase==='pick')return;const h=document.querySelector('#rlb-panel .rlb-hint span');if(!h)return;const end=c.away||c.until,t=(c.away?`Waiting for ${c.foe.n} to reconnect…`:c.note)+(end?` ·\u00a0${Math.max(0,Math.ceil((end-performance.now())/1000))}\u00a0s`:'');if(h.textContent!==t)h.textContent=t}
+function rlPvNote(c){const b=rlUI().b;if(c.gap&&!b.res&&!b.math&&b.phase!=='pick'&&(c.note||b.phase==='busy')){const h=document.querySelector('#rlb-panel .rlb-hint span'),t=rlCoOffline(c,Math.min(PV.back*1000,PV.held*1000-c.held),b.phase==='busy');if(h&&h.textContent!==t)h.textContent=t;return}
+  if(!c.note||b.res||b.math||b.phase==='pick')return;const h=document.querySelector('#rlb-panel .rlb-hint span');if(!h)return;const end=c.away||c.until,t=(c.away?`Waiting for ${c.foe.n} to reconnect…`:c.note)+(end?` ·\u00a0${Math.max(0,Math.ceil((end-performance.now())/1000))}\u00a0s`:'');if(h.textContent!==t)h.textContent=t}
 
 /* ---------- the end ---------- */
 function rlPvEnd(c,m){const b=rlUI().b,p=P_(),s=S(ui.sId),a=rlArena(s.id);c.done=true;clearInterval(c.watch);rlCoNoLine(c);const w=m.w===c.me?1:m.w===2?.5:m.w==='void'?null:0,won=w===1;let items=[],d=null;
@@ -169,7 +170,8 @@ function rlPvNews(){const L=RLPV;if(L.me===RLLV.me)return;const was=L.me;L.me=RL
   if(!rlPvOn()||rlPvOn().over)rlLvSay({k:'pv',s:'out'});   // no match on this page any more: whoever still waits for it needn't
   if(L.again){L.again=false;if(rlPvCan()&&!rlPvBusy())rlPvFind()}}
 // a fight, or leaving the Realm, ends the search. So does the teacher who closes it
-const _rl3dSyncPv=rl3dSync;rl3dSync=function(){_rl3dSyncPv();const away=ui.mode!=='student'||ui.sTab!=='realm'||rlPaused(),b=rlUI().b;if((away||b)&&(RLPV.find||RLPV.ask||RLPV.again))rlPvStop();if((away||b)&&RLPV.inv)rlPvAnswer(false);if(document.getElementById('rl-pvfind')||RLPV.find||RLPV.ask)rlPvDraw()};
+const _rl3dSyncPv=rl3dSync;rl3dSync=function(){_rl3dSyncPv();if(RLPV.told&&rlUI().v==='arena'){RLPV.told=false;const t=document.getElementById('toast');if(t&&/Live Arena match/.test(t.textContent))t.innerHTML=''}   // the arena is open: the line that sent them here would lie on the Challenge button
+  const away=ui.mode!=='student'||ui.sTab!=='realm'||rlPaused(),b=rlUI().b;if((away||b)&&(RLPV.find||RLPV.ask||RLPV.again))rlPvStop();if((away||b)&&RLPV.inv)rlPvAnswer(false);if(document.getElementById('rl-pvfind')||RLPV.find||RLPV.ask)rlPvDraw()};
 const _rlMenuKeyPv=rlMenuKey;rlMenuKey=function(k){if(k==='Escape'&&RLPV.inv){rlPvAnswer(false);return true}return _rlMenuKeyPv(k)};
 // the way in from a classmate's card (realm-mate.js)
 const _rlMatePaintPv=rlMatePaint;rlMatePaint=function(o,c,late){_rlMatePaintPv(o,c,late);const f=document.querySelector('#rl-mate footer');if(!f||!rlCfg().arena)return;const b=document.createElement('button');b.type='button';b.className='btn pri m-fight';b.disabled=!rlPvCan()||!RLPV.line.includes(o.id)&&!!(o.at&&o.at[6]);b.textContent='Live Arena match';b.onclick=()=>{rlMateClose();rlPvAsk(o.id)};const w=f.querySelector('[data-mate=fight]'),n=f.querySelector('.m-note');if(w){if(n)n.textContent='Live: you play each other, for your rating. Friendly: their team plays by itself, nothing is won or lost.';const r=document.createElement('div');r.className='m-two';w.replaceWith(r);r.append(b,w)}else{b.style.marginBottom='9px';f.prepend(b)}};   // side by side with the friendly battle, so that the team above has room

@@ -12,7 +12,7 @@ export function makeMap(A){
   const M={on:false,x:0,z:0,h:120,k:1,sel:null,dirty:0,pins:new Map(),from:new THREE.Vector3()};
   const css=document.createElement('style');css.textContent=`
   .wmap{position:fixed;inset:0;display:none;touch-action:none;cursor:grab;overflow:hidden}.wmap.drag{cursor:grabbing}
-  body.mapon .wmap{display:block}body.mapon :is(.hud,.stick,.mzu,.emo-b,.emo-w,.jump){display:none!important}
+  body.mapon .wmap{display:block}body.mapon :is(.hud,.stick,.mzu,.emo-b,.emo-w,.jump,.rb:not(.fight) .rb-top){display:none!important}
   .pin{position:absolute;left:0;top:0;width:40px;height:40px;margin:-20px 0 0 -20px;padding:0;border:0;background:none;cursor:pointer;color:#fff}
   .pin i{position:absolute;inset:4px;border-radius:50%;background:#1d1830;border:3px solid var(--c);box-shadow:0 3px 8px rgba(0,0,0,.55);display:grid;place-items:center;font:800 17px/1 system-ui,sans-serif;font-style:normal;box-sizing:border-box}
   .pin svg{width:19px;height:19px;display:block}.pin.big i{inset:-1px}.pin.big svg{width:25px;height:25px}
