@@ -83,19 +83,20 @@ export default E=>{const{MATES,add,later,HOME,HOMEZ,put,here,squash,shake,heat,c
         const b=z>0?.1*Math.exp(-5*z)*Math.sin(z*19):0,k=1+.13*Math.sin(Math.PI*u)*(u<.5?1:.5)+b;I.lift(0,up,0);squash(1/Math.sqrt(k),k,1/Math.sqrt(k),0);
         if(u>0&&u<.85&&t>drop){drop=t+.075;const g=new T.Mesh(GDROP,m),y=q.clone().setY(up+.15),s=rr(.05,.09);g.castShadow=true;let v=0;add(g,(e,dt)=>{v-=8*dt;y.y+=v*dt;g.position.copy(y);g.scale.set(s,s*1.3,s);return y.y>.03})}
         return t<END},.3)},
-    /* The wolf wheels round at a run, gallops home in a wide bow and takes the last stretch in one long leap, coming round to the team again as it lands */
-    gallop(r){const{p,d,s,a}=start(),OFF=.74,LAND=1.12,END=1.56,c=soil(r),side=s.z*p.z>0?-1:1,A=p.clone().addScaledVector(s,side*.95),B=h.clone().addScaledVector(s,side*.95).addScaledVector(d,-.12);clip('gallop',.14);
-      // the bow: one curve from the blow to its place; it starts sideways, so that the wolf runs into the turn and never spins on the spot
-      const at=u=>{const v=1-u;return p.clone().multiplyScalar(v*v*v).addScaledVector(A,3*v*v*u).addScaledVector(B,3*v*u*u).addScaledVector(h,u*u*u)},far=t=>t<OFF?.66*mix(t/OFF,(t/OFF)**2,.45):.66+.34*clamp((t-OFF)/(LAND-OFF),0,1);
-      const kick=q=>{dust(q,4,c,.32,.8);bits(q,3,GROCK,of(MSOIL,r,'g'),.035,.9,1.5)};let step=.1,face=a,was=a,lean=0,last=0,from=null;
-      later(OFF,()=>{kick(at(.66));kick(at(.66))});later(LAND,()=>{dust(h,9,c,.46,1.2);bits(h,7,GROCK,of(MSOIL,r,'g'),.045,1.2,1.8);shake(.06)});later(LAND+.12,()=>dust(h,5,c,.36,1));
-      go(t=>{const u=far(t),q=at(u),n=at(Math.min(1,u+.02)).sub(at(Math.max(0,u-.02))),k=clamp((t-OFF)/(LAND-OFF),0,1),dt=Math.max(.001,t-last),run=Math.atan2(-n.z,n.x);
-        // it turns after its nose, never faster than a wolf can; in the air it begins to come round, and it skids the rest of the way as it lands
-        if(t<OFF+.1)face+=clamp(wrap(run-face),-9*dt,9*dt);else{if(from===null)from=wrap(face);face=from*(1-soft(clamp((t-OFF-.1)/(LAND+.2-OFF-.1),0,1)))}
-        const w=wrap(face-was)/dt;was=face;last=t;lean+=(clamp(w*.03,-.2,.2)*Math.cos(face)*(t<OFF?1:0)-lean)*(1-Math.exp(-13*dt));
-        seek(t<OFF?(t*1.15)%.43:t<LAND?.12+.05*k:.17+Math.min(.12,(t-LAND)*.5));put(q.x,q.z,face);I.lift(0,1.5*k*(1-k)*1.35,0,lean);
-        if(t>step&&t<OFF){step=t+.12;kick(q)}
-        const z=t-LAND;if(z>0){const b=.06*Math.exp(-9*z)*Math.sin(z*24);squash(1+b*.4,1-b,1+b*.4,0)}return t<END},.3)},
+    /* The wolf wheels round at a run, gallops home, rounds its own place and slows down into it, so that it stands there facing the team again */
+    gallop(r){const{p,a}=start(),T1=1.42,END=1.5,R=.55,c=soil(r),lat=V(0,0,h.z>.2?-1:h.z<-.2?1:p.z>h.z?1:-1),E=h.clone().addScaledVector(lat,2*R),A=p.clone().addScaledVector(lat,.9),B=E.clone().add(V(1.7,0,0));clip('gallop',.14);
+      // the path: a curve that starts sideways, so that the wolf runs into the turn and never spins on the spot, then half a circle behind its place. S: its points with the way run up to each
+      const at=u=>{if(u>.7){const g=(u-.7)/.3*Math.PI;return h.clone().add(V(-Math.sin(g)*R,0,lat.z*R*(1+Math.cos(g))))}const k=u/.7,v=1-k;return p.clone().multiplyScalar(v*v*v).addScaledVector(A,3*v*v*k).addScaledVector(B,3*v*k*k).addScaledVector(E,k*k*k)},S=[[0,p.clone()]];
+      for(let i=1;i<=60;i++){const q=at(i/60);S.push([S[i-1][0]+q.distanceTo(S[i-1][1]),q])}
+      const L=S[60][0],along=w=>{let i=1;while(i<60&&S[i][0]<w)i++;return S[i-1][1].clone().lerp(S[i][1],clamp((w-S[i-1][0])/(S[i][0]-S[i-1][0]),0,1))};
+      // the way run by the time: off quickly, an even run, and slower and slower over the last third
+      const UP=.1,DN=.38,run=x=>(x<UP?x*x/2/UP:x<1-DN?x-UP/2:1-UP/2-DN/2-(1-x)**2/2/DN)/(1-UP/2-DN/2);
+      const kick=(q,n)=>{dust(q,n,c,.32,.8);bits(q,n-1,GROCK,of(MSOIL,r,'g'),.035,.9,1.5)};let step=.08,face=a,was=a,lean=0,last=0;
+      go(t=>{const x=clamp(t/T1,0,1),w=L*run(x),q=along(w),n=along(Math.min(L,w+.06)).sub(along(Math.max(0,w-.06))),dt=Math.max(.001,t-last);
+        // it turns after its nose, never faster than a wolf can
+        face+=clamp(wrap((x<1?Math.atan2(-n.z,n.x):0)-face),-9.5*dt,9.5*dt);
+        const v=wrap(face-was)/dt;was=face;last=t;lean+=(clamp(v*.025,-.17,.17)*Math.cos(face)*(1-sstep(x,.8,1))-lean)*(1-Math.exp(-13*dt));
+        seek((w*.235+.12*x)%.43);put(q.x,q.z,face);I.lift(0,0,0,lean);if(t>step&&x<.86){step=t+.12;kick(q,x<.6?4:2)}return t<END},.3)},
     /* The treant takes hold of a vine and swings home on it */
     vine(r){const{p,d,s,a,f}=start(),GRAB=.3,OFF=.84,DOWN=1.06,END=1.46,TOP=4.6,UP=6,c=soil(r),A=p.clone().addScaledVector(d,.5).setY(TOP),R=rope(.05),was=V(),over=p.clone().addScaledVector(f,.1).setY(I.h*1.2),hand=t=>over.clone().lerp(E.bone('pR_Hand').lerp(E.bone('pL_Hand'),.35),sstep(t,GRAB-.12,GRAB+.02));clip('timber',.18);seek(.05);
       const swing=t=>{const k=clamp((t-GRAB)/(OFF-GRAB),0,1);return(1-Math.cos(Math.PI*.74*k))/2};
