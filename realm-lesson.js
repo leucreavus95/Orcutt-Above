@@ -61,7 +61,7 @@ function rlEdgeStep(p){const u=rlEdgeQ(p).u||0,g=rlEdgePiece(p);
   if(u>=RL_EDGEUPS)return{d:'Tell Bram about your upgrades.',xy:RL_BRAM};
   if(!g)return{d:'Craft a piece of gear at the workbench in the smithy, then put it on a champion.',go:'bench'};
   const c=rlUpCost(g);if(p.gold<c)return{d:`Fight monsters for your next upgrade: Gold ${rlNum(p.gold)}/${rlNum(c)}`,go:'fight:'+rlMatLand(p,'coins')};
-  return{look:true,d:u?`Upgrade gear until it works ${RL_EDGEUPS} times: ${u}/${RL_EDGEUPS}.`:'Open Champions (C), pick a champion and tap a piece of gear they wear. Then press Upgrade.'}}
+  return{look:true,d:u?`Upgrade gear until it works ${RL_EDGEUPS} times: ${u}/${RL_EDGEUPS}.`:`Open Champions${rlByHand()?' in the menu':' (C)'}, pick a champion and tap a piece of gear they wear. Then press Upgrade.`}}
 const _rlUpgradeL=rlUpgrade;rlUpgrade=function(p,g,safe){const r=_rlUpgradeL(p,g,safe),q=rlEdgeQ(p);if(q&&/ok|fail|down/.test(r)){q.i=g.i;if(r==='ok')q.u=(q.u||0)+1}return r};
 function rlEdgeGo(p){const st=rlSt(p);st.side.edge={s:1};st.follow='edge';rlScene('edgehow');rlSave(ui.sId);rlTeachShow()}
 // looked at when the student is back in the world, so Bram never talks over an upgrade
