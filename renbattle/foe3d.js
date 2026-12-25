@@ -38,6 +38,8 @@ export const FOES={
   inkling:{moves:{slash:{clip:'spit',beat:.72,end:1.45,after:1},bolt:{clip:'blot',beat:.5,end:2,after:1},ward:{clip:'blot',beat:.5,end:2,after:1},hit:{end:.82},down:{end:2.25}},body:'pHip',top:'pHead',hand:'pTip',open:'pR_Tip'},
   // the Blank reads the students' story in the group fight ('read'), with a page between his fists
   papergolem:{moves:{slash:{clip:'slam',beat:.62,end:1.55,after:1},bolt:{clip:'shuffle',beat:1.66,end:2.15,after:1},ward:{clip:'slam',beat:.62,end:1.55,after:1},hit:{end:.88},down:{end:2.35}},body:'pHip',top:'pHead',hand:'pR_Hand',open:'pL_Hand',sheet:[.36,.33,.42,.3],scroll:1,grip:['pTop','pR_Hand','pL_Hand']},
+  // the wooden dummy of Boone's practice fight (realm-drill.js). Its ball knocks a stone at the target; while its big spin is coming it stands wound up (rest: 'wind')
+  dummy:{moves:{slash:{clip:'swat',beat:.6,end:1.75,after:1},bolt:{clip:'swat',beat:.6,end:1.75,after:1},ward:{clip:'spin',beat:1.1,end:2.9,after:1},hit:{end:.95},down:{end:1.55}},body:'dBody',top:'dHead',hand:'dBall'},
   ...CAPTAINS};
 const files=shelf();
 function load(name){return files[name]||(files[name]=(async()=>{const L=new GLTFLoader();L.setMeshoptDecoder(await decoder());

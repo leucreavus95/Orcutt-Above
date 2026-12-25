@@ -14,7 +14,7 @@
 const SFX_KIND={};
 for(const[k,who]of Object.entries({
   fire:'fox wick phx chain sal',water:'turtle ray crab marsh',ice:'ice frowl glass',wind:'bow lance jack crane',light:'star deer flag med',dark:'moth raven bas sab m:arbiter m:wraith',
-  bolt:'lynx thun',earth:'ram mole boar tort bug pan m:golem',leaf:'tree shroom herb stag beav m:treant m:papergolem',bell:'bell drum'}))for(const w of who.split(' '))SFX_KIND[w]=k;
+  bolt:'lynx thun',earth:'ram mole boar tort bug pan m:golem',leaf:'tree shroom herb stag beav m:treant m:papergolem m:dummy',bell:'bell drum'}))for(const w of who.split(' '))SFX_KIND[w]=k;
 /* Real recordings: audio/sfx/<f>.mp3. The key is the sound's name, alone or with whose or which magic it is: 'swing:lynx' (one champion,
    by id), 'shot:phx.1' (only that champion's first skill), 'hit:fire' (one kind of magic), 'heal' (everyone). The closest match wins, 0 keeps
    the made sound and {} is silence. 'start' is the wind-up of a skill from its first moment (len: how long it may last), also before a run; 'way:thun.haul-off' is one champion's
