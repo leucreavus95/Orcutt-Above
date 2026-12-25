@@ -711,7 +711,8 @@ const REALM_TCHANGE={
 @media(max-width:600px){.rl-opp{grid-template-columns:1fr auto}.rl-opp .row{grid-column:1/-1}}
 .rl-qs{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:14px;align-items:start}.rl-qs>div{display:grid;gap:14px}.rl-morq{margin:0;padding:0 4px}
 .rl-recs>div{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.rl-recs p{margin:0;padding:9px 12px;border-radius:10px;background:rgba(255,255,255,.04);display:flex;flex-direction:column;line-height:1.25}.rl-recs b{font-size:19px}.rl-recs span{color:var(--muted);font-size:14px}
-@media(max-width:900px){.rl-qs{grid-template-columns:minmax(0,1fr)}.rl-recs>div{grid-template-columns:1fr 1fr}}
+/* on one column the daily quests come before the long list of side quests */
+@media(max-width:900px){.rl-qs{grid-template-columns:minmax(0,1fr)}.rl-qs.day>div{display:contents}.rl-qs.day>div:first-child>.panel:not(.rl-now){order:1}.rl-qs.day>div:last-child>:not(:first-child){order:2}.rl-recs>div{grid-template-columns:1fr 1fr}}
 .rl-quest{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:10px;border-radius:10px;background:rgba(255,255,255,.03)}.rl-quest.ready{background:rgba(255,214,10,.08);box-shadow:inset 0 0 0 1px rgba(255,214,10,.4)}.rl-quest.done{opacity:.55}.rl-qgo{display:grid;gap:6px;justify-items:end}
 .rl-rws>span{display:inline-flex;align-items:center;gap:4px}
 .rl-qpic{flex:none;width:60px;height:66px;border-radius:12px;overflow:hidden;display:grid;place-items:center;background:radial-gradient(circle at 50% 35%,#4b4170,#211c33)}.rl-qpic>svg{width:100%;height:100%;display:block}.rl-qpic>img{width:74%;height:74%;object-fit:contain}
