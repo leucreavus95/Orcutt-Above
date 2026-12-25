@@ -40,8 +40,9 @@ export const ready=F=>{const M=mods[F.ch];return M?[...M.maps,...(M.ready?M.read
 // the skills in which he runs up to an enemy. Those without a file of their own (the first champions, the monsters) do in skill 1, and some in another one too
 const CLOSE={brakk:[0,1,2],voltan:[0,2]};
 export const runs=F=>mods[F.ch]?mods[F.ch].skills.slice(0,3).flatMap((s,k)=>s.run?[k]:[]):CLOSE[F.ch]||[0];
-// after a fight: the large pictures of everyone who wasn't in it leave the graphics card. They are sent again when they are needed
-export const rest=names=>{for(const n in mods)if(!names.has(n))for(const t of mods[n].maps)t.dispose()};
+// after a fight: the large pictures of everyone who wasn't in it leave the graphics card. They are sent again when they are needed. The packs go too:
+// one for every kind of piece ever thrown used to stay in the place, and every picture of a fight looked through all of them
+export const rest=names=>{if(!casts.size){for(const P of packs.values())toss(P);packs.clear()}for(const n in mods)if(!names.has(n))for(const t of mods[n].maps)t.dispose()};
 export const skill=(name,k)=>mods[name]?mods[name].skills[k]:(fetchFx(name).catch(()=>{}),null);
 // S.run.fly: he is something else on the way there and back (Origa's paper crane), so the cast begins before the run and ends when he is home. realm-arenafx.js tells it of both ways: leg('in' or 'back', seconds it takes), and home()
 // S.own and S.run.own: the effects take him along themselves, from the first moment or from S.out on (Garrow in his shell): start(clip) or goHome(), then clip() and put() until home()
