@@ -73,8 +73,12 @@ const rlMkErr=c=>Object.assign(new Error(c),{mk:c});
 const rlLocal={all(c){try{return JSON.parse(localStorage.getItem('clutch-'+c)||'{}')}catch(e){return{}}},put(c,o){localStorage.setItem('clutch-'+c,JSON.stringify(o))}};
 // paths: the shared documents this step reads. run(p,docs): changes the save p and returns the documents' new fields by path (null removes one,
 // a path left out stays as it is), or throws rlMkErr(why). It runs on a copy first, and again on the live save once everything is stored
+const rlMkOff=()=>navigator.onLine===false||typeof LINE!=='undefined'&&LINE.lost;
 async function rlSafe(sid,paths,run){
-  const due=RLS.timers[sid];clearTimeout(due);delete RLS.timers[sid];while(RLS.busy[sid])await new Promise(r=>setTimeout(r,40));   // a normal save must not slip in between
+  const due=RLS.timers[sid],t0=Date.now();clearTimeout(due);delete RLS.timers[sid];
+  while(RLS.busy[sid]){await new Promise(r=>setTimeout(r,40));   // a normal save must not slip in between
+    // without internet that save has no end. The step has not begun, so it is called off instead of happening long after the press
+    if(rlMkOff()&&Date.now()-t0>6000){if(due)rlSave(sid);throw new Error('no connection')}}
   RLS.busy[sid]=true;let hit=null,copy=null;
   try{
     const p=RLS.cache[sid],tn=p.tn||0,tk=Math.random().toString(36).slice(2),next=docs=>{const c=JSON.parse(JSON.stringify(p)),w=run(c,docs);c.tn=tn+1;c.tk=tk;copy=c;return[c,w]};
@@ -87,13 +91,17 @@ async function rlSafe(sid,paths,run){
         const[c,w]=next(docs);last=docs;T.set(mine,lRealmDoc(sid,c));paths.forEach((k,i)=>{if(!(k in w))return;if(!w[k]){if(docs[k])T.delete(refs[i])}else if(docs[k])T.update(refs[i],w[k]);else T.set(refs[i],w[k])})});hit=last}
       catch(e){if(e.mk)throw e;
         // the answer got lost on the way, or someone else was a moment faster: the save's last step (tk) says which
-        const far={source:'server'},sv=await mine.get(far).catch(()=>null);if(!sv)throw e;const d=sv.exists?sv.data():{};
+        // Once the step was sent (last), nobody knows until the line is back, so it waits for that with the save still held (RLS.busy).
+        // Without it this page would be one step behind, its next save would be refused, and everything done since would be gone
+        const far={source:'server'},ask=()=>mine.get(far).catch(x=>x.code==='unavailable'||x.code==='deadline-exceeded'?null:Promise.reject(e)),db=LIVE.db;let sv=await ask();
+        while(!sv&&last&&LIVE.db===db){RLS.unsure[sid]=true;await new Promise(r=>setTimeout(r,1000));sv=await ask()}
+        if(!sv)throw e;const d=sv.exists?sv.data():{};
         if(d.tk===tk&&last)hit=last;else if((d.tn||0)!==tn)throw rlMkErr('stale');
         else{const L=await Promise.all(refs.map(r=>r.get(far))).catch(()=>null);if(L)run(JSON.parse(JSON.stringify(p)),all(L));throw e}}}
     // the live save may have changed since, so it gets the same edit, not a copy. If it can't take it any more, what was stored counts
     try{run(p,hit);p.tn=tn+1;p.tk=tk}catch(e){RLS.cache[sid]=copy}
     return hit}
-  finally{RLS.busy[sid]=false;if(hit||due||RLS.again[sid]){RLS.again[sid]=false;rlSave(sid)}}}
+  finally{RLS.busy[sid]=false;delete RLS.unsure[sid];if(hit||due||RLS.again[sid]){RLS.again[sid]=false;rlSave(sid)}}}
 // a step with one offer. pick(offer): is it still possible? edit(p,offer): changes the save, false if it can't. put(offer): the offer's new fields, null to remove it
 async function rlMkStep(sid,id,{pick,edit,put,also}){const k='market/'+id,q=also?rlVilPath(sid):'';RLMK.busy=true;let o=null;
   try{await rlSafe(sid,q?[k,q]:[k],(p,docs)=>{o=docs[k]&&rlMkParse(id,docs[k]);if(!pick(o))throw rlMkErr('gone');if(!edit(p,o))throw rlMkErr('short');return{[k]:put(o),...q&&{[q]:also(docs[q],o)}}});if(!rlMkLive()&&q)rlVilGot(rlLocal.all('stock')[q.slice(6)]);if(!rlMkLive())rlMkGot(Object.entries(rlLocal.all('market')));return o||{}}
@@ -130,7 +138,7 @@ const rlMkTile=({icon,name,sub='',btn='',cls='',tip=''})=>`<div class="rlk-t ${c
 const rlFull=n=>Math.floor(n).toLocaleString('en-US');   // every digit: with "52k" a small purchase would change nothing to see
 const rlMkCost=n=>`${RL_ICON.gold} ${rlNum(n)}`;
 const RL_MKBUSY={rlMkBuy:'Buying…',rlVilGet:'Buying…',rlMkFetch:'Collecting…',rlMkPost:'Selling…'},rlMkWait=(a,v='')=>RLMK.busy&&RLMK.at===a+v?`<i class="rlx-w"></i>${RL_MKBUSY[a]}`:'';   // on the button that was pressed, until the answer is there
-const rlMkBtn=(a,v,l,on,pri,aria)=>(l=rlMkWait(a,v)||l,`<button class="btn${pri&&on?' pri':''}" data-a="${a}" data-v="${esc(String(v))}" ${on?'':'disabled'}${aria?` aria-label="${esc(aria)}"`:''}>${l}</button>`);
+const rlMkBtn=(a,v,l,on,pri,aria)=>(on=on&&!RLMK.busy,l=rlMkWait(a,v)||l,`<button class="btn${pri&&on?' pri':''}" data-a="${a}" data-v="${esc(String(v))}" ${on?'':'disabled'}${aria?` aria-label="${esc(aria)}"`:''}>${l}</button>`);
 // the same goods together, the cheapest of them first; gear comes last
 const rlMkRank=o=>o.give.k==='gear'?1e6+rlMkVal(o.give):Object.keys(RL_MAT).indexOf(o.give.m)*1000+Math.min(999,o.want.n/o.give.n/10);
 // what classmates sell. The filter only shows when there is a lot of both kinds
@@ -138,8 +146,8 @@ function rlMkAll(s,p,M){const all=rlMkOthers(s),both=all.length>8&&all.some(o=>o
   return`<div class="rl-shoph"><h4>Classmates</h4>${both?`<div class="rl-bregs">${[['all','All'],['mat','Materials'],['gear','Gear']].map(([k,n])=>`<button class="pill" data-a="rlMkF" data-v="${k}" style="--sc:#ffd23f" aria-pressed="${f===k}">${n}</button>`).join('')}</div>`:''}</div>
   <div class="rlk-ts">${L.map(o=>{const can=rlMkCan(p,o),shut=!rlMkOpen(p,o.give);return rlMkTile({cls:'mate '+(o.give.k==='gear'?o.give.g.r:''),icon:rlMkIcon(o.give),name:esc(rlMkName(o.give)),sub:esc(rlMkSeller(o)),tip:rlMkSub(o.give),btn:rlMkBtn('rlMkBuy',o.id,shut?`Reach ${esc(RL_REG[rlMkReg(o.give)].n)}`:rlMkCost(o.want.n),can&&!RLMK.busy,true,shut?'':`Buy ${rlMkName(o.give)} for ${rlNum(o.want.n)} gold`)})}).join('')}</div>`}
 const rlMkMax=(p,x)=>x.k==='gold'?999999:Math.min(999,rlMatHave(p,x.m));
-// on an upright phone the student's own sales can push what is picked below the edge
-const rlMkSee=()=>{if(innerWidth<=600)requestAnimationFrame(()=>document.querySelector('.rlk-set')?.scrollIntoView({block:'nearest'}))};
+// on a phone the student's own sales can push what is picked below the edge
+const rlMkSee=()=>{if(innerWidth<=600||innerHeight<=500)requestAnimationFrame(()=>document.querySelector('.rlk-set')?.scrollIntoView({block:'nearest'}))};
 const rlMkStepper=(p,x,w,l)=>`<label class="rlk-l" for="rlk-${w}">${l}</label><div class="rlk-n"><button class="btn sm" data-a="rlMkN" data-w="${w}" data-v="-1" aria-label="Less">−</button><input type="number" class="num" inputmode="numeric" data-c="rlMkNum" data-w="${w}" id="rlk-${w}" value="${x.n}" min="1" max="${rlMkMax(p,x)}"><button class="btn sm" data-a="rlMkN" data-w="${w}" data-v="1" aria-label="More">+</button>${x.k==='gold'?`<b>${RL_ICON.gold} gold</b>`:`<b class="muted">of ${rlMatHave(p,x.m)}</b>`}</div>`;
 function rlMkMake(s,p,M){if(rlMkMine(s.id).length>=RL_MKMAX)return'';
   const a=M.give,b=M.want,mats=Object.keys(RL_MAT).filter(k=>rlMatHave(p,k)>0),gear=p.gear.filter(g=>!rlOwner(p,g.i)).sort((x,y)=>rlMkGearVal(y)-rlMkGearVal(x));
@@ -160,10 +168,11 @@ rlModal=function(s,p){const M=rlUI().modal;return M&&M.t==='market'?`<div class=
 // the stand's price for what was picked, in round numbers
 function rlMkAsk(M){const v=rlMkWorth(M.give);M.want={k:'gold',n:Math.max(1,v<100?Math.round(v):v<1000?Math.round(v/5)*5:Math.round(v/50)*50)}}
 // at: the button that was pressed (action + value). got: the card once it is done (rlReceipt in realm-press.js)
-async function rlMkDo(job,good,at='',got=null){if(RLMK.busy)return;const M=rlUI().modal,sid=ui.sId,from=P_().gold;if(M)M.note='';RLMK.at=at;const pr=job(),slow=setTimeout(()=>{if(M&&rlUI().modal===M){Object.assign(M,{note:'Still trying. The connection is slow…',bad:false});render()}},1500);render();
+async function rlMkDo(job,good,at='',got=null){if(RLMK.busy)return;const M=rlUI().modal,sid=ui.sId,from=P_().gold;if(M)M.note='';RLMK.at=at;const pr=job(),t0=Date.now(),slow=setInterval(()=>{if(Date.now()-t0<1500||!M||rlUI().modal!==M)return;
+    const note=RLS.unsure[sid]?'The internet was lost in the middle of this. It is checked as soon as you are connected again. Keep this page open.':rlMkOff()?'No internet connection. Still trying…':'Still trying. The connection is slow…';if(M.note!==note){Object.assign(M,{note,bad:false});rlMkNews()}},500);render();
   try{const o=await pr;if(M)Object.assign(M,{note:good(o),bad:false})}
   catch(e){if(e.mk==='stale')return void await rlMkStale(sid);if(!e.mk)console.warn('Trade',e);if(M)Object.assign(M,{bad:true,note:e.mk==='gone'?'That one is gone. It was just sold or taken back.':e.mk==='price'?'The price has just changed. Take another look.':e.mk==='short'?'You no longer have what this needs.':'That did not go through. Check your connection and try again. Nothing was lost.'})}
-  finally{clearTimeout(slow)}
+  finally{clearInterval(slow)}
   if(M&&M.note&&rlUI().modal!==M)toast(M.note);   // the window was closed meanwhile: the student hears how it went out in the world
   render();if(M&&rlUI().modal===M){if(M.bad)rlReceipt({word:'Not this time',name:M.note,bad:true});else if(got)rlReceipt({...got,from})}}
 const rlMkSetN=(p,M,w,n)=>{const x=M[w];if(!x||x.k==='gear')return;x.n=Math.max(1,Math.min(rlMkMax(p,x),Math.round(n)||1));if(w==='give')rlMkAsk(M);M.note=''};
@@ -207,4 +216,8 @@ const _rlDataK=rl3dData;rl3dData=function(){const d=_rlDataK(),s=S(ui.sId);if(s)
 @media(max-width:600px){
 .rlk-grid{height:clamp(124px,calc(100dvh - 520px),200px)}.rlk-set{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px}.rlk-set>*{grid-column:1/-1}.rlk-set>.rlk-l{grid-column:1}.rlk-set>.rlk-n{grid-column:2;gap:5px}
 .rlk-set>.rlk-n input{flex:1;width:0;min-width:44px;padding-left:4px;padding-right:4px}.rlk-set>.rlk-n>b{white-space:nowrap}.rlk-set>.rlk-n:has(#rlk-want)>b{font-size:0}}
+/* the same on a sideways phone */
+@media(max-height:500px) and (min-width:601px){
+.modal.rlk .rlk-make{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.rlk-set{align-self:start;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px 10px}.rlk-set>*{grid-column:1/-1}.rlk-set>.rlk-l{grid-column:1}.rlk-set>.rlk-n{grid-column:2;gap:5px}
+.rlk-set>.rlk-n input{flex:1;width:0;min-width:44px;max-width:92px;padding-left:4px;padding-right:4px}.rlk-set>.rlk-n>b{white-space:nowrap}.rlk-set>.rlk-n:has(#rlk-want)>b{font-size:0}}
 `;document.head.appendChild(st)})();
