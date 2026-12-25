@@ -30,7 +30,7 @@ function rlLampCamp(o){const p=P_();if(!p)return;const L=rlLamps(p),W=rlLampId[o
   const look=()=>{if(o.kind==='duel')return ask('Go ahead, look! That target has seen a lot of us. We miss a lot.');
     rlScene({talk:[['dot',RL_LAMPLOOK[o.kind][o.item]]],quiz:1,opts:[['“That is stolen!”',()=>{if(o.kind==='thief')return talk('You have good eyes, Keeper. Too good!',[['Take it back',fight]]);
       L.no[o.reg]=1;rlSave(ui.sId);talk('Stolen? That is our dinner! And we thought you were a friend.')}],['Back',()=>ask('Well? What do you say?')]]});rlSceneShow()};
-  ask(o.kind==='duel'?L.w[o.key]===o.T?'That was a good match! We still feel it.':'You look strong, Keeper. How about a friendly match?':shy?'Oh. It is you.':'Good evening, Keeper. There is room at our fire.')}
+  ask(o.kind==='duel'?L.w[o.key]===o.T?'That was a good match! We still feel it.':'You look strong, Keeper. How about a friendly match?':shy?'Oh. It is you.':'Hello, Keeper. There is room at our fire.')}
 
 // everyone at the fire, and nobody else. The more they are, the weaker each of them is
 function rlLampFight(o){const s=S(ui.sId),p=P_(),c=rlCfg(),cost=2;if(!p.team.length)return{msg:rlNoTeam()};if(c.energy&&rlEnergy(p)<cost)return{msg:`Not enough energy to fight. It refills 1 every ${c.energyMin} minutes.`};
