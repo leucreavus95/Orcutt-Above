@@ -85,6 +85,9 @@ function rlDrillLine(){const b=rlDrillOn(),B=b&&b.B,el=document.getElementById('
 function rlDrillGuide(){const b=rlDrillOn();if(!b)return;const B=b.B,q=rlDrillStep(B);if(!q||!q.u||b.res||b.math||b.phase!=='pick'||document.hidden||document.querySelector('.cmx,.modal'))return null;
   const G=b.pick==null?{q:`#rlb-panel .rlb-sk[data-v="${q.i}"]`,t:'Tap '+rlDrillWho(B,q).sk[q.i].n,k:'Key'+'QWE'[q.i]}:{q:'#rlu-'+B.side[1][q.at].uid,t:'Tap this dummy',k:'Enter'};
   return rlGuideSee(G,P_(),'drill'+B.drill.n)}
+// the lit button is drawn a moment after the turn begins: until then, too, only the move of this step counts, or a quick key would skip what Boone teaches
+const rlDrillWrong=(t,v)=>{const b=rlDrillOn(),q=b&&rlDrillStep(b.B);if(!q||!q.u||b.phase!=='pick')return false;return t==='skill'?+v!==(q.i||0):q.at!=null&&+v!==b.B.side[1][q.at].uid};
+for(const[a,t]of[['rlbSkill','skill'],['rlbTarget','target']]){const f=REALM_ACTIONS[a];REALM_ACTIONS[a]=function(d,...r){if(rlDrillWrong(t,d.v))return;return f.call(this,d,...r)}}
 const _rlGuideFindDr=rlGuideFind;rlGuideFind=function(){const G=rlDrillGuide();return G===undefined?_rlGuideFindDr():G};
 setInterval(rlDrillLine,120);
 

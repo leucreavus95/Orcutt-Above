@@ -119,7 +119,10 @@ const rlMazeSt=(p,id)=>{const c=rlSt(p).mz,z=c[id],mk=RL_MAZE[id].make||rlMazeNe
 const rlVerses=([a,b,c,d])=>[`The ${d} came last of all, when every other voice was still.`,`The ${a} was already gone when the ${b} arrived.`,`The ${c} would not come before the ${b} had been and gone.`];
 // the first ten, all different: a random legendary, the three of RL_FIRST, and six who aren't legendary. The first four are the team.
 // Rarities are read here, so a champion whose rarity changes needs nothing else. They don't count toward the promised legendary
-function rlFirstTen(p){const F=RL_FIRST.map(x=>x[0]),L=RL_HEROES.filter(h=>h.r===5&&!F.includes(h.id)),ids=[rlRand(L).id,...F];
+// The legendary is one who carries a new team: with the other six (Brenna, Corvin, Lysa, Aster, Vexis, Thorne) a level 1 team won only 42 to 79% of the first tries in land 1,
+// with these six 92 to 99% (Dec 25, 2026). The others still come from every later summon
+const RL_FIRSTLEG=['phx','lynx','thun','crane','sal','tort'];
+function rlFirstTen(p){const F=RL_FIRST.map(x=>x[0]),five=RL_HEROES.filter(h=>h.r===5&&!F.includes(h.id)),strong=five.filter(h=>RL_FIRSTLEG.includes(h.id)),L=strong.length?strong:five,ids=[rlRand(L).id,...F];
   while(ids.length<10){const left=RL_HEROES.filter(h=>h.r<5&&!ids.includes(h.id)),R=left.filter(h=>h.r===4),pool=R.length&&(Math.random()<.24||R.length===left.length)?R:left.filter(h=>h.r<4);if(!pool.length)break;ids.push(rlRand(pool).id)}
   p.pulls+=ids.length;p.team=ids.slice(0,4);p.slots=null;return ids.map(id=>({id,note:rlAddHero(p,id)?'new':rlCopy(p,id),st:p.heroes[id].st}))}
 const rlTut=p=>{const t=rlSt(p).tut;return t==='done'?0:t||0};   // 1 to 5 while the tutorial runs
