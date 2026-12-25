@@ -66,7 +66,7 @@ const fxPast=(q,p)=>p.y<q.y-.1*q.h&&p.y>q.y-1.15*q.h&&Math.abs(p.x-q.x)<q.h;
 function fxFlat(n,p,s0,s1,{life=1,delay=0,grow=1,fade=.5,r=0,spin=0,a=1}={}){
   // broken ground and rings of water are 3D: they open by themselves, up to the size asked for
   const b=FX3_AS[n]||n;if(b==='ring')return fx3(b,p,Math.max(s0,s1)/2.24,{life,delay,floor:true,back:s0>s1,d:Math.random()<.5?-1:1,a});
-  if(b==='crack'||b==='crack-cold')return fx3(b,p,s1/2.1,{life,delay,floor:true,hold:Math.min(1,grow*1.6),fout:life*(1-fade)*.8,d:Math.random()<.5?-1:1,a});
+  if(b==='crack'||b==='crack-cold'||b==='crack-snow')return fx3(b,p,s1/2.1,{life,delay,floor:true,hold:Math.min(1,grow*1.6),fout:life*(1-fade)*.8,d:Math.random()<.5?-1:1,a});
   fxAdd(life,delay,(c,u,dt,t)=>{r+=spin*dt;fxPic(c,n,p.x,p.y,s0+(s1-s0)*fxEase(Math.min(1,u/grow)),{a:a*(u<fade?1:1-(u-fade)/(1-fade)),r,flat:FX_FLAT})},null,true)}
 // a bit that is thrown out and falls: rocks, drops, clods. floor: the height it lands on
 function fxBit(n,p,size,{vx=0,vy=-200,g=9,m=100,life=.9,spin=0,r=0,floor=1e9,fade=.7}={}){let x=p.x,y=p.y;
@@ -91,7 +91,7 @@ const fxGlow=(k,p,size,life,delay,floor)=>fxAdd(life,delay,(c,u)=>{c.globalCompo
 function fxSparks(k,p,n,m,{speed=2.2,life=.5,size=.07,up=1,g=4,floor}={}){for(let i=0;i<n;i++){const vx=vR(-.5,.5),vy=vR(0,up)+.1,l=Math.hypot(vx,vy,.3),v=speed*vR(.4,1.2)*m/l;let x=p.x,y=p.y,sx=vx*v,sy=-vy*v;
   fxAdd(life*vR(.6,1.2),0,(c,u,dt)=>{sy+=g*m*dt;x+=sx*dt;y+=sy*dt;c.globalCompositeOperation='lighter';fxPic(c,FX_DOT[k],x,y,size*m*(1-u*.6)*1.6,{a:1-u})},null,floor)}}
 // a ring of the skill's element running outward over the floor (realm-elemfx.js). col: a color, or the element's name
-const fxRing=(p,r,life,col,m,delay)=>fxWave(fxKindOf(col),p,r,m,{life,delay});
+const fxRing=(p,r,life,col,m,delay)=>{const k=fxKindOf(col);fxWave(k==='dust'?fxGround():k,p,r,m,{life,delay})};
 // a painting in another tint, made once
 const FX_TINT={};function fxTint(n,col){const b=FX3_AS[n]||n,im=FX3[b.split('#')[0]]?fx3Cut(b):artImg(FX_IMG[n]),k=n+col;if(FX_TINT[k]||!im)return FX_TINT[k]||null;const c=document.createElement('canvas');c.width=im.naturalWidth||im.width;c.height=im.naturalHeight||im.height;const x=c.getContext('2d');
   x.drawImage(im,0,0);x.globalCompositeOperation='multiply';x.fillStyle=col;x.fillRect(0,0,c.width,c.height);x.globalCompositeOperation='destination-in';x.drawImage(im,0,0);return FX_TINT[k]=c}
@@ -655,7 +655,7 @@ function burlStake(n,p,h,{life,delay,tilt,floor}){fxAdd(life,delay,(c,u,dt,t)=>{
 // leaves shaken out of him
 const treLeaves=(p,n,m,up=1)=>{for(let i=0;i<n;i++)vfxP({x:p.x+vR(-.4,.4)*m,y:p.y-vR(0,.5)*m,vx:vR(-1.6,1.6)*m,vy:-vR(.4,2.2)*up*m,ay:3*m,drag:.96,life:vR(.7,1.4),s:vR(4,8),c:rlRand(['#3f6b2a','#5d8a34','#2c4d1e','#7a5a34']),shape:'leaf',vr:7,glow:false})};
 // split earth, without the glow of Crag's cracks
-const treCrack=(p,size,life,delay=0)=>fxFlat('crack-cold',p,size*.35,size,{life,delay,grow:.08/life,fade:.6,r:vR(0,6.3)});
+const treCrack=(p,size,life,delay=0)=>fxFlat(fxGround()==='frost'?'crack-snow':'crack-cold',p,size*.35,size,{life,delay,grow:.08/life,fade:.6,r:vR(0,6.3)});
 // Branch Swat: he lumbers in, clubs the target sideways and tears back across it with the same hand
 async function treSwat(u,e){const R=await fxRunIn(u,e.t[0],0,{reach:.95,lead:.6,early:.1,after:u.boss?.8:1.15});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,0,.65);
   const blow=v=>{fxCloud('crag-dust',{x:p.x,y:p.y+.15*m},.75*m,{life:.45,a:.8});treLeaves(p,10,m,v);rlbShake(false)};blow(1);fxLater(.33,()=>blow(.7));

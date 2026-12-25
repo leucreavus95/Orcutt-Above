@@ -11,6 +11,7 @@ const FX3={blade:[192,192,8,8,-1,-1,1,1],
   burst:[304,288,18,6,-1.17,-0.3,1.17,1.92],
   clod:[96,96,4,4,-0.5,-0.5,0.5,0.5],
   "crack-cold":[384,176,12,5,-1.15,-0.5,1.15,0.55],
+  "crack-snow":[384,176,12,5,-1.15,-0.5,1.15,0.55],
   crack:[384,176,12,5,-1.15,-0.5,1.15,0.55],
   crystal:[224,256,1,1,-0.7,-0.2,0.7,1.4],
   crystal2:[224,256,1,1,-0.7,-0.2,0.7,1.4],
@@ -139,7 +140,7 @@ const FX3={blade:[192,192,8,8,-1,-1,1,1],
   "sol-ring":[336,160,12,6,-1.05,-0.5,1.05,0.5]};
 const fx3Src=n=>'art/fx3-'+n+'.webp';
 // older names that other effects still ask for
-const FX3_AS={'crag-crack':'crack','crag-dust':'puff-earth','kai-ring':'ring','crag-crystal':'crystal','arlo-crystal':'ice','digby-clod':'clod#0'};
+const FX3_AS={'crag-crack':'crack','crag-dust':'puff-earth','crag-snow':'puff-snow','kai-ring':'ring','crag-crystal':'crystal','arlo-crystal':'ice','digby-clod':'clod#0'};
 /* A browser unpacks a picture the first time it is drawn, and may forget it again. The big ones (up to 9 MB) took the whole fight with them for a moment, right
    when a skill struck. So a battle's pictures are unpacked before the first blow, one at a time, and kept as canvases until it is over (fx3Drop).
    The rest beyond FX3_ROOM points, and any that isn't ready yet, are drawn from the picture itself as before. */
@@ -181,7 +182,7 @@ const FX3_FOR={turtle:['splash','drop','ring','wave','wave-back','lance','curren
   'm:slime:g':['goo-glob','goo-pool'],'m:slime:e':['goo-glob-red','goo-pool-red'],'m:slime:t':['goo-glob-blue','goo-pool-blue'],'m:inkling:d':['goo-glob-ink','goo-pool-ink','goo-cling-ink','goo-hood'],'m:inkling:a':['goo-glob-inkg','goo-pool-inkg','goo-cling-inkg','goo-hood-inkg'],'m:wraith':['goo-glob-ink','goo-pool-ink','goo-cling-ink'],
   'm:water':['splash','drop','ring','ice','ice2','shard-ice'],'m:dark':['puff','slash','seal','moth'],'m:wolf':['halo-gold'],'m:crab':['dome','bead','crown-wide'],'m:leviathan':['splash','drop','ring'],'m:frostfang':['blast-frost','wave-frost','ice','ice2','shard-ice'],
   // the pictures of each element (fxKind in realm-elemfx.js)
-  'k:*':['aura-target','guard','wave-dust','puff-snow','shard-ice'],'k:fire':['wave-fire','aura-fire','blast-fire','flame','fireball'],'k:water':['ring','splash','drop','aura-water'],'k:frost':['rip-ice','wave-frost','aura-frost','blast-frost','ice','ice2'],
+  'k:*':['aura-target','guard','wave-dust','puff-snow','shard-ice'],'k:fire':['wave-fire','aura-fire','blast-fire','flame','fireball'],'k:water':['ring','splash','drop','aura-water'],'k:frost':['crack-snow','rip-ice','wave-frost','aura-frost','blast-frost','ice','ice2'],
   'k:volt':['wave-volt','aura-volt'],'k:sound':['wave-sound','aura-sound','halo'],'k:gust':['wave-gust','aura-gust'],'k:gold':['wave-gold','aura-gold'],'k:dusk':['wave-dusk','aura-dusk'],'k:dust':['wave-dust','aura-dust'],
   'k:poison':['wave-toxic','blast-toxic','splash-toxic','drop-toxic']};
 function fx3Fetch(ids){for(const id of ids)for(const n of FX3_FOR[id]||[]){const s=fx3Src(n);if(ART_IMG[s])continue;artImg(s);if(ART_IMG[s].decode)ART_IMG[s].decode().catch(()=>{})}}
