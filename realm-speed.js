@@ -40,18 +40,22 @@ const asked=[];
     ['Turning, no menus or words',()=>{const L=[hide(document,'body>*:not(canvas):not(#speedtest){visibility:hidden!important}')];try{L.push(hide(parent.document,'body>*:not(.rl3d-wrap),.rl3d-panel{visibility:hidden!important}'))}catch(e){}return()=>L.forEach(f=>f())},true],
     ['Turning, nothing drawn',()=>{const m=camera.layers.mask;camera.layers.mask=0;return()=>{camera.layers.mask=m}},true]];
   const wait=ms=>new Promise(ok=>setTimeout(ok,ms)),rows=[];let undo=null;
+  // how fast the computer itself is right now: the same sum before every part. A Chromebook that saves battery or updates itself takes much longer for it, whatever the game does
+  const sums=[];let files=0;const sum=()=>{const t=performance.now();let v=1;for(let i=1;i<4e5;i++)v=Math.sqrt(v*i%97+i);sums.push(performance.now()-t+(v<0?1:0))};
+  try{const o=new PerformanceObserver(l=>{files+=l.getEntries().length});o.observe({type:'resource'});eyes.push(o)}catch(e){}
   try{if(steady)steady.free(true);
     for(const[i,[name,change,turn,run]]of parts.entries()){box.textContent=`Speed test ${i+1} of ${parts.length}: ${name}. Please don’t touch anything.`;
-      if(change)undo=change();if(turn)key('KeyE',true);if(run)key('KeyW',true);await wait(CALM);now={name,gap:[],took:[],card:[],draws:[]};rows.push(now);last=0;await wait(PART);now=null;key('KeyE',false);key('KeyW',false);if(undo){undo();undo=null}}
+      if(change)undo=change();if(turn)key('KeyE',true);if(run)key('KeyW',true);await wait(CALM/2);sum();await wait(CALM/2);now={name,gap:[],took:[],card:[],draws:[]};rows.push(now);last=0;await wait(PART);now=null;key('KeyE',false);key('KeyW',false);if(undo){undo();undo=null}}
     await wait(400);read()
   }finally{on=false;now=null;key('KeyE',false);key('KeyW',false);if(undo)undo();if(steady)steady.free(false);renderer.render=draw;window.__took=window.__mark=null;calls();eyes.forEach(o=>o.disconnect())}
   const mid=(L,k=.5)=>{const S=L.filter(v=>v!==undefined).sort((a,b)=>a-b);return S.length?S[Math.min(S.length-1,Math.floor(S.length*k))]:null},ms=v=>v===null?'?':v.toFixed(0);
   const info=gl.getExtension('WEBGL_debug_renderer_info'),card=info?gl.getParameter(info.UNMASKED_RENDERER_WEBGL):'?';
+  let power='';try{const p=await navigator.getBattery();power=Math.round(p.level*100)+'% battery, '+(p.charging?'plugged in':'not plugged in')}catch(e){}
   box.textContent='';const t=document.createElement('table');t.style.cssText='border-spacing:12px 2px;text-align:right;margin:auto;white-space:nowrap';
   const line=(L,k)=>{const r=t.insertRow();L.forEach((v,i)=>{const c=document.createElement(k);c.textContent=v;if(!i)c.style.textAlign='left';r.append(c)})};
   line(['Speed test, all in ms','FPS','slowest','page','page max','card','card max','draws'],'th');
   for(const r of rows){const s=r.gap.reduce((a,b)=>a+b,0);line([r.name,s?Math.round(r.gap.length*1000/s):'?',ms(mid(r.gap,1)),ms(mid(r.took)),ms(mid(r.took,1)),ms(mid(r.card)),ms(mid(r.card,1)),ms(mid(r.draws))],'td')}
-  const foot=document.createElement('div');foot.style.cssText='font-weight:500;font-size:13px;opacity:.85;margin:4px 0 8px';foot.textContent=[card,navigator.hardwareConcurrency+' cores',(navigator.deviceMemory||'?')+' GB',innerWidth+' x '+innerHeight+' at '+(devicePixelRatio||1),'drawn at '+ratio,'step '+step(),'programs '+made0+' + '+(made()-made0)].join(' · ');
+  const foot=document.createElement('div');foot.style.cssText='font-weight:500;font-size:13px;opacity:.85;margin:4px 0 8px';foot.textContent=[card,navigator.hardwareConcurrency+' cores',(navigator.deviceMemory||'?')+' GB',innerWidth+' x '+innerHeight+' at '+(devicePixelRatio||1),'drawn at '+ratio,'step '+step(),'programs '+made0+' + '+(made()-made0),'files '+files,'computer '+ms(mid(sums))+' to '+ms(mid(sums,1)),...power?[power]:[]].join(' · ');
   const why=document.createElement('div');why.style.cssText='font:500 12px/1.35 system-ui,sans-serif;text-align:left;margin:4px auto 6px;max-width:900px';
   const big=o=>Object.entries(o).filter(e=>e[1][0]>=3).sort((a,b)=>b[1][0]-a[1][0]).slice(0,3).map(([k,[t,n,b]])=>`${k} ${t.toFixed(0)}${b?` (${n}, ${(b/1024).toFixed(0)} KB)`:''}`).join(', ')||'nothing over 3';
   for(const r of rows)if(r.top&&r.name!=='Turning, nothing drawn'){const l=document.createElement('div');l.textContent=`${r.name.replace('Turning, ','')} ${r.top.ms.toFixed(0)}: ${big(r.top.bits)} | of that ${big(r.top.asks)}`;why.append(l)}
