@@ -40,6 +40,13 @@ const PLANE=(()=>{const t=canvasTex(256,(x,n)=>{x.fillStyle='#f6ead0';x.fillRect
 // in the paper golem's clip `shuffle` the book spins twice round; that turn, by the time, to take it back out (as in bosses.js)
 const SPIN=[0,20,75,156,253,360,467,564,645,700,720],spun=c=>{const k=clamp((c-.5)*10,0,9.999),i=k|0;return(SPIN[i]+(SPIN[i+1]-SPIN[i])*(k-i))*Math.PI/180};
 
+// fire with a body, for the imp: a cluster of tongues, each one round, twisted and bent to a point, pale at its foot and dark at its tips. Three shapes
+const GFIRE=[0,1,2].map(k=>{const P=[],U=[],X=[],M=7,N=9;for(let i=0;i<5;i++){const a=i*TAU/4+k*.7,tall=i<4?rr(.45,.75):1,wide=i<4?rr(.13,.17):.23,ox=i<4?Math.cos(a)*.19:0,oz=i<4?Math.sin(a)*.19:0,b=rnd(TAU),n0=P.length/3;
+    for(let y=0;y<=N;y++)for(let j=0;j<=M;j++){const v=y/N,g=j/M*TAU+v*1.6,r=wide*(v<.3?.72+.28*Math.sin(v/.3*Math.PI/2):Math.cos((v-.3)/.7*Math.PI/2)**1.15)*(1+.14*Math.sin(g*3)),c=.16*tall*Math.sin(v*4.2+b)*v;P.push(ox*(1+v*.6)+Math.cos(b)*c+Math.cos(g)*r,v*tall,oz*(1+v*.6)+Math.sin(b)*c+Math.sin(g)*r);U.push(j/M,Math.min(.99,v*(.55+.45*tall)));
+      if(y<N&&j<M){const q=n0+y*(M+1)+j;X.push(q,q+M+1,q+1,q+1,q+M+1,q+M+2)}}}
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setIndex(X);g.computeVertexNormals();return g}),
+  MFIRE=each(FIRE,C=>{const t=canvasTex(64,(x,n)=>{const g=x.createLinearGradient(0,n,0,0);g.addColorStop(0,C[0]);g.addColorStop(.22,C[0]);g.addColorStop(.45,C[1]);g.addColorStop(.8,C[2]);g.addColorStop(1,C[2]);x.fillStyle=g;x.fillRect(0,0,n,n)});return new T.MeshStandardMaterial({map:t,emissiveMap:t,emissive:'#ffffff',emissiveIntensity:.62,roughness:.7,side:T.DoubleSide})});
+
 export default E=>{const{MATES,add,later,HOME,HOMEZ,put,here,squash,shake,heat,clip,seek}=E,I=MATES[0],h=V(HOME,0,HOMEZ);
   // moves it: f(seconds) until it says that it is there
   const go=(f,fade)=>add(new T.Object3D(),q=>{if(E.dead()){E.show(true);put()}else if(f(q.t))return true;squash();I.lift();heat();E.cut();E.home(fade);return false});
@@ -52,6 +59,8 @@ export default E=>{const{MATES,add,later,HOME,HOMEZ,put,here,squash,shake,heat,c
   function dust(p,n,c,size=.34,out=.7){const t=mist(c);for(let i=0;i<n;i++){const o=sprite(t,false),a=i/n*TAU+rnd(.6),v=V(Math.cos(a)*out,rr(.1,.3),Math.sin(a)*out).multiplyScalar(rr(.6,1.2)),life=rr(.45,.75);o.position.copy(p).add(V(0,.06,0));add(o,(q,dt)=>{v.multiplyScalar(1-2.6*dt);o.position.addScaledVector(v,dt);const k=q.t/life;o.scale.setScalar(size*(.5+k));o.material.opacity=(1-k)**1.3;return k<1})}}
   // one lick of fire: it leaps up, leans and shrinks away. v: how it moves, turn: which way its point is
   function flame(p,size,C,life=.4,v=V(0,.5,0),turn=rnd(.5),flies=false){const o=sprite(flies?tail(C):lick(C),false),w=rr(9,14),f0=rnd(6),flip=Math.random()<.5?-1:1;o.renderOrder=5;o.position.copy(p);o.position.y=Math.max(p.y,size*(flies?.2:.45));o.material.rotation=turn;add(o,(q,dt)=>{const k=q.t/life,g=Math.sin(Math.PI*Math.min(1,k*.92+.08)**.6);o.position.addScaledVector(v,dt);o.material.rotation=turn+.16*Math.sin(q.t*w+f0);o.scale.set(size*g*(.72+.1*Math.sin(q.t*w*1.3))*flip,size*g*(1+.12*Math.sin(q.t*w+f0)),1);return k<1})}
+  // a fire that stands on the floor or flies: it shoots up, flickers, and sinks into itself again. v: how it moves
+  function blaze(p,size,m,life=.6,v=null){const o=new T.Mesh(GFIRE[Math.random()*3|0],m),w=rr(13,19),f0=rnd(6),y0=rnd(TAU);o.position.copy(p);o.scale.setScalar(.001);add(o,(q,dt)=>{const k=q.t/life,g=EO(Math.min(1,k*4.5))*(1-sstep(k,.45,1));if(v)o.position.addScaledVector(v,dt);o.rotation.set(.1*Math.sin(q.t*w+f0),y0+q.t*2.4,.1*Math.cos(q.t*w*.8+f0));const e=size*Math.max(.001,g),f=1+.13*Math.sin(q.t*w*1.4+f0);o.scale.set(e*(.75+.25*g)/Math.sqrt(f),e*f,e*(.75+.25*g)/Math.sqrt(f));return k<1})}
   // a small cloud that swells and thins out
   function puff(p,size,t,life,v,a=1){const o=sprite(t,false),f0=rnd(6);o.renderOrder=5;o.position.copy(p);add(o,(q,dt)=>{const k=q.t/life;v.multiplyScalar(1-1.6*dt);o.position.addScaledVector(v,dt);o.material.rotation=f0;o.scale.setScalar(size*(.45+.75*EO(k)));o.material.opacity=a*Math.min(1,k*8)*(1-k*k);return k<1})}
   // a thin rope through the points that at() gives, as many as it likes, drawn anew for every picture
@@ -68,13 +77,19 @@ export default E=>{const{MATES,add,later,HOME,HOMEZ,put,here,squash,shake,heat,c
         const b=z>0?.1*Math.exp(-5*z)*Math.sin(z*19):0,k=1+.13*Math.sin(Math.PI*u)*(u<.5?1:.5)+b;I.lift(0,up,0);squash(1/Math.sqrt(k),k,1/Math.sqrt(k),0);
         if(u>0&&u<.85&&t>drop){drop=t+.075;const g=new T.Mesh(GDROP,m),y=q.clone().setY(up+.15),s=rr(.05,.09);g.castShadow=true;let v=0;add(g,(e,dt)=>{v-=8*dt;y.y+=v*dt;g.position.copy(y);g.scale.set(s,s*1.3,s);return y.y>.03})}
         return t<END},.3)},
-    /* The wolf springs back in two leaps, its eyes on the team all the while */
-    spring(r){const{p,d,a}=start(),GO=.12,AIR=.36,REST=.11,END=GO+AIR*2+REST+.26,c=soil(r);clip('run',.12);
-      const S=[GO,GO+AIR+REST],kick=q=>{dust(q,5,c,.36,.8);bits(q,4,GROCK,of(MSOIL,r,'g'),.035,.9,1.5)};for(const[i,s]of S.entries()){later(s,()=>kick(p.clone().addScaledVector(d,i*.5)));later(s+AIR,()=>{kick(p.clone().addScaledVector(d,.5+i*.5));if(i)shake(.05)})}
-      go(t=>{const i=t<S[1]?0:1,u=clamp((t-S[i])/AIR,0,1),k=i*.5+.5*u,z=t-S[1]-AIR,q=p.clone().addScaledVector(d,k),on=t<S[0]?0:i+u;
-        // the clip backwards: it pushes off with its front paws, gathers its legs in the air and lands on the hind ones
-        seek(((.2-(t<S[0]?-.05*(1-t/S[0]):i*.6+(u<1?u*.42:.42+.18*clamp((t-S[i]-AIR)/REST,0,1)*(i?0:1))))%.6+1.2)%.6);
-        const e=soft(clamp(on/2,0,1));put(q.x,q.z,a*(1-e));I.lift(0,4*u*(1-u)*.62,0);if(z>0){const b=.07*Math.exp(-9*z)*Math.sin(z*24);squash(1+b*.4,1-b,1+b*.4,0)}else squash();return t<END},.26)},
+    /* The wolf wheels round at a run, gallops home in a wide bow and takes the last stretch in one long leap, coming round to the team again as it lands */
+    gallop(r){const{p,d,s,a}=start(),OFF=.74,LAND=1.12,END=1.56,c=soil(r),side=s.z*p.z>0?-1:1,A=p.clone().addScaledVector(s,side*.95),B=h.clone().addScaledVector(s,side*.95).addScaledVector(d,-.12);clip('gallop',.14);
+      // the bow: one curve from the blow to its place; it starts sideways, so that the wolf runs into the turn and never spins on the spot
+      const at=u=>{const v=1-u;return p.clone().multiplyScalar(v*v*v).addScaledVector(A,3*v*v*u).addScaledVector(B,3*v*u*u).addScaledVector(h,u*u*u)},far=t=>t<OFF?.66*mix(t/OFF,(t/OFF)**2,.45):.66+.34*clamp((t-OFF)/(LAND-OFF),0,1);
+      const kick=q=>{dust(q,4,c,.32,.8);bits(q,3,GROCK,of(MSOIL,r,'g'),.035,.9,1.5)};let step=.1,face=a,was=a,lean=0,last=0,from=null;
+      later(OFF,()=>{kick(at(.66));kick(at(.66))});later(LAND,()=>{dust(h,9,c,.46,1.2);bits(h,7,GROCK,of(MSOIL,r,'g'),.045,1.2,1.8);shake(.06)});later(LAND+.12,()=>dust(h,5,c,.36,1));
+      go(t=>{const u=far(t),q=at(u),n=at(Math.min(1,u+.02)).sub(at(Math.max(0,u-.02))),k=clamp((t-OFF)/(LAND-OFF),0,1),dt=Math.max(.001,t-last),run=Math.atan2(-n.z,n.x);
+        // it turns after its nose, never faster than a wolf can; in the air it begins to come round, and it skids the rest of the way as it lands
+        if(t<OFF+.1)face+=clamp(wrap(run-face),-9*dt,9*dt);else{if(from===null)from=wrap(face);face=from*(1-soft(clamp((t-OFF-.1)/(LAND+.2-OFF-.1),0,1)))}
+        const w=wrap(face-was)/dt;was=face;last=t;lean+=(clamp(w*.03,-.2,.2)*Math.cos(face)*(t<OFF?1:0)-lean)*(1-Math.exp(-13*dt));
+        seek(t<OFF?(t*1.15)%.43:t<LAND?.12+.05*k:.17+Math.min(.12,(t-LAND)*.5));put(q.x,q.z,face);I.lift(0,1.5*k*(1-k)*1.35,0,lean);
+        if(t>step&&t<OFF){step=t+.12;kick(q)}
+        const z=t-LAND;if(z>0){const b=.06*Math.exp(-9*z)*Math.sin(z*24);squash(1+b*.4,1-b,1+b*.4,0)}return t<END},.3)},
     /* The treant takes hold of a vine and swings home on it */
     vine(r){const{p,d,s,a,f}=start(),GRAB=.3,OFF=.84,DOWN=1.06,END=1.46,TOP=4.6,UP=6,c=soil(r),A=p.clone().addScaledVector(d,.5).setY(TOP),R=rope(.05),was=V(),over=p.clone().addScaledVector(f,.1).setY(I.h*1.2),hand=t=>over.clone().lerp(E.bone('pR_Hand').lerp(E.bone('pL_Hand'),.35),sstep(t,GRAB-.12,GRAB+.02));clip('timber',.18);seek(.05);
       const swing=t=>{const k=clamp((t-GRAB)/(OFF-GRAB),0,1);return(1-Math.cos(Math.PI*.74*k))/2};
@@ -100,26 +115,17 @@ export default E=>{const{MATES,add,later,HOME,HOMEZ,put,here,squash,shake,heat,c
             qt.setFromAxisAngle(ax,-(k*d.length()/big)*.55);m.quaternion.copy(qt).multiply(q0);m.scale.setScalar(big*Math.min(1,t*12)*(1-.6*sstep(q.t,t1+.02,t1+.14)));return q.t<t1+.14})}});
       const cut=y=>E.cut(y,.2,.05,7,rim);let part=0;later(.1,()=>{dust(p,9,c,.5,1);shake(.07)});for(let i=0;i<4;i++)later(.45+i*.11,()=>{dust(p.clone().addScaledVector(d,.2+i*.2).addScaledVector(s,rnd(.8)),3,c,.34,.5)});later(IN[1]+.02,()=>{dust(h,9,c,.5,1.2);shake(.1)});
       go(t=>{if(t<APART[1]+.06)cut(HI*(1.15-1.3*clamp((t-APART[0])/(APART[1]-APART[0]),0,1)));else if(t<IN[0]){if(!part){part=1;E.show(false);cut(-.3)}}else{if(part<2){part=2;put(HOME,HOMEZ,0);E.show(true)}if(t<IN[1]+.08)cut(HI*(1.25*clamp((t-IN[0])/(IN[1]-IN[0]),0,1)-.1));else{E.cut();const z=t-IN[1]-.08,b=.06*Math.exp(-9*z)*Math.sin(z*26);squash(1+b*.5,1-b,1+b*.5,0)}}return t<END},.3)},
-    /* The imp goes up in its own fire, the fire runs home over the floor, and the imp stands in it again */
-    fire(r){const{p,d,len,s,a}=start(),H=I.h,C=of(FIRE,r,'e'),W=.2+I.w,GONE=.36,BACK=.72,END=1.22;clip('firebolt',.14);seek(.2);
-      const ring=(c,t0,n,size)=>{for(let i=0;i<n;i++)later(t0+i*.014,()=>{const g=i*2.4,k=.35+.65*Math.sqrt(i/n);flame(c.clone().add(V(Math.cos(g)*W*k*1.3,H*rr(.12,.62)*(1.25-k*.6),Math.sin(g)*W*k*1.3)),size*rr(.75,1.15),C,rr(.34,.5),V(Math.cos(g)*.25,rr(.5,1.1),Math.sin(g)*.25))})};
-      ring(p,.04,22,H*.85);const n=Math.round(len*7);for(let i=1;i<=n;i++)later(.3+.4*i/n+rnd(.012),()=>{const v=Math.min(1,(i+rnd(.8))/n),big=Math.random()<.3,q=p.clone().addScaledVector(d,v).addScaledVector(s,.13*Math.sin(v*len*3.2)+rnd(.32));flame(q.setY(rr(.16,.4)),(big?rr(.8,1.05):rr(.3,.6))*(.75+.4*Math.sin(Math.PI*v)),C,rr(.26,.48),V(d.x*.35,rr(.3,.9),d.z*.35),rnd(.55),true)});ring(h,BACK-.06,22,H*.85);
-      const cut=y=>E.cut(y,.22,.14,9,C[1]);let part=0;
-      go(t=>{heat(1,.5,.12,(r==='d'?0:1.2)*(sstep(t,.05,.2)*(1-sstep(t,GONE,GONE+.05))+sstep(t,BACK,BACK+.1)*(1-sstep(t,1,END))));if(t<GONE+.04){seek(.2+t*.75);cut(H*(1.5-1.75*clamp((t-.1)/(GONE-.1),0,1)))}else if(t<BACK){if(!part){part=1;E.show(false);cut(-.3)}}else{if(part<2){part=2;put(HOME,HOMEZ,0);seek(.95);E.show(true)}seek(1.2+(t-BACK)*1.3);if(t<BACK+.3)cut(H*(1.6*clamp((t-BACK)/.26,0,1)-.1));else E.cut()}return t<END},.3)},
-    /* The drake rears up, breathes at the floor before its feet, and the blast throws it home */
-    blast(r){const{p,d,len,f,a}=start(),C=of(BREATH,r,'e'),GO=.3,LAND=.94,END=1.42,soft_=r!=='e',c=soil(r),t1=puffTex(C[0],C[1]),t2=puffTex(C[1],C[2]);clip('breath',.14);seek(.42);
-      const aim=p.clone().addScaledVector(f,-.12),lickOr=(q,size,life,v,turn)=>soft_||Math.random()<.3?puff(q,size*.85,Math.random()<.5?t1:t2,life,v):flame(q,size,C,life,v,turn);
-      later(LAND,()=>{dust(h,8,c,.46,1.2);shake(.05)});
-      // it bursts on the floor under its jaws: a crown of fire (or water, frost, light) that leaps up and out on all sides
-      later(GO,()=>{shake(.1);dust(p,9,c,.55,1.6);bits(p,9,GROCK,of(MSOIL,r,'e'),.05,1.7,2.4);for(let i=0;i<20;i++){const g=(i+rr(-.3,.3))/20*TAU,o=rr(1.3,2.7),v=V(Math.cos(g)*o,rr(.5,1.5),Math.sin(g)*o);lickOr(aim.clone().add(V(Math.cos(g)*.12,.16,Math.sin(g)*.12)),rr(.55,.95),rr(.34,.52),v)}});
-      for(let i=0;i<10;i++)later(GO+.04+i*.018,()=>{const g=rnd(TAU),o=rr(.3,1);lickOr(aim.clone().add(V(rnd(.3),.2,rnd(.3))),rr(.6,.9),rr(.34,.5),V(Math.cos(g)*o,rr(1,2.1),Math.sin(g)*o))});
-      for(let i=0;i<6;i++)later(GO-.07+i*.02,()=>{const o=E.bone('wJaw'),v=aim.clone().setY(.1).sub(o).multiplyScalar(6);lickOr(o,rr(.28,.4),.2,v)});
-      go(t=>{const u=clamp((t-GO)/(LAND-GO),0,1),e=mix(EO(u),u,.45),q=p.clone().addScaledVector(d,e),up=4*u*(1-u)*.78,z=t-LAND;seek(t<GO?.42+t*1.35:t<LAND?1.02+u*.55:Math.min(2.5,1.7+z*1.7));put(q.x,q.z,a*(1-soft(u)));I.lift(0,up,0);
-        if(z>0){const b=.06*Math.exp(-9*z)*Math.sin(z*24);squash(1+b*.5,1-b,1+b*.5,0)}return t<END},.3)},
-    /* The crab scuttles home sideways, both claws up */
-    scuttle(r){const{p,d,len,f,s,a}=start(),c=soil(r),GO=.14,TIME=clamp(.5+len*.12,.75,1.05),STOP=GO+TIME,END=STOP+.34,to=Math.atan2(-f.z,f.x),k0=wrap(to+Math.PI/2-a),k1=wrap(to-Math.PI/2-a),side=a+(Math.abs(k0)<Math.abs(k1)?k0:k1);clip('scuttle',.14);let n=0,step=GO;const way=Math.sin(side)*f.x+Math.cos(side)*f.z>0?-1:1;
-      go(t=>{const k=clamp((t-GO)/TIME,0,1),e=mix(k,soft(k),.7),q=p.clone().addScaledVector(d,e).addScaledVector(s,.12*Math.sin(k*TAU*1.5)*Math.sin(Math.PI*k)),y=sstep(t,.02,GO+.14)*(1-sstep(t,STOP-.12,STOP+.12)),i=mix(a,0,sstep(t,STOP-.12,STOP+.12));seek(((way*t*1.5)%.72+.72)%.72);put(q.x,q.z,mix(i,side,y));I.lift(0,.05*Math.abs(Math.sin(k*len*5))*Math.sin(Math.PI*k),0);
-        if(k>0&&k<.95&&t>step){step=t+.09;dust(q.clone().addScaledVector(s,n++%2?.3:-.3),2,c,.3,.4);if(n%2)bits(q,2,GROCK,of(MSOIL,r,'t'),.03,.7,1.3)}return t<END},.26);later(STOP,()=>dust(h,6,c,.4,.9))},
+    /* The imp blows itself off the floor with a burst of fire and beats its wings home through the air, its eyes on the team, while the fire runs after it
+       over the floor and flares up round it as it lands. It never leaves the eye */
+    fire(r){const{p,d,len,s,a}=start(),M=of(MFIRE,r,'e'),C=of(FIRE,r,'e'),G=new T.Color(C[1]),c=soil(r),GO=.16,LAND=1.0,END=1.42,side=s.z*p.z>0?-1:1;clip('run',.14);
+      const pt=u=>p.clone().addScaledVector(d,u).addScaledVector(s,side*.22*Math.sin(Math.PI*u)),ring=(q,n,R,size,life)=>{for(let i=0;i<n;i++){const g=i*TAU/n+.3;later(i%2*.05,()=>blaze(q.clone().add(V(Math.cos(g)*R,0,Math.sin(g)*R)),size*rr(.8,1.15),M,life*rr(.85,1.15)))}};
+      later(GO-.06,()=>{ring(p,7,.42,.62,.62);blaze(p,.9,M,.5);dust(p,8,c,.42,1.1);shake(.05)});
+      const n=Math.max(5,Math.round(len*2.4));for(let i=1;i<n;i++)later(GO+.1+(LAND-GO-.12)*i/n,()=>blaze(pt(i/n).addScaledVector(s,rnd(.16)),rr(.42,.66),M,rr(.5,.68)));
+      later(LAND-.05,()=>{ring(h,8,.5,.66,.7);dust(h,8,c,.44,1.2);shake(.07)});let ember=GO;
+      go(t=>{const u=clamp((t-GO)/(LAND-GO),0,1),e=mix(u,soft(u),.75),q=pt(e),z=t-LAND;seek(t<LAND?(.05+t*1.5)%1:Math.min(.98,(.05+LAND*1.5)%1+z*.5));put(q.x,q.z,a*(1-soft(u)));I.lift(0,2.9*u*(1-u)*(1.15-.3*u),0,side*.12*Math.sin(TAU*u));
+        heat(G.r,G.g,G.b,.32*(sstep(t,.05,GO+.08)*(1-sstep(t,.4,.8))+sstep(t,LAND-.05,LAND+.05)*(1-sstep(t,LAND+.1,END))));
+        if(u>0&&u<.8&&t>ember){ember=t+.07;const y=2.9*u*(1-u);blaze(q.clone().setY(Math.max(.05,y-.05)),rr(.2,.32),M,.34,V(rnd(.3),.15,rnd(.3)))}
+        if(z>0){const b=.07*Math.exp(-9*z)*Math.sin(z*24);squash(1+b*.5,1-b,1+b*.5,0)}return t<END},.3)},
     /* The wisp flares up, shoots home as a comet with a long tail of fire, and swings in */
     comet(r){const{p,d,len,s,a}=start(),C=of(WISP,r,'a'),GO=.24,HIT=.8,END=1.3,side=s.z*p.z>0?-1:1,mid=I.h*.5,G=new T.Color(C[1]);clip('glow',.14);seek(.3);let lit=GO;
       const pt=u=>p.clone().addScaledVector(d,u).addScaledVector(s,side*.5*Math.sin(Math.PI*u)).setY(1.05*Math.sin(Math.PI*u**.85));

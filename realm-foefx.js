@@ -13,7 +13,7 @@ const FOE_BREATH={e:['#fff0a0','#ff8a1c','#c81e08'],t:['#e4fbff','#38b8e8','#0b5
 const FOE_GHOST={t:'#6fe6ee',l:'#ffe58a',d:'#b98aff',s:'#cfeeff',a:'#ffc070'},FOE_WISP={t:'#0a8cf0',l:'#ffb414',s:'#6fd4ff',a:'#ff6200'};
 const FOE_WIND={g:'#a8f0b8',l:'#ffe08a',d:'#c99bff',s:'#cfeeff'},FOE_FEATHER={g:['#1f8a4e','#8fd8a8'],l:['#b97a12','#ffdf8f'],d:['#7a2cb4','#d0a4ff'],s:['#2a68b4','#bfe0ff']};
 // each kind's own way home after a blow (renbattle/fx/monsters.js); the inkling never leaves its place
-const MON_HOME={slime:'bounce',wolf:'spring',treant:'vine',owl:'loop',golem:'stones',imp:'fire',drake:'blast',crab:'scuttle',wisp:'comet',specter:'mist',papergolem:'plane'};
+const MON_HOME={slime:'bounce',wolf:'gallop',treant:'vine',owl:'loop',golem:'stones',imp:'fire',drake:'blast',crab:'scuttle',wisp:'comet',specter:'mist',papergolem:'plane'};
 const foeCol=(map,u,any)=>map[rlFoeReg(u.el)]||map[any];
 // a soft light of any color; pale: how white its heart is. Each one is painted once and kept, so a chance paleness comes from vPale, in steps of a
 // twentieth that nobody can tell apart: every spark used to get a picture of its own, 2000 after an hour
