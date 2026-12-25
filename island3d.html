@@ -486,7 +486,7 @@ function step(dt,now){
   camera.updateMatrixWorld();if(deco)SEE.value.set(0,0,-.01);else SEE.value.set(me.x,me.y+.9,me.z).applyMatrix4(camera.matrixWorldInverse);
   sun.position.set(me.x+30,60,me.z+20);sun.target.position.set(me.x,me.y,me.z);sea.position.x=me.x;sea.position.z=me.z;
   {const h=I.hoodAt(me.x,me.z),n=h?h.n:I.squareGap(me.x,me.z)<0?'Town square':'';if(n&&n!==me.hood&&(I.roadGap(me.x,me.z)>-2||!h)){me.hood=n;$('hood').textContent=n;$('hood').classList.add('on');clearTimeout(me.ht);me.ht=setTimeout(()=>$('hood').classList.remove('on'),2400)}}
-  if(friends)friends.step(dt,now,me,me.fl,built.filter(b=>b.mine).map(b=>b.id).join(),!!indoors);else{sim.step(now,dt);crowd.step(dt,now,me)}swap();offer()}
+  me.rides=ride.up>.05||ride.state==='come';if(friends)friends.step(dt,now,me,me.fl,built.filter(b=>b.mine).map(b=>b.id).join(),!!indoors);else{sim.step(now,dt);crowd.step(dt,now,me)}swap();offer()}
 function frame(n){requestAnimationFrame(frame);const dt=Math.min(.05,(n-last)/1000);last=n;step(dt,n/1000);if(rounds)rounds.step(n,true);renderer.render(scene,camera);
   if(n-miniT>200){miniT=n;drawMini()}
   if(++fpsN&&n-fpsT>1500){const fps=fpsN/((n-fpsT)/1000);fpsN=0;fpsT=n;fpsNow=Math.round(fps)+' frames a second on this device';info();if(fps<28&&PR>.75){PR=Math.max(.75,PR-.25);renderer.setPixelRatio(PR);resize()}}}

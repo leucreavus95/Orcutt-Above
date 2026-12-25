@@ -98,9 +98,9 @@ export function makeCrowd({scene,heightAt,camera,late=.33,step:usual=.2,close=99
   /* someone who rides (o.ride: the mount's name, or nothing): the same as on their own screen, with makeRide. It comes running, they sit up, it leans with the ground, and it fades away
      when they get off. here: they come into sight, so what they do now began long ago. o.mount: the one they sit on */
   function mounted(o,dt,here){const k=Object.hasOwn(MOUNTS,o.ride||'')?o.ride:null;if(!o.saddle&&!k)return;
-    const me=o.seat??={x:0,z:0,vx:0,vz:0,yaw:0,up:()=>(o.up||0)+o.jy},s=o.saddle??=makeRide({scene,me,heightAt,tall:TALL,body:()=>o.turn,air:()=>o.jy,may:()=>all.get(o.id)===o,never:()=>false,say:()=>{o.again=5},told(){}});
+    const me=o.seat??={x:0,z:0,vx:0,vz:0,yaw:0,up:()=>(o.up||0)+o.jy},s=o.saddle??=makeRide({scene,me,heightAt,tall:TALL,body:()=>o.turn,air:()=>o.jy,mate:true,clear:(x,z)=>!api.free||api.free(x,z),may:()=>all.get(o.id)===o,never:()=>false,say:()=>{o.again=5},told(){}});
     me.x=o.g.position.x;me.z=o.g.position.z;me.yaw=o.yaw;me.vx=o.spd;me.bank=o.bank;if(k&&s.has!==k)s.own(k);
-    if(!k){if(here)s.off(true);else if(s.on||s.state==='come')s.off()}else if(!s.state&&!((o.again=(o.again||0)-dt)>0))s.call(here||o.late);   // a file that didn't come is asked for again after 5 seconds
+    if(!k){if(here)s.off(true);else s.off()}else if((!s.state||s.state==='off'||s.state==='away')&&!((o.again=(o.again||0)-dt)>0))s.call(here||o.late);   // a file that didn't come is asked for again after 5 seconds
     o.late=!!k&&!s.state&&(here||o.late);s.step(dt);o.mount=s.on?s.mount:null;if(s.mount)s.mount.g.visible=true;o.tag.position.y=1.98+s.up*.77}
   function leave(id){const o=all.get(id);if(!o)return;all.delete(id);scene.remove(o.g);if(o.saddle)o.saddle.off(true);if(o.ready){if(o.own){o.near.geometry.dispose();o.far.geometry.dispose();o.face.material.map.dispose()}o.face.material.dispose();o.tag.material.map.dispose();o.tag.material.dispose();o.near.skeleton.dispose()}}
   /* news of someone: where they were at time t (seconds, on the clock of this page), u, how high above the ground, and w, which way they face.
@@ -160,5 +160,6 @@ export function makeCrowd({scene,heightAt,camera,late=.33,step:usual=.2,close=99
       if(o.emo)o.emo.step(run,o.spd>.8||!!o.mount);o.em=o.emo&&o.emo.on}
     if(api.names)names(dt,me&&me.tag)}
   // names: they are left out while the student is at work, where the camera is close
+  // free(x, z): nothing stands there, so a mount that leaves can run that way
   // round: a circle lies under those close by, too, where nothing throws a detailed shadow
-  const api={all,join,leave,news,step,stats,ready:()=>queue,round:false,names:true};return api}
+  const api={all,join,leave,news,step,stats,ready:()=>queue,round:false,names:true,free:null};return api}
