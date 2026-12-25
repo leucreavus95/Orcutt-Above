@@ -139,7 +139,13 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
   const isNpc=id=>/^npc\d$/.test(id);
   // light from a student's hand to the boss: the side of it that faces the student (realm-bolt.js)
   const bolts=makeBolts({scene,camera,add,glow,sound});
-  const chest=(v,x,z)=>{const w=atan2(x-bx,z-bz);return v.set(bx+sin(w)*1.5,(boss?boss.position.y:heightAt(bx,bz))+tall*.52,bz+cos(w)*1.5)};
+  /* how far his body reaches to each of 24 sides (0 is where he looks) at the height of the bolt, measured once while he stands there: the bolt bursts in front of whatever is nearest, a snout or a claw, never inside him */
+  let reach=null;const SIDES=24,HIT=tall*.52;
+  function measure(){const P=[],v=V();boss.updateWorldMatrix(true,true);boss.traverse(o=>{if(!o.isSkinnedMesh||!o.visible)return;o.skeleton.update();const p=o.geometry.attributes.position,n=max(1,p.count/6000|0);
+      for(let i=0;i<p.count;i+=n){o.applyBoneTransform(i,v.fromBufferAttribute(p,i));boss.worldToLocal(v.applyMatrix4(o.matrixWorld));if(abs(v.y-HIT)<.9)P.push(v.x,v.z)}});if(!P.length)return;
+    reach=Array.from({length:SIDES},(_,k)=>{const w=yaw+k/SIDES*2*PI,s=sin(w),c=cos(w);let far=0;for(let i=0;i<P.length;i+=2)if(abs(P[i]*c-P[i+1]*s)<.8)far=max(far,P[i]*s+P[i+1]*c);return far+.3})}
+  const chest=(v,x,z)=>{const w=atan2(x-bx,z-bz);if(!reach&&boss&&M&&mode==='')measure();
+    const a=boss?((w-yaw)/2/PI%1+1)%1*SIDES:0,i=a|0,d=reach?reach[i%SIDES]+(reach[(i+1)%SIDES]-reach[i%SIDES])*(a-i):1.5;return v.set(bx+sin(w)*d,(boss?boss.position.y:heightAt(bx,bz))+HIT,bz+cos(w)*d)};
   function bolt(m){const b=bodyOf(m.id),c=color(m.id),mine=m.id===door.me(),npc=isNpc(m.id);if(npc&&(!b||!b.emo||b.down>0||b.speed>.8)||!b&&npc)return;if(!b||!boss)return land(m,c,chest(V(),me.x,me.z));
     if(mine)act('cast');else if(b.emo&&(b.ready||npc))b.emo.play('cast',b.spd>.8);else if(b.ready&&friends)friends.pose(b,'cast');
     const hand=v=>{const bones=npc?b.hand??=b.g.getObjectByName('RightHand'):mine?me.g.userData.model&&(me.hand??=me.g.userData.model.piv.getObjectByName('RightHand')):b.bones&&b.bones.RightHand;if(bones)bones.getWorldPosition(v);else v.set(b.x,heightAt(b.x,b.z)+1.2,b.z);return v};
@@ -148,7 +154,7 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
     const mine=m.id===door.me(),at=mine?-1:S.who.filter(w=>w.id!==door.me()).findIndex(w=>w.id===m.id),side=at<0?0:(at%2?1:-1)*(1+(at>>1))*74;if(m.stone){number(p,mine?test.hit:test.hit.toLowerCase().replace('!',''),'#d9dee8',mine,side);stones(p.x,p.y,p.z,3,.2,3)}else{number(p,m.d,mine?'#ffe27a':'#ffffff',mine&&(m.weak||m.boost),side);if(mode===''&&M&&!hold&&!aloft)play('hit',1.1)}}
   /* ---------- the boss ---------- */
   const exit=makeExit({scene,heightAt,add,glow,puff,stones,tall,reg:boss0.reg}),wings=()=>!!(M&&M.A.fly);let left0=null;   // left0: he is on his way out, with the way he looks
-  function make(){exit.reset();left0=null;const p=S.go?{x:S.go.b[0],z:S.go.b[1]}:roamAt(boss0,door.now());bx=p.x;bz=p.z;boss=new THREE.Group();scene.add(boss);API.enemyModel(boss,boss0,tall/boss0.size,boss0.reg);M=null}
+  function make(){exit.reset();reach=null;left0=null;const p=S.go?{x:S.go.b[0],z:S.go.b[1]}:roamAt(boss0,door.now());bx=p.x;bz=p.z;boss=new THREE.Group();scene.add(boss);API.enemyModel(boss,boss0,tall/boss0.size,boss0.reg);M=null}
   function away(){if(boss){scene.remove(boss);boss=null;M=null}for(const f of shards.values())scene.remove(f);shards.clear()}
   // n: a clip, ts: its speed, stay: it holds its last pose, go: it goes on while he is under way
   let hold=null,through=false,aloft=false;

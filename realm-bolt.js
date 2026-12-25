@@ -54,10 +54,10 @@ export function makeBolts({scene,camera,add,glow,sound}){flashes();
     add(O,WIND+FLY,(k,dt)=>{t+=dt;
       if(t<WIND){from(A);const q=t/WIND;hand.position.copy(A);hand.scale.setScalar(size*(.12+.5*ease(q)));
         for(const[m,a,r,up,t0]of own){const u=min(1,max(0,(t-t0)/(WIND-t0-.03))),w=r*(1-ease(u));m.visible=u>0&&u<1;m.position.set(A.x+cos(a+u*4)*w,A.y+up*(1-u),A.z+sin(a+u*4)*w);m.lookAt(A);m.scale.setScalar(.13*(.4+u*.6));m.scale.x=m.scale.y=m.scale.z*.32}return}
-      if(!shot){shot=true;from(A);last.copy(A);for(const[m]of own)m.visible=false;g.visible=true;trail=ribbon(c);O.add(trail);body.scale.set(L.wide*size,L.wide*size,L.long*size);halo.scale.setScalar(.85*size)}
+      if(!shot){shot=true;from(A);last.copy(A);for(const[m]of own)m.visible=false;g.visible=true;trail=ribbon(c);O.add(trail);halo.scale.setScalar(.85*size)}
       const q=min(1,(t-WIND)/FLY),u=q*q*.45+q*.55;to(B);g.position.lerpVectors(A,B,u);g.position.y+=sin(u*PI)*L.arc;D.subVectors(g.position,last);if(D.lengthSq()>1e-8)g.quaternion.setFromUnitVectors(Z,D.normalize());last.copy(g.position);
       body.rotation.z=t*L.spin*6.283;round_.forEach((m,i)=>{const a=t*11+i*6.283/round_.length,r=.34*size*min(1,q*5);m.position.set(cos(a)*r,sin(a)*r,-.12);m.rotation.set(-sin(a)*.5,cos(a)*.5,0)});
-      hand.material.opacity=max(0,1-q*5);hand.scale.setScalar(size*(.62+q*2));
+      const out=min(1,.25+q*5);body.scale.set(L.wide*size*out,L.wide*size*out,L.long*size*out);hand.material.opacity=max(0,1-q*5);hand.scale.setScalar(size*(.62+q*2));
       for(const p of past)p[1]+=dt;past.unshift([g.position.clone(),0]);if(past.length>POINTS)past.pop();trail.lay(past,L.ribbon[0]*size*.5,L.ribbon[1],camera.position)
     },()=>{for(const s of[halo,hand])s.material.dispose();const p=to(B).clone();if(!small){burst(p,c,L,big);if(sound)sound(L.hit,near*(big?1.15:1))}
       if(trail){// the ribbon runs into the place where it hit
