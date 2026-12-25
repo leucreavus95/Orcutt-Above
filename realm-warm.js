@@ -14,7 +14,7 @@
    kinds.js (project files, optimization/run-stutter) walks through a land and names those missing.
    ============================================================ */
 import * as THREE from './three.module.min.js';
-import {FOE_SKIN,foeSkin} from './realm-foeskin.js?v=202612250521';
+import {FOE_SKIN,foeSkin} from './realm-foeskin.js?v=202612250806';
 
 export function makeWarm({renderer,camera,scene,me,seeThrough,tiled,campMats,houses,cutMat}){
   // three points in one spot: nothing is painted
@@ -26,7 +26,7 @@ export function makeWarm({renderer,camera,scene,me,seeThrough,tiled,campMats,hou
   const plain=(m,o)=>new THREE.Mesh(G,Object.assign(m,o)),many=(m,c)=>{const q=new THREE.InstancedMesh(G,m,1);q.setMatrixAt(0,new THREE.Matrix4());if(c)q.setColorAt(0,new THREE.Color());return q},skin=m=>{const q=new THREE.SkinnedMesh(G,m);q.add(bone.clone());q.bind(new THREE.Skeleton([q.children[0]]));return q};
   function list(){const out=[],put=(...q)=>out.push(...q);
     // things of one color, of painted wood, with their own picture, glowing ones
-    put(plain(L()),plain(L({side:D})),plain(L({side:THREE.BackSide})),plain(L({map:pic})),many(L({map:pic})),plain(L(lit)),plain(seeThrough(L(lit))),many(seeThrough(L(lit))),plain(L({flatShading:true})),many(L({flatShading:true,side:D}),1),plain(seeThrough(L({map:pic}))),many(seeThrough(L({map:pic}))),plain(cutMat(pic,'#fff','#fff',0)),plain(cutMat(pic,'#fff','#fff',.5)));
+    put(plain(L()),plain(L({side:D})),plain(seeThrough(L({side:D}))),plain(L({side:THREE.BackSide})),plain(L({map:pic})),many(L({map:pic})),plain(L(lit)),plain(seeThrough(L(lit))),many(seeThrough(L(lit))),plain(L({flatShading:true})),many(L({flatShading:true,side:D}),1),plain(seeThrough(L({map:pic}))),many(seeThrough(L({map:pic}))),plain(cutMat(pic,'#fff','#fff',0)),plain(cutMat(pic,'#fff','#fff',.5)));
     put(plain(B()),plain(B({side:D})),plain(B({vertexColors:true})),plain(B({transparent:true})),plain(B({transparent:true,side:D})),plain(tiled('#fff','paving',2)));
     for(const k of['snow','wood','hay','glass','glow'])put(plain(campMats(k)));
     for(const m of houses(pic))put(plain(m));

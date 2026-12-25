@@ -110,6 +110,8 @@ export const GROTTO={X0:3000,real:{door:'maze-t-askdoor',tablet:'maze-t-tablet'}
       hud(s,box){const line=t=>{const q=document.createElement('p');q.textContent=t;box.appendChild(q)},no=l=>l.map(i=>i+1).join(' ')||'none';
         if(Z.room==='scale'&&!s.calm){for(const[l,r,t]of s.log)line(no(l)+(t<0?'  is heavier than  ':t>0?'  is lighter than  ':'  weighs the same as  ')+no(r));if(s.log.length<2)line('Left: '+no(s.pan[0])+'. Right: '+no(s.pan[1])+'.')}
         if(s.calm)line('Sea at mark '+['one','two','three'][s.tide]);if((s.rope||s.clap)&&!s.open)line('You carry the '+[s.rope&&'rope',s.clap&&'clapper'].filter(Boolean).join(' and the '))},
+      // an upright phone: the camera rises, so that more stones and pearls are in sight
+      board:(k,s)=>k==='drift'&&!s.still,far:()=>innerWidth>=innerHeight?0:Z.room==='drift'&&!Z.M.st.still?8:Z.room==='scale'&&!Z.M.st.calm?6:0,
       enter(){Z.ride=null},into(){K.hud()},
       step(dt,now,k,s,quiet,P){
         if(Z.lv==null)Z.lv=s.tide;const d=s.tide-Z.lv;Z.lv+=Math.sign(d)*Math.min(Math.abs(d),dt*.8);Z.sea.position.y=MARK[0]+(MARK[2]-MARK[0])*Z.lv/2+Math.sin(now*.0011)*.03;Z.sea.material.map.offset.set(now*.000012,now*.00002);Z.stream.material.map.offset.set(now*.00003,0);
