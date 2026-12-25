@@ -40,7 +40,7 @@ Object.assign(RL_CAMPS,{
  s0:{r:13,cost:4,goal:'Free Halla, the warden of the pass',who:'halla',tower:0,heat:[[8,5],[-1.2,-3.4]],packs:[
    {n:'Gate guards',at:[.6,2.8],face:0,lv:28,m:[['wolf','water'],['wisp','water'],['wolf','water']]},
    {n:'Campfire crew',at:[6.6,-3.2],face:-60,lv:28,m:[['golem','water'],['owl','light'],['wisp','water']]},
-   {n:'Snow diggers',at:[-7,-2.8],face:50,lv:29,m:[['wolf','water'],['specter','light'],['golem','water']]}]},
+   {n:'Snow diggers',at:[-7,-2.8],face:50,lv:29,lead:1,m:[['wolf','water'],['specter','light'],['golem','water']]}]},
  s1:{r:13,cost:4,goal:'Free Kaspar, the ice cutter',who:'kaspar',tower:0,heat:[[-7.4,3.6],[1,-2.4]],packs:[
    {n:'Gate guards',at:[-.6,3.8],face:10,lv:29,m:[['owl','light'],['golem','water'],['owl','light']]},
    {n:'Campfire crew',at:[8,1.6],face:-100,lv:29,m:[['wolf','water'],['drake','water'],['wisp','water'],['wolf','water']]},
@@ -90,7 +90,7 @@ RL_MAZE.s6={n:'Glacier Vault',todo:z=>z.open?'Find the First Ember':z.page<2?`Sl
     return null}};
 
 /* ---------- the main quest ---------- */
-const RL_HEARTH={sanna:[1013,-38],halla:[948,-40],bruni:[1010,-84]};   // where they stand in Hearthfrost
+const RL_HEARTH={sanna:[1013,-38],halla:[948,-40],bruni:[968,-104]};   // where they stand in Hearthfrost
 RL_MAIN.push(
  {id:'halla',node:'s0',n:'Words That Fall',d:'In Frostfall every word freezes before anyone can hear it. The warden is held at Frostgate Pass. Keep warm in there: light the fire bowls.',rw:{xp:130,gold:9500,gems:50},pick:'s1',scene:'halla'},
  {id:'sanna',talk:'sanna',at:'s2',xy:RL_HEARTH.sanna,n:'A Fire to Talk By',d:'Find Sanna in Hearthfrost. She keeps the one fire that people can still talk beside.',rw:{xp:80,gems:40,tomes:3},scene:'sanna'},

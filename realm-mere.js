@@ -36,7 +36,7 @@ Object.assign(RL_TALK,{
 Object.assign(RL_CAMPS,{
  d0:{r:13,cost:4,goal:'Free Tam, the lamplighter',who:'tam',tower:0,lamps:[[4.6,3.9],[7.2,-6.4],[-6.6,1.2]],hush:[[0,-1]],packs:[
    {n:'Gate guards',at:[.6,1.6],face:0,lv:18,m:[['wolf','dark'],['inkling','dark'],['wolf','dark']]},
-   {n:'Campfire crew',at:[6.4,-2.8],face:-60,lv:18,m:[['imp','dark'],['specter','dark'],['imp','dark']]},
+   {n:'Campfire crew',at:[6.4,-2.8],face:-60,lv:18,lead:0,m:[['imp','dark'],['specter','dark'],['imp','dark']]},
    {n:'Shadow pickers',at:[-6.4,-3.6],face:50,lv:19,m:[['owl','dark'],['specter','dark'],['inkling','dark']]}]},
  d2:{r:13,cost:4,goal:'Free Orrin, the ferryman',who:'orrin',tower:0,lamps:[[-5.2,4.4],[7.6,-.4],[-1,-8.4]],hush:[[1,-3]],packs:[
    {n:'Gate guards',at:[-1.6,4.8],face:15,lv:19,m:[['inkling','dark'],['wolf','dark'],['inkling','dark']]},
@@ -47,9 +47,9 @@ Object.assign(RL_CAMPS,{
    {n:'Campfire crew',at:[7.8,-2.6],face:-60,lv:20,m:[['wolf','dark'],['specter','dark'],['wolf','dark'],['inkling','dark']]},
    {n:'The captain',at:[-4.6,-2.6],face:35,lv:21,cap:'Postmaster Nil',m:[['specter','dark'],['owl','dark'],['inkling','dark']]}]},
  d7:{r:14.5,cost:6,goal:'Free Vesper and take her key',who:'vesper',tower:0,lamps:[[5.6,5.2],[-6,4.4],[8.8,-3.8],[-7.4,-6],[-2.2,-9.2]],hush:[[4,0],[-4,-3]],packs:[
-   {n:'Gate guards',at:[1.4,6],face:0,lv:21,m:[['specter','dark'],['wolf','dark'],['specter','dark']]},
+   {n:'Gate guards',at:[1.4,6],face:0,lv:21,lead:1,m:[['specter','dark'],['wolf','dark'],['specter','dark']]},
    {n:'Campfire crew',at:[8.4,.8],face:-80,lv:21,m:[['imp','dark'],['inkling','dark'],['owl','dark'],['imp','dark']]},
-   {n:'Grave wardens',at:[-8.6,-1.6],face:70,lv:22,m:[['owl','dark'],['wolf','dark'],['specter','dark']]},
+   {n:'Grave wardens',at:[-8.6,-1.6],face:70,lv:22,lead:0,m:[['owl','dark'],['wolf','dark'],['specter','dark']]},
    {n:'The captain',at:[1,-6.2],face:0,lv:23,cap:'The Hollow Knight',m:[['specter','dark'],['inkling','dark'],['wolf','dark']]}]}});
 
 /* ---------- the Night Archive ----------

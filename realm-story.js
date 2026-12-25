@@ -40,8 +40,8 @@ const RL_CAMPS={
    {n:'Campfire crew',at:[-3.2,-1.4],face:75,lv:2,m:[['slime','water'],['wolf','wind'],['slime','wind']]},
    {n:'The captain',at:[3.2,-4.9],face:10,lv:3,cap:'Captain Puddle',m:[['slime','wind'],['slime','water'],['wolf','wind']]}]},
  g4:{r:11.5,cost:4,goal:'Free the gardeners',who:'flora',tower:1,packs:[
-   {n:'Gate guards',at:[0,6.4],face:0,lv:4,m:[['wolf','wind'],['treant','wind'],['wolf','wind']]},
-   {n:'Campfire crew',at:[-4.4,-1.6],face:75,lv:4,m:[['owl','wind'],['treant','wind'],['slime','wind'],['wolf','fire']]},
+   {n:'Gate guards',at:[0,6.4],face:0,lv:4,lead:0,m:[['wolf','wind'],['treant','wind'],['wolf','wind']]},
+   {n:'Campfire crew',at:[-4.4,-1.6],face:75,lv:4,lead:0,m:[['owl','wind'],['treant','wind'],['slime','wind'],['wolf','fire']]},
    {n:'The captain',at:[4.4,-6.6],face:10,lv:5,cap:'Captain Mossback',m:[['treant','wind'],['golem','wind'],['owl','wind']]}]},
  g7:{r:13,cost:6,goal:'Take the labyrinth key and free the villagers',who:'otto',tower:1,packs:[
    {n:'Gate guards',at:[0,5.8],face:0,lv:6,m:[['wolf','fire'],['golem','wind'],['wolf','fire']]},
@@ -131,9 +131,10 @@ const rlPackLeft=(p,id)=>RL_CAMPS[id].packs.map((q,i)=>i).filter(i=>!rlCampSt(p,
 /* ---------- building the fights ---------- */
 // two regions open at once in Acts 2 and 3; whichever the student does second is this many levels stronger
 const RL_SECOND={e:['t8',5],t:['e8',5],l:['d8',5],d:['l8',5]},rlUp=(p,r)=>{const q=RL_SECOND[r];return q&&p&&p.clr[q[0]]?q[1]:0};
-// A pack shows only its leader in the world; the others stand beside it in the fight. Without a captain or boss the biggest one leads.
+// A pack shows only its leader in the world; the others stand beside it in the fight. Without a captain or boss the biggest one leads,
+// unless the pack says who (lead: its place in m): no two packs of a camp show the same monster.
 const RL_LEAD=['papergolem','golem','drake','treant','crab','specter','inkling','wolf','owl','imp','wisp','slime'];
-const rlLead=q=>q.cap||q.boss?0:q.m.reduce((b,m,i)=>RL_LEAD.indexOf(m[0])<RL_LEAD.indexOf(q.m[b][0])?i:b,0);
+const rlLead=q=>q.cap||q.boss?0:q.lead!=null?q.lead:q.m.reduce((b,m,i)=>RL_LEAD.indexOf(m[0])<RL_LEAD.indexOf(q.m[b][0])?i:b,0);
 const rlLeadMid=(q,U)=>{const o=[...U],[u]=o.splice(rlLead(q),1);o.splice(o.length>>1,0,u);return o};   // the leader in the middle, its pack on both sides
 // key: where its strength stands in RL_HARD
 function rlPackUnits(q,lvUp,key){const L=q.lv+(lvUp||0);

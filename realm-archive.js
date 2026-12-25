@@ -43,7 +43,7 @@ Object.assign(RL_TALK,{
 Object.assign(RL_CAMPS,{
  a0:{r:13,cost:4,goal:'Free Ansel, the doorkeeper',who:'ansel',tower:0,slides:[[-4.2,4.2,4.2,4.2,3.6,0,0],[-2.8,-2.6,-2.8,2.2,3.4,1,0],[7.6,-1.4,3.4,-1.4,3.2,0,0]],packs:[
    {n:'Gate guards',at:[0,1.4],face:0,lv:34,m:[['wolf','wind'],['golem','wind'],['owl','wind']]},
-   {n:'Campfire crew',at:[7.2,-4.6],face:-70,lv:35,m:[['drake','fire'],['golem','fire'],['wisp','fire']]},
+   {n:'Campfire crew',at:[7.2,-4.6],face:-70,lv:35,lead:0,m:[['drake','fire'],['golem','fire'],['wisp','fire']]},
    {n:'Page pickers',at:[-7.4,-1.6],face:70,lv:35,m:[['specter','light'],['wolf','dark'],['wisp','water']]}]},
  a1:{r:13.5,cost:4,goal:'Free Beatrix, who keeps the records',who:'beatrix',tower:0,wheels:[[4.6,7.6]],slides:[[-3.4,5,1.2,5,4,0,1],[4.4,-3.4,4.4,1.8,4,1,1],[-4.6,-4.6,-4.6,-.4,3.6,1,1]],beams:[{at:[0,-1.4],a:0,sw:70,sp:.5}],packs:[
    {n:'Gate guards',at:[-5.4,3],face:40,lv:36,m:[['owl','light'],['golem','light'],['owl','light']]},
@@ -56,8 +56,8 @@ Object.assign(RL_CAMPS,{
  a7:{r:14.5,cost:6,goal:'Free Philippa and take her key',who:'philippa',tower:0,wheels:[[-3.8,8.4],[7.6,-4.8]],slides:[[-2.8,4,2.8,4,4.2,0,1],[-6.2,-2.6,-6.2,2.6,3.8,1,1],[5.2,3.4,5.2,-1.4,3.8,1,1]],beams:[{at:[0,-2],a:0,sw:0,sp:.42}],voids:[[-3.4,-8.2,4,-8.2,1.2,1.15]],packs:[
    {n:'Gate guards',at:[4.2,7],face:-40,lv:40,m:[['golem','dark'],['owl','dark'],['wolf','light']]},
    {n:'Campfire crew',at:[9.4,1],face:-90,lv:40,m:[['drake','fire'],['wolf','fire'],['wisp','fire'],['specter','dark']]},
-   {n:'The night shift',at:[-9.2,-.6],face:90,lv:41,m:[['wolf','water'],['specter','light'],['drake','water']]},
-   {n:'The captain',at:[0,-4.5],face:0,lv:42,cap:'The Sentinel',m:[['golem','light'],['owl','light'],['specter','dark']]}]}});
+   {n:'The night shift',at:[-9.2,-.6],face:90,lv:41,lead:0,m:[['wolf','water'],['specter','light'],['drake','water']]},
+   {n:'The captain',at:[0,-4.25],face:0,lv:42,cap:'The Sentinel',m:[['golem','light'],['owl','light'],['specter','dark']]}]}});
 
 /* ---------- the Unwritten Wing ----------
    The fading sentence: a path of tiles over white paper. It is there while the student stands at the lectern, and then it fades. RL_WINGPATH makes a new

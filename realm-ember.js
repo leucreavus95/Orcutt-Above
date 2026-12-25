@@ -35,8 +35,8 @@ Object.assign(RL_CAMPS,{
    {n:'Campfire crew',at:[4.9,-4.2],face:200,lv:8,m:[['wolf','fire'],['imp','wind'],['slime','fire']]},
    {n:'Ember thieves',at:[-4.7,-2.6],face:90,lv:9,m:[['imp','fire'],['golem','fire'],['imp','fire']]}]},
  e1:{r:12.5,cost:4,goal:'Take back the coal wagons and free Ines, the driver',who:'driver',tower:1,barrels:[[-4.4,6.2],[3.8,-1.2]],packs:[
-   {n:'Gate guards',at:[1.6,5.2],face:0,lv:9,m:[['wolf','fire'],['imp','fire'],['wolf','fire']]},
-   {n:'Campfire crew',at:[-4.2,1.6],face:75,lv:8,m:[['imp','fire'],['wolf','fire'],['slime','fire'],['slime','fire']]},
+   {n:'Gate guards',at:[1.6,5.2],face:0,lv:9,lead:1,m:[['wolf','fire'],['imp','fire'],['wolf','fire']]},
+   {n:'Campfire crew',at:[-4.2,1.6],face:75,lv:8,lead:2,m:[['imp','fire'],['wolf','fire'],['slime','fire'],['slime','fire']]},
    {n:'The captain',at:[2.6,-6.4],face:10,lv:10,cap:'Captain Cinderpaw',m:[['wolf','fire'],['imp','fire'],['golem','fire']]}]},
  e3:{r:13,cost:4,goal:'Free the smiths of Smolder',who:'smith',tower:1,barrels:[[5.6,2.2],[-1.4,-3.2]],packs:[
    {n:'Gate guards',at:[1,5.4],face:0,lv:10,m:[['golem','fire'],['imp','fire'],['golem','fire']]},
