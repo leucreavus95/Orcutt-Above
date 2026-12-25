@@ -13,8 +13,8 @@ const soft=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)},w
 function skin(THREE,g,wolf){const P=g.attributes.position,n=P.count,I=new Uint16Array(n*4),W=new Float32Array(n*4),L=LEGS[wolf?'wolf':'sheep'];
   for(let i=0;i<n;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),S=[];let rest=1;const take=(b,w)=>{w*=rest;if(w>.004){S.push([b,w]);rest-=w}};
     let near=0,d=9;L.forEach((l,j)=>{const u=Math.hypot(x-l[0],z-l[1]);if(u<d){d=u;near=j}});
+    if(wolf)take(3,soft(-.52,-.66,z)*soft(.72,.62,y));if(wolf&&y<.45)take(3,soft(-.53,-.57,z));   // before the legs: its tip hangs beside a hoof
     const leg=soft(.43,.3,y)*(y<.24?1:soft(.15,.085,d));take(6+near*3,leg*soft(.095,.045,y));take(5+near*3,Math.min(1,leg*soft(.255,.155,y)/Math.max(.001,rest)));take(4+near*3,Math.min(1,leg/Math.max(.001,rest)));
-    if(wolf)take(3,soft(-.52,-.66,z)*soft(.72,.62,y));
     take(2,soft(.34,.52,z+Math.abs(x)*.35)*soft(.64,.76,y));take(1,soft(.02,.5,z)*soft(.46,.74,y));take(0,1);
     S.sort((a,b)=>b[1]-a[1]).slice(0,4).forEach(([b,w],c)=>{I[i*4+c]=b;W[i*4+c]=w})}
   g.setAttribute('skinIndex',new THREE.BufferAttribute(I,4));g.setAttribute('skinWeight',new THREE.BufferAttribute(W,4))}
@@ -25,7 +25,8 @@ export function rigSheep(THREE,s,mesh){const g=mesh.geometry,L=LEGS[s.w?'wolf':'
   const base=bone(o,0,0,0),body=bone(base,0,0,0),neck=bone(body,...NECK),head=bone(neck,...sub(HEAD,NECK)),tail=bone(body,...TAIL);
   const legs=L.map(([x,z,at,k])=>{const up=bone(base,x,HIP,z),low=bone(up,0,-UP,0),hoof=bone(low,0,-LOW,0);return{x,z,at,k,up,low,hoof,foot:null,u:-1}});
   o.castShadow=mesh.castShadow;o.receiveShadow=mesh.receiveShadow;mesh.parent.add(o);mesh.removeFromParent();o.updateMatrixWorld(true);
-  o.bind(new THREE.Skeleton([body,neck,head,tail,...legs.flatMap(l=>[l.up,l.low,l.hoof])]));Object.assign(s,{m:o,base,body,neck,head,tail,legs})}
+  o.bind(new THREE.Skeleton([body,neck,head,tail,...legs.flatMap(l=>[l.up,l.low,l.hoof])]));if(s.w)tail.position.z+=.085;   // the wolf's tail starts inside the wool
+  Object.assign(s,{m:o,base,body,neck,head,tail,legs})}
 
 export function stepSheep(all,dt,groundAt){for(const s of all){
   if(s.want==null)Object.assign(s,{want:s.yaw,go:0,tr:0,round:Math.random(),bob:0,look:0,T:Math.random()*50});
