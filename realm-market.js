@@ -54,6 +54,8 @@ function rlMkGot(docs){RLMK.st='on';RLMK.list=docs.map(([id,d])=>rlMkParse(id,d)
     // at the stand the sale is right there to collect, so a line in the window says it, and nothing lies over the price
     if(rlMkShown())Object.assign(rlUI().modal,{note:what,bad:false});
     else toast(`${what} Collect ${n>1?'your gold':rlMkName(o.want)} at the trading stand in a shop.`)}
+  // somebody else was faster while this student still reads "Buy it?": the question goes away and the window says why
+  const q=ui.modal,M=rlUI().modal;if(q&&q.offer&&!RLMK.list.some(o=>o.id===q.offer&&o.st==='open')){ui.modal=null;if(M)Object.assign(M,{note:RL_MKGONE,bad:true});render();return}
   rlMkNews()}
 // listens to the offers of the class, and of the classes linked with it, while the student is in the Realm
 function rlMkStart(s){const key=store.kind+s.id+s.classId+rlHmIsle(s.classId);if(RLMK.on===key)return;if(RLMK.un)RLMK.un();if(RLMK.unv)RLMK.unv();Object.assign(RLMK,{on:key,list:[],st:'wait',un:null,seen:{},unv:rlVilStart(rlHmIsle(s.classId))});
@@ -139,6 +141,7 @@ const rlMkEach=(x,g)=>{const v=g/x.n;return v<100?Math.round(v*10)/10:rlNum(Math
 const rlMkTile=({icon,name,sub='',btn='',cls='',tip=''})=>`<div class="rlk-t ${cls}"${tip?` title="${esc(tip)}"`:''}><div class="rlk-p">${icon}</div><b>${name}</b>${sub?`<small>${sub}</small>`:''}${btn}</div>`;
 const rlFull=n=>Math.floor(n).toLocaleString('en-US');   // every digit: with "52k" a small purchase would change nothing to see
 const rlMkCost=n=>`${RL_ICON.gold} ${rlNum(n)}`;
+const RL_MKGONE='That one is gone. It was just sold or taken back.';
 const RL_MKBUSY={rlMkBuy:'Buying…',rlVilGet:'Buying…',rlMkFetch:'Collecting…',rlMkPost:'Selling…'},rlMkWait=(a,v='')=>RLMK.busy&&RLMK.at===a+v?`<i class="rlx-w"></i>${RL_MKBUSY[a]}`:'';   // on the button that was pressed, until the answer is there
 const rlMkBtn=(a,v,l,on,pri,aria)=>(on=on&&!RLMK.busy,l=rlMkWait(a,v)||l,`<button class="btn${pri&&on?' pri':''}" data-a="${a}" data-v="${esc(String(v))}" ${on?'':'disabled'}${aria?` aria-label="${esc(aria)}"`:''}>${l}</button>`);
 // the same goods together, the cheapest of them first; gear comes last
@@ -173,7 +176,7 @@ function rlMkAsk(M){const v=rlMkWorth(M.give);M.want={k:'gold',n:Math.max(1,v<10
 async function rlMkDo(job,good,at='',got=null){if(RLMK.busy)return;const M=rlUI().modal,sid=ui.sId,from=P_().gold;if(M)M.note='';RLMK.at=at;const pr=job(),t0=Date.now(),slow=setInterval(()=>{if(Date.now()-t0<1500||!M||rlUI().modal!==M)return;
     const note=RLS.unsure[sid]?'The internet was lost in the middle of this. It is checked as soon as you are connected again. Keep this page open.':rlMkOff()?'No internet connection. Still trying…':'Still trying. The connection is slow…';if(M.note!==note){Object.assign(M,{note,bad:false});rlMkNews()}},500);render();
   try{const o=await pr;if(M)Object.assign(M,{note:good(o),bad:false})}
-  catch(e){if(e.mk==='stale')return void await rlMkStale(sid);if(!e.mk)console.warn('Trade',e);if(M)Object.assign(M,{bad:true,note:e.mk==='gone'?'That one is gone. It was just sold or taken back.':e.mk==='price'?'The price has just changed. Take another look.':e.mk==='short'?'You no longer have what this needs.':'That did not go through. Check your connection and try again. Nothing was lost.'})}
+  catch(e){if(e.mk==='stale')return void await rlMkStale(sid);if(!e.mk)console.warn('Trade',e);if(M)Object.assign(M,{bad:true,note:e.mk==='gone'?RL_MKGONE:e.mk==='price'?'The price has just changed. Take another look.':e.mk==='short'?'You no longer have what this needs.':'That did not go through. Check your connection and try again. Nothing was lost.'})}
   finally{clearInterval(slow)}
   if(M&&M.note&&rlUI().modal!==M)toast(M.note);   // the window was closed meanwhile: the student hears how it went out in the world
   render();if(M&&rlUI().modal===M){if(M.bad)rlReceipt({word:'Not this time',name:M.note,bad:true});else if(got)rlReceipt({...got,from})}}
@@ -186,7 +189,7 @@ Object.assign(REALM_ACTIONS,{
   // the price moves in steps of about a twentieth
   rlMkN(d){const M=rlUI().modal,x=M[d.w];if(!x)return;const by=x.k==='gold'?Math.max(1,[1,5,10,50,100,500,1000].filter(v=>v<=rlMkWorth(M.give)/15).pop()||1):1;rlMkSetN(P_(),M,d.w,x.n+(+d.v)*by);render()},
   rlMkPost(){const M=rlUI().modal,{give,want}=M;if(!give||!want)return;rlMkDo(()=>rlMkPost(ui.sId,give,want),()=>{Object.assign(M,{give:null,want:null});return`Up for sale: ${rlMkWhat(give)} for ${rlMkName(want)}.`},'rlMkPost',{word:'Up for sale!',icon:rlMkIcon(give),name:`${rlMkWhat(give)} for ${rlMkName(want)}`})},
-  rlMkBuy(d){const o=RLMK.list.find(x=>x.id===d.v),M=rlUI().modal;if(!o)return;confirmBox(`Buy ${rlMkWhat(o.give)}?`,`You pay ${rlMkName(o.want)}. You have ${rlNum(P_().gold)}. This can’t be undone.`,'Buy',()=>{rlUI().modal=M;rlMkDo(()=>rlMkBuy(ui.sId,o.id),()=>`You bought ${rlMkWhat(o.give)}!`,'rlMkBuy'+o.id,{word:'Bought!',icon:rlMkIcon(o.give),name:rlMkWhat(o.give),gold:-o.want.n})})},
+  rlMkBuy(d){const o=RLMK.list.find(x=>x.id===d.v),M=rlUI().modal;if(!o)return;confirmBox(`Buy ${rlMkWhat(o.give)}?`,`You pay ${rlMkName(o.want)}. You have ${rlNum(P_().gold)}. This can’t be undone.`,'Buy',()=>{rlUI().modal=M;rlMkDo(()=>rlMkBuy(ui.sId,o.id),()=>`You bought ${rlMkWhat(o.give)}!`,'rlMkBuy'+o.id,{word:'Bought!',icon:rlMkIcon(o.give),name:rlMkWhat(o.give),gold:-o.want.n})});ui.modal.offer=o.id},
   rlMkFetch(d){const o=RLMK.list.find(x=>x.id===d.v);if(!o)return;rlMkDo(()=>rlMkFetch(ui.sId,o.id,o.st),()=>o.st==='sold'?`You collected ${rlMkName(o.want)}.`:`You took back ${rlMkName(o.give)}.`,'rlMkFetch'+o.id,o.st==='sold'?{word:'Collected!',icon:rlMkIcon(o.want),gold:o.want.n}:{word:'Taken back',icon:rlMkIcon(o.give),name:rlMkName(o.give)})}
 });
 Object.assign(REALM_TCHANGE,{rlMkNum(el){const M=rlUI().modal;if(!M||M.t!=='market')return;rlMkSetN(P_(),M,el.dataset.w,+el.value);render()}});
@@ -216,7 +219,7 @@ const _rlDataK=rl3dData;rl3dData=function(){const d=_rlDataK(),s=S(ui.sId);if(s)
 .rlk-note{position:sticky;top:0;z-index:2;padding:6px 10px;border-radius:8px;background:#221d2e}}
 /* an upright phone: what is sold and its price are one row each, so Sell never lies over the price */
 @media(max-width:600px){
-.rlk-grid{height:clamp(124px,calc(100dvh - 520px),200px)}.rlk-set{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px}.rlk-set>*{grid-column:1/-1}.rlk-set>.rlk-l{grid-column:1}.rlk-set>.rlk-n{grid-column:2;gap:5px}
+.rlk-grid{height:max(124px,calc(100dvh - 520px))}.rlk-set{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px}.rlk-set>*{grid-column:1/-1}.rlk-set>.rlk-l{grid-column:1}.rlk-set>.rlk-n{grid-column:2;gap:5px}
 .rlk-set>.rlk-n input{flex:1;width:0;min-width:44px;padding-left:4px;padding-right:4px}.rlk-set>.rlk-n>b{white-space:nowrap}.rlk-set>.rlk-n:has(#rlk-want)>b{font-size:0}}
 /* the same on a sideways phone */
 @media(max-height:500px) and (min-width:601px){

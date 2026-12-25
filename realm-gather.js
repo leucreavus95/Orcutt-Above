@@ -9,14 +9,14 @@
    a workbench here, which opens the crafting screen; the scene
    that plays there is in realm-forge.js.
    ============================================================ */
-import {inTurn} from './realm-light.js?v=202612251020';
+import {inTurn} from './realm-light.js?v=202612251007';
 import * as THREE from './three.module.min.js';
-import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612251020';
-import {makeForge} from './realm-forge.js?v=202612251020';
-import {signPost} from './realm-village.js?v=202612251020';
-import {readRooms} from './realm-rooms.js?v=202612251020';
-import {makeCook} from './realm-cook.js?v=202612251020';
-import {makeMateWork} from './realm-matework.js?v=202612251020';
+import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612251007';
+import {makeForge} from './realm-forge.js?v=202612251007';
+import {signPost} from './realm-village.js?v=202612251007';
+import {readRooms} from './realm-rooms.js?v=202612251007';
+import {makeCook} from './realm-cook.js?v=202612251007';
+import {makeMateWork} from './realm-matework.js?v=202612251007';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),UP=V(0,1,0);
 export const TALL=1.65;            // how tall the student stands
 const BACK=30*60*1000;             // how long things stay cut down
@@ -298,10 +298,10 @@ export function makeGather(A){
   // the nearest thing for a quest step: a job, the workbench or the cooking pot, in the first land unless go names another ('mine:e:iron', 'bench:e'). It stays on one thing until that is gone or another is much closer
   let led=null;
   // 'fight:e:golem,wolf' is the nearest of those monsters that is about, 'fight:e' any of them. One beside a roaming boss comes last: nobody attacks a student there.
-  // Those more than a level above the team come after the others, the weakest first
-  // When all were just beaten: the place where the first of them comes back, and how long that takes in ms
+  // Those more than a level above the team are too strong: while an easier one was just beaten, the marker waits for that one, and otherwise the weakest comes first and its level is named
+  // Answers [x, z, ms until it is back, level if it is too strong]. When all were just beaten: the place where the first of them comes back
   function guide(want){const[go,reg='g',ore]=want.split(':');
-    if(go==='fight'){const lv=(A.data().story||{}).lv||99;let w=null,d=1e9,soon=null,left=1e9;for(const q of A.wild){if(q.r!==reg||q.off||ore&&!ore.split(',').includes(q.m.id))continue;const M=A.monAt(q.key);if(M.rest){if(M.back<left){left=M.back;soon=q}continue}const l=Math.hypot(q.x-me.x,q.z-me.z)+(A.bossBy(q.x,q.z)?1e4:0)+Math.max(0,q.lv-lv-1)*1e3;if(l<d){d=l;w=q}}return w?[w.x,w.z]:soon?[soon.hx,soon.hz,left]:null}
+    if(go==='fight'){const lv=(A.data().story||{}).lv||99;let w=null,d=1e9,soon=null,left=1e9,hard=q=>q.lv>lv+1;for(const q of A.wild){if(q.r!==reg||q.off||ore&&!ore.split(',').includes(q.m.id))continue;const M=A.monAt(q.key);if(M.rest){if(!soon||hard(q)<hard(soon)||hard(q)===hard(soon)&&M.back<left){left=M.back;soon=q}continue}const l=Math.hypot(q.x-me.x,q.z-me.z)+(A.bossBy(q.x,q.z)?1e4:0)+Math.max(0,q.lv-lv-1)*1e3;if(l<d){d=l;w=q}}if(w&&!(hard(w)&&soon&&!hard(soon)))return[w.x,w.z,0,hard(w)?w.lv:0];return soon?[soon.hx,soon.hz,left,hard(soon)?soon.lv:0]:null}
     if(go==='bench'||go==='fire'){const L=go==='bench'?benches:cook.fires,b=L.find(b=>b.node[0]===reg)||(want==='fire'?L[0]:null);return!b?null:within(b)?[b.x,b.z]:[b.q.dx,b.q.dz]}   // to the door first, then to the place in the room
     let best=null,bd=1e9;for(const t of things)if(t.job===go&&t.reg===reg&&(!ore||matOf(t)===ore)&&!down.has(t.id)){const d=Math.hypot(t.x-me.x,t.z-me.z)+(t.o.plain?25:0);if(d<bd){bd=d;best=t}}
     if(led&&led.job===go&&led.reg===reg&&(!ore||matOf(led)===ore)&&!down.has(led.id)&&Math.hypot(led.x-me.x,led.z-me.z)<bd*1.4+2)best=led;led=best;return best?[best.x,best.z]:null}
