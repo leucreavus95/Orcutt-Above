@@ -2,9 +2,10 @@
    Each game has its own rules file and its own picture file, and calls play({...}) at the end. Metres; one step of the rules is 1/60 s. The page brings #view, #start, #go, #load and #bar; the rest of the screen is made here. */
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
-import {makeStudent} from './student3d.js?v=202612251036';
-import {shadowShapes,lightStudent} from './student-light.js?v=202612251036';
-import * as K from './rumble-pose.js?v=202612251036';
+import {makeStudent} from './student3d.js?v=202612251050';
+import {early,programs,breath,fetchLooks,lighter as unshaded,nextStep} from './arcade-fast.js?v=202612251050';
+import {shadowShapes,lightStudent} from './student-light.js?v=202612251050';
+import * as K from './rumble-pose.js?v=202612251050';
 export {THREE,K};
 export const QS=new URLSearchParams(location.search),HOST=(()=>{try{return parent!==window&&parent.__horde||null}catch(e){return null}})();
 if(HOST)void HOST.name;   // tells the site that the page has arrived
@@ -80,7 +81,7 @@ export const MATES=[
   kid('#6d4327','P','#17110e','D','D',wear('tank','#c2408f'),wear('shorts','#2a2138'),run('#c2408f','hightops'))];
 export const SIDES=['Left','Right'];
 export const men=[];
-export async function man(look,i=men.length){const st=await makeStudent();await st.set(look);const at=new THREE.Group(),tip=new THREE.Group();at.add(tip);st.root.scale.setScalar(SIZE);st.root.position.y=-.43*SIZE;tip.position.y=.43*SIZE;tip.add(st.root);scene.add(at);const q={i,st,at,tip,P:K.newPose(),A:K.newPose(),B:K.newPose(),fresh:true,yaw:0,ph:i*.23,run:0,sf:0,sl:0,feet:null,grip:null,fw:0,first:null,turning:false,air:0,s:{}};men[i]=q;return q}
+export async function man(look,i=men.length){const st=await makeStudent();await st.set(look,breath);const at=new THREE.Group(),tip=new THREE.Group();at.add(tip);st.root.scale.setScalar(SIZE);st.root.position.y=-.43*SIZE;tip.position.y=.43*SIZE;tip.add(st.root);scene.add(at);const q={i,st,at,tip,P:K.newPose(),A:K.newPose(),B:K.newPose(),fresh:true,yaw:0,ph:i*.23,run:0,sf:0,sl:0,feet:null,grip:null,fw:0,first:null,turning:false,air:0,s:{}};men[i]=q;return q}
 export const soften=q=>{q.fresh=true;q.feet=q.grip=q.first=q.land=null;q.tip.rotation.set(0,0,0);q.tip.position.set(0,.43*SIZE,0);q.air=0;q.s={}};
 // a number of the student that follows its goal smoothly: near(q,'name',goal,how fast,dt)
 export const near=(q,k,v,r,dt)=>q.s[k]=q.fresh||q.s[k]===undefined?v:q.s[k]+(v-q.s[k])*(1-Math.exp(-dt*r));
@@ -221,11 +222,12 @@ function input(first){if(auto)return auto(G,first);let x=0,z=0;if(C.move)for(con
 const DPR=devicePixelRatio||1,TIER=[[Math.min(2,DPR),2048],[Math.min(1.5,DPR),1024],[Math.min(1.25,DPR),1024],[Math.min(1,DPR),1024],[Math.min(1,DPR),0]];let tier=0,times=[],first=0,settled=false;
 // lighter(few => ...): called with true on the lowest step, to draw less of something, and with false when the full picture comes back
 const less=[];export const lighter=f=>less.push(f);
-function quality(l){tier=clamp(l,0,TIER.length-1);for(const f of less)f(tier===TIER.length-1);const[p,s]=TIER[tier],lit=sun.castShadow!==s>0;R.setPixelRatio(p);sun.castShadow=s>0;if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize();if(lit&&G)for(let i=0;i<2;i++)R.render(scene,camera)}
+function quality(l){tier=clamp(l,0,TIER.length-1);for(const f of less)f(tier===TIER.length-1);const[p,s]=TIER[tier],lit=sun.castShadow!==s>0;R.setPixelRatio(p);sun.castShadow=s>0;if(lit)noShade.back();if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize();if(lit&&G)for(let i=0;i<2;i++)R.render(scene,camera)}
 function resize(){R.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/Math.max(1,innerHeight);camera.updateProjectionMatrix();puffM.uniforms.h.value=innerHeight*R.getPixelRatio()/2/Math.tan(camera.fov*PI/360)}
 addEventListener('resize',resize);
 // the middle one of 80 frames counts, so a short hitch changes nothing. If less detail does not make it faster (a 30 Hz screen, a battery saver), the sharp picture comes back
-function pace(ms){if(settled||title||paused||ms>200)return;times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];first||=mid;if(mid<=23){settled=tier>0;return}if(tier<TIER.length-1)return quality(tier+1);settled=true;if(mid>first*.85)quality(0)}
+const noShade=unshaded(R,scene,camera,sun);   // the picture without shadows needs programs of its own: made before they are switched off
+function pace(ms){if(settled||title||paused||ms>200)return;noShade.step();times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];first||=mid;if(mid<=23){settled=tier>0;return}if(tier<TIER.length-1){noShade.ask();const to=nextStep(TIER,tier);return to<TIER.length-1||noShade.done?quality(to):0}settled=true;if(mid>first*.85)quality(0)}
 
 /* ---------- the camera ---------- */
 const cam=V(),look=V();let fovNow=42;
@@ -247,8 +249,8 @@ export const bar_=v=>$('bar').style.width=v*100+'%';
 /* c: {id, test:'NAME', newGame, things(G), happened(e,G), draw(G,dt,t), titleGame(), looks:[...], load(), info(G), why(G), keys, buttons:[{k,label,big}], move, tap, right, aim, drag, hints, powers, icons, lives, lifeIcon, lifeWord, round, hud, tune, wipe, warm()} */
 export async function play(c){C=c;try{muted=false;try{muted=localStorage[C.id+'Mute']==='1'}catch(e){}mute(muted);if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');
     for(const b of C.buttons||[]){const e=document.createElement('button');e.id='b'+b.k;e.tabIndex=-1;e.textContent=b.label;if(b.big)e.className='big';e.addEventListener('pointerdown',v=>{v.preventDefault();if(paused||title)return;e.setPointerCapture(v.pointerId);e.classList.add('on');press(b.k);btnOn.add(b.k)});for(const k of['pointerup','pointercancel'])e.addEventListener(k,()=>{e.classList.remove('on');btnOn.delete(b.k)});e.addEventListener('contextmenu',v=>v.preventDefault());$('btns').append(e)}
-    quality(0);bar_(.12);let n=0;const N=C.looks.length;await Promise.all([...C.looks.map((l,i)=>man(i?l:HOST&&HOST.look||l,i).then(()=>bar_(.15+.7*++n/N))),C.load&&C.load()]);if(C.ready)C.ready();
-    G=C.titleGame();draw(.016);if(C.warm)C.warm(true);scrapM.visible=starM.visible=puffP.visible=true;fling(scraps,SC,0,-9,0,'#fff',1,.1,1);fling(stars,60,0,-9,0,'#fff',1,.1,1);puff(0,-9,0,'#fff',1,1);const vis=men.map(q=>q.at.visible);men.forEach(q=>q.at.visible=true);bits(.001);R.compile(scene,camera);R.render(scene,camera);men.forEach((q,i)=>q.at.visible=vis[i]);if(C.warm)C.warm(false);scraps.length=stars.length=puffs.length=0;bar_(1);for(const q of men)soften(q);draw(.016);requestAnimationFrame(frame);
+    quality(0);fetchLooks([HOST&&HOST.look||C.looks[0],...C.looks.slice(1)]);early(R,scene,camera);bar_(.12);let n=0;const N=C.looks.length;await Promise.all([...C.looks.map((l,i)=>man(i?l:HOST&&HOST.look||l,i).then(()=>bar_(.15+.7*++n/N))),C.load&&C.load()]);if(C.ready)C.ready();
+    G=C.titleGame();await programs(R,scene,camera);draw(.016);if(C.warm)C.warm(true);scrapM.visible=starM.visible=puffP.visible=true;fling(scraps,SC,0,-9,0,'#fff',1,.1,1);fling(stars,60,0,-9,0,'#fff',1,.1,1);puff(0,-9,0,'#fff',1,1);const vis=men.map(q=>q.at.visible);men.forEach(q=>q.at.visible=true);bits(.001);await programs(R,scene,camera);R.render(scene,camera);men.forEach((q,i)=>q.at.visible=vis[i]);if(C.warm)C.warm(false);scraps.length=stars.length=puffs.length=0;bar_(1);for(const q of men)soften(q);draw(.016);requestAnimationFrame(frame);
     $('go').disabled=false;$('go').textContent='Start';$('go').onclick=begin;$('again').onclick=begin;$('load').hidden=true;$('go').focus();const light=(i=0)=>{const q=men[i];if(!q)return;if(!(C.changing||[]).includes(i))lightStudent(q.st,shapes);setTimeout(light,60,i+1)};setTimeout(light,250)}
   catch(e){console.error(e);$('load').hidden=true;$('go').textContent='Try again';$('go').disabled=false;$('go').onclick=()=>location.reload()}}
 // for the tests: stop the clock and step it by hand (?test=1)

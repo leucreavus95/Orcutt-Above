@@ -56,24 +56,24 @@
 <script>try{if(parent!==window&&parent.rlLineOn)parent.rlLineOn(window)}catch(e){}</script>   <!-- realm-line.js: files that a lost connection cost are asked for again -->
 <script type="module">
 window.__up=1;   // the code is all here (rlFrame in realm-line.js)
-import('./realm-press.js?v=202612251036').catch(()=>{});   // buttons that go down and light up
+import('./realm-press.js?v=202612251050').catch(()=>{});   // buttons that go down and light up
 try{if(parent!==window&&parent.steadyOn)parent.steadyOn(window)}catch(e){}   // steady.js: a steady 30 pictures a second on a slow computer
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {MeshoptDecoder} from './three-meshopt.js';
-import * as I from './realm-island.js?v=202612251036';
-import * as P from './realm-plots.js?v=202612251036';
-import {makeRide,loadMount,makeMount} from './realm-ride.js?v=202612251036';
-import {gaitOf,gaitRate,gaitTo,gaitClip,turnTo,leanTo,facing,makeFaceTurn,turnedTo,TURN,RIDE} from './student-gait.js?v=202612251036';
-import {makeStudent,ahead as fetchLook} from './student3d.js?v=202612251036';
-import {campMats} from './realm-campart.js?v=202612251036';
-import {EMOTES,makeEmoter,makePicker,makeSteps} from './realm-emotes.js?v=202612251036';
-import {makeCrowd,nameTag} from './realm-crowd.js?v=202612251036';
-import {makeFriends} from './realm-friends.js?v=202612251036';
-import {makeFurnish} from './realm-furnish.js?v=202612251036';
-import {makeRounds} from './realm-rounds.js?v=202612251036';
-import {keptStep,numbered,fours} from './realm-light.js?v=202612251036';
-import {makeSim,NAMES} from './island-sim.js?v=202612251036';
+import * as I from './realm-island.js?v=202612251050';
+import * as P from './realm-plots.js?v=202612251050';
+import {makeRide,loadMount,makeMount} from './realm-ride.js?v=202612251050';
+import {gaitOf,gaitRate,gaitTo,gaitClip,turnTo,leanTo,facing,makeFaceTurn,turnedTo,TURN,RIDE} from './student-gait.js?v=202612251050';
+import {makeStudent,ahead as fetchLook} from './student3d.js?v=202612251050';
+import {campMats} from './realm-campart.js?v=202612251050';
+import {EMOTES,makeEmoter,makePicker,makeSteps} from './realm-emotes.js?v=202612251050';
+import {makeCrowd,nameTag} from './realm-crowd.js?v=202612251050';
+import {makeFriends} from './realm-friends.js?v=202612251050';
+import {makeFurnish} from './realm-furnish.js?v=202612251050';
+import {makeRounds} from './realm-rounds.js?v=202612251050';
+import {keptStep,numbered,fours} from './realm-light.js?v=202612251050';
+import {makeSim,NAMES} from './island-sim.js?v=202612251050';
 const $=id=>document.getElementById(id),clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,sstep=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
 function seed(str){let h=2166136261;for(const ch of str){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return()=>{h+=0x6D2B79F5;let t=h;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 if('ontouchstart'in window||navigator.maxTouchPoints>0)document.body.classList.add('touch');
@@ -153,8 +153,8 @@ for(const k of[...built.map(b=>b.k),...['tree','pine','birch','blossom','palm'].
 
 /* ---------- ground ---------- */
 const HALF=128,PN=512,patch=new Uint8Array(PN*PN*4),PATCH=new THREE.DataTexture(patch,PN,PN);PATCH.magFilter=PATCH.minFilter=THREE.LinearFilter;
-const {worldSound}=await again(()=>import('./realm-sound.js?v=202612251036'));
-const {HOUSES,STOREY,windowsOf,houseSolids,shapeSolids,buildRoom,makeDoors,inRoom,floorAt,freeView,toGround,farDoor}=await again(()=>import('./realm-village.js?v=202612251036'));
+const {worldSound}=await again(()=>import('./realm-sound.js?v=202612251050'));
+const {HOUSES,STOREY,windowsOf,houseSolids,shapeSolids,buildRoom,makeDoors,inRoom,floorAt,freeView,toGround,farDoor}=await again(()=>import('./realm-village.js?v=202612251050'));
 const segD=(x,z,ax,az,bx,bz)=>{const dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1);return Math.hypot(x-ax-dx*t,z-az-dz*t)};
 function measure(b){const H=HOUSES[b.k],p=b.p,s=b.s=H.s*(H.s>1&&H.s*H.out[0]*2>11.4?11.4/(H.s*H.out[0]*2):1);b.lz=-p.d/2+H.out[1]*s+1;b.door=I.plotAt(p,H.door[0]*s,b.lz+H.d*s);b.front=I.plotAt(p,H.door[0]*s,p.d/2+3.2)}
 built.forEach(measure);

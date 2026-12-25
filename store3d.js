@@ -1,6 +1,6 @@
 /* The look, the sound and the controls of School Store. Who buys what and what a machine costs is decided in store-rules.js; this draws it. Everything is made in code. */
-import {THREE,K,V,clamp,mix,ease,near,PI,TAU,J,any,seeded,FONT,FEET,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,canvas,texture,matte,solid,shiny,wait,wave,myLook,classmate,arcade} from './grow-kit.js?v=202612251036';
-import {newGame,GOODS,KINDS,MAKERS,STANDS,TILL,CLERK,BUYS,DAY,STAY} from './store-rules.js?v=202612251036';
+import {THREE,K,V,clamp,mix,ease,near,PI,TAU,J,any,seeded,FONT,FEET,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,canvas,texture,matte,solid,shiny,wait,wave,myLook,classmate,arcade} from './grow-kit.js?v=202612251050';
+import {newGame,GOODS,KINDS,MAKERS,STANDS,TILL,CLERK,BUYS,DAY,STAY} from './store-rules.js?v=202612251050';
 
 const A=await arcade({id:'store3d',test:'STORE',name:'School Store',intro:'Lunch break! Carry pencils from the machine to the stand, take the money at the till and spend it on the pads. Open the whole store before the bell.',go:'Open the store',dark:'74,38,20',sky:'#bfe6f5',fog:[40,90],light:['#ffffff','#e0b58c',1.9,'#fff1d6',2.1],shade:15,music:{speed:112,seed:21,calm:.3,chords:[[0,4,7,12],[-3,0,4,9],[5,9,12,17],[7,11,14,19]]},stick:true,
   html:'<div id="bubs"></div>',css:`#bubs{position:fixed;inset:0;pointer-events:none;overflow:hidden}#bubs div{position:absolute;left:0;top:0;display:flex;align-items:center;gap:2px;background:#fff;border:3px solid #33a95c;border-radius:13px;padding:2px 7px 2px 4px;font:400 19px/1 Anton,Impact,sans-serif;color:#2a1c14;will-change:transform}#bubs div img{width:28px;height:25px;object-fit:contain}#bubs div.mid{border-color:#ffb02e}#bubs div.low{border-color:#d9342f;background:#ffe3dd}@media (max-height:460px),(max-aspect-ratio:4/5){#bubs div{font-size:15px;padding:1px 5px 1px 3px;border-width:2px}#bubs div img{width:21px;height:19px}}`,
@@ -106,4 +106,4 @@ function event(e){const g=A.G;switch(e.k){
   case'hurry':A.sound('hurry');A.say('30 seconds left','','bad',1.6);break;case'win':A.sound('win');A.say('The whole store is open!','+'+g.bonus.toLocaleString('en-US')+' points','good',3.6);break}}
 
 try{A.pics(Object.fromEntries(KINDS.map(k=>[k,[G3[k],solid,.4,.2,1.05]])));A.bar(.3);
-  const r=seeded(12),look=(o,c)=>Object.assign(classmate(r),o);me=await A.person(myLook());A.bar(.45);maya=await A.person(classmate(seeded(31)));leo=await A.person(classmate(seeded(57)));A.bar(.6);for(let i=0;i<7;i++){folk.push(await A.person(classmate(r)));A.bar(.6+i*.05)}A.ready()}catch(e){A.failed(e)}
+  const r=seeded(12),look=(o,c)=>Object.assign(classmate(r),o);let n=0;const come=async l=>{const p=await A.person(l);A.bar(.3+.06*++n);return p};[me,maya,leo,...folk]=await Promise.all([myLook(),classmate(seeded(31)),classmate(seeded(57)),...Array.from({length:7},()=>classmate(r))].map(come));A.ready()}catch(e){A.failed(e)}

@@ -1,6 +1,6 @@
 /* The look, the sound and the controls of Brick Club. How the balls fly, what they break and what everything costs is decided in brick-rules.js; this draws it. Everything is made in code. */
-import {THREE,K,V,clamp,mix,ease,near,turnTo,PI,TAU,J,any,seeded,FEET,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,moved,canvas,texture,matte,solid,shiny,wait,wave,myLook,classmate,arcade} from './grow-kit.js?v=202612251036';
-import {newGame,SHOP,KEYS,TIME,WALLS,PADY,FLOOR,PAD,BALL,BURNT} from './brick-rules.js?v=202612251036';
+import {THREE,K,V,clamp,mix,ease,near,turnTo,PI,TAU,J,any,seeded,FEET,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,moved,canvas,texture,matte,solid,shiny,wait,wave,myLook,classmate,arcade} from './grow-kit.js?v=202612251050';
+import {newGame,SHOP,KEYS,TIME,WALLS,PADY,FLOOR,PAD,BALL,BURNT} from './brick-rules.js?v=202612251050';
 
 const fmt=n=>n<1e4?Math.floor(n).toLocaleString('en-US'):n<1e6?(n/1e3).toFixed(n<1e5?1:0)+'K':(n/1e6).toFixed(n<1e7?2:1)+'M',tallNow=()=>innerWidth/innerHeight<.8,size=()=>tallNow()?[3.9,10.6]:[6,9.6];
 const A=await arcade({id:'brick3d',test:'BRICK',name:'Brick Club',intro:'Ten brick walls, four minutes. Bounce the balls off your trampoline to set them on fire, and buy more balls with every brick you break.',go:'Start bouncing',dark:'74,34,24',sky:'#f2c98c',fog:[50,120],light:['#fff6e6','#b98a62',1.9,'#fff2d8',2.0],shade:9,music:{speed:122,seed:63,calm:.25,chords:[[0,4,7,12],[7,11,14,19],[9,12,16,21],[5,9,12,17]]},
@@ -68,4 +68,4 @@ function event(e){const g=A.G;switch(e.k){
 
 try{A.pics({tennis:[BG.tennis,solid,.5,.3,1.2],basket:[BG.basket,solid,.6,.4,1.2],puck:[BG.puck,solid,.35,.35,1.2],party:[BG.party,solid,.3,.2,1.2],tramp:[join([padG.clone(),part(rod(.94,.94,.04,32),'#2b3352')]),solid,.3,.5,1.15],gym:[join([part(rod(.09,.09,1.5,12).rotateZ(PI/2),STEEL),[-1,1].map(e=>[part(rod(.42,.42,.16,24).rotateZ(PI/2),RED,[e*.5,0,0]),part(rod(.32,.32,.14,24).rotateZ(PI/2),INK,[e*.66,0,0])])]),solid,.45,.25,1.2]});
   for(const k of KEYS){const b=document.createElement('button');b.id='buy-'+k;b.type='button';b.innerHTML=`<img alt="" src="${A.PIC[k]}"><b>${SHOP[k].n}</b><span>${SHOP[k].d}</span><em></em><u></u>`;b.addEventListener('click',()=>buy(k));b.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter')e.preventDefault()});$('shop').append(b)}
-  A.bar(.35);me=await A.person(myLook());A.bar(.65);const r=seeded(83);for(let i=0;i<2;i++)pals.push(await A.person(classmate(r)));A.bar(.9);A.ready()}catch(e){A.failed(e)}
+  A.bar(.35);me=await A.person(myLook());A.bar(.65);const r=seeded(83);pals.push(...await Promise.all(Array.from({length:2},()=>A.person(classmate(r)))));A.bar(.9);A.ready()}catch(e){A.failed(e)}

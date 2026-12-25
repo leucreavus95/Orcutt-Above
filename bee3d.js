@@ -1,6 +1,6 @@
 /* The look, the sound and the controls of Bee Club. What a flower holds, what bees do and what gear costs is decided in bee-rules.js; this draws it. Everything is made in code. */
-import {THREE,K,V,clamp,mix,ease,near,turnTo,PI,TAU,J,seeded,FEET,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,canvas,texture,matte,solid,wave,myLook,classmate,arcade} from './grow-kit.js?v=202612251036';
-import {newGame,DAYS,SHOP,PATCHES,W,D,HIVE,PAD,REACH,BEAT} from './bee-rules.js?v=202612251036';
+import {THREE,K,V,clamp,mix,ease,near,turnTo,PI,TAU,J,seeded,FEET,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,canvas,texture,matte,solid,wave,myLook,classmate,arcade} from './grow-kit.js?v=202612251050';
+import {newGame,DAYS,SHOP,PATCHES,W,D,HIVE,PAD,REACH,BEAT} from './bee-rules.js?v=202612251050';
 
 const HUE=['#ff7fb2','#5b8cff','#ffffff'],NAMES=['pink','blue','white'];
 const A=await arcade({id:'bee3d',stick:true,test:'BEE',name:'Bee Club',intro:'The school beehive needs honey! Brush pollen off the flowers, carry it home and fill the giant jar before the bell. More bees join you every day.',go:'Open the hive',dark:'46,66,18',sky:'#c9ecf7',fog:[45,95],light:['#fffbe8','#8fae6a',1.8,'#fff0cc',2.3],shade:12,music:{speed:118,seed:77,calm:.3,chords:[[0,4,7,12],[5,9,12,17],[7,11,14,19],[0,4,7,16]]},
@@ -96,4 +96,4 @@ function shop(){ptr=null;A.cards('Beekeeper shop',sub(),cards(),k=>{if(A.G.buy(k
 {const b=$('blow');b.addEventListener('pointerdown',e=>{e.preventDefault();if(A.playing()){brushK=true;try{b.setPointerCapture(e.pointerId)}catch(x){}}});for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,()=>brushK=false)}
 
 try{const dust=join([stickG.clone(),fluffG.clone().translate(0,0,.74)]).rotateX(-.6);A.pics({duster:[dust.clone().rotateY(1.2),solid,.1,.2,1.1],basket:[basketG.clone(),matte({side:THREE.DoubleSide}),.3,.5,1.1],bees:[join([beeG.clone().translate(-.2,0,0),wingG.clone().translate(-.2,.13,0),beeG.clone().translate(.22,.16,-.1),wingG.clone().translate(.22,.29,-.1)]),solid,.5,.3,1.1],guard:[join([beeG.clone(),wingG.clone().translate(0,.13,0),part(slab(.2,.24,.04,.08,.015),'#3f7fe0',[.17,-.03,.2],[0,.2,0]),part(ball,'#cfd6e4',[0,.1,.15],[0,0,0],[.112,.06,.1])]),solid,.4,.2,1.1],shoes:[join([-1,1].map(e=>[part(rod(.15,.14,.42,16),'#e0483c',[e*.2,.33,-.06]),part(slab(.27,.2,.5,.1,.06),'#e0483c',[e*.2,.12,.05]),part(slab(.29,.07,.54,.1,.03),INK,[e*.2,.03,.05]),part(ring(.15,.025,18).rotateX(PI/2),'#ffc62e',[e*.2,.53,-.06])])),solid,.6,.3,1.1]});$('blow').innerHTML=`<img alt="" src="${A.PIC.duster}">`;A.bar(.35);
-  me=await A.person(myLook());A.bar(.65);const r=seeded(61);for(let i=0;i<2;i++)pals.push(await A.person(classmate(r)));A.bar(.9);A.ready()}catch(e){A.failed(e)}
+  me=await A.person(myLook());A.bar(.65);const r=seeded(61);pals.push(...await Promise.all(Array.from({length:2},()=>A.person(classmate(r)))));A.bar(.9);A.ready()}catch(e){A.failed(e)}

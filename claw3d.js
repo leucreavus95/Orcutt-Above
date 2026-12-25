@@ -1,6 +1,6 @@
 /* The look, the sound and the controls of Treasure Claw. Where things lie, what they are worth and how fast the claw goes is decided in claw-rules.js; this draws it. Everything is made in code. */
-import {THREE,K,V,clamp,mix,ease,near,PI,TAU,J,any,seeded,FEET,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,moved,canvas,texture,matte,solid,shiny,wait,wave,myLook,classmate,arcade} from './grow-kit.js?v=202612251036';
-import {newGame,SHOP,DAYS,TOP,HOME,KIND} from './claw-rules.js?v=202612251036';
+import {THREE,K,V,clamp,mix,ease,near,PI,TAU,J,any,seeded,FEET,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,moved,canvas,texture,matte,solid,shiny,wait,wave,myLook,classmate,arcade} from './grow-kit.js?v=202612251050';
+import {newGame,SHOP,DAYS,TOP,HOME,KIND} from './claw-rules.js?v=202612251050';
 
 const tallNow=()=>innerWidth/innerHeight<.85,size=()=>tallNow()?[4.3,10.4]:[7,7.4];
 const A=await arcade({id:'claw3d',test:'CLAW',name:'Treasure Claw',intro:'There is treasure at the bottom of the school lake! Drop the claw at the right moment, pull up gold, and reach the goal of all four days.',go:'Cast off',dark:'8,48,84',sky:'#a9e2f7',fog:[60,140],light:['#ffffff','#7fb4d8',2.1,'#fff4da',1.9],shade:9,music:{speed:104,seed:41,calm:.34,chords:[[0,7,12,16],[5,12,17,21],[9,12,16,21],[7,11,14,19]]},
@@ -94,4 +94,4 @@ function shop(){A.cards('Harbor shop',sub(),cards(),k=>{if(A.G.buy(k))A.fillCard
 $('fizz').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(A.playing())A.G.bomb()});
 
 try{A.pics({motor:[motorG,solid,.5,.3,1.1],wide:[join([armG.clone(),[0,1,2,3].map(i=>moved(prongG,0,-.1,0,i*PI/2+.78,1))]),solid,.2,.1,1.1],fizz:[bombG.clone().rotateZ(.3),solid,.2,.2,1.1],rocks:[GEO.rock1,solid,.4,.2,1.05],clover:[chestG,solid,.5,.25,1.1]});A.bar(.35);
-  me=await A.person(myLook());A.bar(.65);const r=seeded(77);for(let i=0;i<2;i++)pals.push(await A.person(classmate(r)));A.bar(.9);A.ready()}catch(e){A.failed(e)}
+  me=await A.person(myLook());A.bar(.65);const r=seeded(77);pals.push(...await Promise.all(Array.from({length:2},()=>A.person(classmate(r)))));A.bar(.9);A.ready()}catch(e){A.failed(e)}

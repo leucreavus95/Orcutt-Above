@@ -141,7 +141,7 @@ for (const name of ['realm3d.html', 'realm-gather.js', 'realm-forge.js', 'realm-
   fs.writeFileSync(world, page.replace(/((?:from |import\()'\.\/(?:realm-[a-z0-9]+|island-sim|student3d|student-gait|three-simplify)\.js)(\?v=\d+)?'/g, `$1?v=${stamp}'`));
 }
 // what all the 3D arcade games share
-for (const name of [...fs.readdirSync(__dirname).filter(f => /^[a-z]+3d\.js$/.test(f)), 'arcade-fast.js']) {
+for (const name of [...fs.readdirSync(__dirname).filter(f => /^[a-z]+3d\.js$/.test(f)), 'arcade-fast.js', 'arcade-kit.js', 'grow-kit.js', 'puzzle-kit.js', 'play-kit.js', 'party-kit.js']) {
   const file2 = path.join(__dirname, name), was = fs.readFileSync(file2, 'utf8'), now = was.replace(name === 'arcade-fast.js' ? /(from '\.\/(?:student3d)\.js)(\?v=\d+)?/g : /(from '\.\/(?:arcade-fast|student-light)\.js)(\?v=\d+)?/g, `$1?v=${stamp}`);
   if (now !== was) fs.writeFileSync(file2, now);
 }

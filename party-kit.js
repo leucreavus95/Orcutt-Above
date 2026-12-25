@@ -2,9 +2,10 @@
    A game brings its rules (newGame, played in steps of 1/60 s) and what it looks like. Metres; the camera looks from +z. The parts for students and slow computers follow dodge3d.js. */
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
-import {makeStudent} from './student3d.js?v=202612251036';
-import {shadowShapes,lightStudent} from './student-light.js?v=202612251036';
-import * as K from './rumble-pose.js?v=202612251036';
+import {makeStudent} from './student3d.js?v=202612251050';
+import {early,programs,breath,fetchLooks,lighter,nextStep} from './arcade-fast.js?v=202612251050';
+import {shadowShapes,lightStudent} from './student-light.js?v=202612251050';
+import * as K from './rumble-pose.js?v=202612251050';
 export {THREE,K};
 export const QS=new URLSearchParams(location.search),HOST=(()=>{try{return parent!==window&&parent.__horde||null}catch(e){return null}})();
 if(HOST)void HOST.name;   // the site wants to see within 1.5 s that the page runs
@@ -82,7 +83,7 @@ function bits(dt){for(const k in FLY){const{l,q,g,f,slow}=FLY[k];let n=0;for(let
 
 /* ---------- the students ---------- */
 const men=[];
-async function man(look,i){const st=await makeStudent();await st.set(look);const at=new THREE.Group(),tip=new THREE.Group();at.add(tip);st.root.scale.setScalar(SIZE);st.root.position.y=-.43*SIZE;tip.position.y=.43*SIZE;tip.add(st.root);scene.add(at);const q={i,st,at,tip,P:K.newPose(),A:K.newPose(),fresh:true,yaw:0,ph:i*.23,run:0,air:0,mood:0,fall:0,feet:null,grip:null,fw:0};men[i]=q;return q}
+async function man(look,i){const st=await makeStudent();await st.set(look,breath);const at=new THREE.Group(),tip=new THREE.Group();at.add(tip);st.root.scale.setScalar(SIZE);st.root.position.y=-.43*SIZE;tip.position.y=.43*SIZE;tip.add(st.root);scene.add(at);const q={i,st,at,tip,P:K.newPose(),A:K.newPose(),fresh:true,yaw:0,ph:i*.23,run:0,air:0,mood:0,fall:0,feet:null,grip:null,fw:0};men[i]=q;return q}
 /* Standing still, a foot stays exactly where it is on the floor while the body settles or turns above it. When it ends up too far from
    where it belongs, it is lifted and set down there, one foot at a time (from dodge3d.js) */
 const SIDES=['Left','Right'];
@@ -173,11 +174,12 @@ function draw(G,dt,t){look(G,dt,t);D.draw(G,dt,t,title);bits(dt);R.render(scene,
 
 /* ---------- keeping up on slow computers: extra sharpness and shadows go first, but the picture never gets coarser than the screen's own size ---------- */
 const DPR=devicePixelRatio||1,TIER=[[Math.min(2,DPR),2048],[Math.min(1.5,DPR),1024],[Math.min(1.25,DPR),1024],[Math.min(1,DPR),1024],[Math.min(1,DPR),0]];let tier=0,times=[],first=0,settled=false;
-function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.castShadow!==s>0;R.setPixelRatio(p);sun.castShadow=s>0;if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize();if(lit&&G)for(let i=0;i<2;i++)R.render(scene,camera)}
+function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.castShadow!==s>0;R.setPixelRatio(p);sun.castShadow=s>0;if(lit)noShade.back();if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize();if(lit&&G)for(let i=0;i<2;i++)R.render(scene,camera)}
 function resize(){R.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/Math.max(1,innerHeight);puffM.uniforms.h.value=innerHeight*R.getPixelRatio()/2/Math.tan(camera.fov*PI/360)}
 addEventListener('resize',resize);
 // the middle one of 80 frames counts, so a short hitch changes nothing. If less detail does not make it faster (a 30 Hz screen, a battery saver), the sharp picture comes back
-function pace(ms){if(settled||title||paused||ms>200)return;times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];first||=mid;if(mid<=23){settled=tier>0;return}if(tier<TIER.length-1)return quality(tier+1);settled=true;if(mid>first*.85)quality(0)}
+const noShade=lighter(R,scene,camera,sun);   // the picture without shadows needs programs of its own: made before they are switched off
+function pace(ms){if(settled||title||paused||ms>200)return;noShade.step();times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];first||=mid;if(mid<=23){settled=tier>0;return}if(tier<TIER.length-1){noShade.ask();const to=nextStep(TIER,tier);return to<TIER.length-1||noShade.done?quality(to):0}settled=true;if(mid>first*.85)quality(0)}
 
 /* ---------- playing ---------- */
 let was=0,left=0,clock=0,hold_=false;const from=new Map();
@@ -190,10 +192,10 @@ function frame(n){requestAnimationFrame(frame);if(hold_||!G||men.length<D.men)re
 function wipe(){for(const k in FLY)FLY[k].l.length=0;puffs.length=0;left=slow=shake=0;hint='';jumpCam=true;from.clear();for(const p of pops){p.l=0;p.e.style.opacity=0}for(const q of men)soften(q);for(const k in shown)delete shown[k];D.wipe&&D.wipe()}
 function begin(){best=HOST?HOST.best||0:+store('Best')||0;known=best>0||store('Taught')==='1';title=false;audio();if(AC&&AC.state==='suspended')AC.resume();$('start').hidden=$('pick').hidden=true;document.body.classList.add('live');seen=new Set();G=D.newGame();wipe();beaten=false;beat=0;$('banner').classList.remove('on');banner=0;G.start();clearInput();paused=false;$('paused').hidden=true;focus();was=performance.now()}
 const k={THREE,R,scene,camera,hemi,sun,sunAt,mesh,flat,RINGS,men,drawMan,hands,puff,fling,burst,confetti,swarm,say,pop,teach,set,sound,starG,soften,HEART,get title(){return title},get paused(){return paused},get held(){return hold_},get audio(){return AC&&{AC,out,tune}},get G(){return G},shake(v){shake=Math.max(shake,v)},slow(v){slow=v},cut(){jumpCam=true},cam,camLook,M4,compose:(x,y,z,rx,ry,rz,sx,sy=sx,sz=sx)=>M4.compose(P3.set(x,y,z),QT.setFromEuler(EU.set(rx,ry,rz)),S3.set(sx,sy,sz))};
-try{mute(muted);if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');quality(0);const bar=v=>$('bar').style.width=v*100+'%';bar(.12);D.build(k);bar(.2);let n=0;await Promise.all([HOST&&HOST.look||LOOK,...MATES].slice(0,D.men).map((l,i)=>man(l,i).then(()=>bar(.2+.7*++n/D.men))));if(D.dressed)D.dressed(k);
-  G=D.pose();draw(G,.016,0);
+try{mute(muted);if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');quality(0);const bar=v=>$('bar').style.width=v*100+'%';bar(.12);fetchLooks([HOST&&HOST.look||LOOK,...MATES].slice(0,D.men));D.build(k);early(R,scene,camera);bar(.2);let n=0;await Promise.all([HOST&&HOST.look||LOOK,...MATES].slice(0,D.men).map((l,i)=>man(l,i).then(()=>bar(.2+.7*++n/D.men))));if(D.dressed)D.dressed(k);
+  G=D.pose();await programs(R,scene,camera);draw(G,.016,0);
   // everything is drawn once now, so nothing has to be prepared in the middle of a game
-  const hid=[];scene.traverse(o=>{if(!o.visible&&!(o.isMesh&&o.isSkinnedMesh)&&!men.some(q=>{let p=o.parent;while(p){if(p===q.st.root)return true;p=p.parent}return o===q.st.root})){hid.push(o);o.visible=true}});for(const s in FLY)fling(s,0,-9,0,'#fff',1,.1,1);puff(0,-9,0,'#fff',1,1);bits(.001);R.compile(scene,camera);R.render(scene,camera);hid.forEach(o=>o.visible=false);for(const s in FLY)FLY[s].l.length=0;puffs.length=0;bar(1);for(const q of men)soften(q);jumpCam=true;draw(G,.016,0);requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent='Start';$('load').hidden=true;$('go').focus();setTimeout(lighten,250)}
+  const hid=[];scene.traverse(o=>{if(!o.visible&&!(o.isMesh&&o.isSkinnedMesh)&&!men.some(q=>{let p=o.parent;while(p){if(p===q.st.root)return true;p=p.parent}return o===q.st.root})){hid.push(o);o.visible=true}});for(const s in FLY)fling(s,0,-9,0,'#fff',1,.1,1);puff(0,-9,0,'#fff',1,1);bits(.001);await programs(R,scene,camera);R.render(scene,camera);hid.forEach(o=>o.visible=false);for(const s in FLY)FLY[s].l.length=0;puffs.length=0;bar(1);for(const q of men)soften(q);jumpCam=true;draw(G,.016,0);requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent='Start';$('load').hidden=true;$('go').focus();setTimeout(lighten,250)}
 catch(e){console.error(e);$('load').hidden=true;$('go').textContent='Try again';$('go').disabled=false;$('go').onclick=()=>location.reload()}
 // for the tests in tools/party: stop the clock and step it by hand
 if(QS.has('test'))window[D.test]={get G(){return G},set G(g){wipe();$('pick').hidden=true;G=g;for(const e of G.events.splice(0))happened(e)},THREE,begin,advance,I,quality:l=>{settled=true;quality(l)},R,scene,camera,newGame:D.newGame,men,choose,k,D,known:v=>{known=v},hold:v=>{hold_=v},set auto(f){input=f},get tier(){return tier},pace};
