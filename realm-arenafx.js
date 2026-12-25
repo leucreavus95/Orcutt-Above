@@ -125,6 +125,20 @@ async function fxRunIn(u,tgt,k,{reach,lead,early=0,run='run',after=.5,own=false,
   // `back` tells his next skill when he is home; the damage numbers do not wait for it
   return{q,d,home(){rlArenaBack[uid]=home()}}}
 
+/* ---------- a way home of his own ----------
+   For the champions whose skills are drawn here: instead of running back, he plays the clip "ride" while something of his carries him home. He faces the enemy all the way.
+   a: his spot on the screen (fxSpot before he left). way(t): how far home he is (0 to 1), up(t): how high (metres), t seconds into the clip; down: his feet are on his spot, end: the clip is over.
+   start({at,on}): draw what carries him (at: his place on the floor at a time, on: at a part of the way; both give {x, y, m}). land(): he has landed */
+const fxSoft=k=>{k=Math.min(1,Math.max(0,k));return k*k*(3-2*k)};
+async function fxHome(u,a,{way,up,down,end,start,land}){fxClose(null);const F=RlFig3d,uid=u.uid,A=BH_AZ[uid],unit=document.getElementById('rlu-'+uid);if(!unit||!unit.isConnected||F.down(uid))return bhRest(uid);
+  const sp=vSp(),to=[A.x,A.z],p=A.way?A.way.p:to,o0=bhSee(...to),see=(x,z)=>{const o=bhSee(x,z),k=o.k/o0.k;return{x:a.x+o.x-o0.x,y:a.y+o.y-o0.y,m:a.m*k,k}},on=k=>see(...bhOn({p,q:to},k)),at=t=>on(way(t)),n=Math.ceil(down*25),old=A.runs||[];
+  A.want=bhHome(u.side);A.hold=performance.now()+3000;F.loop(uid,'ride');
+  A.runs=['.rlb-spr','.rlb-shadow'].map((s,i)=>{const x=unit.querySelector(s);x.style.transformOrigin=i?'50% 50%':'50% 100%';return x.animate(Array.from({length:n+1},(_,j)=>{const t=j/n*down,q=at(t);return{transform:`translate(${(q.x-a.x).toFixed(1)}px,${(q.y-a.y-(i?0:up(t)*q.m)).toFixed(1)}px) scale(${q.k.toFixed(3)})`}}),{duration:down*1000/sp,fill:'both'})});old.forEach(r=>r.cancel());
+  A.way={p,q:to,path:way,sp,t0:performance.now(),ms:down*1000/sp};unit.style.transition=`z-index ${down/sp}s linear`;unit.style.zIndex='';unit.classList.add('casting');   // no turn ring under what carries him
+  start({at,on,see,p,to});
+  await rlbDelay(down*1000);if(land&&unit.isConnected&&rlUI().b&&!F.down(uid))land();
+  bhRest(uid);await rlbDelay((end-down)*1000);A.hold=0;unit.classList.remove('casting');if(!F.down(uid))F.idle(uid,.2);const ring=unit.querySelector('.rlb-ring');if(ring)ring.style.visibility='';unit.style.transition=unit.style.zIndex=''}
+
 /* ---------- skills whose effects are real 3D things (renbattle/live-fx.js and renbattle/fx/) ----------
    old: what is drawn instead while the battle has no 3D arena, or the effects are not here yet. The battle goes on when the blow lands. */
 const fxLive=(k,old)=>async(u,e,st,after)=>{const F=RlFig3d,uid=u.uid,S=F.liveSkill&&F.liveSkill(uid,k);if(!S)return old(u,e,st,after);
@@ -368,10 +382,103 @@ function renBurst(p,m,big){fx3('blast-fire',{x:p.x,y:p.y+.06*m},(big?.92:.6)*m,{
 const renBurn=(q,dur)=>{for(let t=0;t<dur;t+=.07)fxLater(t,()=>{const a=vR(0,6.283);renFlame({x:q.x+Math.cos(a)*.26*q.m,y:q.y-vR(.15,.95)*q.m},.28*q.m,.5,.35*q.m)})};
 // fire along the blade while it swings
 function renTrail(uid,d,m,dur){foeTrail(uid,d,m,dur,'#ff7a1c',{w:.3,keep:.2});fxAdd(dur,0,()=>{const p=fxHand(uid,d);if(p&&Math.random()<.5)renFlame({x:p.x,y:p.y+.08*m},.2*m,.3,.3*m)})}
+// her way home: she leaps up into her own fire and is gone, a fox of fire races home for her and leaves a burning trail, and she leaps out of it over her own spot.
+// The clip "ride" has the same times: off the ground .18, gone .36, there again 1.04, down 1.30
+fxDot('fox0',[[0,'rgba(255,190,90,.9)'],[.5,'rgba(255,128,36,.45)'],[1,'rgba(214,50,10,0)']]);
+// ---- the fox
+// a strong, soft fox: round ears, a short muzzle, thick paws, a full ruff, and one more tail with each of her stages (tails).
+// her fire in the shape of a fox at the time t: rows of round pieces [forward, to the side, up, size] in metres. It gallops: the back bends, the legs reach out and fold, the brush follows
+function foxFire(t,tails=1){const S=Math.sin,C=Math.cos,g=t*17,b=.055*S(g),st=.05*C(g),row=(n,f)=>Array.from({length:n},(_,i)=>f(i/(n-1))),mix=(a,u)=>{const v=u*(a.length-1),i=Math.min(a.length-2,v|0);return a[i]+(a[i+1]-a[i])*(v-i)},P={leg:[]},back=u=>.43+b*C(u*3.1)+.05*u;
+  // rump, slim waist, deep chest, neck
+  P.body=row(17,u=>[-.36+.76*u+st*(u-.5),0,back(u)+.10*Math.max(0,u-.72)/.28,mix([.090,.122,.108,.094,.112,.146,.150,.120],u)]);
+  for(const s of[-1,1])for(const[x,ph,hind]of[[.24,0,0],[-.28,2.5,1]]){const a=.95*S(g+ph+s*.35),l=.42*(1-.24*Math.max(0,S(g+ph+1.4))),y0=back(hind?.1:.75)-.03,kx=x+S(a)*l*.5,ky=y0-C(a)*l*.5,e=a+(hind?.45:-.55)*Math.max(0,C(g+ph));
+    P.leg.push({s,p:row(13,u=>u<.5?[x+(kx-x)*u*2,s*.062,y0+(ky-y0)*u*2,mix(hind?[.115,.082,.044]:[.092,.064,.042],u*2)]:[kx+S(e)*l*(u-.5)+(u>.9?.02:0),s*.066,ky-C(e)*l*(u-.5),mix([.043,.036,.040,.064],u*2-1)])})}
+  // the tails fan out, each with its own swing; full to the end, with a round tip
+  P.brush=Array.from({length:tails},(_,i)=>{const f=i-(tails-1)/2,ph=i*1.3;return row(20,u=>[-.33-(.74-.05*Math.abs(f))*u,(.11*S(g*.5-u*2.6-ph)+f*.36)*u,back(0)+.03+(.26-.10*Math.abs(f))*u+.09*S(g-1-u*2.8-ph)*u,mix([.045,.080,.120,.150,.162,.158,.135,.085],u)*(tails>1?.88:1)])});
+  // flames that come loose: each leaves the back or the end of a tail, drifts back and up, and burns out
+  P.loose=Array.from({length:7},(_,i)=>{const v=t*1.9+i*.381,k=v%1,r=S((v|0)*12.9+i*7.7),e=i%2?P.brush[i%tails][15]:P.body[3+i*2];const q=.085*Math.min(1,k*6)*(1-k)**.7;return row(6,u=>[e[0]-.12-k*(.42+.10*r)-q*1.3*u,e[1]+.06*r,e[2]+.05+k*(.20+.08*r)+q*2.1*u,q*(1-.72*u)])});
+  const x=.475+st,y=.64+.03*S(g+.5);P.hx=x;P.hy=y;P.head=[[x-.03,0,y+.01,.140],[x+.01,0,y,.138],[x+.05,0,y-.018,.118],[x+.085,0,y-.036,.094],[x+.115,0,y-.046,.076],[x+.140,0,y-.052,.064],[x+.160,0,y-.056,.055],[x+.172,0,y-.058,.048]];
+  P.cheek=[-1,1].map(s=>[[x-.04,s*.05,y-.04,.105],[x-.085,s*.10,y-.075,.085],[x-.135,s*.125,y-.10,.055]]);P.ear=[-1,1].map(s=>[[x-.045,s*.075,y+.075,.072],[x-.055,s*.100,y+.135,.064],[x-.068,s*.116,y+.185,.050],[x-.078,s*.124,y+.222,.034]]);return P}
+// draws it as living fire: at(forward, side, up) gives the place on the picture and how many of its dots are a metre there. her(name): the place of one of her joints on the picture (FOX_HER); with it every piece of the fox has its place on her body too.
+// turn(part,u) 0 to 1: how far that piece has flowed from her body to the fox, burn(part,u) 0 to 1: how much of it is on fire yet. The heat of every piece goes on a small sheet, moving noise tears its edge into licks that stream up and back (toward back, a place on the picture), and the colours of her painted flames follow the heat. wild 0 to 1: a restless edge while the shape flows
+const FOX_HUE=(()=>{const S=[[0,150,22,6,0],[.07,176,30,8,.55],[.14,204,44,10,.95],[.30,240,86,18,1],[.48,255,132,34,1],[.66,255,180,62,1],[.82,255,222,112,1],[1,255,247,204,1]],o=new Uint8ClampedArray(1024);for(let i=0;i<256;i++){const h=i/255;let k=0;while(k<S.length-2&&h>S[k+1][0])k++;const a=S[k],b=S[k+1],u=(h-a[0])/(b[0]-a[0]);for(let j=0;j<4;j++)o[i*4+j]=(a[j+1]+(b[j+1]-a[j+1])*u)*(j>2?255:1)}return o})();
+const FOX_HER=['Hip','Spine02','NeckTwist01','Head','L_Ear','R_Ear','L_Upperarm','L_Forearm','L_Hand','R_Upperarm','R_Forearm','R_Hand','L_Thigh','L_Calf','L_Foot','R_Thigh','R_Calf','R_Foot','Tail1','Tail2','Tail3','Tail4'];
+// her body as the same pieces: part(name, u) gives [x, y, size] on the picture. m: dots a metre
+function foxHer(J,m){const q=n=>{const o=J(n);return[o.x,o.y]},mid=(a,b,k)=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k],line=(P,r)=>u=>{const v=u*(P.length-1),i=Math.min(P.length-2,v|0),f=v-i;return[P[i][0]+(P[i+1][0]-P[i][0])*f,P[i][1]+(P[i+1][1]-P[i][1])*f,(r[i]+(r[i+1]-r[i])*f)*m]},
+    h=q('Head'),le=q('L_Ear'),re=q('R_Ear'),H=mid(h,mid(le,re,.5),.6),ear=e=>line([mid(H,e,.7),e,mid(H,e,1.9)],[.12,.11,.03]),limb=(a,b,c,r)=>line([q(a),q(b),q(c)],r),t3=q('Tail3'),t4=q('Tail4');
+  return{body:line([q('Hip'),q('Spine02'),q('NeckTwist01')],[.17,.165,.12]),brush:line([q('Tail1'),q('Tail2'),t3,t4,mid(t3,t4,1.9)],[.07,.12,.155,.14,.03]),head:line([H,mid(H,h,.35)],[.255,.21]),ear:[ear(le),ear(re)],cheek:[line([H,mid(H,le,.5)],[.19,.13]),line([H,mid(H,re,.5)],[.19,.13])],
+    leg:[limb('L_Upperarm','L_Forearm','L_Hand',[.085,.075,.08]),limb('L_Thigh','L_Calf','L_Foot',[.115,.09,.095]),limb('R_Upperarm','R_Forearm','R_Hand',[.085,.075,.08]),limb('R_Thigh','R_Calf','R_Foot',[.115,.09,.095])],blade:J('tip')&&line([q('R_Hand'),mid(q('R_Hand'),q('tip'),.55),q('tip')],[.08,.11,.05])}}
+const foxSheet={};let foxWave=null;
+function foxNoise(){// smooth noise that repeats after 64 dots, two sizes of waves
+  const R=n=>Array.from({length:n*n},()=>Math.random()),o=new Float32Array(4096);for(const[n,w]of[[8,.65],[16,.35]]){const g=R(n);for(let y=0;y<64;y++)for(let x=0;x<64;x++){const u=x*n/64,v=y*n/64,i=u|0,j=v|0,s=f=>f*f*(3-2*f),a=s(u-i),b=s(v-j),G=(p,q)=>g[q%n*n+p%n];o[y*64+x]+=w*2*((G(i,j)*(1-a)+G(i+1,j)*a)*(1-b)+(G(i,j+1)*(1-a)+G(i+1,j+1)*a)*b-.5)}}return o}
+function foxDraw(c,t,at,s,{her=null,turn=()=>1,burn=()=>1,wild=0,tails=1}={}){const F=foxFire(t,tails),row=p=>p.map(([x,z,y,r])=>{const o=at(x,z,y);return[o.x,o.y,r*s*o.m,o.m]});
+  const G0=her&&foxHer(her,s*at(0,0,.4).m),
+    // a piece on its way from her body to the fox
+    flow=(L,part,g)=>G0?L.map((p,i)=>{const u=i/(L.length-1),k=turn(part,u),o=g(u);return[o[0]+(p[0]-o[0])*k,o[1]+(p[1]-o[1])*k,(o[2]+(p[2]-o[2])*k)*(.72+.28*burn(part,u)),p[3],burn(part,u)]}):L,
+    body0=row(F.body),head0=row(F.head),fine=(p,n)=>row(Array.from({length:n},(_,i)=>{const u=i/(n-1)*(p.length-1),j=Math.min(p.length-2,u|0);return p[j].map((a,q)=>a+(p[j+1][q]-a)*(u-j))})),m=body0[8][3],M=s*m,body=flow(body0,'body',G0&&G0.body),brush=F.brush.map(p=>flow(row(p),'brush',G0&&G0.brush)),head=flow(head0,'head',G0&&G0.head),ear=F.ear.map((p,i)=>flow(fine(p,13),'ear',G0&&G0.ear[i])),cheek=F.cheek.map((p,i)=>flow(row(p),'head',G0&&G0.cheek[i])),
+    leg=F.leg.map((l,j)=>flow(fine(l.p,25).map((q,i)=>(q[2]*=i>22?1-(i-22)*.1:1,q)),j%2?'hind':'fore',G0&&G0.leg[j])).sort((a,b)=>a[12][3]-b[12][3]),
+    blade=G0&&G0.blade&&turn('fore',1)<1?[Array.from({length:12},(_,i)=>{const u=i/11,o=G0.blade(u),h=G0.blade(0),k=turn('fore',1);return[o[0]+(h[0]-o[0])*k,o[1]+(h[1]-o[1])*k,o[2]*(1-k),m,burn('blade',u)]})]:null;
+  const free=F.loose.map(l=>row(l).map(p=>(p[4]=turn('brush',1),p)));
+  // the square of the picture it fills
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const p of[body,...brush,...free,head,...ear,...leg,...(blade||[])])for(const[x,y,r,,b=1]of p){if(r<.3||b<.02)continue;x0=Math.min(x0,x-r);x1=Math.max(x1,x+r);y0=Math.min(y0,y-r);y1=Math.max(y1,y+r)}
+  // a finer sheet when it is seen from close by
+  const pad=.24*M,W=Math.max(x1-x0,y1-y0)+pad*2,N=W>330?176:144;if(x1<x0)return;if(!foxSheet[N]){const im=document.createElement('canvas');im.width=im.height=N;const x=im.getContext('2d');foxSheet[N]={im,x,px:x.createImageData(N,N),h:new Float32Array(N*N),g:new Float32Array(N*N)}}
+  const Q=foxSheet[N],H=Q.h,G=Q.g,k=N/W,X0=(x0+x1-W)/2,Y0=(y0+y1-W)/2-.09*M;H.fill(0);
+  // one part over the parts behind it: its cooler edge covers them, so legs, head and ears stay apart
+  const part=(L,hot,wide=1.22)=>{for(const p of L)p.forEach(([x,y,r,,b=1],i)=>{if(r<.3||b<.02)return;const R=Math.max(1.3,r*wide*k),X=(x-X0)*k,Y=(y-Y0)*k,T=b*(typeof hot==='number'?hot:hot(i/(p.length-1)));for(let b=Math.max(0,Math.ceil(Y-R));b<=Math.min(N-1,Y+R);b++)for(let a=Math.max(0,Math.ceil(X-R));a<=Math.min(N-1,X+R);a++){const d=((a-X)**2+(b-Y)**2)/(R*R);if(d<1){const v=T*(1-d)**1.2,j=b*N+a;if(v>G[j])G[j]=v}}})},
+    over=()=>{for(let j=0;j<N*N;j++){const g=G[j];if(g>0){const e=Math.min(1,g/.24);H[j]=Math.max(g,H[j]*(1-(.62-.34*wild)*e));G[j]=0}}};
+  const see=(head0[7][3]-head0[0][3])/m,front=see>-.006,legs=(L,f)=>{part(L,u=>f*(.90-.50*u));over()},
+    tail=()=>{for(const p of brush){part([p],u=>.62+.12*Math.sin(u*3.1)+.40*u*u);over()}},trunk=()=>{legs(leg.slice(2),1);part([body],u=>.74+.26*u);part(leg.slice(2).map(p=>p.slice(0,6)),.9);over()},
+    face=()=>{part(ear,u=>.74-.34*u*u,1.45);over();part([head],u=>.60+.14*u,1.12);part(cheek,.56,1.1);over()};
+  part(free,u=>.62-.2*u,1.5);over();if(blade){part(blade,.7);over()}legs(leg.slice(0,2),.62);if(front){tail();trunk();face()}else{face();trunk();tail()}
+  // the noise runs up and back over it
+  const o=at(0,0,.4),b=at(-1,0,.4),bx=(b.x-o.x)/M,D=Q.px.data,n=foxWave||(foxWave=foxNoise()),A=(.066+.035*wild)*M*k,hx=(head[2][0]-X0)*k,hy=(head[2][1]-Y0)*k-.08*M*k,hr=.34*M*k,ly=(at(0,0,.28).y-Y0)*k,lr=.2*M*k,q=64/(.95*M*k),v=t*120;
+  const heat=(x,y)=>{const i=x|0,l=y|0;if(i<0||l<0||i>N-2||l>N-2)return 0;const f=x-i,g=y-l,z=l*N+i;return(H[z]*(1-f)+H[z+1]*f)*(1-g)+(H[z+N]*(1-f)+H[z+N+1]*f)*g},wave=(u,w)=>{const i=Math.floor(u),l=Math.floor(w),f=u-i,g=w-l,a=i&63,b=i+1&63,p=(l&63)<<6,r=(l+1&63)<<6;return(n[p+a]*(1-f)+n[p+b]*f)*(1-g)+(n[r+a]*(1-f)+n[r+b]*f)*g};
+  // only the squares the fire can reach
+  const B=8,NB=N/B,near=new Uint8Array(NB*NB);for(let y=0;y<N;y+=2)for(let x=0;x<N;x+=2)if(H[y*N+x]>0)for(let b=Math.max(0,(y/B|0)-5);b<=Math.min(NB-1,(y/B|0)+1);b++)for(let a=Math.max(0,(x/B|0)-3);a<=Math.min(NB-1,(x/B|0)+3);a++)near[b*NB+a]=1;D.fill(0);
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){if(!near[(y/B|0)*NB+(x/B|0)])continue;const j=(y*N+x)*4,calm=Math.min(.95,.10+.95*Math.max(0,Math.hypot(x-hx,y-hy)/hr-.62)+.6*Math.max(0,y-ly)/lr+.8*wild),along=y-x*bx*.6,u=(x+y*bx*.6)*q*.88,w=along*q*.62+v,n1=wave(u,w),n2=wave(u*1.45+37,w*1.2+21),up=(l=>1.25*l/(.6+l))(Math.max(0,n1+.12))*calm*A,
+      // the piece itself with a restless edge, and the licks that stream off it
+      a=heat(x+n2*A*.30*calm,y+n1*A*.30*calm),b=heat(x-bx*up*2.6+n2*A*.25*calm,y+up*3.3)*.9;let h=Math.max(a,b);
+    h=h>.01?h*(1+(.45+.55*(1-Math.min(1,h/.5)))*n2):0;const e=Math.max(0,Math.min(255,h*255*Math.min(1,x/9,y/9,(N-1-x)/9,(N-1-y)/9)))*4&~3;D[j]=FOX_HUE[e];D[j+1]=FOX_HUE[e+1];D[j+2]=FOX_HUE[e+2];D[j+3]=FOX_HUE[e+3]}
+  Q.x.putImageData(Q.px,0,0);c.save();c.imageSmoothingQuality='high';c.drawImage(Q.im,X0,Y0,W,W);
+  // two bright eyes
+  const open=(turn('head',.5)-.75)*4*burn('head',.5);if(see>-.006&&open>0){c.globalAlpha*=Math.min(1,open);const y0=at(F.hx+.18,0,F.hy-.05);for(const z of[-1,1]){const y=at(F.hx+.088,z*.078,F.hy+.024),o=at(F.hx,z*.2,F.hy);if(o.m<head0[0][3]*(1-Math.max(0,.02-see*.5)))continue;const d=y.x<y0.x?1:-1;
+    for(const[w,h,f]of[[.062,.040,'#8f1c08'],[.050,.027,'#ffd75a'],[.034,.017,'#ffffff']]){const a=w*s*y.m,b=h*s*y.m;c.fillStyle=f;c.beginPath();c.translate(y.x,y.y);c.rotate(d*.42);c.moveTo(-a,0);c.quadraticCurveTo(0,-b*1.2,a,0);c.quadraticCurveTo(0,b*1.7,-a,0);c.fill();c.rotate(-d*.42);c.translate(-y.x,-y.y)}}}c.restore()}
+// ---- end of the fox
+// how far the change has come at the time t of her clip "ride". Fire climbs up her from her feet, her burning shape flows into the fox, head first and brush last;
+// over her spot it flows back into her own shape, and the fire runs down her to the ground
+const REN={GO:.36,BACK:1.24,DN:1.50,END:2.06,
+  high:(p,u)=>p==='hind'?.35*(1-u):p==='brush'?.3+.15*u:p==='body'?.4+.3*u:p==='fore'||p==='blade'?.6:p==='head'?.85:1,
+  late:(p,u)=>p==='head'||p==='ear'?0:p==='fore'?.15:p==='body'?.6-.5*u:p==='hind'?.65:.6+.4*u,
+  turn:t=>(p,u)=>t<.9?fxSoft((t-.33-.12*REN.late(p,u))/.22):1-fxSoft((t-1.12-.10*REN.late(p,u))/.22),
+  burn:t=>(p,u)=>t<.9?fxSoft((t-.08-.15*REN.high(p,u))/.11):1-fxSoft((t-1.42-.16*(1-REN.high(p,u)))/.18),
+  wild:t=>Math.max(0,1-Math.abs(t-.44)/.18,1-Math.abs(t-1.30)/.20),
+  // the fox speeds up in the first quarter of its time, runs evenly, and comes to rest at her spot in the last third (1.379: so that the three parts join and end at 1)
+  run(t){const k=Math.min(1,Math.max(0,(t-REN.GO)/(REN.BACK-REN.GO)));return 1.379*(k<.25?k*k*2:k<.7?k-.125:.725-(1-k)**2/.6)},
+  way:t=>fxSoft((t-REN.GO-.04)/(REN.BACK-REN.GO-.08)),
+  up:t=>t<.8?(t>.18&&t<.62?.42*4*(t-.18)*(.62-t)/.1936:0):t<REN.BACK-.06?.46*fxSoft((t-.88)/.3):t<REN.DN?.46*(1-((t-REN.BACK+.06)/(REN.DN-REN.BACK+.06))**2):0,   // she is up there, unseen, before the fox flows back into her
+ 
+  lift:t=>.42*fxSoft((t-REN.BACK+.16)/.18)+.30*(1-fxSoft((t-REN.GO)/.16))};
+// ---- end of her change
+function renHome(u,a,st){const K=[1.12,1.2,1.3][st],{GO,BACK,DN,END,way,up,run}=REN,uid=u.uid,F=RlFig3d,OFF=1.80;
+  // her figure goes and comes back under the fire that covers her
+  fxLater(GO,()=>F.hide(uid,true));fxLater(1.34,()=>F.hide(uid,false));
+  return fxHome(u,a,{down:DN,end:END,way,up,start({see,p,to}){const D=Math.hypot(to[0]-p[0],to[1]-p[1])||1,h=[(to[0]-p[0])/D,(to[1]-p[1])/D],n=[-h[1],h[0]],
+      // a place on her way home: how far along, and metres forward, to the side and up from there
+      pt=(k,x=0,z=0,y=0)=>{const s=.22*Math.sin(k*6.283)*Math.sin(Math.PI*k)+z,o=see(p[0]+h[0]*(D*k+x*M_)+n[0]*s*M_,p[1]+h[1]*(D*k+x*M_)+n[1]*s*M_);return{x:o.x,y:o.y-y*o.m,m:o.m}};
+      const draw=(c,t)=>{const k=run(t),turn=REN.turn(t),burn=REN.burn(t),glow=burn('body',.5)*(t<.9?1:turn('body',.5)),o=pt(k),lift=REN.lift(t),s=fxSpot(uid),e=s&&s.w/240,her=s&&F.mark(uid,0)?q=>{const i=FOX_HER.indexOf(q),b=F.mark(uid,i<0?FOX_HER.length:i);return{x:s.x+b[0]*e,y:s.y-(12+b[1])*e}}:null;
+        c.save();c.globalAlpha=.42*glow;c.translate(o.x,o.y);c.scale(1,.34);fxPic(c,FX_DOT.fox0,0,0,1.25*K*o.m);c.restore();
+        foxDraw(c,t,(x,z,y)=>pt(k,x*K,z*K,y*K+lift),K,{her,turn,burn,wild:REN.wild(t),tails:st+1})};
+      // over her figure while it covers her. In between it runs behind her own team; on the other side of the field it runs toward the viewer
+      const leg=(from,to,floor)=>fxAdd(to-from,from,(c,u,dt,t)=>{if(u<1)draw(c,t+from)},null,floor),half=u.side?.50:GO+.34;leg(.08,half);leg(half,1.14,true);leg(1.14,OFF);
+      // it leaves burning prints, embers fly off its brush
+      let tk=0,tr=0;fxAdd(BACK-GO-.1,GO+.1,(c,_,dt,t)=>{t+=GO+.1;const k=run(t);tk+=dt;tr+=dt;while(tk>.055){tk-=.055;const q=pt(k,vR(-.5,-.1),vR(-.13,.13));renFlame(q,vR(.14,.24)*q.m,vR(.4,.6),0,0,true)}while(tr>.022){tr-=.022;const q=pt(k,vR(-1.1,-.5)*K,vR(-.1,.1),vR(.35,.65)*K);fxSparks('ember',q,1,q.m,{speed:.7,life:.6,size:.06,g:-.4,floor:true})}},null,true);
+      fxLater(GO-.04,()=>{const q=pt(0,0,0,.7);renEmbers(q,10,q.m,2)});fxLater(1.40,()=>{const q=pt(1,0,0,.7);renEmbers(q,12,q.m,2)})},
+    land(){F.hide(uid,false);const s=fxSpot(uid);if(!s)return;renEmbers(s,8,s.m,1.4,true);rlbShake(false)}}).finally(()=>F.hide(uid,false))}
 // Ember Slash: she runs in with fire on the blade, cuts, and leaves the target burning
-async function renSlash(u,e,st,after){const s=fxSpot(u.uid);if(s)renTrail(u.uid,fxDir(u),s.m,1.2);const R=await fxRunIn(u,e.t[0],0,{reach:.98,lead:.27,early:.18,back:'back',after:.45});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.24,.72);
+async function renSlash(u,e,st,after){const s=fxSpot(u.uid);if(s)renTrail(u.uid,fxDir(u),s.m,1.2);const R=await fxRunIn(u,e.t[0],0,{reach:.98,lead:.27,early:.18});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.24,.72);
   renBurst(p,m,false);const h=[1.1,1.2,1.35][st]*m*.94;fxAdd(.32,0,(c,u)=>fxPic(c,'ren-slash',p.x+d*.02*m,p.y-.08*m,h*(.75+u*.4),{d,r:1.35,a:1-u*u}));rlbShake(false);
-  if(fxAfter(after,q.uid,'burn'))fxLater(.12,()=>renBurn(q,1.5));R.home();await rlbDelay(90);return true}
+  if(fxAfter(after,q.uid,'burn'))fxLater(.12,()=>renBurn(q,1.5));if(s)rlArenaBack[u.uid]=rlbDelay(430).then(()=>renHome(u,s,st));else R.home();await rlbDelay(90);return true}
 // Foxfire Bolt: fire gathers on the blade and flies at the target; it blows up a burning one
 async function renBolt(u,e,st,after){const q=fxSpot(e.t[0]),s=fxSpot(u.uid),d=fxDir(u),lead=.75,far=!u.side;if(!q||!s)return false;RlFig3d.move(u.uid,1,lead);   // far: seen from behind, her blade and its fire are on her other side
   for(let t=0;t<lead-.05;t+=.045)fxLater(t,()=>{const p=fxHand(u.uid,d);if(!p)return;const a=vR(0,6.283),r=.5*(1-t/.85)*s.m;fxGlow('ember',{x:p.x+Math.cos(a)*r,y:p.y+Math.sin(a)*r},.16*s.m,.25,0,far);renFlame({x:p.x+vR(-.1,.1)*s.m,y:p.y+.1*s.m},(.12+.24*t/.72)*s.m,.26,.25*s.m,0,far)});
@@ -499,9 +606,26 @@ function burlSweep(uid,d,from,to,m,floor){const H=[];let t0=0;fxAdd(to-from+.16,
   if(H.length<2)return;const w=.13*m,E=H.map((h,i)=>{const p=H[Math.max(0,i-1)],q=H[Math.min(H.length-1,i+1)],l=Math.hypot(q.x-p.x,q.y-p.y)||1,k=w*(1-h.t/.16);return[h,-(q.y-p.y)/l*k,(q.x-p.x)/l*k]});
   const side=(L,v)=>{for(let i=1;i<L.length;i++){const[h,x,y]=L[i-1],[g,X,Y]=L[i],a=h.x+x*v,b=h.y+y*v;if(i<2)c.lineTo(a,b);c.quadraticCurveTo(a,b,(a+g.x+X*v)/2,(b+g.y+Y*v)/2);if(i===L.length-1)c.lineTo(g.x+X*v,g.y+Y*v)}};
   c.fillStyle='rgba(255,238,205,.28)';c.beginPath();side(E,1);side([...E].reverse(),-1);c.fill()},null,floor)}
+// his way home: he stamps a log out of the ground, hops onto it and runs on its top while it rolls home under him, facing the enemy, then hops off at his spot and it rolls on.
+// The clip "ride" has the same times: stamp .24, off the ground .34, on the log .52, off it 1.36, down 1.64
+const BURL_LOG=.2;   // half the log's thickness in metres, as in art/fx3-log-*
+const burlHome=(u,a,st)=>{const K=[1,1.05,1.1][st],r=BURL_LOG*K,H=2*r-.09,G=.26,OFF=1.36,DN=1.64,hop=(t,a,b,h)=>t>a&&t<b?h*4*(t-a)*(b-t)/(b-a)**2:0,way=t=>{const k=Math.min(1,Math.max(0,(t-.46)/(DN-.46)));return k<.25?k*k/.375:k>.75?1-(1-k)**2/.375:(k-.125)/.75};
+  const up=t=>t<.52?H*fxSoft((t-.34)/.15)+hop(t,.34,.52,.10):t<OFF?H:H*(1-fxSoft((t-OFF-.05)/(DN-OFF-.05)))+hop(t,OFF,DN,.2);
+  return fxHome(u,a,{down:DN,end:2.13,way,up,start({at,on,see,p,to}){const len=Math.hypot(to[0]-p[0],to[1]-p[1])||1,h=[(to[0]-p[0])/len,(to[1]-p[1])/len],mm=o=>o.m,L=len/M_;
+      // the log lies across his way: how that looks from here
+      const lie=k=>{const c=bhOn({p,q:to},k),e=[-h[1]*.65*M_,h[0]*.65*M_],A=see(c[0]-e[0],c[1]-e[1]),B=see(c[0]+e[0],c[1]+e[1]),[l,q]=A.x<B.x?[A,B]:[B,A];return{r:Math.atan2(q.y-l.y,q.x-l.x),w:Math.hypot(q.x-l.x,q.y-l.y)/1.3}};
+      // it goes with him until he hops off, then rolls on, slower and slower
+      const v=(way(OFF)-way(OFF-.02))/.02,go=t=>t<OFF?way(t):way(OFF)+v*.42*(1-Math.exp(-(t-OFF)/.42)),s=at(0),sgn=u.side?-1:1;
+      fxLater(G,()=>{rlbShake(false);burlDust(s,8,s.m,.32,.9);burlChips(s,8,s.m,1.6,s.y)});let tk=0;
+      fxAdd(2.15,G,(c,_,dt,t)=>{t+=G;const k=go(t),q=on(k),{r:tilt,w}=lie(k),rise=fxBack(Math.min(1,(t-G)/.2)),R=r*q.m,gone=Math.max(0,(t-2)/.4),i=((Math.floor(sgn*k*L/r/6.283*12)%12)+12)%12;
+        // it comes up out of a line on the floor
+        c.save();if(t<G+.2){c.beginPath();c.rect(q.x-q.m,q.y-2*q.m,2*q.m,2*q.m+R*.25);c.clip()}else{c.fillStyle=`rgba(38,26,14,${.26*(1-gone)})`;c.beginPath();c.ellipse(q.x,q.y+R*.12,w*K*.68,R*.62,tilt,0,6.3);c.fill()}
+        fx3Draw(c,'log-'+(st+1)+'#'+i,0,{x:q.x,y:q.y-R*(2*rise-1)},w*K,{r:tilt,tall:q.m/w,a:1-gone});c.restore();
+        tk+=dt;if(tk>.09&&t>.6&&t<1.7){tk=0;burlDust({x:q.x+vR(-.4,.4)*q.m,y:q.y},1,q.m,.24,.3);burlChips({x:q.x+vR(-.4,.4)*q.m,y:q.y},1,q.m,.8,q.y)}},null,true)},
+    land(){burlDust(a,8,a.m,.3,.9);rlbShake(false)}})};
 // Trunk Whack: he runs in and swings the whole trunk across the target
 async function burlWhack(u,e,st){const s=fxSpot(u.uid);if(!s)return false;const R=await fxRunIn(u,e.t[0],0,{reach:1.1,lead:.4,early:.2,after:.75});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.24,.72);
-  burlSweep(u.uid,d,0,.18,m);fxGlow('gold',p,1.1*m,.15);burlChips(p,[14,18,22][st],m,2.6,q.y+.05*m);burlDust(p,6,m,.26,.7,false);rlbShake(true);R.home();await rlbDelay(110);return true}
+  burlSweep(u.uid,d,0,.18,m);fxGlow('gold',p,1.1*m,.15);burlChips(p,[14,18,22][st],m,2.6,q.y+.05*m);burlDust(p,6,m,.26,.7,false);rlbShake(true);rlArenaBack[u.uid]=rlbDelay(620).then(()=>burlHome(u,s,st));await rlbDelay(110);return true}
 // Timber Toss: his stamp shakes a log loose; it hops up, and he bats it at the target
 async function burlToss(u,e,st,after){const q=fxSpot(e.t[0]),s=fxSpot(u.uid),d=fxDir(u),lead=.98,pop=.56;if(!q||!s)return false;const m=s.m,n='burl-log'+(st+1),h=[.23,.26,.29][st];RlFig3d.move(u.uid,1,lead);
   const a=fxAt(s,d,.82,-.1,-.06),b=fxAt(s,d,.82,.66,-.06);await rlbDelay((lead-pop)*1000);
@@ -561,19 +685,29 @@ const brkSide=d=>{const x=d*BH_F[0];return{d:x<0?-1:1,far:d*BH_F[1]<0}};
 const brkDrops=(p,n,m,v=1,floor)=>fxBits(['bead'],p,n,m,{out:[.5*v,1.9*v],up:[.6*v,2.4*v],size:[.04,.1],spin:0,g:8,floor});
 // a picture of water that opens (its first 6 frames) and then keeps moving until it fades
 function brkStay(n,p,m,{life=2,open=.3,floor=false,a=.95,d=1}={}){fxAdd(life,0,(c,u,dt,t)=>{const i=t<open?Math.min(5,Math.floor(t/open*6)):6+Math.floor((t-open)*9)%8,o=Math.min(1,(life-t)/.35);fx3Draw(c,n+'#'+i,0,p,m*(1+.12*(1-o)),{a:a*o,d})},null,floor)}
-const brkCrown=(p,m,k=1)=>fx3('crown',p,m*k,{life:.8,fout:.15,d:Math.random()<.5?-1:1});
+const brkCrown=(p,m,k=1)=>fx3('crown-wide',p,m*k,{life:.8,fout:.15,d:Math.random()<.5?-1:1});
 // soaked: a puddle under him, and water that keeps running off
 function brkSoak(q,life=2.4){fxAdd(life,0,(c,u,dt,t)=>fx3Draw(c,'puddle',0,q,.62*q.m*(1-Math.exp(-t*4)),{a:Math.min(1,(life-t)/.6)}),null,true);
   for(let t=.1;t<life-.5;t+=.13)fxLater(t,()=>{const a=vR(0,6.28);fxBit('bead',{x:q.x+Math.cos(a)*.27*q.m,y:q.y-vR(.45,1)*q.m},.05*q.m,{vy:0,g:6,m:q.m,life:.5,floor:q.y+Math.sin(a)*.1*q.m})})}
+// his way home: a bubble closes round him, lifts him off his feet and carries him back to his spot while he turns round once in it, and bursts as he lands, facing the enemy.
+// The clip "ride" has the same times: off the ground at BRK_UP, down at BRK_DOWN. landed: what happens as his feet touch his own spot
+const BRK_UP=.3,BRK_DOWN=1.28;
+const brkHome=(u,a,st,landed)=>{const K=[1,1.05,1.12][st],R=.87*K,up=t=>.5*Math.sin(Math.PI*Math.min(1,Math.max(0,(t-BRK_UP+.04)/(BRK_DOWN-BRK_UP+.04))))**.85;
+  return fxHome(u,a,{down:BRK_DOWN,end:1.84,way:t=>fxSoft((t-BRK_UP)/(BRK_DOWN-BRK_UP)),up,
+    // the bubble: it closes from the floor up, trembles as it leaves the ground, drips on the way and is pressed flat for a moment before it bursts
+    start({at}){const s=at(0);fx3('swell',s,.85*s.m*K,{life:.42,delay:.02,floor:true,back:true});fxLater(BRK_UP,()=>{fx3('swell',s,.7*s.m*K,{life:.55,floor:true});brkDrops(s,7,s.m,.7,s.y)});let tk=0;
+      fxAdd(BRK_DOWN+.05,.04,(c,_,dt,t)=>{t+=.04;const q=at(t),e=Math.max(0,t-BRK_DOWN),w=.055*Math.sin((t-BRK_UP)*15)*Math.exp(-Math.abs(t-BRK_UP)*2.6)*(t>.2?1:0)-.13*Math.exp(-(((t-BRK_DOWN)/.07)**2)),i=t<BRK_UP?Math.min(5,Math.floor((t-.04)/(BRK_UP-.04)*6)):6+Math.floor((t-BRK_UP)*9)%8,r=R*(1+2.2*e),y=q.y-(up(t)+R*(.78+w))*q.m;
+        fx3Draw(c,'bubble#'+i,0,{x:q.x,y},q.m*r*(1-w*.6),{a:1-e/.09,tall:(1+w)/(1-w*.6)});tk+=dt;if(t>BRK_UP+.1&&t<BRK_DOWN-.15&&tk>.07){tk=0;brkDrops({x:q.x+vR(-.3,.3)*q.m,y:y+R*.9*q.m},1,q.m,.25,q.y)}})},
+    land(){brkCrown(a,a.m,.62*K);fx3('swell',a,.95*a.m*K,{life:.65,floor:true});brkDrops({x:a.x,y:a.y-.7*a.m},[14,17,20][st],a.m,1,a.y+.05*a.m);rlbShake(false);if(landed)fxLater(.14,landed)}})};
 // Clawguard: he runs in and bashes with the back of his claw. Back on his own spot, a scallop shell of water opens in front of him
-async function brkGuard(u,e,st){const R=await fxRunIn(u,e.t[0],0,{reach:1.02,lead:.4,early:.3,after:.5});if(!R)return false;const{q,d}=R,m=q.m,K=[1,1.09,1.19][st],p=fxAt(q,d,-.24,.85);
-  fxGlow('teal',p,1.4*m*K,.18);brkDrops(p,[16,20,24][st],m,1.15,q.y+.05*m);brkCrown(q,m,.62*K);fx3('swell',q,.7*m*K,{life:.6,floor:true});rlbShake(true);R.home();const uid=u.uid;
-  rlArenaBack[uid]=rlArenaBack[uid].then(()=>{const s=fxSpot(uid);if(!s||RlFig3d.down(uid)||!rlUI().b)return;bhAim(d,bhHome(u.side),[BH_AZ[uid].x,BH_AZ[uid].z]);const far=!u.side,g=fxAt(s,d,far?.32:.5,0);brkStay('scallop',g,s.m*1.12*K,{life:2.1,floor:far,a:1});brkDrops(g,6,s.m,.7,g.y)});
+async function brkGuard(u,e,st){const uid=u.uid,a=fxSpot(uid),R=await fxRunIn(u,e.t[0],0,{reach:1.02,lead:.4,early:.3,after:.5});if(!R)return false;const{q,d}=R,m=q.m,K=[1,1.09,1.19][st],p=fxAt(q,d,-.24,.85);
+  fxGlow('teal',p,1.4*m*K,.18);brkDrops(p,[16,20,24][st],m,1.15,q.y+.05*m);brkCrown(q,m,.62*K);fx3('swell',q,.7*m*K,{life:.6,floor:true});rlbShake(true);
+  rlArenaBack[uid]=rlbDelay(500).then(()=>brkHome(u,a,st,()=>{const s=fxSpot(uid);if(!s||RlFig3d.down(uid)||!rlUI().b)return;bhAim(d,bhHome(u.side),[BH_AZ[uid].x,BH_AZ[uid].z]);const far=!u.side,g=fxAt(s,d,far?.32:.5,0);brkStay('scallop',g,s.m*1.12*K,{life:2.1,floor:far,a:1});brkDrops(g,6,s.m,.7,g.y)}));
   await rlbDelay(110);return true}
 // Brine Snap: the claw reaches out, two jaws of water shut on the target together with it, and leave it soaked
-async function brkSnap(u,e,st,after){const R=await fxRunIn(u,e.t[0],1,{reach:1.13,lead:.36,early:.24,after:.75});if(!R)return false;const{q,d}=R,m=q.m,K=[1,1.09,1.19][st],p=fxAt(q,d,-.04,.74),w=brkSide(d);
+async function brkSnap(u,e,st,after){const a=fxSpot(u.uid),R=await fxRunIn(u,e.t[0],1,{reach:1.13,lead:.36,early:.24,after:.75});if(!R)return false;const{q,d}=R,m=q.m,K=[1,1.09,1.19][st],p=fxAt(q,d,-.04,.74),w=brkSide(d);
   fx3('bite',p,m*1.2*K,{life:.78,d:w.d});await rlbDelay(110);fxGlow('teal',fxAt(q,d,-.2,.72),1.5*m*K,.18);brkDrops(p,[16,20,24][st],m,1.2,q.y+.05*m);fxLater(.12,()=>brkCrown(q,m,.42*K));fx3('swell',q,.95*m*K,{life:.7,floor:true});rlbShake(true);if(fxAfter(after,q.uid,'soak'))fxLater(.2,()=>brkSoak(q));
-  R.home();await rlbDelay(90);return true}
+  rlArenaBack[u.uid]=rlbDelay(450).then(()=>brkHome(u,a,st));await rlbDelay(90);return true}
 // Riptide Lunge: water gathers round his feet, a breaker lifts him and carries him straight to the target, and crashes over it.
 // The team gets a dome of water; the target is pulled back a little
 async function brkLunge(u,e,st,after){const F=RlFig3d,uid=u.uid,unit=document.getElementById('rlu-'+uid),A=BH_AZ[uid],a=fxSpot(uid),q=fxSpot(e.t[0]);if(!unit||!A||!a||!q)return false;
@@ -591,7 +725,7 @@ async function brkLunge(u,e,st,after){const F=RlFig3d,uid=u.uid,unit=document.ge
   const o=at(1),m=q.m,h={x:a.x+o.x-o0.x,y:a.y+o.y-o0.y},g={x:h.x+d*.3*m*BH_F[0],y:h.y+d*.3*m*BH_F[1]};fx3('breaker-crash'+tail,g,a.m*sc*K,{life:.7,d:way.d,floor:way.far});
   fxGlow('teal',{x:q.x,y:q.y-.6*m},1.9*m*K,.2);brkCrown(q,m,1.05*K);fx3('swell',q,1.35*m*K,{life:.85,floor:true});fx3('swell',q,.8*m*K,{life:.7,delay:.12,floor:true,d:-1});brkDrops({x:q.x,y:q.y-.3*m},[26,32,38][st],m,1.6,q.y+.05*m);rlbShake(true);if(fxAfter(after,q.uid,'soak'))fxLater(.25,()=>brkSoak(q));
   fxLater(.3,()=>{for(const s of fxTeam(u))if(s.uid!==uid){brkStay('dome',s,s.m*.72*K,{life:2.1,open:.42});fx3('swell',s,.7*s.m,{life:.7,floor:true})}});
-  rlArenaBack[uid]=(async()=>{await rlbDelay(850);fxClose(null);if(!F.down(uid)&&unit.isConnected){const b=bhRun(u,to,p);unit.style.transition=`z-index ${b.time/vSp()}s linear`;unit.style.zIndex='';await b.done}bhRest(uid);if(!F.down(uid)){F.idle(uid,.2);const s=fxSpot(uid);if(s)brkStay('dome',s,s.m*.72*K,{life:1.6,open:.42})}ring.style.visibility=unit.style.transition=unit.style.zIndex=''})();
+  rlArenaBack[uid]=rlbDelay(700).then(()=>brkHome(u,a,st,()=>{const s=fxSpot(uid);if(s)brkStay('dome',s,s.m*.72*K,{life:1.6,open:.42})}));
   await rlbDelay(120);return true}
 
 /* ---------- Voltan: his arena page (lightning drawn in code) ---------- */

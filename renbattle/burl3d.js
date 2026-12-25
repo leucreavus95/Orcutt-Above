@@ -7,15 +7,15 @@ import {shelf} from './shelf.js';
 import {clone as skelClone} from '../three-skel.js';
 import {decoder} from './brontos3d.js';
 
-const BASE=new URL('..',import.meta.url).href;
+const BASE=new URL('..',import.meta.url).href,VER='?2';   // raise it (and NEW in realm-fig3d.js) when a model file changes
 // the moment each skill lands (seconds into the move) and where the move is over. Timber Toss stamps at .42 and bats the log at its beat
-export const BURL={slash:{beat:.445,end:1.5},bolt:{beat:.98,end:2,after:1.05},ward:{beat:.65,end:1.5},hit:{end:.85},down:{end:2.2}};
+export const BURL={slash:{beat:.445,end:1.5},bolt:{beat:.98,end:2,after:1.05},ward:{beat:.65,end:1.5},hit:{end:.85},down:{end:2.2},ride:{end:2.15}};   // ride: his way home on a rolling log (burlHome, realm-arenafx.js)
 const CLIP={slash:'whack',bolt:'toss',ward:'wall'};
 // the thick end of the trunk on each stage, in the model's own rest pose
 const TOP=[[.11,.93,.31],[.049,.917,.286],[.051,.926,.264]];
 const files=shelf();
 function load(stage){return files[stage]||(files[stage]=(async()=>{const L=new GLTFLoader();L.setMeshoptDecoder(await decoder());
-  const g=await L.loadAsync(BASE+'models/burl-'+stage+'.glb');let top=null;g.scene.updateMatrixWorld(true);
+  const g=await L.loadAsync(BASE+'models/burl-'+stage+'.glb'+VER);let top=null;g.scene.updateMatrixWorld(true);
   g.scene.traverse(m=>{if(!m.isSkinnedMesh||top)return;const sk=m.skeleton;top=new THREE.Vector3(...TOP[stage-1]).applyMatrix4(sk.boneInverses[sk.bones.findIndex(b=>b.name==='R_Hand')])});
   return{scene:g.scene,clips:g.animations,top}})().catch(e=>{delete files[stage];throw e}))}
 

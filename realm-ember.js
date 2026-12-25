@@ -114,12 +114,15 @@ Object.assign(RL_PICKS,{e1:{r:'rare',o:[[9,'cr','cinderhide'],[7,'hp','cinderhid
 /* ---------- side quests ----------
    The Cold Forge: carry a flame from the Flame Shrine to Marta. It shrinks when you run and in the wind; stand still and it is safe.
    A Debt in Iron: Jory's three champions, made as strong as the student's own. */
+// where Jory is: in Smolder Camp, until she goes into the Archive alone (Frostfang is beaten). Nobody finds her there before the student has
+// remembered her, and from then on she stays in the Scriptorium and brings the open duel with her
+const rlJoryAt=(p,st)=>!p.clr.s8?'e2':st.flags.met_mitten?'a2':'';
 Object.assign(RL_SIDE,{
  flame:{n:'The Cold Forge',d:['The Flame Shrine still burns. Take a flame from it and carry it to Marta in Smolder Camp.','Carry the flame to Marta. Walk, don’t run, and stand still when the wind blows.'],at:'e5',rw:{xp:70,gems:40},open:(p,st)=>!!st.flags.met_marta},
- duel:{n:'A Debt in Iron',d:['Jory is waiting in Smolder Camp to settle a debt. Three champions against three, all equally strong.'],at:'e2',rw:{xp:80,gems:50},pick:'sword',open:(p,st)=>!!p.clr.e7}});
+ duel:{n:'A Debt in Iron',d:['Jory is waiting in Smolder Camp to settle a debt. Three champions against three, all equally strong.'],at:'e2',rw:{xp:80,gems:50},pick:'sword',open:(p,st)=>!!p.clr.e7&&!!rlJoryAt(p,st)}});
 RL_SPOTS.push((p,st,add,mon)=>{if(!rlRegOpen(p,'e'))return;const M=rlMainNow(st),N=k=>({who:rlFolk(k),label:RL_CAST[k].n});
   add('marta',RL_SMOLDER[0],'npc',{...N('marta'),mark:rlMark(M&&M.talk==='marta'||(st.side.flame||{}).s&&!(st.side.flame||{}).done,rlSideOpen(p,'flame')&&st.flags.met_marta&&st.follow!=='flame')});
-  if(p.clr.e7)add('jory',RL_SMOLDER[1],'npc',{...N('jory'),mark:rlMark(0,rlSideOpen(p,'duel'))});
+  if(p.clr.e7&&rlJoryAt(p,st)==='e2')add('jory',RL_SMOLDER[1],'npc',{...N('jory'),mark:rlMark(0,rlSideOpen(p,'duel'))});
   if(rlSideOpen(p,'flame'))add('flame',[RL_N.e5.x+14,RL_N.e5.y+16],'flame',{on:(st.side.flame||{}).s?1:0,to:RL_SMOLDER[0]})});
 RL_SAYS.marta=(p,st)=>{const M=rlMainNow(st);return M&&M.id==='marta'?'':rlRegOpen(p,'e')&&!p.clr.e0?'You came the long way round. Somebody still holds Cinder Gate.':rlSideOpen(p,'flame')?'My forge is cold. The Flame Shrine still burns, if you can carry a flame that far.':p.clr.e8?'The forge is warm and the mountain sleeps. Come back whenever your gear needs work.':rlNext(p).d};
 RL_TOUCH.marta=(p,st)=>{const M=rlMainNow(st),f=st.side.flame;
@@ -133,12 +136,13 @@ function rlForgeGift(p){for(const id of p.team){const h=p.heroes[id],g=h&&p.gear
 RL_TOUCH.flame=(p,st)=>{const f=st.side.flame||(st.side.flame={});if(f.s)return{ok:false};f.s=1;rlSave(ui.sId);rl3dPush();return{ok:false,msg:'You lift a flame from the shrine. Walk to Marta in Smolder Camp, and stand still when the wind comes.',carry:1}};
 RL_TOUCH.flamelost=(p,st)=>{const f=st.side.flame;if(!f||!f.s||f.done)return{ok:false};f.s=0;f.lost=(f.lost||0)+1;rlSave(ui.sId);rl3dPush();return{ok:false,msg:f.lost>1?'The flame went out. Stop as soon as you see the wind coming, and wait until it has passed.':'The flame went out. There is always another one at the shrine.'}};
 RL_SAYS.jory=(p,st)=>{return p.clr.e8?'Two chapters. I have two as well. Do not get comfortable.':'We are even. Do not make it a habit to rescue me.'};
-RL_TOUCH.jory=(p,st)=>{if(rlSideOpen(p,'duel'))rlScene('duel',{opts:[['Fight Jory',()=>rlDuel(p)],['Not now',()=>{}]]});else rlSays(p,'jory','jory');rlSceneShow();return{ok:true}};
+const rlDuelAsk=p=>rlScene('duel',{opts:[['Fight Jory',()=>rlDuel(p)],['Not now',()=>{}]]});
+RL_TOUCH.jory=(p,st)=>{if(rlSideOpen(p,'duel'))rlDuelAsk(p);else rlSays(p,'jory','jory');rlSceneShow();return{ok:true}};
 function rlDuel(p){const s=S(ui.sId),T=rlTeamUnits(p),lv=rlTeamLv(p),pick=['atk','def','sup'].map(r=>RL_HEROES.filter(h=>h.role===r&&h.r<=4&&!p.team.includes(h.id))[0]||RL_HEROES.find(h=>h.role===r)).filter(Boolean);
   // the same strength as the student's own team, whatever they wear: their gain over bare stats is given to Jory's champions too
   const gain=k=>T.reduce((a,u)=>a+u.stats[k]/rlBaseStats(u.id,p.heroes[u.id].lv,p.heroes[u.id].st)[k],0)/T.length,G={hp:gain('hp'),atk:gain('atk'),def:gain('def')};
   const foes=pick.slice(0,Math.max(1,T.length)).map(h=>{const b=rlBaseStats(h.id,lv,1);return{...rlHeroUnit(null,h.id,{...b,hp:Math.round(b.hp*G.hp*.95),atk:rlR1(b.atk*G.atk*.9),def:rlR1(b.def*G.def)}),lv}});
-  rlStartBattle(s,p,{lv,kind:'battle',side:'duel',reg:'e',xpx:.8,title:'Jory’s champions',el:'fire',loseNote:'Jory shrugs. “Come back when you like.”'},T,[foes])}
+  rlStartBattle(s,p,{lv,kind:'battle',side:'duel',reg:'e',xpx:.8,title:'Jory’s champions',el:'fire',...(rlJoryAt(p,rlSt(p))==='a2'?{stage:'archive'}:{}),loseNote:'Jory shrugs. “Come back when you like.”'},T,[foes])}
 RL_ENDS.duel=(p,st,won)=>{if(!won)return;(st.side.duel||(st.side.duel={})).done=1;rlScene('duelwin');rlSidePay(p,'duel')};
 
 /* ---------- the Pyre Colossus ----------

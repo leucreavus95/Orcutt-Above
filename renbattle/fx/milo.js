@@ -2,8 +2,8 @@
 import {T,V,rnd,dot,sprite,EO,sstep,at} from '../live-fx.js';
 export const GLOW=0xffe9b8;
 // one line per skill: its clip and the moments when something happens, in seconds of the clip. at: it needs a target,
-// run: he goes there (reach: how close, go: the last bit during the blow, along path; mid: to the middle of all he strikes)
-export const SKILLS=[{clip:'thrust',beats:[.30,.54],at:1,run:{reach:1.46,go:.30,path:t=>sstep(t,.08,.29)-.25*sstep(t,.60,.95)}},{clip:'haymaker',beats:[.35,.44],at:1,run:{reach:1.40,go:.34,path:t=>sstep(t,.16,.42)-.2*sstep(t,.8,1.25),mid:1}},{clip:'toss',beats:[.60,.88,1.41,2.52],at:1},{clip:'down',beats:[.72]}];
+// run: he goes there (reach: how close, go: the last bit during the blow, along path; mid: to the middle of all he strikes; own: from `out` on he makes his own way home)
+export const SKILLS=[{clip:'thrust',beats:[.30,.54],at:1,out:.70,run:{reach:1.46,go:.30,path:t=>sstep(t,.08,.29),own:1}},{clip:'haymaker',beats:[.35,.44],at:1,out:.86,run:{reach:1.40,go:.34,path:t=>sstep(t,.16,.42),mid:1,own:1}},{clip:'toss',beats:[.60,.88,1.41,2.52],at:1},{clip:'down',beats:[.72]}];
 const T_DUST=dot([[0,'rgba(196,186,164,.5)'],[.55,'rgba(176,166,144,.2)'],[1,'rgba(160,150,130,0)']]);
 // one stalk of straw, a little bent, 1 long
 const GSTRAW=(()=>{const c=new T.QuadraticBezierCurve3(V(-.5,0,0),V(.05,.12,.03),V(.5,.02,0));return new T.TubeGeometry(c,5,.036,5,false)})();
@@ -21,7 +21,7 @@ function ownBale(sk){const src=sk.geometry,had=DONE.get(src);if(had)return had;c
   const o=new T.BufferGeometry();o.setAttribute('position',new T.Float32BufferAttribute(p,3));o.setAttribute('normal',new T.Float32BufferAttribute(n,3));o.setAttribute('uv',new T.Float32BufferAttribute(u,2));o.setIndex(x);DONE.set(src,o);return o}
 // his bale is cut out and drawn once behind the loading picture, not at the moment he throws it (LFX.ready)
 export const ready=sk=>[new T.Mesh(ownBale(sk),[].concat(sk.material)[0])];
-export default E=>{const{FOES,ROWX,ROWZ,TG,stage,add,bone,tipAt,hitFoe,shake,halo,on,time,here,way,skin}=E,STRAW=MSTRAW[stage-1],BACK=back(K[stage-1]),stalk=()=>{const m=new T.Mesh(GSTRAW,STRAW[Math.floor(Math.random()*3)]);m.castShadow=true;return m};
+export default E=>{const{FOES,ROWX,ROWZ,TG,stage,add,bone,tipAt,hitFoe,shake,halo,on,time,here,way,skin,put,clip,home,HOME,HOMEZ}=E,STRAW=MSTRAW[stage-1],BACK=back(K[stage-1]),stalk=()=>{const m=new T.Mesh(GSTRAW,STRAW[Math.floor(Math.random()*3)]);m.castShadow=true;return m};
   function puff(p,n,s=.4,o={}){for(let i=0;i<n;i++){const q=sprite(T_DUST,false),v=(o.v||V(0,.5,0)).clone().add(V(rnd(o.sp??.4),rnd(.25),rnd(o.sp??.4))),L=(o.life||.8)*(.7+Math.random()*.6),R=o.r??.12;q.material.rotation=rnd(3);q.position.copy(at(p)).add(V(rnd(R),rnd(R),rnd(R)));q.scale.setScalar(.001);add(q,(f,dt)=>{v.multiplyScalar(1-1.5*dt);v.y+=(o.rise??.2)*dt;q.position.addScaledVector(v,dt);if(q.position.y<.06)q.position.y=.06;const k=f.t/L;q.scale.setScalar(s*(.4+.9*k));q.material.opacity=(1-k)**1.2*Math.min(1,k*8);return k<1})}}
   const dust=(p,n,s=.36,out=.7)=>{for(let i=0;i<n;i++){const a=i/n*6.283+rnd(.6);puff(p.clone().setY(.07),1,s,{v:V(Math.cos(a)*out*2,.15+Math.random()*.25,Math.sin(a)*out*2),sp:.2,life:.6,rise:.1})}};
   function scatter(p,n,sp=1.4,o={}){for(let i=0;i<n;i++){const b=stalk(),a=o.dir!==undefined?o.dir+rnd(o.fan||1.6):Math.random()*6.283,v=V(Math.cos(a)*sp,(o.up??1)*(.5+Math.random()),-Math.sin(a)*sp).multiplyScalar(.5+Math.random()*.7),s=(o.size||.29)*(.65+Math.random()*.7),r=[rnd(6),rnd(6),rnd(6)],w=4+Math.random()*6,R=o.r||.12;b.position.copy(at(p)).add(V(rnd(R),rnd(R),rnd(R)));let g0=0;add(b,(f,dt)=>{if(!g0){v.multiplyScalar(1-1.7*dt);v.y-=(o.g??3.4)*dt;v.y=Math.max(v.y,-1.5);b.position.addScaledVector(v,dt);b.rotation.set(r[0]+f.t*w*.4,r[1]+f.t*w,r[2]+f.t*w*.5);if(b.position.y<.02){b.position.y=.02;b.rotation.set(0,b.rotation.y,0);g0=f.t}}const k=g0?1-sstep(f.t,g0+.35,g0+.75):1;b.scale.setScalar(Math.max(.001,s*k*Math.min(1,f.t*14)));return k>0&&f.t<4})}}
@@ -50,4 +50,18 @@ export default E=>{const{FOES,ROWX,ROWZ,TG,stage,add,bone,tipAt,hitFoe,shake,hal
     if(k==='toss'&&n===1){scatter(tipAt(-.05),10,1.3,{up:1.6});shake(.04)}
     if(k==='toss'&&n===2){tk=0;flyBale(F,d);dust(c0,5,.3,.5)}
     if(k==='toss'&&n===3){scatter(bone('Shell'),10,1.1,{up:.9,r:.25});dust(c0,6,.3,.6);shake(.05)}}
-  return{beat}};
+  // ---- the way home: he hops round, plants the butt of his pitchfork, swings himself up on it and flies home in a high bow, straw flying off his bale, turns to the front in the air and lands with a stomp. Same times as his clip (milo.ride.js): hop .10 to .34, on the fork .40 to .76, lands 1.36
+  let vault=null;
+  function goHome(){const h=here(),p=h.p.setY(0),to=V(HOME,0,HOMEZ),d=to.clone().sub(p),L=d.length();d.normalize();const b=Math.atan2(-d.z,d.x),left=(a,c)=>a+((c-a)%6.2832+6.2832)%6.2832,a1=left(h.a,b);
+    vault={t:0,p,to,d,L,b,a0:h.a,a1,a2:left(a1,0),n:0};clip('ride',.18)}
+  function wayHome(dt){const z=vault,b=z.t,t=z.t+=dt,past=x=>b<x&&t>=x,U=[1.5,1.54,1.6][stage-1],on=Math.min(z.L*.5,.72*U),k=Math.max(0,Math.min(1,(t-.40)/.36)),x=on*k**1.7+(z.L-on)*Math.max(0,Math.min(1,(t-.76)/.60)),q=z.p.clone().addScaledVector(z.d,x);
+    put(q.x,q.z,z.a0+(z.a1-z.a0)*sstep(t,.09,.35)+(z.a2-z.a1)*sstep(t,.80,1.30));
+    if(past(.34))dust(z.p.clone(),6,.3,.5);
+    if(past(.40)){const f=z.p.clone().addScaledVector(z.d,.50*U).add(V(-z.d.z,0,z.d.x).multiplyScalar(.17*U)).setY(.04);scatter(f,12,1.5,{up:1.3,r:.1});dust(f,6,.3,.5);shake(.04)}
+    if(past(.76))scatter(bone('Shell'),9,1.2,{dir:z.b+Math.PI,fan:1.6,up:.6,r:.2});
+    // stalks come loose from his bale all the way through the air
+    if(t>.46&&t<1.34){z.n+=dt;while(z.n>.034){z.n-=.034;scatter(bone('Shell'),1,.55,{dir:z.b+Math.PI,fan:2,up:.25,r:.3,g:1.5})}}
+    if(past(1.36)){const c=z.to.clone();dust(c,12,.42,.95);scatter(c.clone().setY(.25),14,1.5,{up:1.0,r:.25});shake(.09)}
+    if(t>=1.90){vault=null;home()}}
+  // ---- end of the way home
+  return{beat,goHome,tick(dt){if(vault)wayHome(dt)}}};

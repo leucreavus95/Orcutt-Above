@@ -121,6 +121,9 @@ const RL_PATROLSAY=[null,
 Object.assign(RL_SIDE,{
  words:{n:'Frozen Words',d:['Sanna in Hearthfrost walks past three frozen sentences every day. Ask her about them.','Thaw the three sentences and put the pieces in order: one in Hearthfrost, one near the Aurora Shrine, one at the Frozen Cache.','Go back to Sanna in Hearthfrost.'],at:'s2',rw:{xp:150,gems:60,core:['s',1]},open:(p,st)=>!!p.clr.s1&&!!st.flags.met_sanna},
  patrol:{n:'The Lost Patrol',d:['Bruni lost four climbers on the ridge. Ask her in Hearthfrost.','Follow the tracks from the red flag, north of the village, where the road goes up to the Glacier Vault, and find the four climbers in the storm.'],at:'s2',rw:{xp:150,gems:120,tomes:3},pick:'patrol',open:(p,st)=>!!p.clr.s4&&!!st.flags.met_sanna}});
+// how many are found, and whose tracks come next: in the journal, and in the corner
+const _rlTideCluesS=rlTideClues,RL_PATROLD=RL_SIDE.patrol.d[1];
+rlTideClues=function(p){_rlTideCluesS(p);const n=(rlSt(p).side.patrol||{}).n;RL_SIDE.patrol.d[1]=n&&n<4?`Climbers found: ${n} of 4. Start at the last fire and look for ${RL_WALKS[RL_PATROL[n][1]]}.`:RL_PATROLD};
 // a trail from a to b: a set of tracks every few steps, bending a little so that it can't be seen all at once
 function rlTrail(a,b,bend){const dx=b[0]-a[0],dy=b[1]-a[1],n=Math.max(3,Math.round(Math.hypot(dx,dy)/6)),L=[];for(let i=0;i<=n;i++){const t=i/n,s=Math.sin(t*Math.PI)*bend;L.push([a[0]+dx*t-dy*s,a[1]+dy*t+dx*s])}return L}
 RL_SPOTS.push((p,st,add)=>{if(!rlRegOpen(p,'s'))return;const M=rlMainNow(st),N=k=>({who:rlFolk(k),label:RL_CAST[k].n}),W=st.side.words||{},C=st.side.patrol||{};

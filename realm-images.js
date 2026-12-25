@@ -89,10 +89,10 @@ const isFoe=id=>id.startsWith('m:');
 function rlMonBody(u){const D=RL_MON3D[rlMonArt(u)],[w,h,x,y]=D.view,pc=v=>(v/2.4).toFixed(3)+'%';setTimeout(artLoop,0);
   return`<div class="rl-body rl-artbox" data-id="m:${rlMonArt(u)}" data-s="0" data-el="${u.el}" data-c="${rlFoeSkin(u)}" data-big="${u.boss?2:u.elite?1:0}" data-fit="${[D.tall,...D.view]}"${(r=>r==='pose'?'':` data-rest="${r}"`)(rlMonRest(u))} role="img" aria-label="${esc(u.name)}"><canvas class="rl-artcv" style="left:${pc(120-x)};top:${pc(228-y)};width:${pc(w)};height:${pc(h)}"></canvas></div>`}
 // if his model can't load, a round badge with the picture of the model stands in
-function foeBadge(D){return`<svg class="rl-body" viewBox="0 0 240 240" aria-hidden="true"><defs><clipPath id="foebadge"><circle cx="120" cy="140" r="78"/></clipPath></defs><g class="cr-body"><circle cx="120" cy="140" r="84" fill="${RL_EL[D.el].c}"/><circle cx="120" cy="140" r="78" fill="${RL_EL[D.el].d}"/><image href="art/3d/m-${D.id.slice(2)}-${D.c}.webp?2" x="42" y="58" width="156" height="172" clip-path="url(#foebadge)"/></g></svg>`}
+function foeBadge(D,el=D.el,pic=`art/3d/m-${D.id.slice(2)}-${D.c}.webp?2`){return`<svg class="rl-body rl-stand" style="position:absolute;inset:0" viewBox="0 0 240 240" aria-hidden="true"><defs><clipPath id="foebadge"><circle cx="120" cy="140" r="78"/></clipPath></defs><g class="cr-body"><circle cx="120" cy="140" r="84" fill="${RL_EL[el].c}"/><circle cx="120" cy="140" r="78" fill="${RL_EL[el].d}"/><image href="${pic}" x="42" y="58" width="156" height="172" clip-path="url(#foebadge)"/></g></svg>`}
 // his hits come from the battle screen; his skills from realm-arenafx.js
 function foeDraw(cv){const box=cv.parentNode,unit=cv.closest('.rlb-u'),F=window.RlFig3d&&RlFig3d.pic(cv);if(!unit)return;
-  if(!F){if(!rlArtWaiting(cv))box.outerHTML=foeBadge(box.dataset);return}
+  if(!F){if(!rlArtWaiting(cv)&&!box.querySelector('.rl-stand'))box.insertAdjacentHTML('beforeend',foeBadge(box.dataset));return}const stand=box.querySelector('.rl-stand');if(stand)stand.remove();   // his model came after all
   if(!cv.__watch){cv.__watch=1;new MutationObserver(rs=>{for(const r of rs)if(!(r.oldValue||'').split(' ').includes('hit')&&unit.classList.contains('hit')&&!STILL){RlFig3d.hit(cv);break}}).observe(unit,{attributes:true,attributeFilter:['class'],attributeOldValue:true})}
   if(RlFig3d.full){if(cv.width!==4){cv.width=cv.height=4}return}
   if(cv.width!==F[3]||cv.height!==F[4]){cv.width=F[3];cv.height=F[4]}
@@ -103,7 +103,7 @@ function foeDraw(cv){const box=cv.parentNode,unit=cv.closest('.rlb-u'),F=window.
    nudged, so the figure can lean, stretch and sway as one body.
    Feet stay planted at y 228 of the 240-wide sprite box. */
 const ART_IMG={};
-function artImg(src){if(!src)return null;let i=ART_IMG[src];if(!i){i=ART_IMG[src]=new Image();i.src=src}return i.complete&&i.naturalWidth?i:null}
+function artImg(src){if(!src)return null;let i=ART_IMG[src];if(!i){const im=i=ART_IMG[src]=new Image();im.onerror=()=>{im.onerror=null;fetch(src).then(r=>{if(r.ok)im.src=src}).catch(()=>{})};im.src=src}return i.complete&&i.naturalWidth?i:null}
 // the battle effect pictures wait until the Realm is open, so the rest of the site doesn't load them
 let artLater=[];
 function artSoon(src){artLater?artLater.push(src):artImg(src)}
@@ -115,11 +115,13 @@ function rlArtLead(id){return art3d(id)?460:260}
    picture of the model is drawn. art3d(id): is a 3D figure of this hero on the field? A 3D blow needs a moment more to wind up. */
 const FIG_WIND=250;let fig3dAsked=false;
 function fig3dLoad(){artNow();if(fig3dAsked)return;fig3dAsked=true;const v=(document.querySelector('script[src*="realm-images.js"]')||{src:''}).src.split('?')[1];
-  import('./realm-fig3d.js'+(v?'?'+v:'')).catch(e=>{fig3dOff=true;console.warn('3D champions unavailable',e)})}
+  rlAgain(()=>import('./realm-fig3d.js'+(v?'?'+v:''))).catch(e=>{fig3dOff=true;console.warn('3D champions unavailable',e)})}
 // true while a fighter's picture or 3D model is still on its way. He isn't drawn until then, so nobody sees a flat
 // picture turn into the 3D one. After FIG_WAIT the picture of his model is shown anyway, so a bad connection can't stop a battle.
-const FIG_WAIT=10000;let fig3dOff=false;
-function rlArtWaiting(cv){if(!cv.closest('.rlb-u'))return false;const now=performance.now();cv.__t0=cv.__t0||now;if(now-cv.__t0>FIG_WAIT)return false
+// But while the files of this fight keep coming, he is waited for up to FIG_SLOW: on a slow line a fight would begin with nobody to be seen.
+// Not where other students wait for this one (co, pv)
+const FIG_WAIT=10000,FIG_SLOW=100e3;let fig3dOff=false;
+function rlArtWaiting(cv){if(!cv.closest('.rlb-u'))return false;const now=performance.now();cv.__t0=cv.__t0||now;if(cv.__late)return false;const w=now-cv.__t0,b=rlUI().b;if(w>FIG_WAIT&&(w>FIG_SLOW||!b||b.co||b.pv||!window.__line.coming())){cv.__late=true;return false}
   const box=cv.parentNode,id=box.dataset.id,F=window.RlFig3d;if((RL_CARD3D.has(id)||isFoe(id))&&!fig3dOff&&!(F&&F.none(cv)))return !(F&&F.pic(cv));if(isFoe(id))return false;
   return !artImg(rlPic3d(id,+box.dataset.s))}
 // get the team's 3D models on their way as soon as the Realm is open
@@ -156,7 +158,9 @@ function artPose(st,now,speed){ // the figure's shape at this moment
 function artDraw(cv,now){
   const box=cv.parentNode,id=box.dataset.id,s=+box.dataset.s;if(isFoe(id))return foeDraw(cv);if(!RL_CARD3D.has(id))return;
   // his 3D figure, or the picture of his model while there is none. F0: where his feet are in the picture, and how tall he stands in it
-  const unit0=cv.closest('.rlb-u'),F3=unit0&&window.RlFig3d&&RlFig3d.pic(cv),F0={src:rlPic3d(id,s),ax:210,ay:438,w:420,h:402,ih:462},img=F3?null:artImg(F0.src);if(!img&&!F3)return;
+  const unit0=cv.closest('.rlb-u'),F3=unit0&&window.RlFig3d&&RlFig3d.pic(cv),F0={src:rlPic3d(id,s),ax:210,ay:438,w:420,h:402,ih:462},img=F3?null:artImg(F0.src),stand=box.querySelector('.rl-stand');
+  // nothing of him came in all that time: the round badge with his face, as for a monster, until something does
+  if(!img&&!F3){if(unit0&&!stand&&!rlArtWaiting(cv))box.insertAdjacentHTML('beforeend',foeBadge(box.dataset,RL_H[id].el,rlPic3d(id,s).replace('.webp','f.webp')));return}if(stand)stand.remove();
   const dpr=Math.min(2,window.devicePixelRatio||1),cw=Math.round(cv.clientWidth*dpr),ch=Math.round(cv.clientHeight*dpr);if(!cw||!ch)return;
   if((cv.width!==cw||cv.height!==ch)&&!(window.RlFig3d&&RlFig3d.full)){cv.width=cw;cv.height=ch}
   const spr=cv.closest('.rlb-spr'),unit=cv.closest('.rlb-u'),b=typeof rlUI==='function'&&rlUI().b,speed=b&&b.speed||1,dir=unit&&unit.classList.contains('e')?-1:1;
