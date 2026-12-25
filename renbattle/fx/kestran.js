@@ -5,7 +5,7 @@ export const GLOW=0x9ff0c0;
 // run: he goes there (reach: how close, go: the last bit during the blow, along path; mid: to the middle of all he strikes; loop: the shield charge,
 // fly: its dust begins with the run, own: from `out` on he makes his own way home, thrown through the air by his coiled tail)
 export const SKILLS=[{clip:'smash',beats:[.14,.24,.44,.72],at:1,out:.79,run:{loop:'charge',fly:1,own:1,reach:1.10,go:1.75,path:t=>1-(1-Math.min(1,t/.50))**1.5}},{clip:'rain',beats:[.18,.44,.58,1.26],at:1},{clip:'quake',beats:[.16,.42,.60],at:1,out:.98,run:{loop:'charge',fly:1,own:1,mid:1,reach:1.62,go:1.7,path:t=>1-(1-Math.min(1,t/.62))**1.8}},{clip:'down',beats:[1.28]}];
-const T_DUST=dot([[0,'rgba(196,190,170,.5)'],[.55,'rgba(172,166,146,.2)'],[1,'rgba(150,146,130,0)']]);
+const T_DUST=Object.assign(dot([[0,'rgba(196,190,170,.5)'],[.55,'rgba(172,166,146,.2)'],[1,'rgba(150,146,130,0)']]),{dust:1});
 // one scale of his: a broad leaf with a ridge down the middle, jade on a gold rim, thick enough to be a plate. It points up, its face looks along +x. 1 high
 const paintGeo=(tri)=>{const p=[],c=[],C=new T.Color();for(const[a,b,d,col]of tri){p.push(...a,...b,...d);C.set(col);for(let i=0;i<3;i++)c.push(C.r,C.g,C.b)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.computeVertexNormals();return g};
 const leafGeo=(hi,mid,lo)=>{const O=[[0,-.5],[.27,-.20],[.30,.10],[0,.5],[-.30,.10],[-.27,-.20]],I=O.map(([z,y])=>[z*.80,y*.86-.01]),t=[],n=O.length,G=0xc9a04e,Gd=0x1c4a34;for(let i=0;i<n;i++){const j=(i+1)%n,a=O[i],b=O[j],c=I[i],d=I[j],up=i>=2&&i<=3;

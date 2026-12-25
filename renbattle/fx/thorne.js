@@ -4,7 +4,7 @@ export const GLOW=0x7ff0d2;
 // one line per skill: its clip and the moments when something happens, in seconds of the clip. at: it needs a target,
 // run: he charges there with a gait of his own (loop; reach: how close, go: the last bit during the blow, along path; fly: the effects begin with the run; own: from `out` on he makes his own way home)
 export const SKILLS=[{clip:'gore',beats:[.13,.27],at:1,out:.70,run:{loop:'rush',fly:1,reach:1.50,go:.34,path:t=>sstep(t,0,.13)-.10*sstep(t,.55,.85),own:1}},{clip:'totem',beats:[.62,.86]},{clip:'tempest',beats:[.42,.78,1.24],at:1},{clip:'down',beats:[.95]}];
-const T_DUST=dot([[0,'rgba(188,176,146,.5)'],[.55,'rgba(166,154,124,.2)'],[1,'rgba(150,140,110,0)']]),T_WISP=dot([[0,'rgba(200,255,240,.55)'],[.5,'rgba(120,236,208,.22)'],[1,'rgba(80,210,180,0)']]);
+const T_DUST=Object.assign(dot([[0,'rgba(188,176,146,.5)'],[.55,'rgba(166,154,124,.2)'],[1,'rgba(150,140,110,0)']]),{dust:1}),T_WISP=dot([[0,'rgba(200,255,240,.55)'],[.5,'rgba(120,236,208,.22)'],[1,'rgba(80,210,180,0)']]);
 // one leaf of his cloak: broad, pointed, folded along the rib, 1 long
 const GLEAF=(()=>{const N=8,p=[],x=[];for(let i=0;i<=N;i++){const u=i/N,w=.27*Math.sin(Math.PI*u**.75)*(1-.2*u),y=.15*Math.sin(u*3.1);for(const k of[-1,0,1])p.push(u-.5,y+(k?.35*w:0),k*w)}for(let i=0;i<N;i++)for(const k of[0,1]){const a=i*3+k;x.push(a,a+1,a+3,a+1,a+4,a+3)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(x);g.computeVertexNormals();return g})();
 // his leaves at each stage, the spirit he sends ahead, and the post and the copper bands that hold its faces

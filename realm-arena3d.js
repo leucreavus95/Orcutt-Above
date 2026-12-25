@@ -9,9 +9,9 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {decoder} from './renbattle/brontos3d.js';
-import * as props from './realm-props3d.js?v=202612252033';
-import {softCircle} from './realm-rounds.js?v=202612252033';
-import {fitPictures,freshBones,easyShadows,keptStep} from './realm-light.js?v=202612252033';
+import * as props from './realm-props3d.js?v=202612252054';
+import {softCircle} from './realm-rounds.js?v=202612252054';
+import {fitPictures,freshBones,easyShadows,keptStep} from './realm-light.js?v=202612252054';
 easyShadows();   // before the first material is drawn
 
 const BASE=new URL('.',import.meta.url).href,VER='?3';
@@ -93,7 +93,9 @@ function send(R,u,c){const W=c.width,H=c.height,B=c.fxBox||[0,0,W,H],x=Math.max(
 function front(F,z){const on=z!=null&&F.see.p.z>z;if(on===!!F.near)return;F.near=on;for(const o of F.meshes)o.renderOrder=on?7:5}
 // the moving ring of whose turn it is, or of whom you can pick (the same pictures as .rlb-ring in realm-elemfx.js)
 const AURA={};
-function aura(name){if(!AURA[name]){AURA[name]=new THREE.TextureLoader().load(new URL(fx3Src('aura-'+name),BASE).href);AURA[name].premultiplyAlpha=true}return AURA[name]}
+// one that takes the color of the land (FX3_LAND in realm-fx3.js) is kept once for each color
+const auraKey=name=>{const c=fx3Dye('aura-'+name);return c?name+c[0]:name};
+function aura(name){const k=auraKey(name),dye=fx3Dye('aura-'+name);if(!AURA[k]){AURA[k]=new THREE.TextureLoader().load(new URL(fx3Src('aura-'+name),BASE).href,t=>{if(!dye)return;const c=document.createElement('canvas');c.width=t.image.naturalWidth;c.height=t.image.naturalHeight;fx3Tint(c.getContext('2d'),t.image,0,0,c.width,c.height,dye);t.image=c});AURA[k].premultiplyAlpha=true}return AURA[k]}
 function ring(){const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.ShaderMaterial({...BLEND,uniforms:{t:{value:null},f:{value:0},a:{value:0},w:{value:1}},vertexShader:'uniform float w,f;varying vec2 v;void main(){v=vec2((uv.x+f)/16.,uv.y);vec4 c=modelViewMatrix*vec4(0.,0.,0.,1.);c.xy+=vec2(uv.x-.5,(uv.y-.383)*.5833)*w;gl_Position=projectionMatrix*c;}',fragmentShader:'uniform sampler2D t;uniform float a;varying vec2 v;void main(){gl_FragColor=texture2D(t,v)*a;}'}));m.frustumCulled=false;m.renderOrder=3;m.visible=false;return m}
 
 /* ---------- a fighter's looks ----------
@@ -254,7 +256,7 @@ function prepare(R,scene,sun,figs,lights,drew){const t=performance.now(),hid=cov
   if(kept.show.children.length){if(!kept.show.parent)scene.add(kept.show);R.shadowMap.needsUpdate=true}else if(kept.n>=PROGS.length&&!kept.used.length){scene.remove(kept.show);kept.done=true}}
 function step(R,scene,figs){
   // the ring under whoever's turn it is, and the canvases of the effects, are on the graphics card before they are needed
-  const A=[...figs.map(F=>F.unit.dataset.fx||'gold'),'target','heal'].find(n=>!AURA[n]||AURA[n].image&&!warm.has(AURA[n]));
+  const A=[...figs.map(F=>F.unit.dataset.fx||'gold'),'target','heal'].find(n=>{const t=AURA[auraKey(n)];return!t||t.image&&!warm.has(t)});
   if(A){const t=aura(A);if(t.image){warm.add(t);R.initTexture(t)}return true}
   if(!fxFloorOn.size&&!fxHitOn.size)for(const[o,x]of[[sheet,fxFloor()],[hits,fxHits()]])if(x&&x.canvas.width&&!warm.has(x.canvas)){const c=x.canvas;warm.add(c);c.fxBox.splice(0,4,0,0,c.width,c.height);if(send(R,o.material.uniforms,c))R.initTexture(o.material.uniforms.t.value);c.fxNew();return true}
   // what a champion brings along for his skills (LFX.ready)

@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Late Bell. What stands where and what counts is decided in late-rules.js; this draws it.
    The street runs away from you: what is s metres along it lies at z = -s. Everything is made in code. */
-import {kit,failed,THREE,K,PI,TAU,V,clamp,mix,ease,J,near,noise,turnTo,LOOK,HOST,part,ball,cube,rod,ring,box,orb,bar,slab,flat,star,shift,paint,solid,shiny,soft,mesh,texture,FONT} from './arcade-kit.js?v=202612252033';
-import {newGame,G0,JUMP,LANE,PLACES,POWERS,KIND,RAMP,BUS,HEARTS,PLACE} from './late-rules.js?v=202612252033';
+import {kit,failed,THREE,K,PI,TAU,V,clamp,mix,ease,J,near,noise,turnTo,LOOK,HOST,part,ball,cube,rod,ring,box,orb,bar,slab,flat,star,shift,paint,solid,shiny,soft,mesh,texture,FONT} from './arcade-kit.js?v=202612252054';
+import {newGame,G0,JUMP,LANE,PLACES,POWERS,KIND,RAMP,BUS,HEARTS,PLACE} from './late-rules.js?v=202612252054';
 const X=l=>(l-1)*LANE,col=c=>new THREE.Color(c),SEE=128;
 
 /* ---------- pictures for the bar on top ---------- */

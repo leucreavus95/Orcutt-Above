@@ -32,20 +32,20 @@ Object.assign(RL_TALK,{
 Object.assign(RL_CAMPS,{
  t0:{r:12,cost:4,goal:'Free Pip, the lookout',who:'pip',tower:0,pools:[[-5.4,.9,1.8],[-2.7,.4,1.8],[0,.9,1.8],[2.7,.4,1.8],[5.4,.9,1.8]],packs:[
    {n:'Gate guards',at:[.8,5.8],face:0,nap:'low',lv:8,m:[['crab','water'],['slime','water'],['crab','water']]},
-   {n:'Campfire crew',at:[-3,-3.6],face:80,nap:'high',lv:8,m:[['crab','fire'],['slime','water'],['wisp','water']]},
-   {n:'Wreckers',at:[2.7,-5.4],face:-20,lv:9,m:[['wisp','water'],['crab','water'],['slime','water']]}]},
+   {n:'Campfire crew',at:[-3,-3.6],face:80,nap:'high',lv:8,lead:1,m:[['crab','fire'],['slime','water'],['wisp','water']]},
+   {n:'Wreckers',at:[2.7,-5.4],face:-20,lv:9,lead:0,m:[['wisp','water'],['crab','water'],['slime','water']]}]},
  t2:{r:12.5,cost:4,goal:'Free Oona, the bell diver',who:'oona',tower:1,pools:[[0,-1.6,3],[-3.3,-.4,2.1],[3.3,-.4,2.1],[5.6,.7,1.7],[-5.5,.9,1.7]],packs:[
-   {n:'Gate guards',at:[-.8,6.2],face:0,nap:'low',lv:9,m:[['crab','water'],['wisp','water'],['crab','water']]},
-   {n:'Campfire crew',at:[7,-6],face:-20,nap:'high',lv:9,m:[['crab','fire'],['slime','water'],['crab','fire'],['wisp','water']]},
+   {n:'Gate guards',at:[-.8,6.2],face:0,nap:'low',lv:9,lead:1,m:[['crab','water'],['wisp','water'],['crab','water']]},
+   {n:'Campfire crew',at:[7,-6],face:-20,nap:'high',lv:9,lead:1,m:[['crab','fire'],['slime','water'],['crab','fire'],['wisp','water']]},
    {n:'The captain',at:[-3.7,-4.6],face:30,lv:10,cap:'Captain Pinchworth',m:[['crab','water'],['wisp','water'],['slime','water']]}]},
  t4:{r:13,cost:4,goal:'Free Barnaby, the ship’s cook',who:'cook',tower:1,pools:[[6.4,4.2,2.9],[9.4,3.6,2],[-6.5,-2.8,2.9],[-9.3,-2.8,1.9]],packs:[
    {n:'Gate guards',at:[-3.4,7.4],face:60,nap:'low',lv:10,m:[['crab','water'],['specter','water'],['crab','water']]},
-   {n:'Campfire crew',at:[1.4,.8],face:80,nap:'high',lv:10,m:[['wisp','water'],['slime','water'],['wisp','water'],['crab','fire']]},
+   {n:'Campfire crew',at:[1.4,.8],face:80,nap:'high',lv:10,lead:0,m:[['wisp','water'],['slime','water'],['wisp','water'],['crab','fire']]},
    {n:'The captain',at:[-.6,-7],face:-40,lv:10,cap:'Old Mother Tangle',m:[['specter','water'],['slime','water'],['wisp','water']]}]},
  t7:{r:14,cost:6,goal:'Free the captain and take his key',who:'ivo',tower:1,pools:Array.from({length:12},(_,i)=>[Math.sin(i*Math.PI/6)*5.9,-2.4+Math.cos(i*Math.PI/6)*5.9,1.65]),packs:[
-   {n:'Gate guards',at:[-1.8,8],face:0,nap:'low',lv:10,m:[['crab','water'],['drake','water'],['crab','water']]},
-   {n:'Campfire crew',at:[9.3,-4.2],face:15,nap:'high',lv:9,m:[['slime','water'],['crab','fire'],['wisp','water'],['slime','water']]},
-   {n:'Storm callers',at:[-10.2,-1.6],face:60,lv:11,m:[['specter','water'],['wisp','water'],['drake','water']]},
+   {n:'Gate guards',at:[-1.8,8],face:0,nap:'low',lv:10,lead:0,m:[['crab','water'],['drake','water'],['crab','water']]},
+   {n:'Campfire crew',at:[9.3,-4.2],face:15,nap:'high',lv:9,lead:0,m:[['slime','water'],['crab','fire'],['wisp','water'],['slime','water']]},
+   {n:'Storm callers',at:[-10.2,-1.6],face:60,lv:11,lead:0,m:[['specter','water'],['wisp','water'],['drake','water']]},
    {n:'The captain',at:[0,-1.2],face:0,lv:11,cap:'Stormcaller Ness',m:[['drake','water'],['specter','water'],['wisp','water']]}]}});
 
 /* ---------- the Abyss Grotto ----------

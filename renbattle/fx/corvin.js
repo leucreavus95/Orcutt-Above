@@ -5,7 +5,7 @@ export const GLOW=0xb07ad0;
 // run: he goes there (reach: how close, go: the last bit during the blow, along path; loop: his nib trails behind him,
 // fly: that line of ink begins with the run, own: from `out` on he makes his own way home, as a flock of ravens)
 export const SKILLS=[{clip:'shot',beats:[.02,.20,.385],at:1,out:.57,run:{loop:'charge',fly:1,own:1,reach:1.12,go:1.0,path:t=>sstep(t,.05,.42)}},{clip:'script',beats:[.30,.68,.98,1.80],at:1},{clip:'sigils',beats:[.24,.62,.84],at:1},{clip:'down',beats:[1.0]}];
-const T_DUST=dot([[0,'rgba(196,190,170,.5)'],[.55,'rgba(172,166,146,.2)'],[1,'rgba(150,146,130,0)']]);
+const T_DUST=Object.assign(dot([[0,'rgba(196,190,170,.5)'],[.55,'rgba(172,166,146,.2)'],[1,'rgba(150,146,130,0)']]),{dust:1});
 const UPY=V(0,1,0),XX=V(1,0,0),QT=new T.Quaternion(),QS=new T.Quaternion(),M4=new T.Matrix4();
 const matte=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.92,side:T.DoubleSide,...o});
 // a raven, wings out, flying along +x. Body, head and beak in one piece, a fan of a tail, and wings in two halves so they beat like real ones. About 1 wide
