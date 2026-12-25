@@ -8,23 +8,28 @@
      Dg210_1298        it is done, for the next few seconds
      Fc_g_6_-heat      at the workbench or the pot: what is made, then the step
      Fc_g_6_-lift2     the finished piece in hand, and how rare it is (or how many meals)
+     Csack-135         carried on the back in a camp: which model, and its size in hundredths
+     Cf-52  Cn-100     a flame in both hands, in the world or in the Night Archive, and its size
    Here the classmate's body does that work, with the student's own moves,
    tools and scenes. It has no sounds, buttons or numbers, and nobody gets anything
    from it. What a classmate cut down is gone here too, and grows back as after a villager.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {makeForge} from './realm-forge.js?v=202612251020';
-import {makeCook} from './realm-cook.js?v=202612251020';
+import {makeForge} from './realm-forge.js?v=202612251111';
+import {makeFire} from './realm-fire.js?v=202612251111';
+import {loadOf,BACK} from './realm-campgoals.js?v=202612251111';
+import {makeCook} from './realm-cook.js?v=202612251111';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,ease=x=>x*x*(3-2*x),UP=V(0,1,0),none=()=>{};
 // the steps at the bench and the pot in their order. Those of one number belong to different pieces
 const STEP={lay:0,heat:1,cut:1,fold:2,pour:2,work:3,bend:4,cool:4,set:4,tap:5,ask:6,lift:7,show:8},HOLD=/^(heat|cut|fold|pour|bend|set)$/,HELD=/^(lift|show)$/;
+const LOAD=/^C(f|n|sack|[a-z]+(?:-[a-z]+){0,2})-(\d{1,3})$/;
 const STEPS=.6,clamp=THREE.MathUtils.clamp;   // this long they take for the step round, in seconds
 const READY=.78,LETGO=.86;   // a step with the key held waits just short of its end until the classmate is through with it
 /* A: what realm3d.html gives to makeGather. K: kit, benches, fires, busy(bench): the student is at work there.
    Returns a maker: for a classmate o of realm-crowd.js, what plays their work */
 export function makeMateWork(A,K){
   const{kit}=K,pool=[],mates=new Set(),mute=new Proxy({},{get:()=>none});
-  const parse=k=>{const q={gone:[]};for(const w of(k||'').split(',')){let m;if(m=/^W(\w+)-(\d)$/.exec(w))q.at={id:m[1],hp:+m[2]};else if(m=/^D(\w+)$/.exec(w))q.gone.push(m[1]);else if((m=/^F(\w+)-([a-z]+)(\d?)$/.exec(w))&&Object.hasOwn(STEP,m[2]))q.make={key:m[1],st:m[2],r:+m[3]||0}}return q};
+  const parse=k=>{const q={gone:[]};for(const w of(k||'').split(',')){let m;if(m=/^W(\w+)-(\d)$/.exec(w))q.at={id:m[1],hp:+m[2]};else if(m=/^D(\w+)$/.exec(w))q.gone.push(m[1]);else if((m=/^F(\w+)-([a-z]+)(\d?)$/.exec(w))&&Object.hasOwn(STEP,m[2]))q.make={key:m[1],st:m[2],r:+m[3]||0};else if(m=LOAD.exec(w))q.load={k:m[1],s:clamp(+m[2],10,250)/100}}return q};
   const free=t=>t&&!kit.down.has(t.id)&&kit.theirs!==t;   // the student may be at the same tree: then it stays until they are done
 
   /* ---------- the bench and the pot ---------- */
@@ -82,6 +87,12 @@ export function makeMateWork(A,K){
         u=clamp(u+(a?dt:-dt)/STEPS,0,1)}
       else if(c||!(tail>0&&u)){u=Math.max(0,u-dt/STEPS)}
       if(u<=0){round=k=way=0;at=c;return}k=u*u*(3-2*u);round=way*k;const g=spot(),x=g.x,z=g.z;put(round);g.x=lerp(x,goal.x,k);g.z=lerp(z,goal.z,k);g.y=A.heightAt(g.x,g.z)+(o.up||0);o.turn.rotation.y+=round;put(way)}
+    /* ---------- carrying ---------- */
+    let load=null,cup=0;const flame=()=>!!now.load&&/^[fn]$/.test(now.load.k);
+    function carry(){const q=now.load;if(load&&(!q||load.k!==q.k)){A.scene.remove(load.g);load=null}if(!q)return;shown=true;
+      if(!load){load={k:q.k,g:q.k==='f'?makeFire(.42,1.3):q.k==='n'?makeFire(.17,.5):loadOf(A,q.k,q.s)};A.scene.add(load.g)}
+      const p=spot(),a=o.yaw+round,f=flame(),d=f?.53:-BACK.off;load.g.visible=true;if(f&&R&&cup>.02)R.over(load.g,a);else load.g.position.set(p.x+Math.sin(a)*d,p.y+(f?1.02:BACK.up),p.z+Math.cos(a)*d);load.g.rotation.y=a;
+      if(f)load.g.scale.setScalar(load.at=load.at?load.at+(q.s-load.at)*.1:q.s);else load.g.scale.setScalar(BACK.size)}
     const hub=V(),turned=p=>p.sub(hub).applyAxisAngle(UP,round).add(hub);
 
     /* ---------- crafting and cooking ---------- */
@@ -106,16 +117,18 @@ export function makeMateWork(A,K){
       // somebody else has the anvil, at work or watching, and this one is drawn beside it: the piece shows while they hold it, in the tongs or in their hands
       if(f&&f.P&&!/^(heat|cool|go|lift|show)$/.test(f.st)&&beside()){f.veil=f.P.g.visible;f.P.g.visible=false}}
 
-    const api={bench:null,get rig(){return R},get scene(){const F=scene();return F&&F.state},get on(){return w>.02||!!cur||!!scene()},told,place,goal,get round(){return round},
+    const api={bench:null,carry,get loaded(){return!!now.load&&!flame()},get rig(){return R},get scene(){const F=scene();return F&&F.state},get on(){return w>.02||!!cur||!!scene()},told,place,goal,get round(){return round},
       // before the body's own moves: what was put on top of them last time goes away
       before(){if(dirty){R.before();dirty=false}},
-      step(dt){shown=true;if(!R&&(cur||now.make))R=kit.rig(o.turn,1);if(!R)return;   // 1: this body has its size already
+      step(dt){shown=true;if(!R&&(cur||now.make||flame()))R=kit.rig(o.turn,1);if(!R)return;   // 1: this body has its size already
         const walks=o.spd>1.2;let f=null;if(cur)outdoors(dt);else after(dt);f=indoors(dt);
         w=lerp(w,(cur&&cur.W||tail>0)&&!f&&!walks?1:0,Math.min(1,dt*(cur?12:9)));if(w<.01)w=0;
         for(const k in tools)tools[k].visible=false;
+        cup+=((flame()&&!f&&!w&&!(o.emo&&o.emo.on)?1:0)-cup)*Math.min(1,dt*8);   // both hands under the flame, as in realm3d.html
+        if(cup>.02&&!f&&!w){R.after();dirty=true;R.cup(cup,o.saddle?o.saddle.up:0)}
         if(f||w&&last){R.after();dirty=true;if(f)R.pose(f[0],f[1],f[2],f[3]);else{const t=last.job!=='pick'&&tool(last.job);R.pose(pose(),w,t||null,last.give||0);if(t)t.visible=w>.4}}
         bunch();light(dt)},
       // out of sight: the time goes on, but nothing is drawn
-      hide(dt){if(shown){shown=false;for(const k in tools)tools[k].visible=false;if(sprig)sprig.visible=false;if(S)S.scene.visible=false}if(cur)cur.s+=dt;if(now.make)late+=dt;tail=0},
-      drop(){if(cur)leave();for(const k in tools)A.scene.remove(tools[k]);if(sprig)A.scene.remove(sprig);if(S){shut();S.scene.visible=false;pool.push(S);S=null}mates.delete(api)}};
+      hide(dt){if(shown){shown=false;for(const k in tools)tools[k].visible=false;if(sprig)sprig.visible=false;if(S)S.scene.visible=false;if(load)load.g.visible=false}if(cur)cur.s+=dt;if(now.make)late+=dt;tail=0},
+      drop(){if(cur)leave();for(const k in tools)A.scene.remove(tools[k]);if(sprig)A.scene.remove(sprig);if(load){A.scene.remove(load.g);load=null}if(S){shut();S.scene.visible=false;pool.push(S);S=null}mates.delete(api)}};
     mates.add(api);return api}}

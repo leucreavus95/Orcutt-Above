@@ -108,6 +108,8 @@ export function cast(F,k,foes,team,given,free){const M=mods[free?free[0]:F.ch];i
     heat(r,g,b,k){F.heat=k?[r,g,b,k]:null},
     // he is there only up to the height y, and his rim has the color col. rag: how ragged it is, wide: how broad, fine: how small its pieces are (less than 0: hatched). Nothing: all of him
     cut(y,rag,wide,fine,col){F.cut=y==null?null:[BH.floor+y*M_,rag*M_,wide*M_,fine/M_,col];const on=y==null||y>F.unitH/M_*.45;for(const m of F.meshes)m.castShadow=on},
+    // what stands on the field in a group fight: the students' fires and bells (h: how high), and the classmates' champions (pal). Places as on a page
+    around(){const L=window.RlProp3?RlProp3.things():[],b=rlUI().b,put=(t,o)=>{const[x,z]=X(t.x,t.z);return{x,z,...o}};return[...L.map(t=>put(t,{r:t.r/M_,h:t.h/M_})),...(b?b.B.all():[]).filter(u=>u.pal&&BH_AZ[u.uid]&&document.getElementById('rlu-'+u.uid)).map(u=>put(BH_AZ[u.uid],{r:.3,h:1.4,pal:true}))]},
     // a place of the page as one of the arena, for realm-props3d.js
     world:p=>[s*p.z*M_,BH.floor+p.y*M_,-s*p.x*M_],
     // night falls over the place for a while, and stars come out

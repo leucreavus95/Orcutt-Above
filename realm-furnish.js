@@ -7,7 +7,7 @@
 const PI=Math.PI,clamp=(v,a,b)=>v<a?a:v>b?b:v,snap=v=>Math.round(v*20)/20;
 /* A: {THREE, P, HOUSES, STOREY, windowsOf, model(file, name), scene, camera, canvas, addSolid, dropSolid, push, me, mine, step(kind,k), save(text), wallet(), home(), res(k),
    push(x,z,up): the free spot nearest to there, here(): the house the student is in, mates(): the classmates in sight} */
-import {sample,rig} from './realm-moves.js?v=202612251020';
+import {sample,rig} from './realm-moves.js?v=202612251111';
 export function makeFurnish(A){
   const{THREE,P,HOUSES,STOREY,me}=A,load=k=>A.model(...P.modelOf(k)),box=new THREE.PlaneGeometry(1,1).rotateX(-PI/2);
   const size=o=>{const F=P.FURN[o.k];return o.r%2?[F.d,F.w]:[F.w,F.d]};   // the ground it takes, along the house's own axes
@@ -86,12 +86,14 @@ export function makeFurnish(A){
     const all=Object.keys(P.FURN),free=k=>P.spare(h,k,D.L),mine=all.filter(k=>free(k)>0),cats=[...mine.length?['Yours']:[],...new Set(all.map(k=>P.FURN[k].in))];if(!cats.includes(D.cat))D.cat=P.FURN[D.sel].in;
     const show=D.cat==='Yours'?mine:all.filter(k=>P.FURN[k].in===D.cat);if(!show.includes(D.sel))D.sel=show[0];
     const k=D.sel,F=P.FURN[k],own=P.plans(h).includes(k),lock=!own&&P.locked(w,k),can=P.canBuild(w,h,k),s=free(k),b=(f,t,go,off)=>`<button ${go?'class="go"':''} data-f="${f}" data-k="${k}" ${dis||off?'disabled':''}>${t}</button>`;
-    ui.innerHTML=`${ICON}<div class="bar"><p role="status">${D.note||(D.L.length?'Tap a piece to move it':'Buy a blueprint to build')} <span style="opacity:.75">${n0(w.gold)} gold</span></p><button class="go" data-f="done" ${dis}>${D.busy?'Saving…':'Done'}</button></div>
+    ui.innerHTML=`${ICON}<div class="bar"><p role="status">${D.note||(D.L.length?'Tap a piece to move it':mine.length?'Place a piece you have':'Buy a blueprint to build')} <span style="opacity:.75">${n0(w.gold)} gold</span></p><button class="go" data-f="done" ${dis}>${D.busy?'Saving…':'Done'}</button></div>
     <div class="cats">${cats.map(c=>`<button data-f="cat" data-k="${c}" ${c===D.cat?'class="on"':''}>${c}</button>`).join('')}</div>
     <div class="shop"><div class="list">${show.map(q=>{const n=free(q);return`<button class="tile${q===k?' on':''}${P.plans(h).includes(q)||n>0?'':' no'}" data-f="pick" data-k="${q}">${P.picture(q)}${P.FURN[q].n}${n>0?`<em>${n}</em>`:''}</button>`}).join('')}</div>
     <div class="one"><b>${F.n}</b><div class="needs">${F.need.map(([m,n,why])=>{const r=A.res(m),g=P.got(w,m);return`<button data-f="from" data-k="${m}" class="${g>=n?'ok':''}" title="For ${why}">${r.icon}${r.n}<span>${Math.min(g,999)}/${n}</span></button>`}).join('')}</div>
       <div class="do">${s>0?b('take','Place',1,left<1):''}${lock?`<button disabled>Beat ${A.boss(F.boss)}</button>`:!own?b('plan',`Blueprint · ${n0(F.gold)} gold`,!s,w.gold<F.gold):can?b('make',s>0?'Build another':'Build',!s,left<1):A.real?b('want',h.want===k?'Stop tracking':'Track',!s):b('make','Build',0,1)}</div></div></div>`;
-    D.drawn=D.cat;D.bar=ui.offsetHeight;const l=ui.querySelector('.list');if(at)l.scrollLeft=at;if(cx)ui.querySelector('.cats').scrollLeft=cx}
+    D.drawn=D.cat;D.bar=ui.offsetHeight;const l=ui.querySelector('.list');if(at)l.scrollLeft=at;if(cx)ui.querySelector('.cats').scrollLeft=cx;
+    // the list is new, such as after a piece was set down: what is chosen comes into sight
+    if(!was)for(const q of ui.querySelectorAll('.tile.on,.cats .on')){const p=q.parentNode,a=q.getBoundingClientRect(),c=p.getBoundingClientRect();if(a.right>c.right||a.left<c.left)p.scrollLeft+=a.left-c.left-(c.width-a.width)/2}}
   function open(b,f){D.was=P.writeRoom(P.readRoom(b.furn));Object.assign(D,{on:true,b,f,L:P.readRoom(b.furn),held:null,g:null,bad:'',note:'',drag:null});draw()}
   function close(){built();hold(null);D.on=false;const b=D.b;D.b=null;draw();return b}
   function hold(o){if(D.g&&!o){pad.removeFromParent();D.g=null}D.held=o;D.bad='';if(o){D.g=D.b.pieces.find(g=>g.userData.o===o);D.g.add(pad);D.with=ride(o);check()}}
@@ -128,8 +130,12 @@ export function makeFurnish(A){
     ham.visible=w>.3&&!!B;if(last&&w>.02)R.pose(last,w,ham,0)}
   function put(){if(D.held)check();if(!D.held||D.bad)return;D.note='';hold(null);draw()}
   function away(){const o=D.held;if(!o)return;for(const q of[o,...D.with.map(e=>e.q)]){D.L.splice(D.L.indexOf(q),1);const i=D.b.pieces.findIndex(g=>g.userData.o===q);D.b.pieces.splice(i,1)[0].removeFromParent()}D.note='';hold(null);draw()}
-  function turnIt(){const o=D.held;if(!o)return;o.r=(o.r+1)%4;if(P.FURN[o.k].wall){const H=HOUSES[D.b.k];o.x=0;o.z=H.room[2]*D.b.s;[o.x,o.z]=atWall(D.b,o,.1)}   // a picture goes to the next wall
+  function turnIt(){const o=D.held;if(!o)return;if(P.FURN[o.k].wall){Object.assign(o,nextWall(o));face(o.r)}else o.r=(o.r+1)%4;
     within(D.b,o);check()}
+  // a picture goes to the next wall that has room for it, as near to the wall's middle as it can. With no room anywhere it goes to the middle of the next one
+  function nextWall(o){const b=D.b,H=HOUSES[b.k],cz=H.room[2]*b.s,at=(r,u)=>{const q={...o,r,x:r%2?0:u,z:r%2?cz+u:cz};[q.x,q.z]=atWall(b,q,.1);within(b,q);return q};
+    for(let n=1;n<4;n++){const r=(o.r+n)%4,w=H.room[r%2?1:0]*b.s;for(let u=0;u<w;u+=.1)for(const g of[u,-u]){const q=at(r,g);if(q.r===r&&!why(b,D.L.filter(e=>e!==o),q))return q}}
+    return at((o.r+1)%4,0)}
   async function buy(kind,k){if(D.busy||D.build)return;if(kind==='make'&&D.L.length>=P.ROOM)return;D.busy=true;draw();const bad=await A.step(kind,k);D.busy=false;if(!D.on)return;D.note=bad;const F=P.FURN[k];if(bad)return draw();
     if(kind==='make')return raise(k);D.note=kind==='plan'?`The ${F.n.toLowerCase()} blueprint is yours.`:A.home().want===k?`Tracking the ${F.n.toLowerCase()} in the Realm.`:'';draw()}
   // everything is solid again and saved. If that fails the student stays here, with nothing lost
