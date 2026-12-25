@@ -1,6 +1,6 @@
 /* The look, the sound and the controls of Rope Swing. How the student swings and what is in a level is decided in swing-rules.js; this draws it.
    x goes right, y goes up, and the student swings at z 0; whatever holds a ring stands behind that. Everything is made in code. */
-import {shadowShapes,lightStudent} from './student-light.js?v=202612250136';
+import {shadowShapes,lightStudent} from './student-light.js?v=202612250211';
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
 import {makeStudent} from './student3d.js?v=202612250136';

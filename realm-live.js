@@ -20,11 +20,13 @@ function rlLvSync(){const s=ui.mode==='student'&&ui.sTab==='realm'?S(ui.sId):nul
   const room=rlHmIsle(s.classId),key=room+'|'+s.id;if(RLLV.key!==key){rlLvStop();RLLV.key=key;RLLV.open=()=>rlLvOpen(room,s.id,key);RLLV.open()}
   const l=JSON.stringify(rlLvLook(s));if(l!==RLLV.look&&RLLV.me){RLLV.look=l;rlLvSay({k:'look',look:JSON.parse(l)})}}
 async function rlLvOpen(room,sid,key){let w,tok;try{tok=await rlLvToken();if(RLLV.key!==key||RLLV.ws)return;w=RLLV.ws=new WebSocket(RUMBLE_WS+'/r/'+encodeURIComponent(room))}catch(e){if(RLLV.key===key)rlLvAgain(room,sid,key);return}
-  w.onopen=()=>{const s=S(sid);if(!s)return;RLLV.look=JSON.stringify(rlLvLook(s));w.send(JSON.stringify({k:'hi',tok,look:JSON.parse(RLLV.look),...(LIVE.role==='teacher'?{as:sid}:{})}));clearInterval(RLLV.ping);let quiet=false;w.addEventListener('message',()=>{quiet=false});
+  w.onopen=()=>{const s=S(sid);if(!s)return;RLLV.look=JSON.stringify(rlLvLook(s));w.send(JSON.stringify({k:'hi',tok,look:JSON.parse(RLLV.look),...(LIVE.role==='teacher'?{as:sid}:{})}));clearInterval(RLLV.ping);let quiet=false,still=0;w.addEventListener('message',()=>{quiet=false;still=0});const dead=()=>{const f=w.onclose;try{w.close()}catch(e){}f({code:0})};
     // a line can go dead without a word when the wifi is gone: no answer until the next ping means that it did
-    RLLV.ping=setInterval(()=>{if(RLLV.ws!==w||w.readyState!==1)return;if(quiet){const f=w.onclose;try{w.close()}catch(e){}return f({code:0})}quiet=true;beat()},25000);
+    RLLV.ping=setInterval(()=>{if(RLLV.ws!==w||w.readyState!==1)return;if(quiet)return dead();quiet=true;beat()},25000);
     // and more often to see how long the way to the server and back takes (RLLV.rtt, ms), for the line in the corner (game-fps.js). The server answers without waking up
-    const beat=()=>{try{w.send('ping');RLLV.sentAt.push(performance.now())}catch(e){}};RLLV.sentAt=[];RLLV.rtt=0;beat();clearInterval(RLLV.beat);RLLV.beat=setInterval(()=>{if(RLLV.ws!==w||w.readyState!==1)return clearInterval(RLLV.beat);if(!document.hidden&&!RLLV.sentAt.length)beat()},5000)};
+    const beat=()=>{try{w.send('ping');RLLV.sentAt.push(performance.now())}catch(e){}};RLLV.sentAt=[];RLLV.rtt=0;beat();clearInterval(RLLV.beat);RLLV.beat=setInterval(()=>{if(RLLV.ws!==w||w.readyState!==1)return clearInterval(RLLV.beat);if(!document.hidden&&!RLLV.sentAt.length)beat();
+      // in a roaming boss's fight something comes all the time: ten seconds of nothing, and the answers go nowhere either
+      else if(RLRB.on&&!document.hidden&&++still>1)dead()},5000)};
   w.onmessage=e=>{if(RLLV.ws!==w)return;if(e.data==='pong'){const t=RLLV.sentAt.shift();if(t)RLLV.rtt=performance.now()-t;return}let m;try{m=JSON.parse(e.data)}catch(_){return}const A=RLLV.all;
     if(m.k==='all'){A.clear();for(const o of m.who)A.set(o.id,o);RLLV.me=m.me;RLLV.tries=0;RLLV.last=null;if(m.now){const d=m.now-Date.now();if(RLLV.skew===undefined||Math.abs(d-RLLV.skew)>1e4)RLLV.skew=d;rlLvTime(w)}if(m.mon){RLLV.mon.clear();rlLvMonGot(m.mon)}if(RLLV.pos){const[p,x,z,u,,w,h]=RLLV.pos,E=RLLV.emo;rlLvMe(p,x,z,u,E&&/^(dance|disco|sit)$/.test(E[0])&&E[1]===p&&Math.hypot(E[2]-x,E[3]-z)<.3?E[0]:undefined,w,h)}rlLvTell('all')}
     else if(m.k==='now')rlLvTimeGot(m.now);
