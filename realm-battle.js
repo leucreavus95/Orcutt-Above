@@ -103,12 +103,13 @@ function rlbBuild(es){const b=rlUI().b,B=b.B,box=document.getElementById('rlb-un
   rlbHold(box,enter&&es==null);vfxInit(rlStageKind(b.ctx));rlbSync();if(!rlbTagRaf)rlbTags()}
 // Fighters wait off the field until every picture and 3D model is there, then they all run in together.
 // rlbReady: a promise for that moment. The first turn waits for it (rlbStep in realm-ui.js), and so does every new wave.
-let rlbReady=Promise.resolve();const rlbMet=new Set();   // everybody who has been in a battle since the page was opened: their models are at hand
+let rlbReady=Promise.resolve();const rlbMet=new Set();   // everybody who was in the last battle: their models are at hand. The others' leave the memory after it (renbattle/shelf.js)
 function rlbHold(box,first){const late=()=>typeof rlArtWaiting==='function'&&[...box.querySelectorAll('.rl-artcv')].some(rlArtWaiting);if(!late())return;
   const E=[...box.children].filter(el=>el.classList.contains('enter')||[...el.querySelectorAll('.rl-artcv')].some(rlArtWaiting));E.forEach(el=>el.classList.add('wait'));
   // the comic loading screen (comic.js) covers the start of a battle with somebody whose model has to be fetched, or any other long wait
-  const t0=performance.now(),b=rlUI().b,who=[...box.querySelectorAll('.rl-artcv')].map(cv=>cv.parentNode.dataset.id+cv.parentNode.dataset.s),known=who.every(k=>rlbMet.has(k));who.forEach(k=>rlbMet.add(k));
-  const comic=first?RlComic.open('battle',{label:b.ctx.title,delay:known?600:0}):null;rlbReady=new Promise(done=>{// once the fighters are in, what their skills need is made too (realm-arena3d.js, once per visit), for 2.5 seconds at most
+  const t0=performance.now(),b=rlUI().b,who=[...box.querySelectorAll('.rl-artcv')].map(cv=>cv.parentNode.dataset.id+cv.parentNode.dataset.s),known=who.every(k=>rlbMet.has(k));if(first)rlbMet.clear();who.forEach(k=>rlbMet.add(k));
+  // the same fighters again: mostly too short a wait to show anything. A slow computer (steady.js) stands still longer than that, so there the picture comes at once
+  const slow=typeof steadyRun!=='undefined'&&steadyRun.capped,comic=first?RlComic.open('battle',{label:b.ctx.title,delay:known&&!slow?600:0}):null;rlbReady=new Promise(done=>{// once the fighters are in, what their skills need is made too (realm-arena3d.js, once per visit), for 2.5 seconds at most
   let all=0;const making=()=>{const F=window.RlFig3d;if(!comic||!F)return false;all=all||performance.now();return performance.now()-all<2500&&(fx3Busy()||!F.warmed)};
   const look=()=>{if(box.isConnected&&(late()||making())){const h=document.querySelector('#rlb-panel .rlb-hint.wide span');if(h&&performance.now()-t0>500&&h.textContent==='…')h.textContent='Getting the fighters ready…';
       if(comic){const cv=[...box.querySelectorAll('.rl-artcv')];comic.set(Math.min(late()?1:.96,Math.max(cv.filter(c=>!rlArtWaiting(c)).length/(cv.length||1),(performance.now()-t0)/FIG_WAIT)));if(late())comic.stay()}return setTimeout(look,40)}

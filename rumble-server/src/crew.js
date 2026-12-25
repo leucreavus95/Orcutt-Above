@@ -59,14 +59,14 @@ export class Crew extends DurableObject {
     this.news = new Map(); this.rate = new Map(); this.asks = new Map(); this.timer = 0;
     const of = id => this.here().find(w => this.at(w).id === id);
     this.coop = new Coop((id, o) => { const w = of(id); if (w) this.say(w, o); }, id => { const w = of(id); return w && this.at(w).n; }, id => { const w = of(id); return w && this.at(w); }, id => { const w = of(id); return w && this.at(w).sid; });
-    // the roaming bosses, one in each land, walk by the clock, so nothing has to run until a student fights it. When one comes back is kept in storage.
+    // the roaming bosses, one in each land, walk by the clock, so nothing has to run until a student fights it. When one comes back, and who did what in its last fight, is kept in storage: a student whose line was gone at the end is paid even after the room has slept.
     // The Play page only hears about Greenhollow's
     this.roams = Object.fromEntries(Object.entries(ROAMERS).map(([r, boss]) => { const g = r === 'g', f = new Roam({ now: () => Date.now(), boss, tell: (id, o) => { const w = of(id); if (w) return this.say(w, o); if (g && (o.e === 's' || o.e === 'hit')) for (const v of this.watching(id)) this.say(v, o); }, where: id => { const w = of(id), a = w && this.at(w); return a && a.p === 'w' ? a : null; } });
-      f.hears = () => [...this.here().map(w => this.at(w).id), ...g ? this.watching().map(w => this.at(w).watch) : []]; f.over = (won, back) => this.ctx.storage.put(f.k, back); return [r, f]; })); this.beat = 0;
+      f.hears = () => [...this.here().map(w => this.at(w).id), ...g ? this.watching().map(w => this.at(w).watch) : []]; f.over = (won, back) => this.ctx.storage.put(f.k, { back, past: f.past() }); return [r, f]; })); this.beat = 0;
     this.pvp = new Pvp((id, o) => { const w = of(id); if (w) this.say(w, o); }, id => { const w = of(id); return w && this.at(w).n; }, () => this.here().map(w => this.at(w).id), id => { const w = of(id); return w && this.at(w).sid; });
     // the roaming monsters that are not simply walking about: key -> [how often it has come back, who is fighting it, where, until when].
     // Kept in storage, because everything else here is forgotten when the room sleeps
-    this.mon = {}; this.ctx.blockConcurrencyWhile(async () => { this.mon = await this.ctx.storage.get('mon') || {}; for (const f of Object.values(this.roams)) { const t = await this.ctx.storage.get(f.k); if (t > Date.now()) f.away(t); } });
+    this.mon = {}; this.ctx.blockConcurrencyWhile(async () => { this.mon = await this.ctx.storage.get('mon') || {}; for (const f of Object.values(this.roams)) { const o = await this.ctx.storage.get(f.k), t = o && (o.back || o); if (t > Date.now()) f.away(t, o.past); } });
   }
   // what is known of a student is kept on their connection, so it is still there after this has slept
   at(w) { return w.deserializeAttachment() || {}; }
@@ -154,7 +154,7 @@ export class Crew extends DurableObject {
   // 1000 and 1001: they left the Realm or closed the page. Anything else is a line that broke
   webSocketClose(ws, code) { this.gone(ws, code === 1000 || code === 1001); try { ws.close(code === 1005 || code === 1006 ? 1000 : code, 'bye'); } catch (e) {} }
   webSocketError(ws) { this.gone(ws); }
-  gone(ws, left) { const a = this.at(ws); if (!a.id) return; this.coop[left ? 'leave' : 'away'](a.id); for (const f of Object.values(this.roams)) f.leave(a.id); this.pvp[left ? 'leave' : 'away'](a.id); ws.serializeAttachment({ r: a.r, busy: 1 }); this.news.delete(a.id); this.rate.delete(a.id); const s = JSON.stringify({ k: 'out', id: a.id }); for (const w of this.here(ws)) this.say(w, s);
+  gone(ws, left) { const a = this.at(ws); if (!a.id) return; this.coop[left ? 'leave' : 'away'](a.id); for (const f of Object.values(this.roams)) f.leave(a.id, !left); this.pvp[left ? 'leave' : 'away'](a.id); ws.serializeAttachment({ r: a.r, busy: 1 }); this.news.delete(a.id); this.rate.delete(a.id); const s = JSON.stringify({ k: 'out', id: a.id }); for (const w of this.here(ws)) this.say(w, s);
     // whoever leaves in the middle of a fight lets the monster go
     const L = Object.keys(this.mon).filter(k => this.mon[k][1] === a.id); if (L.length) { for (const k of L) this.mon[k] = [this.mon[k][0], '', 0, 0, 0]; this.monTell(L); } }
 }
