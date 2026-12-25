@@ -7,10 +7,10 @@
    All figures share one hidden WebGL canvas (a sheet with one cell per figure).
    In a land with a 3D arena (realm-arena3d.js) they stand in the place itself instead: one picture of everything, drawn by fig.draw. */
 import * as THREE from './three.module.min.js';
-import * as A3 from './realm-arena3d.js?v=202612250134';
+import * as A3 from './realm-arena3d.js?v=202612250137';
 import * as LFX from './renbattle/live-fx.js';
 import {clear} from './renbattle/shelf.js';
-import {thinShadows,letGo} from './realm-light.js?v=202612250134';
+import {thinShadows,letGo} from './realm-light.js?v=202612250137';
 
 const CHAMP={fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick',beav:'burl',crab:'brakk',lynx:'voltan',glass:'lysa',phx:'solenne',crane:'origa',tort:'garrow',bug:'tink',bas:'vexis',shroom:'pip',herb:'sage',stag:'thorne',lance:'milo',med:'brenna'};
 // champions made in Tripo have their own file: it faces them the right way, turns their heads and knows their moves
@@ -58,7 +58,7 @@ const faces=(f,v)=>v.copy(f.fwd).applyQuaternion(f.bone.getWorldQuaternion(_q));
 const playing=()=>full&&!!document.querySelector('.rlb-u:not(.wait) .rlb-spr.fig3d')&&!document.querySelector('.cmx');   // before a fight everybody waits for the last one, so there it goes as fast as it can
 const breaks=()=>{let t=performance.now();return async()=>{if(performance.now()-t<12)return;if(playing())await new Promise(r=>setTimeout(r));t=performance.now()}};
 async function build(id,stage,side=1,spot=null){const rest=breaks(),foe=foeOf(id),ch=spot?kind(spot):CHAMP[id];
-  let api,moves=null,view=VIEW,tall=0;if(foe){if(foe.startsWith('cap_'))LFX.fetchFx('captains',foe.slice(4)).catch(()=>{});const m=await code(()=>import('./renbattle/foe3d.js'));moves=m.FOES[foe].moves;[tall,...view]=spot.dataset.fit.split(',').map(Number);api=await m.makeFoe(foe,spot.dataset.c)}
+  let api,moves=null,view=VIEW,tall=0;if(foe){if(foe.startsWith('cap_'))LFX.fetchFx('captains',foe.slice(4)).catch(()=>{});if(spot.closest('.rlboss'))LFX.fetchFx('bosses').catch(()=>{});const m=await code(()=>import('./renbattle/foe3d.js'));moves=m.FOES[foe].moves;[tall,...view]=spot.dataset.fit.split(',').map(Number);api=await m.makeFoe(foe,spot.dataset.c)}
   else{const[make,M]=await TRIPO[ch]();moves=M;api=await make(stage)}
   const F={api,ch,stage,side,show:!!(spot&&spot.closest('[data-room]')),tripo:moves,t:0,wait:0,move:'',size:1,view,tall,foe};
   F.hold=new THREE.Group();F.hold.matrixAutoUpdate=false;F.hold.add(api.root);scene.add(F.hold);api.root.visible=false;api.play('idle',{fade:0});
@@ -257,7 +257,9 @@ function draw(now){const box=full&&!dead&&A3.arena.place&&A3.wanted();if(!box)re
     // his health bar: over the middle of his body and head, on top of what he wears there. While he is folded up (F.squash) it stays where it was
     const[lx,ly,lk]=A3.onStage(F.see.p,1);let x=0,n=0,y=1e9;for(const b of F.mass){x+=A3.onStage(b.getWorldPosition(_p),1)[0];n++}x=n?x/n:lx;if(F.head)x=(x+A3.onStage(F.head.bone.getWorldPosition(_p),1)[0])/2;
     for(const[o,i]of F.crown){o.getVertexPosition(i,_p);y=Math.min(y,A3.onStage(_p.applyMatrix4(o.matrixWorld),1)[1])}if(F.api.firePos&&!F.dead)y=Math.min(y,A3.onStage(F.api.firePos(_p,.6),1)[1]);if(y>1e8)y=ly-lk*F.unitH;if(F.api.rest)y=Math.min(y,ly-lk*F.unitH*.22);   // never under the floor with him
-    const T=F.over3||(F.over3=[(x-lx)/lk,(y-ly)/lk]),q=F.squash?0:1-Math.exp(-dt*24);T[0]+=((x-lx)/lk-T[0])*q;T[1]+=((y-ly)/lk-T[1])*q;F.top3=[lx+T[0]*lk,ly+T[1]*lk]}
+    if(F.dead)F.dives=0;else if(F.dives===1&&F.head&&F.head.bone.getWorldPosition(_p).y<BH.floor+F.unitH*.2)F.dives=2;   // from here on it stays and fades (away)
+    const T=F.over3||(F.over3=[(x-lx)/lk,(y-ly)/lk]),q=F.squash?0:F.gone||(F.back=(F.back||0)-dt*vSp())>0?1:1-Math.exp(-dt*24*vSp());if(F.gone)F.back=.6;   // just come out of the ground: it goes up with him, not after him
+   T[0]+=((x-lx)/lk-T[0])*q;T[1]+=((y-ly)/lk-T[1])*q;F.top3=[lx+T[0]*lk,ly+T[1]*lk]}
   ripen(list)}
 /* While the loading picture is up, one fighter after another gets ready what would hold the picture up in the middle of his first skills: what his effects
    need (LFX.ready; missing for some minutes after an update, while a browser still holds the older file), and how far forward he comes in his close attacks (lungeOf). Who joins a fight that is already going on learns the second when he needs it */
@@ -319,8 +321,8 @@ export const fig={
   get full(){return full},draw,over(el){const cv=full&&el.querySelector('.rl-artcv'),F=cv&&figs.get(cv);return F&&F.top3||null},
   // hide him or show him again, for the skills drawn in realm-arenafx.js
   hide(uid,on){const u=document.getElementById('rlu-'+uid),F=u&&figs.get(u.querySelector('.rl-artcv'));if(F)F.gone=on?1:0},
-  // is he out of sight right now (Digby under the floor, Vexis in his venom, Nyx among her moths)? Then his name and health bar go too
-  away(el){const cv=full&&el.querySelector('.rl-artcv'),F=cv&&figs.get(cv);return !!(F&&F.gone)},
+  // is he out of sight right now (Digby under the floor, Vexis in his venom, Nyx among her moths)? Then his name and health bar go too. 1: he is, 2: he is just coming out of it
+  away(el){const cv=full&&el.querySelector('.rl-artcv'),F=cv&&figs.get(cv);return F?F.gone||F.dives===2?1:F.back>.45?2:0:0},
   has(uid){const u=document.getElementById('rlu-'+uid),cv=u&&u.querySelector('.rl-artcv');return !!(cv&&figs.has(cv)&&figs.get(cv).at)},
   // where the health bar goes: [x, y] in the 240-wide hero box
   tag(cv){const F=figs.get(cv);return F&&F.tag||null},
@@ -337,6 +339,8 @@ export const fig={
   // given(uid, effect): does this skill give it to him. wait: he only sets out now, and strikes with strike() on what this gives
   // single 3D pieces of a captain's skill (renbattle/fx/captains.js): `what` for those it is for. False when they can't be shown now
   thing(uid,foes,what,...a){const F=full&&byUid(uid),T=foes.map(byUid).filter(q=>q&&q.see);return!!(F&&!F.dead&&(T.length||!foes.length)&&LFX.cast(F,0,T,[],null,['captains',what,a]))},
+  // a boss's own way home after a blow (renbattle/fx/bosses.js). Null: he runs, as everybody does
+  wayHome(uid,what){const F=full&&byUid(uid);return F&&!F.dead?LFX.cast(F,0,[],[F],null,['bosses',what,[],1]):null},
   live(uid,k,foes,team,given,wait){const F=byUid(uid),of=l=>l.map(t=>byUid(t)||A3.thing(t)).filter(q=>q&&q.see),L=F&&!F.dead?LFX.cast(F,k,of(foes),of(team),given):null;if(L){L.strike=()=>{L.struck=1;strike(F,k,F.tripo[MOVE[k]].beat)};if(!wait)L.strike()}return L},
   idle(uid,fade=0){const F=byUid(uid);if(F&&!F.dead){F.move='';F.rate=1;F.api.play('idle',{fade})}},
   // the blow begun with move(): waits until the figure itself is there. On a slow computer the picture runs behind the clock, and the hit would come before his teeth do

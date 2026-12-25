@@ -683,20 +683,23 @@ function rumbleLane(ch,m,mid,slot){
    TEACHER: who is online right now, read from presence/{classId}
    (students write their own presence when they sign in).
    ============================================================ */
-const TP={subs:{},online:{},onChange:null,toff:0,tick:0};
+const TP={subs:{},online:{},onChange:null,toff:0,tick:0,down:0};   // down: since when the teacher's live connection is gone (lineCheck in index.html)
 function tpSync(cids){
   if(!LIVE.rt||LIVE.role!=='teacher')return;
   const want=new Set(cids);
   // server clock, so "last checked in" is judged the same way the students' lists judge it
   if(!TP.subs['.toff']){const r=LIVE.rt.ref('.info/serverTimeOffset'),f=s=>{TP.toff=s.val()||0};r.on('value',f);TP.subs['.toff']=()=>r.off('value',f);want.add('.toff')}
   else want.add('.toff');
+  // the first answer is always "not connected", so only a connection that was there can be lost
+  if(!TP.subs['.con']){let up=false;const r=LIVE.rt.ref('.info/connected'),f=s=>{const was=up;up=s.val()===true;if(up)TP.down=0;else if(was)TP.down=Date.now()};r.on('value',f);TP.subs['.con']=()=>r.off('value',f)}
+  want.add('.con');
   // re-check every 20 s: a student whose device stopped checking in drops off even if nothing else changes
   if(!TP.tick)TP.tick=setInterval(()=>{if(TP.onChange)try{TP.onChange()}catch(e){}},20000);
   for(const cid in TP.subs)if(!want.has(cid)){TP.subs[cid]();delete TP.subs[cid];delete TP.online[cid]}
-  want.forEach(cid=>{if(TP.subs[cid]||cid==='.toff')return;const ref=LIVE.rt.ref('presence/'+cid),fn=snap=>{TP.online[cid]=duelSeats(snap.val());if(TP.onChange)try{TP.onChange()}catch(e){console.warn(e)}};
+  want.forEach(cid=>{if(TP.subs[cid]||cid[0]==='.')return;const ref=LIVE.rt.ref('presence/'+cid),fn=snap=>{TP.online[cid]=duelSeats(snap.val());if(TP.onChange)try{TP.onChange()}catch(e){console.warn(e)}};
     ref.on('value',fn,err=>console.warn('Presence listen failed',err&&err.message));TP.subs[cid]=()=>ref.off('value',fn)});
 }
-function tpStop(){for(const cid in TP.subs)try{TP.subs[cid]()}catch(e){};TP.subs={};TP.online={};clearInterval(TP.tick);TP.tick=0}
+function tpStop(){for(const cid in TP.subs)try{TP.subs[cid]()}catch(e){};TP.subs={};TP.online={};TP.down=0;clearInterval(TP.tick);TP.tick=0}
 // One entry per student (a student may have two tabs open); busy = in a live match.
 // Every open copy of the site checks in every 25 seconds. An entry that hasn't
 // checked in for 75 seconds is a device that went to sleep or lost its

@@ -118,8 +118,9 @@ async function fxRunIn(u,tgt,k,{reach,lead,early=0,run='run',after=.5,own=false,
   const d=fxDir(u),p=[A.x,A.z],t=bhFloor(q.x,q.y),kt=bhSee(...t).k,sc=kt/bhSee(...p).k,least=reach*(own?a.m*sc:a.m*sc*.7+q.m*.3)/kt,{face,gap}=fxStop(u,k,t,least,mid?bhHome(u.side):bhStrike(u,p,t),mid?null:q.uid),[hx,hz]=bhVec(face),far=live?live.run.go*M_:0,to=[t[0]-hx*gap,t[1]-hz*gap],from=[to[0]-hx*far,to[1]-hz*far],ring=unit.querySelector('.rlb-ring');
   ring.style.visibility='hidden';fxClose(unit,q.uid,[to[0]+hx*gap*.4,to[1]+hz*gap*.4]);let L=live&&live.run.fly?live.start(true):null;const fly=!!L,R=bhRun(u,p,from,run,face,!!live,q.uid);if(fly)L.leg('in',R.time);fxDepth(unit,q.uid,R.time);bhAim(d,face,t);
   await rlbDelay((R.time-Math.min(.1,early))*1000);if(live){A.want=face;if(fly){L.way=null;L.strike()}else L=live.start();if(L){bhStep(u,from,to,live.run.path,.75);await Promise.race([L.hit,rlbDelay(4000)])}}else{F.move(uid,k,lead);await rlbDelay(lead*1000)}A.way={p:to,q:to,t0:0,ms:1};A.want=face;
-  // run.own: he has his own way home, and it ends when he is there (Garrow spins back in his shell)
-  const back=L&&live.run.own,home=async()=>{if(back)fxLater(1.2,()=>fxClose(null));await(L?Promise.race([L.end,rlbDelay(back?9000:4000)]):rlbDelay(after*1000));if(!F.down(uid)&&!back){const b=bhRun(u,to,p);if(fly)L.leg('back',b.time);fxLater(b.time*.4,()=>fxClose(null));unit.style.transition=`z-index ${b.time/vSp()}s linear`;unit.style.zIndex='';await b.done}if(fly)L.home();
+  // run.own (or, for a boss, BOSS_HOME): he has his own way home, and it ends when he is there (Garrow spins back in his shell)
+  const back=L&&live.run.own,home=async()=>{if(back)fxLater(1.2,()=>fxClose(null));await(L?Promise.race([L.end,rlbDelay(back?9000:4000)]):rlbDelay(after*1000));const way=!live&&u.boss&&!F.down(uid)&&typeof BOSS_HOME==='object'&&BOSS_HOME[u.name]&&F.wayHome&&F.wayHome(uid,BOSS_HOME[u.name]);if(way){fxLater(.7,()=>fxClose(null));unit.style.zIndex='';await Promise.race([way.end,rlbDelay(6000)])}
+    else if(!F.down(uid)&&!back){const b=bhRun(u,to,p);if(fly)L.leg('back',b.time);fxLater(b.time*.4,()=>fxClose(null));unit.style.transition=`z-index ${b.time/vSp()}s linear`;unit.style.zIndex='';await b.done}if(fly)L.home();
     fxClose(null);bhRest(uid);if(!F.down(uid))F.idle(uid,.2);ring.style.visibility=unit.style.transition=unit.style.zIndex=''};
   // `back` tells his next skill when he is home; the damage numbers do not wait for it
   return{q,d,home(){rlArenaBack[uid]=home()}}}
@@ -134,7 +135,7 @@ async function fxHome(u,a,{way,up,down,end,start,land}){fxClose(null);const F=Rl
   A.want=bhHome(u.side);A.hold=performance.now()+3000;F.loop(uid,'ride');
   A.runs=['.rlb-spr','.rlb-shadow'].map((s,i)=>{const x=unit.querySelector(s);x.style.transformOrigin=i?'50% 50%':'50% 100%';return x.animate(Array.from({length:n+1},(_,j)=>{const t=j/n*down,q=at(t);return{transform:`translate(${(q.x-a.x).toFixed(1)}px,${(q.y-a.y-(i?0:up(t)*q.m)).toFixed(1)}px) scale(${q.k.toFixed(3)})`}}),{duration:down*1000/sp,fill:'both'})});old.forEach(r=>r.cancel());
   A.way={p,q:to,path:way,sp,t0:performance.now(),ms:down*1000/sp};unit.style.transition=`z-index ${down/sp}s linear`;unit.style.zIndex='';unit.classList.add('casting');   // no turn ring under what carries him
-  start({at,on,see,p,to});
+  bhBack(uid);start({at,on,see,p,to});
   await rlbDelay(down*1000);if(land&&unit.isConnected&&rlUI().b&&!F.down(uid))land();
   bhRest(uid);await rlbDelay((end-down)*1000);A.hold=0;unit.classList.remove('casting');if(!F.down(uid))F.idle(uid,.2);const ring=unit.querySelector('.rlb-ring');if(ring)ring.style.visibility='';unit.style.transition=unit.style.zIndex=''}
 
@@ -461,7 +462,7 @@ const REN={GO:.36,BACK:1.24,DN:1.50,END:2.06,
 // ---- end of her change
 function renHome(u,a,st){const K=[1.12,1.2,1.3][st],{GO,BACK,DN,END,way,up,run}=REN,uid=u.uid,F=RlFig3d,OFF=1.80;
   // her figure goes and comes back under the fire that covers her
-  fxLater(GO,()=>F.hide(uid,true));fxLater(1.34,()=>F.hide(uid,false));
+  rlSfxWay(uid,'fox-up');fxLater(GO,()=>rlSfxWay(uid,'fox-run',BACK-GO));fxLater(BACK-.02,()=>rlSfxWay(uid,'fox-out',DN-BACK));fxLater(GO,()=>F.hide(uid,true));fxLater(1.34,()=>F.hide(uid,false));
   return fxHome(u,a,{down:DN,end:END,way,up,start({see,p,to}){const D=Math.hypot(to[0]-p[0],to[1]-p[1])||1,h=[(to[0]-p[0])/D,(to[1]-p[1])/D],n=[-h[1],h[0]],
       // a place on her way home: how far along, and metres forward, to the side and up from there
       pt=(k,x=0,z=0,y=0)=>{const s=.22*Math.sin(k*6.283)*Math.sin(Math.PI*k)+z,o=see(p[0]+h[0]*(D*k+x*M_)+n[0]*s*M_,p[1]+h[1]*(D*k+x*M_)+n[1]*s*M_);return{x:o.x,y:o.y-y*o.m,m:o.m}};
@@ -607,6 +608,7 @@ function burlSweep(uid,d,from,to,m,floor){const H=[];let t0=0;fxAdd(to-from+.16,
   c.fillStyle='rgba(255,238,205,.28)';c.beginPath();side(E,1);side([...E].reverse(),-1);c.fill()},null,floor)}
 // his way home: he stamps a log out of the ground, hops onto it and runs on its top while it rolls home under him, facing the enemy, then hops off at his spot and it rolls on.
 // The clip "ride" has the same times: stamp .24, off the ground .34, on the log .52, off it 1.36, down 1.64
+fxDot('under',[[0,'rgba(18,12,10,.78)'],[.55,'rgba(18,12,10,.62)'],[.8,'rgba(18,12,10,.24)'],[1,'rgba(18,12,10,0)']]);
 const BURL_LOG=.2;   // half the log's thickness in metres, as in art/fx3-log-*
 const burlHome=(u,a,st)=>{const K=[1,1.05,1.1][st],r=BURL_LOG*K,H=2*r-.09,G=.26,OFF=1.36,DN=1.64,hop=(t,a,b,h)=>t>a&&t<b?h*4*(t-a)*(b-t)/(b-a)**2:0,way=t=>{const k=Math.min(1,Math.max(0,(t-.46)/(DN-.46)));return k<.25?k*k/.375:k>.75?1-(1-k)**2/.375:(k-.125)/.75};
   const up=t=>t<.52?H*fxSoft((t-.34)/.15)+hop(t,.34,.52,.10):t<OFF?H:H*(1-fxSoft((t-OFF-.05)/(DN-OFF-.05)))+hop(t,OFF,DN,.2);
@@ -615,13 +617,14 @@ const burlHome=(u,a,st)=>{const K=[1,1.05,1.1][st],r=BURL_LOG*K,H=2*r-.09,G=.26,
       const lie=k=>{const c=bhOn({p,q:to},k),e=[-h[1]*.65*M_,h[0]*.65*M_],A=see(c[0]-e[0],c[1]-e[1]),B=see(c[0]+e[0],c[1]+e[1]),[l,q]=A.x<B.x?[A,B]:[B,A];return{r:Math.atan2(q.y-l.y,q.x-l.x),w:Math.hypot(q.x-l.x,q.y-l.y)/1.3}};
       // it goes with him until he hops off, then rolls on, slower and slower
       const v=(way(OFF)-way(OFF-.02))/.02,go=t=>t<OFF?way(t):way(OFF)+v*.42*(1-Math.exp(-(t-OFF)/.42)),s=at(0),sgn=u.side?-1:1;
-      fxLater(G,()=>{rlbShake(false);burlDust(s,8,s.m,.32,.9);burlChips(s,8,s.m,1.6,s.y)});let tk=0;
+      fxLater(OFF*.35,()=>rlSfxWay(u.uid,'log-roll',DN-OFF*.35));fxLater(G,()=>{rlSfxWay(u.uid,'log-up');rlbShake(false);burlDust(s,8,s.m,.32,.9);burlChips(s,8,s.m,1.6,s.y)});let tk=0;
       fxAdd(2.15,G,(c,_,dt,t)=>{t+=G;const k=go(t),q=on(k),{r:tilt,w}=lie(k),rise=fxBack(Math.min(1,(t-G)/.2)),R=r*q.m,gone=Math.max(0,(t-2)/.4),i=((Math.floor(sgn*k*L/r/6.283*12)%12)+12)%12;
         // it comes up out of a line on the floor
-        c.save();if(t<G+.2){c.beginPath();c.rect(q.x-q.m,q.y-2*q.m,2*q.m,2*q.m+R*.25);c.clip()}else{c.fillStyle=`rgba(38,26,14,${.26*(1-gone)})`;c.beginPath();c.ellipse(q.x,q.y+R*.12,w*K*.68,R*.62,tilt,0,6.3);c.fill()}
+        c.save();if(t<G+.2){c.beginPath();c.rect(q.x-q.m,q.y-2*q.m,2*q.m,2*q.m+R*.25);c.clip()}else{// its shadow: a wide soft one on the floor, and a dark one close under it, where it touches
+          c.save();c.translate(q.x,q.y);c.rotate(tilt);for(const[y,W,H,f]of[[.10,.86,1.15,.85],[-.02,.74,.46,1]]){c.save();c.translate(0,y*R);c.scale(w*K*W/(R*H),1);fxPic(c,FX_DOT.under,0,0,2*R*H,{a:f*(1-gone)});c.restore()}c.restore()}
         fx3Draw(c,'log-'+(st+1)+'#'+i,0,{x:q.x,y:q.y-R*(2*rise-1)},w*K,{r:tilt,tall:q.m/w,a:1-gone});c.restore();
         tk+=dt;if(tk>.09&&t>.6&&t<1.7){tk=0;burlDust({x:q.x+vR(-.4,.4)*q.m,y:q.y},1,q.m,.24,.3);burlChips({x:q.x+vR(-.4,.4)*q.m,y:q.y},1,q.m,.8,q.y)}},null,true)},
-    land(){burlDust(a,8,a.m,.3,.9);rlbShake(false)}})};
+    land(){rlSfxWay(u.uid,'log-off');burlDust(a,8,a.m,.3,.9);rlbShake(false)}})};
 // Trunk Whack: he runs in and swings the whole trunk across the target
 async function burlWhack(u,e,st){const s=fxSpot(u.uid);if(!s)return false;const R=await fxRunIn(u,e.t[0],0,{reach:1.1,lead:.4,early:.2,after:.75});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.24,.72);
   burlSweep(u.uid,d,0,.18,m);fxGlow('gold',p,1.1*m,.15);burlChips(p,[14,18,22][st],m,2.6,q.y+.05*m);burlDust(p,6,m,.26,.7,false);rlbShake(true);rlArenaBack[u.uid]=rlbDelay(620).then(()=>burlHome(u,s,st));await rlbDelay(110);return true}
@@ -694,10 +697,10 @@ const BRK_UP=.3,BRK_DOWN=1.28;
 const brkHome=(u,a,st,landed)=>{const K=[1,1.05,1.12][st],R=.87*K,up=t=>.5*Math.sin(Math.PI*Math.min(1,Math.max(0,(t-BRK_UP+.04)/(BRK_DOWN-BRK_UP+.04))))**.85;
   return fxHome(u,a,{down:BRK_DOWN,end:1.84,way:t=>fxSoft((t-BRK_UP)/(BRK_DOWN-BRK_UP)),up,
     // the bubble: it closes from the floor up, trembles as it leaves the ground, drips on the way and is pressed flat for a moment before it bursts
-    start({at}){const s=at(0);fx3('swell',s,.85*s.m*K,{life:.42,delay:.02,floor:true,back:true});fxLater(BRK_UP,()=>{fx3('swell',s,.7*s.m*K,{life:.55,floor:true});brkDrops(s,7,s.m,.7,s.y)});let tk=0;
+    start({at}){const s=at(0);rlSfxWay(u.uid,'bubble-up');fxLater(BRK_UP,()=>rlSfxWay(u.uid,'bubble-ride',BRK_DOWN-BRK_UP-.05));fx3('swell',s,.85*s.m*K,{life:.42,delay:.02,floor:true,back:true});fxLater(BRK_UP,()=>{fx3('swell',s,.7*s.m*K,{life:.55,floor:true});brkDrops(s,7,s.m,.7,s.y)});let tk=0;
       fxAdd(BRK_DOWN+.05,.04,(c,_,dt,t)=>{t+=.04;const q=at(t),e=Math.max(0,t-BRK_DOWN),w=.055*Math.sin((t-BRK_UP)*15)*Math.exp(-Math.abs(t-BRK_UP)*2.6)*(t>.2?1:0)-.13*Math.exp(-(((t-BRK_DOWN)/.07)**2)),i=t<BRK_UP?Math.min(5,Math.floor((t-.04)/(BRK_UP-.04)*6)):6+Math.floor((t-BRK_UP)*9)%8,r=R*(1+2.2*e),y=q.y-(up(t)+R*(.78+w))*q.m;
         fx3Draw(c,'bubble#'+i,0,{x:q.x,y},q.m*r*(1-w*.6),{a:1-e/.09,tall:(1+w)/(1-w*.6)});tk+=dt;if(t>BRK_UP+.1&&t<BRK_DOWN-.15&&tk>.07){tk=0;brkDrops({x:q.x+vR(-.3,.3)*q.m,y:y+R*.9*q.m},1,q.m,.25,q.y)}})},
-    land(){brkCrown(a,a.m,.62*K);fx3('swell',a,.95*a.m*K,{life:.65,floor:true});brkDrops({x:a.x,y:a.y-.7*a.m},[14,17,20][st],a.m,1,a.y+.05*a.m);rlbShake(false);if(landed)fxLater(.14,landed)}})};
+    land(){rlSfxWay(u.uid,'bubble-pop');brkCrown(a,a.m,.62*K);fx3('swell',a,.95*a.m*K,{life:.65,floor:true});brkDrops({x:a.x,y:a.y-.7*a.m},[14,17,20][st],a.m,1,a.y+.05*a.m);rlbShake(false);if(landed)fxLater(.14,landed)}})};
 // Clawguard: he runs in and bashes with the back of his claw. Back on his own spot, a scallop shell of water opens in front of him
 async function brkGuard(u,e,st){const uid=u.uid,a=fxSpot(uid),R=await fxRunIn(u,e.t[0],0,{reach:1.02,lead:.4,early:.3,after:.5});if(!R)return false;const{q,d}=R,m=q.m,K=[1,1.09,1.19][st],p=fxAt(q,d,-.24,.85);
   fxGlow('teal',p,1.4*m*K,.18);brkDrops(p,[16,20,24][st],m,1.15,q.y+.05*m);brkCrown(q,m,.62*K);fx3('swell',q,.7*m*K,{life:.6,floor:true});rlbShake(true);

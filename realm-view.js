@@ -135,6 +135,8 @@ function bhAtOnce(ev,B){const out=[];for(let i=0;i<ev.length;){const e=ev[i];out
 const BH_REST={x:0,y:0,z:0,a:0},BH_EYE={x:0,y:0,z:0,a:0,gx:0,gz:-2,v:{x:0,y:0,z:0,a:0,gx:0,gz:0},t:0};
 let bhShot=null;   // what it looks at: floor place, how near it goes (0 to 1), until when
 function bhWatch(q,side,ms=0,k=1,uid=null){bhShot=q&&{q,side,k,uid,end:performance.now()+ms/vSp()}}
+// on an upright phone the picture is narrow: when a champion sets out for home, the camera goes back at once, so that he lands inside it
+function bhBack(uid){if(bhShot&&bhTall()&&(bhShot.uid==null||bhShot.uid==uid))bhShot={...bhShot,k:0}}
 const bhStill=()=>typeof STILL!=='undefined'&&STILL;
 function bhCamera(){const E=BH_EYE,now=performance.now(),dt=Math.min(.05,(now-E.t)/1000);if(dt<=0)return;E.t=now;const box=document.getElementById('rlb-units');if(!box)return;
   const S=bhShot&&now<bhShot.end?bhShot:null,t=now/1000,to={x:.3*Math.sin(t*.42),y:.18*Math.sin(t*.31+1),z:0,a:0,gx:0,gz:-2};

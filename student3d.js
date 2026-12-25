@@ -4,7 +4,7 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {MeshoptDecoder} from './three-meshopt.js';
-import {makeFace,facePics} from './student-face.js?v=202612250134';
+import {makeFace,facePics} from './student-face.js?v=202612250137';
 const files={},file=u=>files[u]??=fetch(new URL(u,import.meta.url)).then(r=>{if(!r.ok)throw Error(u+' '+r.status);return r.arrayBuffer()}).catch(e=>{delete files[u];throw e});
 // the models are packed (tools/student/pack.mjs), so they need the decoder
 const parse=async u=>{const[b]=await Promise.all([file(u),MeshoptDecoder.ready]);return new Promise((a,n)=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(b.slice(0),'',a,n))};
@@ -31,6 +31,42 @@ function over(g){const c=g.clone(),P=c.attributes.position=c.attributes.position
 // long hair lies against the back, so a board or guitar rides behind it (its strap stays on the shoulder)
 const LONGHAIR={D:.06,F:.03,Q:.06,V:.06,W:.085,Y:.076,S2:.06},RIDES=['skateboard','guitar'];
 function behind(g,far){const c=g.clone(),P=c.attributes.position=c.attributes.position.clone();for(let i=0;i<P.count;i++)P.setZ(i,P.getZ(i)-far);return c}
+/* A chain or ribbon round the neck, laid on the top that is worn, whatever it is: wherever it would sink into the cloth it comes up to lie on it, and it moves with that spot of the
+   cloth. Beads and stones stay whole; a ribbon keeps its thickness. o: the part, g: its geometry, tops: the parts of the top */
+const LAID=['necklace','pearls','medal'],HIGHEST=.035;
+function laid(o,g,tops){const c=g.clone(),P=c.attributes.position=new THREE.BufferAttribute(new Float32Array(g.attributes.position.count*3),3),n=P.count,src=g.attributes.position,ix=g.index,up=Array.from({length:n},(_,i)=>i),root=i=>{while(up[i]!==i)i=up[i]=up[up[i]];return i};
+  const same=new Map();for(let i=0;i<n;i++){P.setXYZ(i,src.getX(i),src.getY(i),src.getZ(i));const k=[0,1,2].map(q=>Math.round(P.array[i*3+q]*2e4)).join();if(same.has(k))up[root(i)]=root(same.get(k));else same.set(k,i)}
+  for(let i=0;i<ix.count;i+=3){up[root(ix.getX(i+1))]=root(ix.getX(i));up[root(ix.getX(i+2))]=root(ix.getX(i))}
+  // the cloth's triangles near the neck: a corner, two sides, the middle, the way it faces, and whose they are
+  const box=new THREE.Box3().setFromBufferAttribute(src).expandByScalar(.05),A=new THREE.Vector3(),B=new THREE.Vector3(),C=new THREE.Vector3(),F=[];
+  for(const t of tops){const p=t.geometry.attributes.position,x=t.geometry.index;for(let i=0;i<x.count;i+=3){const v=[x.getX(i),x.getX(i+1),x.getX(i+2)];A.fromBufferAttribute(p,v[0]);if(!box.containsPoint(A))continue;B.fromBufferAttribute(p,v[1]).sub(A);C.fromBufferAttribute(p,v[2]).sub(A);
+    const w=B.clone().cross(C);F.push({a:A.clone(),e:B.clone(),f:C.clone(),m:A.clone().addScaledVector(B,1/3).addScaledVector(C,1/3),w,t,v})}}
+  /* How far a spot has to come out so that it lies clear above the outermost cloth there. Out is the way the cloth round it faces on the whole; the height is measured along that line */
+  const D=new THREE.Vector3(),H=new THREE.Vector3(),T=new THREE.Vector3(),Q=new THREE.Vector3(),O=new THREE.Vector3();
+  const lift=(x,y,z,clear)=>{O.set(x,y,z);D.set(0,0,0);const N=[];for(const q of F){const d=q.m.distanceToSquared(O);if(d<.0036){N.push(q);if(q.w.x*x+q.w.z*z+q.w.y*.1>0)D.addScaledVector(q.w,1/(d+.0002))}}
+    if(!D.lengthSq())return[0,0,0,0,null];D.normalize();let far=-1,by=null;
+    for(const q of N){H.crossVectors(D,q.f);const e=q.e.dot(H);if(Math.abs(e)<1e-12)continue;T.subVectors(O,q.a);const u=T.dot(H)/e;if(u<0||u>1)continue;Q.crossVectors(T,q.e);const v=D.dot(Q)/e;if(v<0||u+v>1)continue;const h=q.f.dot(Q)/e;if(h>-.03&&h<HIGHEST&&(!by||h>far)){far=h;by=[q.t,q.v[u+v<.5?0:u>v?1:2]]}}
+    const u=by?Math.max(0,far+clear):0;return[D.x*u,D.y*u,D.z*u,u,by]};
+  const I=new THREE.BufferAttribute(new Uint16Array(n*4),4),W=new THREE.BufferAttribute(new Float32Array(n*4),4),si=g.attributes.skinIndex,sw=g.attributes.skinWeight,names=o.skeleton.bones.map(b=>b.name);for(let i=0;i<n;i++)for(let k=0;k<4;k++){I.setComponent(i,k,si.getComponent(i,k));W.setComponent(i,k,sw.getComponent(i,k))}
+  const hang=(i,q)=>{if(!q)return;const[s,v]=q,t=s.geometry.attributes,B=s.skeleton.bones,to=[0,1,2,3].map(k=>names.indexOf(B[t.skinIndex.getComponent(v,k)].name));if(to.some((j,k)=>j<0&&t.skinWeight.getComponent(v,k)>0))return;for(let k=0;k<4;k++){I.setComponent(i,k,Math.max(0,to[k]));W.setComponent(i,k,t.skinWeight.getComponent(v,k))}};
+  const of=new Map();for(let i=0;i<n;i++){const r=root(i);(of.get(r)||of.set(r,[]).get(r)).push(i)}
+  const beads=[];for(const L of of.values()){const lo=[9,9,9],hi=[-9,-9,-9];for(const i of L)for(let k=0;k<3;k++){const v=P.array[i*3+k];lo[k]=Math.min(lo[k],v);hi[k]=Math.max(hi[k],v)}
+    const size=Math.max(...hi.map((h,k)=>h-lo[k])),m=lo.map((l,k)=>(l+hi[k])/2);
+    if(size<.02){const u=lift(...m,Math.min(...hi.map((h,k)=>h-lo[k]))*.42);beads.push({L,m,at:new THREE.Vector3(m[0]+u[0],m[1]+u[1],m[2]+u[2]),by:u[4]})}   // a bead
+    else if(size<.07){let u=[0,0,0,0];for(const i of L){const q=lift(P.getX(i),P.getY(i),P.getZ(i),.0004);if(q[3]>u[3])u=q}for(const i of L)P.setXYZ(i,P.getX(i)+u[0],P.getY(i)+u[1],P.getZ(i)+u[2])}   // a stone or its frame
+    else{const at=L.map(i=>new THREE.Vector3().fromBufferAttribute(P,i)),U=at.map(p=>lift(p.x,p.y,p.z,.0012)),round=at.map(p=>{const E=[];for(let e=0;e<at.length;e++)if(at[e].distanceToSquared(p)<.0004)E.push(e);return E}),by=f=>round.map((E,a)=>f(a,E));
+      const most=by((a,E)=>Math.max(...E.map(e=>U[e][3]))),even=by((a,E)=>Math.max(U[a][3],E.reduce((m,e)=>m+most[e],0)/E.length)),way=by((a,E)=>{const w=new THREE.Vector3();for(const e of E)w.x+=U[e][0],w.y+=U[e][1],w.z+=U[e][2];return w.normalize()});
+      // every point moves like the ones round it, right across the ribbon, or its edges would fray in a run
+      L.forEach((i,a)=>hang(i,U[a][4]));const own=L.map(i=>[0,1,2,3].map(k=>[I.getComponent(i,k),W.getComponent(i,k)])),soft=at.map(p=>{const w=new Map();at.forEach((q,e)=>{const f=.035-q.distanceTo(p);if(f>0)for(const[j,x]of own[e])w.set(j,(w.get(j)||0)+x*f)});return[...w].sort((x,y)=>y[1]-x[1]).slice(0,4)});
+      L.forEach((i,a)=>{const p=at[a].clone().addScaledVector(way[a],even[a]),all=soft[a].reduce((x,y)=>x+y[1],0);P.setXYZ(i,p.x,p.y,p.z);for(let k=0;k<4;k++){I.setComponent(i,k,soft[a][k]?soft[a][k][0]:0);W.setComponent(i,k,soft[a][k]?soft[a][k][1]/all:0)}})}}   // a ribbon, lifted evenly
+  // over folds and collars the beads would bunch up here and leave gaps there: they are set at even distances along the string they make round the neck
+  if(beads.length>2){beads.sort((a,b)=>Math.atan2(a.m[0],a.m[2]+.01)-Math.atan2(b.m[0],b.m[2]+.01));const n=beads.length,far=beads.map((b,i)=>b.at.distanceTo(beads[(i+1)%n].at)),step=far.reduce((x,y)=>x+y)/n;
+    const to=[];for(let i=0,j=0,past=0;i<n;i++){while(j<n-1&&past+far[j]<step*i)past+=far[j++];to.push(beads[j].at.clone().lerp(beads[(j+1)%n].at,(step*i-past)/far[j]))}
+    beads.forEach((b,i)=>{for(const v of b.L){P.setXYZ(v,P.getX(v)+to[i].x-b.m[0],P.getY(v)+to[i].y-b.m[1],P.getZ(v)+to[i].z-b.m[2]);hang(v,b.by)}});
+    // and each one moves like its neighbors too, or a raised arm would pull the string apart
+    const own=beads.map(b=>{const w=new Map();for(let k=0;k<4;k++){const j=I.getComponent(b.L[0],k);w.set(j,(w.get(j)||0)+W.getComponent(b.L[0],k))}return w}),round=Math.max(2,Math.round(.04/step));
+    beads.forEach((b,i)=>{const w=new Map();for(let e=-round;e<=round;e++)for(const[j,x]of own[(i+e+n)%n])w.set(j,(w.get(j)||0)+x*(round+1-Math.abs(e)));const top=[...w].sort((x,y)=>y[1]-x[1]).slice(0,4),all=top.reduce((x,y)=>x+y[1],0);for(const v of b.L)for(let k=0;k<4;k++){I.setComponent(v,k,top[k]?top[k][0]:0);W.setComponent(v,k,top[k]?top[k][1]/all:0)}})}
+  c.setAttribute('skinIndex',I);c.setAttribute('skinWeight',W);return c}
 // Turns a copy of the bare body (its bones and skin) into the student. set(look) changes hair, face and clothes.
 export async function dress(body){
   let skin;const bones={};body.traverse(o=>{if(o.isSkinnedMesh)skin=o;if(o.isBone)bones[o.name]=o});
@@ -53,7 +89,8 @@ export async function dress(body){
       for(const o of got[k].parts){const n=o.material.name;o.visible=!(k==='shoes'&&/fur$/.test(n)&&l.bottom&&LONG.includes(l.bottom.m));if(k==='hair'||k==='beard'){if(!/band/.test(n))o.material.color.set(l.hairc).multiplyScalar(1.25)}else{const c=(l[k].c||{})[n.split('-').pop()];o.userData.own??=o.material.color.clone();if(c)o.material.color.set(c);else o.material.color.copy(o.userData.own);if(/glass$/.test(n)){o.material.transparent=true;o.material.opacity=.14;o.material.depthWrite=false;o.castShadow=false}else if(/lens$/.test(n))o.material.roughness=.25}}
       for(const t of got[k].hide)off.add(t)}
     if(got.hair){const fits=['hat','eyewear'].filter(k=>got[k]&&got[k].fit),key='fit '+fits.map(k=>l[k].m).join(' ');for(const o of got.hair.parts){o.userData.full??=o.geometry;o.geometry=fits.length?(o.userData[key]??=fits.reduce((g,k)=>pressed(g,got[k].fit,got.hair.fit||undefined),o.userData.full)):o.userData.full}}
-    if(got.extra){const thick=l.top&&PADDED.includes(l.top.m);for(const o of got.extra.parts){o.userData.full??=o.geometry;const far=RIDES.includes(l.extra.m)&&!/loop$/.test(o.material.name)&&LONGHAIR[l.hair];o.geometry=far?(o.userData['behind'+far]??=behind(o.userData.full,far)):thick?(o.userData.over??=over(o.userData.full)):o.userData.full}}
+    if(got.extra){const thick=l.top&&PADDED.includes(l.top.m);for(const o of got.extra.parts){o.userData.full??=o.geometry;const far=RIDES.includes(l.extra.m)&&!/loop$/.test(o.material.name)&&LONGHAIR[l.hair];o.geometry=far?(o.userData['behind'+far]??=behind(o.userData.full,far)):thick?(o.userData.over??=over(o.userData.full)):o.userData.full;
+      if(got.top&&LAID.includes(l.extra.m))o.geometry=o.userData['on '+l.top.m]??=laid(o,o.geometry,got.top.parts)}}
     const ix=skin.geometry.index;let n=0;for(let t=0;t<full.length/3;t++)if(!off.has(t)){ix.array[n++]=full[t*3];ix.array[n++]=full[t*3+1];ix.array[n++]=full[t*3+2]}ix.needsUpdate=true;skin.geometry.setDrawRange(0,n);return true}
   // how high and how far out to the side the hat and hair reach, for framing
   const reach=()=>{let top=0,side=0;for(const k of['hat','hair'])if(on[k])for(const o of on[k].parts){const g=o.geometry;g.boundingBox||g.computeBoundingBox();top=Math.max(top,g.boundingBox.max.y);if(k==='hair')side=Math.max(side,g.boundingBox.max.x)}return{top,side}};
