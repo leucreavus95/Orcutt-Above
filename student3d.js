@@ -68,10 +68,17 @@ function folded(g){const c=g.clone(),P=c.attributes.position=c.attributes.positi
 /* What is tied round the neck lies flat at the back under long hair: behind NAPE only a SQUASH of its depth is left */
 const NAPE=.066,SQUASH=.2,TIED=['bandana','scarf'];
 function flat(g){const c=g.clone(),P=c.attributes.position=c.attributes.position.clone();for(let i=0;i<P.count;i++){const z=P.getZ(i);if(z<-NAPE)P.setZ(i,-NAPE+(z+NAPE)*SQUASH)}return c}
-/* A ponytail lies on what is worn on the back: from its band down to where the pack begins (ON) it swings out this far, and its end moves with the back. top: the height of its band. The low one, worn under hats, is that much shorter (LOW), so it ends where the high one does */
-const TAIL={backpack:.08,bearpack:.075,jetpack:.05,shellpack:.04,skateboard:.055,guitar:.025,cape:.05,satchel:.01},ON=.72,LOW=.52;
-function swung(o,g,from,low,far){const top=low?.85:.97;const c=g.clone(),S=g.attributes.position,n=S.count,P=c.attributes.position=S.clone(),I=c.attributes.skinIndex=new THREE.BufferAttribute(new Uint16Array(n*4),4),W=c.attributes.skinWeight=new THREE.BufferAttribute(new Float32Array(n*4),4),bone=k=>o.skeleton.bones.findIndex(b=>b.name===k),head=bone('Head'),back=bone('Spine02');
-  for(let i=0;i<n;i++){const d=Math.min(1,Math.max(0,(top-S.getY(i))/(low?.25:top-ON)))*Math.min(1,Math.max(0,(from-S.getZ(i))/.01)),e=low?d:d*d*(3-2*d);if(low&&d)P.setY(i,Math.min(S.getY(i),top)*LOW+top*(1-LOW));P.setZ(i,S.getZ(i)-far*e);I.setXYZW(i,head,back,0,0);W.setXYZW(i,1-e,e,0,0)}return c}
+/* A ponytail stays clear of what is worn on the back. The high one swings out this far from its band down to where the pack begins (ON), and its end moves with the back */
+const TAIL={backpack:.08,bearpack:.075,jetpack:.05,shellpack:.04,skateboard:.055,guitar:.025,cape:.05,satchel:.01},ON=.72;
+const tailed=(o,g)=>{const c=g.clone(),n=g.attributes.position.count,bone=k=>o.skeleton.bones.findIndex(b=>b.name===k),head=bone('Head'),back=bone('Spine02');c.attributes.position=c.attributes.position.clone();c.attributes.skinIndex=new THREE.BufferAttribute(new Uint16Array(n*4),4);c.attributes.skinWeight=new THREE.BufferAttribute(new Float32Array(n*4),4);
+  return{c,P:c.attributes.position,n,hang(i,e){c.attributes.skinIndex.setXYZW(i,head,back,0,0);c.attributes.skinWeight.setXYZW(i,1-e,e,0,0)}}};
+function swung(o,g,from,far){const{c,P,n,hang}=tailed(o,g);
+  for(let i=0;i<n;i++){const d=Math.min(1,Math.max(0,(.97-P.getY(i))/(.97-ON)))*Math.min(1,Math.max(0,(from-P.getZ(i))/.01)),e=d*d*(3-2*d);P.setZ(i,P.getZ(i)-far*e);hang(i,e)}return c}
+/* The low one, worn under hats, keeps its shape: it is SMALL times as big and lifted by LIFTED round its band (BAND: y, z). Past its first part (.03 to .14 below the band) all of it follows the back equally (HALF), so it never bends into a flag */
+const BAND=[.845,-.135],SMALL=.75,LIFTED=.5,HALF=.7;
+function lifted(o,g,from){const{c,P,n,hang}=tailed(o,g),N=c.attributes.normal=g.attributes.normal.clone(),[Y,Z]=BAND;
+  for(let i=0;i<n;i++){const y=P.getY(i)-Y,z=P.getZ(i)-Z,on=Math.min(1,Math.max(0,(from-P.getZ(i))/.001))*Math.min(1,Math.max(0,(.03-y)/.02)),t=LIFTED*on,q=1-(1-SMALL)*on,s=Math.sin(t),k=Math.cos(t),a=N.getY(i),b=N.getZ(i),d=Math.min(1,Math.max(0,(-.03-y)/.11))*on;
+    P.setXYZ(i,P.getX(i)*q,Y+(y*k-z*s)*q,Z+(y*s+z*k)*q);N.setXYZ(i,N.getX(i),a*k-b*s,a*s+b*k);hang(i,HALF*d*d*(3-2*d))}return c}
 /* A chain or ribbon round the neck, laid on the top that is worn, whatever it is: wherever it would sink into the cloth it comes up to lie on it, and it moves with that spot of the
    cloth. Beads and stones stay whole; a ribbon keeps its thickness. o: the part, g: its geometry, tops: the parts of the top */
 const LAID=['necklace','pearls','medal'],HIGHEST=.035;
@@ -131,7 +138,7 @@ export async function dress(body){
       for(const t of got[k].hide)off.add(t)}
     if(got.hair){const fits=['hat','eyewear'].filter(k=>got[k]&&got[k].fit),key='fit '+fits.map(k=>l[k].m).join(' ');for(const o of got.hair.parts){o.userData.full??=o.geometry;o.geometry=fits.length?(o.userData[key]??=fits.reduce((g,k)=>pressed(g,got[k].fit,got.hair.fit||undefined),o.userData.full)):o.userData.full;
       if(got.extra&&LONGHAIR[l.hair]&&PACKS.includes(l.extra.m)){const more=l.top&&PADDED.includes(l.top.m)?.0115:0,hood=!!l.top&&l.top.m==='hoodie';o.geometry=o.userData['tucked '+more+l.extra.m+hood+key]??=tucked(o.geometry,more,l.extra.m,hood)}
-      else if(got.extra&&l.hair==='E'&&TAIL[l.extra.m]&&!/band/.test(o.material.name))o.geometry=o.userData['swung '+l.extra.m+key]??=swung(o,o.geometry,got.hair.fit.tail,!!low,TAIL[l.extra.m]);
+      else if(got.extra&&l.hair==='E'&&TAIL[l.extra.m]&&!/band/.test(o.material.name))o.geometry=o.userData['swung '+l.extra.m+key]??=low?lifted(o,o.geometry,got.hair.fit.tail):swung(o,o.geometry,got.hair.fit.tail,TAIL[l.extra.m]);
       else if(got.extra&&LONGHAIR[l.hair]&&l.extra.m==='cape'){const thick=!!l.top&&PADDED.includes(l.top.m),q=got.extra.parts.find(q=>/main$/.test(q.material.name));q.userData.full??=q.geometry;o.geometry=o.userData['cape '+thick+key]??=draped(o,o.geometry,q,thick?(q.userData.over??=over(q.userData.full)):q.userData.full)}}}
     if(got.extra){const thick=l.top&&PADDED.includes(l.top.m);for(const o of got.extra.parts){o.userData.full??=o.geometry;const pack=PACKS.includes(l.extra.m),strap=/trim$/.test(o.material.name),far=(pack||RIDES.includes(l.extra.m)&&!/loop$/.test(o.material.name))&&LONGHAIR[l.hair]&&(pack?CARRY:LONGHAIR[l.hair]);o.geometry=thick&&(pack||!far)?(o.userData.over??=over(o.userData.full)):o.userData.full;
       if(far)o.geometry=o.userData['behind'+far+(pack&&thick)]??=behind(o.geometry,far,pack&&strap?l.extra.m==='satchel'?1:2:0);
