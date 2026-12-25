@@ -55,7 +55,8 @@ function rlLossHTML(p,b){b.tips=b.tips||null;if(b.ctx.friend||b.co||b.pv){b.tips
   return why?`<p class="muted">${why()}${help?'':' Upgrade gear, level up your champions, and try again.'}</p>${help}`:help}
 // a tapped tip: the fight closes, and the window where it can be done opens
 REALM_ACTIONS.rlTip=d=>{const R=rlUI(),b=R.b,t=b&&b.res&&b.tips.find(x=>x.k===d.v);if(!t)return;if(t.act==='craft')return REALM_ACTIONS.rlLossMake();
-  REALM_ACTIONS.rlbQuit();if(t.act==='summon')return rlMenuOpen('summon');rlMenuOpen('heroes');if(t.act==='team')return;R.hero=t.id;if(t.act==='gear'){R.modal={t:'gear',slot:t.at};R.gsel=t.g}render()};
+  REALM_ACTIONS.rlbQuit();if(t.act==='summon')return rlMenuOpen('summon');rlMenuOpen('heroes');if(t.act==='team')return;R.hero=t.id;if(t.act==='gear'){R.modal={t:'gear',slot:t.at};R.gsel=t.g}render();
+  const at=document.querySelector({tome:'#rlm-body [data-a="rlTome"]',skt:'#rlm-body .panel:has(>.stack>.rl-skill)'}[t.k]||'#none');if(at)at.scrollIntoView({block:t.k==='skt'?'start':'nearest'})};   // the page opens where the tome is used
 (function(){const e=document.createElement('style');e.textContent=`.rl-tips{width:min(460px,100%);text-align:left;display:grid;gap:8px;animation:rlTipIn .4s cubic-bezier(.2,1.4,.4,1)}
 .rl-tips h3{margin:0;text-align:center;color:#ffd23f}
 .rl-lns>*>i.rl-tipf,.rl-lns>*>i.rl-tipi{margin:0;width:34px;height:34px;display:grid;place-items:center;font-style:normal;font-size:20px}
