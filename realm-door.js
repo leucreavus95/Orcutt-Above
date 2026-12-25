@@ -36,10 +36,12 @@ function rlDoorPiece(p,r){const left=s=>rlRecipe(r,s).reduce((a,x)=>a+Math.max(0
 // the monsters of a land that drop a part, and their names: 'a golem or treant'
 const rlPartMons=(r,k)=>[...new Set(RL_REG[r].pool.map(m=>m[0]))].filter(m=>RL_PART[m]===k);
 const rlOneOf=L=>{const n=L.map(m=>RL_MON[m].n.toLowerCase()),s=n.length>1?n.slice(0,-1).join(', ')+' or '+n[n.length-1]:n[0];return(/^[aeiou]/.test(s)?'an ':'a ')+s};
-// where to fight for a part: in land r if one of its monsters that drop it is about today (which ones wander where changes every day), else in a land where one is
+// where to fight for a part: in land r if one of its monsters that drop it is about today (which ones wander where changes every day), else in the nearest land where one is
 const rlPartAbout=(r,k)=>{try{return RL3.f.contentWindow.__rlAbout(r,rlPartMons(r,k))}catch(e){return true}};   // the world isn't there yet: as if they were
-function rlPartLand(p,k,r){const L=Object.keys(RL_REGPART).filter(q=>rlRegOpen(p,q)&&rlPartMons(q,k).length),A=L.filter(q=>rlPartAbout(q,k)),sure=q=>RL_REGPART[q].includes(k);
-  return A.includes(r)?r:A.find(sure)||A[0]||(L.includes(r)?r:L.find(sure)||L[0]||'')}
+function rlPartLand(p,k,r){const L=Object.keys(RL_REGPART).filter(q=>rlRegOpen(p,q)&&rlPartMons(q,k).length),A=L.filter(q=>rlPartAbout(q,k)),at=Object.keys(RL_REG),
+    // best a land the student has been to, then one whose monsters always drop it, then the nearest, and of two just as near the earlier one
+    far=q=>Math.abs(at.indexOf(q)-at.indexOf(r)),been=q=>RL_NODES.some(n=>n.reg===q&&p.vis[n.id]),sure=q=>RL_REGPART[q].includes(k),near=Q=>[...Q].sort((a,b)=>been(b)-been(a)||sure(b)-sure(a)||far(a)-far(b)||at.indexOf(a)-at.indexOf(b))[0]||'';
+  return A.includes(r)?r:near(A)||(L.includes(r)?r:near(L))}
 // how to get a material in land r: what to do, how far it is, and what the marker looks for
 function rlMatStep(p,k,n,r){const M=RL_MAT[k],job=RL_JOBOF[M.t]||(M.t==='food'?'pick':''),q=job?r:rlPartLand(p,k,r)||r,of=`${q===p.pos[0]?'':` in ${RL_REG[q].n}`}: ${M.n} ${rlMatHave(p,k)}/${n}`;   // another land than the one the student is in is named
   return job?{d:`${{chop:'Chop trees',mine:M.t==='shard'?'Mine crystals':'Mine rocks',pick:'Pick bushes'}[job]}${of}`,go:job+':'+r+(job==='mine'?':'+k:'')}:{d:`Fight ${rlOneOf(rlPartMons(q,k))}${of}`,at:q+'0',go:`fight:${q}:${rlPartMons(q,k)}`}}
