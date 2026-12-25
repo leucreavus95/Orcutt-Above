@@ -34,6 +34,8 @@ const RL_SFX_FILE={
   'shot:water':{f:'water-burst',g:.8},
   'swing:turtle.1':{f:'wave-rush',at:.39,g:.6},'hit:turtle.1':{f:'wave-hit',g:.95},   // Kai's fist: the water rushes in, and breaks over the enemy
   'way:surf-up':{f:'wave-lift',g:.48,for:'turtle'},'way:surf-ride':{f:'wave-ride',g:.38,for:'turtle',fit:1},'way:surf-end':{f:'wave-land',at:.03,g:.6,for:'turtle'},   // his wave home
+  'charge:moth.1':{f:'nyx-dark',at:.62,g:.27},'shot:moth.1':{f:'nyx-blade',g:.48},'hit:moth.1':{f:'nyx-cut',g:.95},   // Nyx: the dark gathers, her blade swings, the cut lands
+  'swing:golem.1':{f:'golem-arm',at:.38,g:.48},'hit:golem.1':{f:'golem-fist',g:1.1},   // the golem's Slam: a heavy arm, then stone
   'charge:turtle.2':{f:'whirlpool',at:1.6,g:.8},   // while Kai spins
   'shot:phx.1':{f:'arrow-shot',g:.8},'hit:phx.1':{f:'arrow-hit',g:.9},   // the arrow leaves the bow, and lands
   'shot:glass':0,   // Lysa counts as ice, but throws glass
