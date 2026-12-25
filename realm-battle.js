@@ -455,7 +455,9 @@ html:has(#rlb){overflow:hidden}
 .rlb-res .rl-ritems{align-self:stretch}.rlb-res .rl-ritem{width:calc((100% - 16px)/3)}.rlb-xps{display:grid;grid-template-columns:1fr 1fr;align-self:stretch}}
 @media(max-width:1000px){.tw-chips.off{opacity:0}.rlb-tag.signed .rlb-nm{visibility:hidden}}
 /* a short upright phone: the Tower's signs are small and side by side, above the boss's name */
-@media(max-width:700px) and (min-height:501px) and (max-height:700px){.rlb .tw-chips{top:137px;left:8px;display:flex;gap:4px}.tw-chips .tw-chip{font-size:12px;gap:4px;padding:1px 8px 1px 3px;white-space:nowrap}.tw-chips .tw-ic{width:20px;height:20px}.tw-chips .tw-pips{gap:2px}.tw-chips .tw-pips i{width:8px;height:8px}}
+@media(max-width:700px) and (min-height:501px) and (max-height:700px){.rlb .tw-chips{top:137px;left:8px;display:flex;gap:4px}.tw-chips .tw-chip{font-size:12px;gap:4px;padding:1px 8px 1px 3px;white-space:nowrap}.tw-chips .tw-ic{width:20px;height:20px}.tw-chips .tw-pips{gap:2px}.tw-chips .tw-pips i{width:8px;height:8px}
+/* and the big words take the place of the turn order for as long as they stand, or they lie on a boss's face */
+.rlb .rlb-ult{top:92px}.rlb .rlb-order{transition:opacity .2s}.rlb:has(.rlb-ult:not(.bye)) .rlb-order{opacity:0}}
 /* choosing one of their own: above their names (rlbAllyTip) */
 .rlb .ally .rlb-sk .tip{bottom:calc(100% + var(--lift,10px))}
 /* on an upright phone: the skills are low, so the whole team stands above them */
