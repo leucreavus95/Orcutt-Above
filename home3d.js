@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Home Run Recess. What happens in the game is decided in home-rules.js; this draws it. */
-import * as P from './play-kit.js?v=202612251713';
-import * as Y from './play-yard.js?v=202612251713';
-import {newGame,pitchAt,PITCHER,FENCE,WALL,WINDOWS,BELL,POWERS,KIND,ZONE,HEARTS,BALLS,ROUNDS,bot,SKILL} from './home-rules.js?v=202612251713';
+import * as P from './play-kit.js?v=202612251725';
+import * as Y from './play-yard.js?v=202612251725';
+import {newGame,pitchAt,PITCHER,FENCE,WALL,WINDOWS,BELL,POWERS,KIND,ZONE,HEARTS,BALLS,ROUNDS,bot,SKILL} from './home-rules.js?v=202612251725';
 const {THREE,V,clamp,mix,ease,PI,TAU,J,SIZE,scene,camera,part,box,bar,rod,slab,mesh,paint,solid,mark,trail,puff,burst,sound,tone,hiss,say,pop,teach,men,kid,wear,run}=P;
 
 /* ---------- the field ---------- */

@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Pancake Tower. What counts is decided in pancake-rules.js; this draws it.
    The tower grows up from a breakfast table in the park; y = 0 is the top of the first pancake. Everything is made in code. */
-import {kit,failed,THREE,K,PI,TAU,V,clamp,mix,ease,J,near,noise,turnTo,LOOK,HOST,part,rod,ring,box,orb,bar,slab,flat,star,shift,solid,shiny,soft,mesh,texture,repeat} from './arcade-kit.js?v=202612251713';
-import {newGame,PLACES,POWERS,WAYS} from './pancake-rules.js?v=202612251713';
+import {kit,failed,THREE,K,PI,TAU,V,clamp,mix,ease,J,near,noise,turnTo,LOOK,HOST,part,rod,ring,box,orb,bar,slab,flat,star,shift,solid,shiny,soft,mesh,texture,repeat} from './arcade-kit.js?v=202612251725';
+import {newGame,PLACES,POWERS,WAYS} from './pancake-rules.js?v=202612251725';
 const col=c=>new THREE.Color(c),SIZE=1.7,GROUND=-4.2;
 
 /* ---------- pictures for the bar on top and the button ---------- */

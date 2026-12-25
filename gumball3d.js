@@ -1,7 +1,7 @@
 /* The look and the controls of Gumball Pop. The gumballs, the shots and the points are in gumball-rules.js; puzzle-kit.js has what all small puzzle games share.
    A gumball is 1 wide, x goes right from the left glass, y goes up. */
-import {THREE,P,V,clamp,mix,ease,TAU,J,any,CALM,seeded,part,join,ball,cube,rod,slab,flatSlab,canvas,texture,solid,star,starGeo,tone,hiss,notes,step5,FONT,PAPER,paintWood,makeKit} from './puzzle-kit.js?v=202612251713';
-import {newGame,N,H,DY,LINE,AT,MAX,JAW} from './gumball-rules.js?v=202612251713';
+import {THREE,P,V,clamp,mix,ease,TAU,J,any,CALM,seeded,part,join,ball,cube,rod,slab,flatSlab,canvas,texture,solid,star,starGeo,tone,hiss,notes,step5,FONT,PAPER,paintWood,makeKit} from './puzzle-kit.js?v=202612251725';
+import {newGame,N,H,DY,LINE,AT,MAX,JAW} from './gumball-rules.js?v=202612251725';
 const O='stroke="#1b2440" stroke-width="3"',gum=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" ${O}/>`,POW={
   line:{n:'Long aim',d:'See the whole way of your shot, bounces too',i:`<path d="M10 40L38 24 14 10" stroke="#2f8bff" stroke-width="5" stroke-dasharray="1 8"/>${gum(10,39,6,'#ff5a4d')}${gum(14,10,6,'#37c9a4')}`},
   bomb:{n:'Popping candy',d:'Every 8th gumball explodes',i:`<path d="M24 3l5 11 11-5-5 11 11 4-11 5 5 11-11-5-5 11-5-11-11 5 5-11-11-5 11-4-5-11 11 5z" fill="#ffc62e" ${O}/>${gum(24,24,7,'#ff5a4d')}`},
