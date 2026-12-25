@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Pencil Toss</title>
+<style>
+@font-face{font-family:Anton;src:url(art/rumble/anton.woff2) format('woff2');font-display:swap}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#5a1626;color:#fff;font:600 16px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#view{position:fixed;inset:0;touch-action:none}#view canvas{display:block;width:100%;height:100%}
+.hud{position:fixed;pointer-events:none;opacity:0;transition:opacity .3s;z-index:1}.live .hud{opacity:1}
+.big{font:400 42px/1 Anton,Impact,sans-serif;letter-spacing:.02em;text-shadow:0 2px 0 rgba(16,24,52,.6),0 0 12px rgba(16,24,52,.5);font-variant-numeric:tabular-nums}.sub{font-size:clamp(15px,1.5vw,20px);text-shadow:0 1px 3px rgba(16,24,52,.95),0 0 8px rgba(16,24,52,.7)}
+#hearts{left:12px;top:12px;display:flex;flex-wrap:wrap;gap:5px;max-width:30vw;background:rgba(16,24,52,.5);border-radius:12px;padding:6px 8px}#hearts svg{width:28px;height:28px;display:block;filter:drop-shadow(0 1px 3px rgba(16,24,52,.6))}#hearts svg.off{opacity:.3;filter:grayscale(1)}
+#mid{left:50%;top:12px;transform:translateX(-50%);text-align:center;white-space:nowrap}#line{margin-top:5px}
+#tools{position:fixed;right:12px;top:12px;display:flex;gap:6px;opacity:0;z-index:1}.live #tools{opacity:1}
+#tools button{width:38px;height:38px;border:0;border-radius:10px;background:rgba(16,24,52,.5);color:#fff;padding:9px;cursor:pointer}#tools svg{width:20px;height:20px;display:block;fill:currentColor}#mute[aria-pressed=true]{color:#ff8b98}#mute[aria-pressed=true] .w{display:none}#mute:not([aria-pressed=true]) .x{display:none}
+#banner{position:fixed;left:0;right:0;top:max(19%,104px);text-align:center;pointer-events:none;opacity:0;transform:translateY(10px);transition:opacity .2s,transform .2s;padding:0 16px;z-index:1}#banner.on{opacity:1;transform:none}#banner b{display:block;font:400 clamp(28px,5.4vw,50px)/1.1 Anton,Impact,sans-serif;text-shadow:0 3px 0 rgba(16,24,52,.6),0 0 22px rgba(16,24,52,.5)}#banner span{font-size:clamp(15px,2.2vw,20px);text-shadow:0 1px 4px rgba(16,24,52,.95),0 0 10px rgba(16,24,52,.6)}
+#hint{position:fixed;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:min(92vw,34em);background:#fff;color:#1b2440;border-radius:12px;padding:11px 18px;text-align:center;font-size:clamp(15px,2vw,19px);text-wrap:balance;pointer-events:none;z-index:1}
+.over{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;background:rgba(16,24,52,.7);text-align:center;overflow:auto;z-index:2}
+.over h1,.over h2{margin:0;font:400 clamp(34px,7.4vw,66px)/1.05 Anton,Impact,sans-serif}.over h2{font-size:clamp(24px,4.6vw,38px)}.over p{margin:0;max-width:38em;text-wrap:balance}#endinfo{font-size:clamp(16px,1.7vw,22px)}
+.how{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 22px;font-size:15px}.how kbd{background:#fff;color:#1b2440;border-radius:6px;padding:1px 8px;font:700 13px/1.6 system-ui,sans-serif;margin:0 5px}.how.t{display:none}.touch .how.k{display:none}.touch .how.t{display:flex}
+.btn{border:0;border-radius:12px;background:#ffc400;color:#1b2440;font:400 22px/1 Anton,Impact,sans-serif;padding:14px 34px;cursor:pointer}.btn:disabled{opacity:.6;cursor:default}.btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#load{width:200px;height:6px;border-radius:3px;background:rgba(255,255,255,.25);overflow:hidden}#bar{height:100%;width:4%;background:#ffc400;transition:width .3s}
+#start{justify-content:space-between;background:linear-gradient(rgba(16,24,52,.72),rgba(16,24,52,0) 30%,rgba(16,24,52,0) 50%,rgba(16,24,52,.88) 78%);padding:18px 16px 16px}#start .foot{display:flex;flex-direction:column;align-items:center;gap:12px}
+@media (min-aspect-ratio:1){#banner{right:46%;left:4%}}@media (max-aspect-ratio:1){#banner{top:14%}}#mid{background:rgba(40,12,30,.55);border-radius:12px;padding:7px 18px}#ammo{left:14px;top:62px;display:flex;flex-direction:column;gap:5px}#ammo i{display:block;width:44px;height:9px;border-radius:2px;background:linear-gradient(90deg,#ff8fa0 0 12%,#dfe4ee 12% 19%,#ffc62e 19% 78%,#f3d3a0 78%);clip-path:polygon(0 0,78% 0,100% 50%,78% 100%,0 100%);transition:opacity .15s}#ammo i.off{opacity:.22}#ammo.gold i.next{background:#fff3b0;box-shadow:0 0 8px #ffd23a}@media (max-height:430px){#ammo{top:60px;gap:3px}#ammo i{width:36px;height:7px}}
+@media (max-width:560px){.big{font-size:32px}#hearts svg{width:23px;height:23px}}
+@media (max-height:430px){#start p{display:none}#start h1{font-size:34px}.over{gap:9px}#hint{font-size:15px;padding:7px 14px;bottom:10px}#banner{top:21%}}
+</style></head>
+<body>
+<div id="view"></div>
+<div class="hud" id="hearts" role="img"></div>
+<div class="hud" id="mid"><div class="big" id="points">0</div><div class="sub" id="line"></div></div><div class="hud" id="ammo" aria-hidden="true"></div>
+<div id="tools"><button id="mute" aria-label="Turn sound off"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9z"/><path class="w" d="M15 8a5 5 0 0 1 0 8M17.5 5a9 9 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="2"/><path class="x" d="m15 9 6 6m0-6-6 6" stroke="currentColor" stroke-width="2.4"/></svg></button><button id="pausebtn" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button></div>
+<div id="banner" aria-live="polite"></div><div id="hint" hidden></div>
+<div class="over" id="paused" hidden><h2>Paused</h2><button class="btn" id="resume">Keep going</button></div>
+<div class="over" id="end" hidden><h2 id="endtitle"></h2><h1 id="endscore"></h1><p id="endinfo"></p><button class="btn" id="again" hidden>Play again</button></div>
+<div class="over" id="start"><h1>Pencil Toss</h1><div class="foot"><p>Throw your pencils into the spinning wheel. Hit the wheel, not another pencil!</p>
+<div class="how k"><span>Throw<kbd>Space</kbd>or click</span></div>
+<div class="how t"><span>Tap anywhere to throw</span></div>
+<button class="btn" id="go" disabled>Loading</button><div id="load"><div id="bar"></div></div></div></div>
+<script type="module" src="./pencil3d.js?v=202612251036"></script>
+</body></html>

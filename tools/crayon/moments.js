@@ -1,0 +1,18 @@
+// What only Crayon Factory can do, for tools/kit/play.js, site.js and card.js
+const kit='const R=await import("/grow-kit.js"),H=await import("/crayon-rules.js");const all=["d2","paint","d3","motor","sharp","help","glitter","d4","box"],go=(n=0,money=0)=>{const g=fresh(R.seeded(4));T.A.bot=null;g.jamIn=99;for(const k of all.slice(0,n)){g.money=1e6;const p=H.PADS[k];g.x=p[0];g.z=p[1];g.step(1/60,0,0,false)}g.money=money;g.events=[];g.x=1;g.z=1.5;run(.05);return g},at=(g,x,z)=>{g.x=x;g.z=z};';
+module.exports={page:'crayon3d.html',test:'CRAYON',name:'Crayon Factory',apart:'#goal,#blow',fits:'#goal,.touch #blow',steer:{at:()=>[T.G.x,T.G.z],wait:0},
+ list:[['pressing at a dropper makes more crayons',kit+'const g=go();at(g,-7,-1.2);run(.1);window.n0=g.items.length','T.G.items.length>n0+3','crank','',async({p,T})=>{if(T){await p.evaluate(()=>{const b=document.getElementById('blow');b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:7}));run(2);b.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:7}))})}else{const s=await p.evaluate(()=>T.A.onScreen(-7,.2,-1.4));await p.mouse.move(...s);await p.mouse.down();await p.evaluate(()=>run(2));await p.mouse.up()}}],
+ ['Space presses too',kit+'const g=go();at(g,-7,-1.2);run(.1);window.n0=g.items.length','T.G.items.length>n0+2','','mouse',async({p})=>{await p.keyboard.down('Space');await p.evaluate(()=>run(1.6));await p.keyboard.up('Space')}],
+ ['crayons are sold at the end',kit+'const g=go();g.items=[{s:H.L-.3,v:2,k:0,c:1,h:0}];run(.4)','T.G.pile===2&&T.G.sold===1'],
+ ['the coins are picked up',kit+'const g=go();g.pile=50;at(g,H.CASH[0],H.CASH[1]);run(.1)','T.G.money===50&&T.G.pile===0','cash'],
+ ['a button builds a machine',kit+'const g=go(0,40);at(g,...H.PADS.d2);run(.8)','T.G.own.d2&&T.G.money===5&&T.G.mach.length===2','built'],
+ ['no money, no machine',kit+'const g=go(0,20);at(g,...H.PADS.d2);run(.5)','!T.G.own.d2&&T.G.money===20'],
+ ['machines make a crayon worth more',kit+'const g=go(9);g.items=[{s:.4,v:2,k:0,c:1,h:0}];for(const m of g.mach)m.t=99;run(7,()=>g.items.length===0)','T.G.pile===32'],
+ ['a jam stops the belt',kit+'const g=go(2);g.mach.find(m=>m.k==="paint").jam=3;run(9)','T.G.items.length>10&&T.G.sold<8','jam'],
+ ['three hits fix it',kit+'const g=T.G;at(g,.8,-1.3);T.A.bot=()=>[0,0,true];run(1.3);T.A.bot=null','!T.G.mach.find(m=>m.k==="paint").jam'],
+ ['the helper fixes a jam alone',kit+'const g=go(6);at(g,-8,4);g.mach.find(m=>m.k==="sharp").jam=3;run(6)','T.G.help&&!T.G.mach.find(m=>m.k==="sharp").jam','help'],
+ ['the hatch and the belt are solid',kit+'const g=go();at(g,-3.6,.4);T.A.bot=()=>[0,1,false];run(1);window.z1=g.z;at(g,2,0);T.A.bot=()=>[0,-1,false];run(1);T.A.bot=null','z1<1.6&&T.G.z>-1.6'],
+ ['the whole factory runs',kit+'const g=go(9);at(g,-1.6,-1.2);T.A.bot=()=>[0,0,true];run(11);T.A.bot=null','T.G.sold>15&&T.G.pile>500','full'],
+ ['the giant crayon wins',kit+'const g=go(9,16000);at(g,...H.PADS.big);run(3.4)','T.G.won&&T.G.phase==="done"','won'],
+ ['the bell ends it',kit+'const g=go();g.left=.2;run(1)','T.G.phase==="over"&&!T.G.won']],
+ card:`const R=await import('/grow-kit.js'),H=await import('/crayon-rules.js');T.begin();const g=T.G=T.newGame(R.seeded(3));g.jamIn=99;const r=T.R.render;T.R.render=()=>{};for(const k of['d2','paint','d3','motor','sharp','help','glitter','d4','box']){g.money=1e6;g.x=H.PADS[k][0];g.z=H.PADS[k][1];g.step(1/60,0,0,false)}g.help=null;Object.assign(g,{x:2.1,z:-.75,yaw:0});T.A.bot=()=>[0,0,false];for(let i=0;i<620;i++)T.advance(1/60);T.A.bot=()=>[.02,.3,false];for(let i=0;i<9;i++)T.advance(1/60);T.R.render=r;T.advance(1/60);view([1.6,4.3,8.2],[1.7,1.1,-2.0],33)`};
