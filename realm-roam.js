@@ -6,16 +6,17 @@
        hear(fn)   fn gets every message {k:'rb', e:...}      say(m)   sends one      me()   this student's id
        ask()      a new question {topic, q, c: [answers as HTML], a: index of the right one, slow}
        card(on)   the scores are up or not
+       live()     is it the live server that keeps the fight
        now()      the time by the clock of whoever keeps the fight: he walks by it
        told(ok)   the answer, for the student's own math count   fight(on)   they are in it or not, so the page can tidy its own things away
    A.boss: a line of ROAMERS
    Nothing here decides anything, except whether this student stood in the way.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {redCircles} from './realm-danger.js?v=202612250136';
-import {makeZones} from './realm-roamzones.js?v=202612250136';
-import {makeHelpers} from './realm-helpers.js?v=202612250136';
-import {RB,ROAMERS,roamAt,LANE,lanes} from './realm-roamrules.js?v=202612250136';
+import {redCircles} from './realm-danger.js?v=202612250211';
+import {makeZones} from './realm-roamzones.js?v=202612250211';
+import {makeHelpers} from './realm-helpers.js?v=202612250211';
+import {RB,ROAMERS,roamAt,LANE,lanes} from './realm-roamrules.js?v=202612250211';
 const {min,max,hypot,atan2,sin,cos,abs,PI,round,ceil,random}=Math,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),ease=x=>{x=min(1,max(0,x));return x*x*(3-2*x)};
 const GLOW=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,1,32,32,31);g.addColorStop(0,'#fff');g.addColorStop(.25,'rgba(255,255,255,.85)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})();
 const DUST=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');for(let i=0;i<14;i++){const a=i*2.4,r=i*1.1,g=x.createRadialGradient(32+cos(a)*r,32+sin(a)*r,1,32+cos(a)*r,32+sin(a)*r,15);g.addColorStop(0,'rgba(255,255,255,.3)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64)}return new THREE.CanvasTexture(c)})();
@@ -111,7 +112,7 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
   // the villagers who come along while few students are here
   const crew=helpers&&helpers(boss0.reg),help=crew&&crew.looks.length?makeHelpers({scene,camera,me,folk,...crew,heightAt,walkable,pushOut:API.pushOut,boss:()=>({x:bx,z:bz}),red,safe:()=>zones.safe()}):null;
   const zones=makeZones({scene,heightAt,me,add,glow,puff,stones,shake:k=>{shake=max(shake,k)}});
-  function hurt(){const t=performance.now();if(!fight||t<down)return;down=t+RB.downFor;door.say({a:'hurt'});me.vx=me.vz=0;act('floor');shake=.6;flash=.5}
+  function hurt(){const t=performance.now();if(!fight||line||t<down)return;down=t+RB.downFor;door.say({a:'hurt'});me.vx=me.vz=0;act('floor');shake=.6;flash=.5}
   const isNpc=id=>/^npc\d$/.test(id);
   // light from a student's hand to the boss
   function bolt(m){const b=bodyOf(m.id),c=color(m.id),mine=m.id===door.me(),npc=isNpc(m.id);if(npc&&(!b||!b.emo||b.down>0||b.speed>.8)||!b&&npc)return;if(!b||!boss)return land(m,c);
@@ -155,8 +156,8 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
   /* ---------- the question ---------- */
   const qb=$('.rb-q');
   function ask(){Q=door.ask();Q.t0=performance.now();Q.T=Q.slow?30e3:20e3;Q.pick=null;lock=0;qb.classList.remove('lock');qb.querySelector('p').innerHTML=Q.q;qb.querySelector('small span').textContent=Q.topic;const a=qb.querySelector('.rb-a');{const n=max(...Q.c.map(c=>c.replace(/<[^>]*>/g,'').length));qb.classList.toggle('long',n>13);qb.classList.toggle('brief',n<6)};a.innerHTML=Q.c.map((c,i)=>`<button type="button" data-i="${i}"><kbd>${i+1}</kbd>${c}</button>`).join('')}
-  let miss=0;
-  function pick(i){const t=performance.now();if(!fight||!Q||Q.pick!=null||t<down||!(i<Q.c.length))return false;Q.pick=i;const ok=i===Q.a,q=max(0,1-(t-Q.t0)/Q.T);door.say({a:'ans',ok,q});door.told(ok);miss=ok?0:miss+1;lock=t+(ok?RB.again+250:RB.wrong[min(miss,RB.wrong.length)-1]+150);qb.classList.add('lock');
+  let miss=0,line=false;   // line: the connection broke in the middle of the fight
+  function pick(i){const t=performance.now();if(!fight||line||!Q||Q.pick!=null||t<down||!(i<Q.c.length))return false;Q.pick=i;const ok=i===Q.a,q=max(0,1-(t-Q.t0)/Q.T);door.say({a:'ans',ok,q});door.told(ok);miss=ok?0:miss+1;lock=t+(ok?RB.again+250:RB.wrong[min(miss,RB.wrong.length)-1]+150);qb.classList.add('lock');
     [...qb.querySelectorAll('button')].forEach((b,j)=>{if(j===Q.a)b.classList.add('yes');else if(j===i)b.classList.add('no')});return true}
   qb.addEventListener('pointerdown',e=>e.stopPropagation());qb.addEventListener('click',e=>{const b=e.target.closest('button');if(b){b.blur();pick(+b.dataset.i)}});
   addEventListener('pointerdown',()=>{cam=performance.now()+2500},true);addEventListener('keydown',e=>{if(e.code==='KeyQ'||e.code==='KeyE')cam=performance.now()+2500});
@@ -169,9 +170,9 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
     const W=innerWidth,H=innerHeight,side=!fight||!document.body.classList.contains('touch')?0:H>W?1:H<=480?2:0,v=side?side+' '+W+' '+H:'0';if(v!==view){view=v;if(side)camera.setViewOffset(W,H,side===2?round(W*.15):0,side===1?-round(H*.13):0,W,H);else camera.clearViewOffset()}if(!S)return;
     el.classList.toggle('stone',!!S.stone);el.classList.toggle('weak',weak>0);$('.rb-top').style.display=near||fight?'':'none';if(near||fight){{const b=$('.rb-top b'),t=small()?short:name;if(b.textContent!==t)b.textContent=t}const s=max(0,left/1000|0);$('.rb-top span').textContent=S.on==='fight'?(s/60|0)+':'+String(s%60).padStart(2,'0'):'';const k=max(0,S.hp/S.top);$('.rb-hp i').style.transform=$('.rb-hp u').style.transform=`scaleX(${k})`;$('.rb-hp').setAttribute('aria-valuenow',round(k*100));$('.rb-hp em').textContent=S.hp.toLocaleString('en-US')+' / '+S.top.toLocaleString('en-US')}
     const my=S.who.find(w=>w.id===door.me());
-    const note=S.stone?test.on.replace('{n}',S.stone.need-S.stone.got):weak>0?test.off.replace('{s}',Math.ceil(weak)):!fight?(S.on==='fight'?'A fight is on. Come closer to join in':on&&on.meadow<0?`On the move. The next stop is in ${on.left>9e4?Math.round(on.left/6e4)+' minutes':round(on.left/1000)+' s'}`:'A boss for the whole class. Come closer to fight it'):my&&my.streak>1?`${my.streak} right in a row: +${round(min(RB.most,my.streak*RB.streak)*100)}% damage`:'',noteB=$('.rb-note');if(noteB.textContent!==note)noteB.textContent=note;   // written only when it changes: writing makes the page lay itself out again
-    const L=S.on==='fight'?[...S.who].sort((a,b)=>b.dmg-a.dmg):[],tiny=small(),show=tiny?L.filter((w,i)=>i<3&&(i<2||L.findIndex(w=>w.id===door.me())<3)||w.id===door.me()):L.slice(0,6),h=show.map(w=>`<div class="${w.id===door.me()?'me':''}${w.in?'':' out'}"><i style="font-style:normal;opacity:.7">${L.indexOf(w)+1}</i><span></span><b>${w.dmg.toLocaleString('en-US')}</b></div>`).join('');const key=h+tiny+L.map(w=>w.n);if(key!==listed){listed=key;const l=$('.rb-list'),at=tiny?qb:el;if(l.parentNode!==at)at.append(l);l.innerHTML=h;l.style.display=!h?'none':tiny?'flex':'';l.querySelectorAll('span').forEach((s,i)=>{s.textContent=tiny?show[i].n.split(' ')[0]:show[i].n})}
-    if(fight&&Q){const u=Q.pick==null?max(0,1-(now-Q.t0)/Q.T):0;qb.querySelector('.bar i').style.transform=`scaleX(${u})`;const i=qb.querySelectorAll('small span')[1],t=now<down?'Knocked down!':Q.pick!=null&&Q.pick!==Q.a?`Next question in ${max(1,Math.ceil((lock-now)/1000))} s`:Q.pick!=null?'Right!':u>0?'Quick answers hit harder':'Take your time';if(i.textContent!==t)i.textContent=t;qb.classList.toggle('lock',Q.pick!=null||now<down)}
+    const note=line&&fight?'Connection lost. Getting you back in…':S.stone?test.on.replace('{n}',S.stone.need-S.stone.got):weak>0?test.off.replace('{s}',Math.ceil(weak)):!fight?(S.on==='fight'?'A fight is on. Come closer to join in':on&&on.meadow<0?`On the move. The next stop is in ${on.left>9e4?Math.round(on.left/6e4)+' minutes':round(on.left/1000)+' s'}`:'A boss for the whole class. Come closer to fight it'):my&&my.streak>1?`${my.streak} right in a row: +${round(min(RB.most,my.streak*RB.streak)*100)}% damage`:'',noteB=$('.rb-note');if(noteB.textContent!==note)noteB.textContent=note;   // written only when it changes: writing makes the page lay itself out again
+    const L=S.on==='fight'?[...S.who].sort((a,b)=>b.dmg-a.dmg):[],tiny=small(),show=tiny?L.filter((w,i)=>i<3&&(i<2||L.findIndex(w=>w.id===door.me())<3)||w.id===door.me()):L.slice(0,6),h=show.map(w=>`<div class="${w.id===door.me()?'me':''}${w.in&&!w.idle?'':' out'}"><i style="font-style:normal;opacity:.7">${L.indexOf(w)+1}</i><span></span><b>${w.dmg.toLocaleString('en-US')}</b></div>`).join('');const key=h+tiny+L.map(w=>w.n);if(key!==listed){listed=key;const l=$('.rb-list'),at=tiny?qb:el;if(l.parentNode!==at)at.append(l);l.innerHTML=h;l.style.display=!h?'none':tiny?'flex':'';l.querySelectorAll('span').forEach((s,i)=>{s.textContent=tiny?show[i].n.split(' ')[0]:show[i].n})}
+    if(fight&&Q){const u=Q.pick==null?max(0,1-(now-Q.t0)/Q.T):0;qb.querySelector('.bar i').style.transform=`scaleX(${u})`;const i=qb.querySelectorAll('small span')[1],t=line?'Waiting for the connection':now<down?'Knocked down!':Q.pick!=null&&Q.pick!==Q.a?`Next question in ${max(1,Math.ceil((lock-now)/1000))} s`:Q.pick!=null?'Right!':u>0?'Quick answers hit harder':'Take your time';if(i.textContent!==t)i.textContent=t;qb.classList.toggle('lock',line||Q.pick!=null||now<down)}
     const inside=fight&&now>=down&&marks.some(m=>hypot(me.x-m.x,me.z-m.z)<m.r+.1),w=inside?'Move out of the circle!':fight&&zoned.say&&now>=down?zoned.say:fight&&jumpNow>0&&me.jy<=0&&now>=down?'Jump!':'';const we=$('.rb-warn');if(w)we.textContent=w;we.classList.toggle('on',!!w);$('.rb-red').classList.toggle('on',flash>0||inside)}
   function finish(m){fight=false;m.quit=!m.won&&left>2000;if(help)help.tell(m.won?'won':'lost');const mine=m.rows.find(r=>r.id===door.me());for(const k of marks.splice(0))k.off=true;zones.clear();if(m.won){play('down',.8,true);shake=.7}else if(boss){// he turns his back on them and goes, as far as his meadow is open
       const h=boss0.stops.map(s=>s.at).reduce((a,c)=>hypot(c[0]-bx,c[1]-bz)<hypot(a[0]-bx,a[1]-bz)?c:a),far=h[2]-3;let w=atan2(bx-me.x,bz-me.z),x=bx+sin(w)*9,z=bz+cos(w)*9;const o=hypot(x-h[0],z-h[1]);if(o>far){x=h[0]+(x-h[0])*far/o;z=h[1]+(z-h[1])*far/o}
@@ -185,12 +186,14 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
     e.classList.add('on');door.card(true);e.querySelector('button').onclick=()=>{e.classList.remove('on');door.card(false);ended=null}}
   $('.rb-end').addEventListener('pointerdown',e=>e.stopPropagation());
   /* ---------- messages ---------- */
-  const hear=m=>{const now=performance.now();if(m.e==='s'){const old=S;S=m;
+  const hear=m=>{const now=performance.now();if(m.e==='line'){line=true;later=[];leaps=[];hold=null;for(const k of marks.splice(0))k.off=true;zones.clear();return}
+    if(m.e==='s'){const old=S,cut=line;line=false;S=m;
     if(m.go)m.go.t0=now-m.go.gone;
       // the leap or run he is in goes on as it is, with how it looks; and once the fight is over he stays where he is seen
       if(m.go&&old&&old.go&&(/beaten|gone/.test(m.on)||hypot(m.go.b[0]-old.go.b[0],m.go.b[1]-old.go.b[1])<.1))m.go=old.go;left=m.left;weak=m.weak/1000;const mine=m.who.find(w=>w.id===door.me()),was=fight;fight=m.on==='fight'&&!!mine&&mine.in;
       if(m.on==='roam'||m.on==='fight'){if(!boss||boss.userData.go){away();make()}if(mode==='down')mode=''}
       if(fight&&!was){if(ride().on)ride().toggle();miss=0;Q=null;ask();cam=0;say('Answer to attack. Walk to dodge!',3200)}
+      if(cut&&was&&!fight&&m.on==='roam')say(door.live()?'The fight ended while your connection was gone.':'The connection is still gone. You can fight here alone until it is back.',5200);
       if(was&&!fight&&m.on==='fight')say('You walked away from the fight. Go back and join again: your damage still counts.',4200);
       for(const s of m.shards)shard(s);for(const i of[...shards.keys()])if(!m.shards.some(s=>s.i===i)){scene.remove(shards.get(i));shards.delete(i)}return}
     if(m.e==='end'&&m.ago!=null){const mine=m.rows.find(r=>r.id===door.me());if(mine)ended={t:now+600,m,mine};return}   // it ended while this student was not connected
