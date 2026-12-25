@@ -119,7 +119,7 @@ RL_MAIN.push(
  {id:'blank',node:'a8',n:'The Story Nobody Finished',d:'The Blank uses every trick you have met on the way here. Every right answer writes one line of its story back.',rw:{xp:170,gems:300,gold:29000,core:['a',2]},pick:'a3',flag:'ch7',item:'Lost chapter 7: The Story Nobody Finished',scene:'blank'},
  {id:'lastline',talk:'lastline',at:'a8',xy:RL_LASTLINE(),n:'The Last Line',d:'The Blank stands still and waits. Walk up to it and choose how its story ends.',rw:{xp:60,gems:200},scene:'epilogue'});
 RL_TALK.epilogue=[['odette','Seven chapters. I never thought I would see them on one shelf.'],['odette','I told you that you were the last Keeper. I was wrong about that. Everybody who reads is one.']];
-RL_STORYITEMS.push(['key7','Key to the Unwritten Wing'],['page1','The first page of the Blank'],['ch7','Lost chapter 7 of 7']);
+RL_STORYITEMS.push(['key7','Key to the Unwritten Wing','Opens the labyrinth in the Unwritten Wing.'],['page1','The first page of the Blank','Makes the lines you write stay.'],['ch7','Lost chapter 7 of 7','A torn page from the missing book.']);
 Object.assign(RL_PICKS,{a1:{r:'rare',o:[[11,'spd','scribe'],[9,'cr','scribe'],[7,'hp','scribe']]},a2:{r:'epic',o:[[3,'cr','scribe'],[8,'def','scribe'],[1,'spd','scribe']]},a3:{r:'epic',o:[[6,'atk','scribe'],[10,'hpP','scribe'],[0,'res','scribe']]},
   books:{r:'legendary',o:[[3,'cr','scribe'],[5,'hpP','scribe'],[2,'atkP','scribe']]}});
 

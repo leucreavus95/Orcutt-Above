@@ -36,6 +36,9 @@ function rlTipList(p,b){
 // lines without a way to go: what else decided this fight. High in the Tower monsters stand above the highest level, so a team of level 50 isn't told to level up
 function rlTipFacts(p,b){const out=[],q=rlFought(p,b),foe=Math.max(0,...b.B.side[1].map(u=>u.lv||0)),T=rlSimTeam(p),lv=T.length?Math.floor(T.reduce((a,id)=>a+p.heroes[id].lv,0)/T.length):0;
   if(q.tot>=3&&q.ok/q.tot<.7)out.push({k:'math',ic:rlTipIcon('✏️'),n:'Right answers hit harder',v:`${q.ok}/${q.tot}`,pct:q.ok/q.tot});
+  // ten Skill Tomes of the color below, and the gold, for a champion who has none of the own color
+  const up=T.map(id=>Math.min(5,RL_H[id].r)).find((r,i)=>r>1&&!rlSktHave(p,r)&&rlBindMax(p,r)>0&&p.heroes[T[i]].sk.some((v,k)=>v<rlSkMax(T[i],k)));
+  if(up)out.push({k:'bind',ic:rlTipIcon(RL_ICON['sk'+up]),n:`Combine ${RL_BINDN} ${RL_SKTN[up-1].toLowerCase()} tomes into 1 ${RL_SKTN[up].toLowerCase()} at a workbench`,v:'<span class="good">+10%</span>'});
   if(!rlTipEarly(p)&&lv<foe&&T.some(id=>p.heroes[id].lv<rlMaxLv(id)))out.push({k:'level',ic:rlTipIcon('⭐'),n:'Win easier fights to level up',v:`${lv}/${foe}`,pct:lv/foe});
   return out}
 // a fight that started dark or cold: that decided it more than anything else, so it stands first

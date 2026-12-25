@@ -81,8 +81,8 @@ const RL_MON3D={treant:{tall:252,view:[800,630,390,466]},golem:{tall:236,view:[4
   drake:{tall:213,view:[500,450,292,284]},specter:{tall:218,view:[370,455,248,300]},wisp:{tall:215,view:[400,530,268,372]},owl:{tall:205,view:[345,480,198,328]},imp:{tall:205,view:[550,532,275,468]},leviathan:{tall:270,view:[1240,770,620,550]},frostfang:{tall:280,view:[830,480,415,330]},arbiter:{tall:290,view:[470,490,235,385]},wraith:{tall:290,view:[520,470,260,372]},crab:{tall:160,view:[504,346,252,262]},inkling:{tall:212,view:[560,470,280,330]},papergolem:{tall:236,view:[1000,560,500,400]}};
 // the region a battle is in decides a monster's color; without a region (tower, arena) his element does
 function rlFoeReg(el){const b=rlUI().b,x=b&&b.ctx||{},r=x.reg||(x.kind==='tower'?'':String(x.node||x.camp||x.maze||'')[0]);return typeof RL_REG!=='undefined'&&RL_REG[r]?r:{fire:'e',water:'t',wind:'g',light:'l',dark:'d'}[el]||'g'}
-// how he waits: under water; with his verdict ready, or lowered and open; with the Blank Page ready, reading (the group fight), or hidden in the mist (the clips are named the same)
-const rlMonRest=u=>STILL?'pose':u.deep&&u.deep.under?'under':u.judge?u.judge.due?'wind':u.judge.open?'open':'pose':u.id==='wraith'&&u.wipe?u.wipe.due?'wind':u.wipe.read?'read':rlHas(u,'mist')?'mist':'pose':u.tale&&u.tale.read?'read':'pose';
+// how he waits: under water, or with his belly open (the group fight); with his verdict ready, lowered and open, or listening (the group fight); with the Blank Page ready, reading (the group fight), or hidden in the mist (the clips are named the same)
+const rlMonRest=u=>STILL?'pose':u.deep&&u.deep.under?'under':u.deep&&u.deep.open?'belly':u.judge?u.judge.due?'wind':u.judge.open?u.judge.co?'listen':'open':'pose':u.id==='wraith'&&u.wipe?u.wipe.due?'wind':u.wipe.read?'read':rlHas(u,'mist')?'mist':'pose':u.tale&&u.tale.read?'read':'pose';
 // the same, but a dark paper golem wears the dark color in every land
 const rlFoeSkin=u=>u.id==='papergolem'&&u.el==='dark'?'d':rlFoeReg(u.el);
 const isFoe=id=>id.startsWith('m:');

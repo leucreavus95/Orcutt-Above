@@ -158,5 +158,5 @@ const RlComic=(()=>{
     if(o.delay)shown=setTimeout(show,o.delay);else show();return H}
   // once a student is in, the first picture comes quietly, so the first wait has it
   const idle=setInterval(()=>{try{if(ui.mode!=='student')return}catch(e){return}clearInterval(idle);setTimeout(ahead,1500)},2000);
-  return{MIN,open,ahead:()=>{style();ahead()},get:id=>ON.get(id)||null,SCENES}})();
+  return{MIN,open,get busy(){return ON.size>0},ahead:()=>{style();ahead()},get:id=>ON.get(id)||null,SCENES}})();
 window.RlComic=RlComic;

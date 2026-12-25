@@ -42,6 +42,10 @@ const rlMkWorth=x=>rlMkVal(x)*rlVilRate(x)/100;
 const rlMkFair=(a,b)=>{const q=rlMkWorth(a)/rlMkWorth(b);return q<=RL_MKFAIR+1e-9&&q>=1/RL_MKFAIR-1e-9};
 
 /* ---------- offers: Firestore on the site, this browser's storage in a local copy ---------- */
+// news for the student waits until no loading picture lies over the page (RlComic.busy), or it would be gone before anybody could read it. Two at once come one after the other
+const RLTELL={l:[],on:false};
+function rlTell(msg){RLTELL.l.push([ui.sId,msg]);if(RLTELL.on)return;RLTELL.on=true;(function go(){while(RLTELL.l.length&&RLTELL.l[0][0]!==ui.sId)RLTELL.l.shift();if(!RLTELL.l.length){RLTELL.on=false;return}
+  if(typeof RlComic!=='undefined'&&RlComic.busy)return void setTimeout(go,250);toast(RLTELL.l.shift()[1],null,5000);setTimeout(go,5000)})()}
 const RLMK={list:[],on:'',st:'',un:null,seen:{},busy:false,unv:null};
 const rlMkLive=()=>store.kind==='live'&&typeof LIVE!=='undefined'&&!!LIVE.db;
 function rlMkParse(id,d){try{const give=rlMkClean(JSON.parse(d.give)),want=rlMkClean(JSON.parse(d.want));return give&&want&&give.k!=='gold'&&want.k==='gold'&&(d.st==='open'||d.st==='sold')?{id,sid:d.sid,cid:d.classId,isle:d.isle||d.classId,name:String(d.name||'').slice(0,60),who:String(d.who||'').slice(0,60),give,want,st:d.st,by:d.by||null,t:+d.t||0}:null}catch(e){return null}}
@@ -53,7 +57,7 @@ function rlMkGot(docs){RLMK.st='on';RLMK.list=docs.map(([id,d])=>rlMkParse(id,d)
   if(news.length&&!RLMK.busy){const n=news.length,o=news[0],what=n>1?`${n} of your sales went through.`:`${rlMkBuyer(o)} bought your ${rlMkWhat(o.give)}.`;
     // at the stand the sale is right there to collect, so a line in the window says it, and nothing lies over the price
     if(rlMkShown())Object.assign(rlUI().modal,{note:what,bad:false});
-    else toast(`${what} Collect ${n>1?'your gold':rlMkName(o.want)} at the trading stand in a shop.`)}
+    else rlTell(`${what} Collect ${n>1?'your gold':rlMkName(o.want)} at the trading stand in a shop.`)}
   // somebody else was faster while this student still reads "Buy it?": the question goes away and the window says why
   const q=ui.modal,M=rlUI().modal;if(q&&q.offer&&!RLMK.list.some(o=>o.id===q.offer&&o.st==='open')){ui.modal=null;if(M)Object.assign(M,{note:RL_MKGONE,bad:true});render();return}
   rlMkNews()}
@@ -142,8 +146,11 @@ const rlMkTile=({icon,name,sub='',btn='',cls='',tip=''})=>`<div class="rlk-t ${c
 const rlFull=n=>Math.floor(n).toLocaleString('en-US');   // every digit: with "52k" a small purchase would change nothing to see
 const rlMkCost=n=>`${RL_ICON.gold} ${rlNum(n)}`;
 const RL_MKGONE='That one is gone. It was just sold or taken back.';
+const RL_MKNOLINE='No internet connection. You can trade again when it’s back.',rlMkCut=()=>rlMkLive()&&rlMkOff();   // no step begins without a line: it could only fail after a long wait
+// the line was lost or is back (lineCheck in index.html): the window says so, and what it said about the connection goes away
+function rlMkLine(){const M=rlUI().modal;if(!rlMkShown())return;if(!LINE.lost&&M.net)Object.assign(M,{note:'',net:false});rlMkNews()}
 const RL_MKBUSY={rlMkBuy:'Buying…',rlVilGet:'Buying…',rlMkFetch:'Collecting…',rlMkPost:'Selling…'},rlMkWait=(a,v='')=>RLMK.busy&&RLMK.at===a+v?`<i class="rlx-w"></i>${RL_MKBUSY[a]}`:'';   // on the button that was pressed, until the answer is there
-const rlMkBtn=(a,v,l,on,pri,aria)=>(on=on&&!RLMK.busy,l=rlMkWait(a,v)||l,`<button class="btn${pri&&on?' pri':''}" data-a="${a}" data-v="${esc(String(v))}" ${on?'':'disabled'}${aria?` aria-label="${esc(aria)}"`:''}>${l}</button>`);
+const rlMkBtn=(a,v,l,on,pri,aria)=>(on=on&&!RLMK.busy&&!rlMkCut(),l=rlMkWait(a,v)||l,`<button class="btn${pri&&on?' pri':''}" data-a="${a}" data-v="${esc(String(v))}" ${on?'':'disabled'}${aria?` aria-label="${esc(aria)}"`:''}>${l}</button>`);
 // the same goods together, the cheapest of them first; gear comes last
 const rlMkRank=o=>o.give.k==='gear'?1e6+rlMkVal(o.give):Object.keys(RL_MAT).indexOf(o.give.m)*1000+Math.min(999,o.want.n/o.give.n/10);
 // what classmates sell. The filter only shows when there is a lot of both kinds
@@ -161,22 +168,22 @@ function rlMkMake(s,p,M){if(rlMkMine(s.id).length>=RL_MKMAX)return'';
   if(!mats.length&&!gear.length)return'<div class="rlk-none"><p>Nothing to sell yet.</p></div>';
   return`<div class="rlk-make"><div class="rlk-grid">${mats.map(k=>`<button class="rlk-c" data-a="rlMkSet" data-v="${k}" aria-pressed="${!!a&&a.m===k}" title="${esc(rlMkMatN(k))}" aria-label="${esc(rlMkMatN(k))}">${rlMatIcon(k)}<span>${esc(rlMkMatN(k))}</span><b class="num">${rlMatHave(p,k)}</b></button>`).join('')}${gear.map(g=>`<button class="rlk-c" data-a="rlMkGear" data-v="${g.i}" aria-pressed="${!!a&&a.i===g.i}" title="${esc(rlGearName(g))}">${rlGearTile(g)}<span>${esc(rlGearName(g))}</span></button>`).join('')}</div>
   <div class="panel rlk-set">${a?`<div class="rlk-side">${rlMkIcon(a)}<div><b>${esc(rlMkWhat(a))} ${rlVilTrend(Math.round(rlVilRate(a)))}</b>${a.k==='gear'?`<span class="muted">${esc(rlMkSub(a))}</span>`:''}</div></div>${a.k==='mat'?rlMkStepper(p,a,'give','How many'):''}${rlMkStepper(p,b,'want','Price')}${a.k==='mat'&&a.n>1?`<p class="muted rlk-each">${rlMkEach(a,b.n)} gold each</p>`:''}
-   <div class="rlk-fair"><div class="rlk-bar"><i style="left:${pos}%"></i></div><span class="${ok?q<=1.35&&q>=.74?'good':'muted':'bad'}">${word}</span></div><button class="btn pri" data-a="rlMkPost" ${ok&&!RLMK.busy?'':'disabled'}>${rlMkWait('rlMkPost')||'Sell'}</button>`:'<div class="rlk-none"><p class="muted">Pick something to sell</p></div>'}</div></div>`}
+   <div class="rlk-fair"><div class="rlk-bar"><i style="left:${pos}%"></i></div><span class="${ok?q<=1.35&&q>=.74?'good':'muted':'bad'}">${word}</span></div><button class="btn pri" data-a="rlMkPost" ${ok&&!RLMK.busy&&!rlMkCut()?'':'disabled'}>${rlMkWait('rlMkPost')||'Sell'}</button>`:'<div class="rlk-none"><p class="muted">Pick something to sell</p></div>'}</div></div>`}
 // their own sales, on top of the Sell page: what was sold comes first
 function rlMkMy(s){const L=rlMkMine(s.id).sort((a,b)=>(b.st==='sold')-(a.st==='sold')||b.t-a.t);if(!L.length)return'';
   return`<div class="rl-shoph"><h4>My sales</h4><span class="muted">${L.length}/${RL_MKMAX}</span></div><div class="rlk-ts">${L.map(o=>{const sold=o.st==='sold';return rlMkTile({cls:'mine'+(sold?' sold':''),icon:rlMkIcon(o.give),name:esc(rlMkName(o.give)),sub:sold?`<span class="good">Sold to ${esc(rlMkBuyer(o))}</span>`:`${rlMkOld(o)?'Time ran out':rlMkCost(o.want.n)}`,btn:rlMkBtn('rlMkFetch',o.id,sold?`Collect ${rlMkCost(o.want.n)}`:'Take back',!RLMK.busy,sold)})}).join('')}</div>`}
-function rlMarketHTML(s,p){const M=rlUI().modal,sold=rlMkMine(s.id).filter(o=>o.st==='sold').length,ord=rlOrders(p,s.classId).l.filter(o=>rlOrdCan(p,o)).length,off=rlCfg().market===false,on=RLMK.st==='on',shut=off?'Your teacher closed selling.':RLMK.st==='off'?'Can’t reach classmates. Try again later.':on?'':'Opening the stand…',T=[['all','Buy',0],['make','Sell',sold],['gear','Sell to merchant',0],['orders','Orders',ord]];
-  return`<div class="rlk-top"><div class="rl-bhead"><h3>Trading stand</h3><div class="rl-btabs" role="group" aria-label="What to do">${T.map(([k,n,c])=>`<button class="pill" data-a="rlMkTab" data-v="${k}" aria-pressed="${M.tab===k}">${n}${c?` <span class="rlk-new num">${c}</span>`:''}</button>`).join('')}</div><span class="rl-pill">${RL_ICON.gold}<b class="num">${rlFull(p.gold)}</b></span><button class="btn sm" data-a="rlModalX">Close</button></div>${M.note?`<p class="${M.bad?'bad':'good'} rlk-note" role="status">${esc(M.note)}</p>`:''}</div>
+function rlMarketHTML(s,p){const M=rlUI().modal,sold=rlMkMine(s.id).filter(o=>o.st==='sold').length,ord=rlOrders(p,s.classId).l.filter(o=>rlOrdCan(p,o)).length,off=rlCfg().market===false,on=RLMK.st==='on',cut=(M.tab==='all'||M.tab==='make')&&!RLMK.busy&&rlMkCut(),say=cut?RL_MKNOLINE:M.note,shut=off?'Your teacher closed selling.':RLMK.st==='off'?'Can’t reach classmates. Try again later.':on?'':'Opening the stand…',T=[['all','Buy',0],['make','Sell',sold],['gear','Sell to merchant',0],['orders','Orders',ord]];
+  return`<div class="rlk-top"><div class="rl-bhead"><h3>Trading stand</h3><div class="rl-btabs" role="group" aria-label="What to do">${T.map(([k,n,c])=>`<button class="pill" data-a="rlMkTab" data-v="${k}" aria-pressed="${M.tab===k}">${n}${c?` <span class="rlk-new num">${c}</span>`:''}</button>`).join('')}</div><span class="rl-pill">${RL_ICON.gold}<b class="num">${rlFull(p.gold)}</b></span><button class="btn sm" data-a="rlModalX">Close</button></div>${say?`<p class="${cut||M.bad?'bad':RLMK.busy?'rlk-wait':'good'} rlk-note" role="status">${esc(say)}</p>`:''}</div>
   ${M.tab==='orders'?rlOrdersHTML(s,p):M.tab==='gear'?rlOldHTML(p):M.tab==='make'?`${on?rlMkMy(s):''}${shut?`<div class="rlk-none"><p>${shut}</p></div>`:rlMkMake(s,p,M)}`:`${shut?'':rlMkAll(s,p,M)}${rlVilHTML(p,M)}${rlShopHTML(s,p)}`}`}
 const _rlModalK=rlModal;
 rlModal=function(s,p){const M=rlUI().modal;return M&&M.t==='market'?`<div class="scrim rl-bmodal-s" data-a="rlModalClose"><div class="modal rl-bmodal rlk" role="dialog" aria-modal="true" aria-label="Trading stand">${rlMarketHTML(s,p)}</div></div>`:_rlModalK(s,p)};
 // the stand's price for what was picked, in round numbers
 function rlMkAsk(M){const v=rlMkWorth(M.give);M.want={k:'gold',n:Math.max(1,v<100?Math.round(v):v<1000?Math.round(v/5)*5:Math.round(v/50)*50)}}
 // at: the button that was pressed (action + value). got: the card once it is done (rlReceipt in realm-press.js)
-async function rlMkDo(job,good,at='',got=null){if(RLMK.busy)return;const M=rlUI().modal,sid=ui.sId,from=P_().gold;if(M)M.note='';RLMK.at=at;const pr=job(),t0=Date.now(),slow=setInterval(()=>{if(Date.now()-t0<1500||!M||rlUI().modal!==M)return;
+async function rlMkDo(job,good,at='',got=null){if(RLMK.busy)return;const M=rlUI().modal,sid=ui.sId,from=P_().gold;if(rlMkCut()){render();rlReceipt({word:'Not this time',name:RL_MKNOLINE,bad:true});return}if(M)Object.assign(M,{note:'',net:false});RLMK.at=at;const pr=job(),t0=Date.now(),slow=setInterval(()=>{if(Date.now()-t0<1500||!M||rlUI().modal!==M)return;
     const note=RLS.unsure[sid]?'The internet was lost in the middle of this. It is checked as soon as you are connected again. Keep this page open.':rlMkOff()?'No internet connection. Still trying…':'Still trying. The connection is slow…';if(M.note!==note){Object.assign(M,{note,bad:false});rlMkNews()}},500);render();
   try{const o=await pr;if(M)Object.assign(M,{note:good(o),bad:false})}
-  catch(e){if(e.mk==='stale')return void await rlMkStale(sid);if(!e.mk)console.warn('Trade',e);if(M)Object.assign(M,{bad:true,note:e.mk==='gone'?RL_MKGONE:e.mk==='price'?'The price has just changed. Take another look.':e.mk==='short'?'You no longer have what this needs.':'That did not go through. Check your connection and try again. Nothing was lost.'})}
+  catch(e){if(e.mk==='stale')return void await rlMkStale(sid);if(!e.mk)console.warn('Trade',e);if(M)Object.assign(M,{bad:true,net:!e.mk,note:e.mk==='gone'?RL_MKGONE:e.mk==='price'?'The price has just changed. Take another look.':e.mk==='short'?'You no longer have what this needs.':'That did not go through. Check your connection and try again. Nothing was lost.'})}
   finally{clearInterval(slow)}
   if(M&&M.note&&rlUI().modal!==M)toast(M.note);   // the window was closed meanwhile: the student hears how it went out in the world
   render();if(M&&rlUI().modal===M){if(M.bad)rlReceipt({word:'Not this time',name:M.note,bad:true});else if(got)rlReceipt({...got,from})}}
@@ -197,7 +204,7 @@ Object.assign(REALM_TCHANGE,{rlMkNum(el){const M=rlUI().modal;if(!M||M.t!=='mark
 const _rlBridgeK=rl3dBridge;rl3dBridge=function(){_rlBridgeK();window.__rlWorld.market=town=>rlMarket('',town)};
 const _rlDataK=rl3dData;rl3dData=function(){const d=_rlDataK(),s=S(ui.sId);if(s){rlMkStart(s);d.gather.market=rlCfg().market!==false}return d};
 (function(){const st=document.createElement('style');st.textContent=`
-.modal.rlk{overflow:auto}.rlk-top{display:contents}.rlk>*{flex:none}.rlk-note{margin:0;font-weight:700}.rlk-new{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:10px;background:#5fe0b0;color:#10231c;font-size:13px}
+.modal.rlk{overflow:auto}.rlk-top{display:contents}.rlk>*{flex:none}.rlk-note{margin:0;font-weight:700}.rlk-wait{color:#ffd98a}.rlk-new{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:10px;background:#5fe0b0;color:#10231c;font-size:13px}
 .rlk-ts{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:8px}
 .rlk-t{--q:rgba(255,255,255,.16);display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;padding:10px 8px 8px;border-radius:12px;background:rgba(255,255,255,.05);border:1.5px solid var(--q);text-align:center;font-size:14px;line-height:1.25}.rlk-t.rare{--q:#4aa8ff}.rlk-t.epic{--q:#b970ff}.rlk-t.legendary{--q:#ff9f1c}.rlk-t.sold{--q:#5fe0b0}.rlk-t.got{opacity:.5}.rlk-t.on{--q:#5fe0b0}
 .rlk-p{height:60px;display:grid;place-items:center}.rlk-p .rl-mi{width:54px;height:54px}.rlk-p .rl-gtile{width:56px}.rlk-p img{height:60px;width:100%;object-fit:contain}.rlk-t small{color:#b9b5cc;font-size:13px;overflow-wrap:anywhere}.rlk-t>.btn,.rlk-t>.good{width:100%;box-sizing:border-box;margin-top:auto;padding:7px 3px;font-size:14px;line-height:1.2;text-align:center;text-transform:none;letter-spacing:0}
@@ -219,7 +226,7 @@ const _rlDataK=rl3dData;rl3dData=function(){const d=_rlDataK(),s=S(ui.sId);if(s)
 .rlk-note{position:sticky;top:0;z-index:2;padding:6px 10px;border-radius:8px;background:#221d2e}}
 /* an upright phone: what is sold and its price are one row each, so Sell never lies over the price */
 @media(max-width:600px){
-.rlk-grid{height:max(124px,calc(100dvh - 520px))}.rlk-set{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px}.rlk-set>*{grid-column:1/-1}.rlk-set>.rlk-l{grid-column:1}.rlk-set>.rlk-n{grid-column:2;gap:5px}
+.rlk-grid{height:auto;max-height:max(124px,calc(100dvh - 520px))}.rlk-set .rlk-none{padding:18px 12px}.rlk-set{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px}.rlk-set>*{grid-column:1/-1}.rlk-set>.rlk-l{grid-column:1}.rlk-set>.rlk-n{grid-column:2;gap:5px}
 .rlk-set>.rlk-n input{flex:1;width:0;min-width:44px;padding-left:4px;padding-right:4px}.rlk-set>.rlk-n>b{white-space:nowrap}.rlk-set>.rlk-n:has(#rlk-want)>b{font-size:0}}
 /* the same on a sideways phone */
 @media(max-height:500px) and (min-width:601px){

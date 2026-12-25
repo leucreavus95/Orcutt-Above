@@ -382,18 +382,20 @@ const rlCoRing=()=>{if(typeof rlSfx==='function')rlSfx('toll')};
 async function rlCoSea(c,m){const on=()=>rlCoOn()===c,X=c.boss,D=X.deep,fresh=m.was&&m.was!==m.ph;
   if(m.ph==='open'&&fresh)return rlCoCalled(c,m.n);
   const silent=c.root.alive&&!c.out;
-  if(m.ph==='under'&&fresh){await rlCoBoss(c,{i:1});if(!on())return;X.fx=[];c.last=false;c.ph='under';c.sh=m.n;rlCoBells(c);for(const r of c.roots){const q=r.alive&&fxSpot(r.uid);if(q)kaiSplash(q,1.3,q.m*1.2,9)}
+  if(m.ph==='under'&&fresh){D.open=0;await rlCoBoss(c,{i:1});if(!on())return;X.fx=[];c.last=false;c.ph='under';c.sh=m.n;rlCoBells(c);for(const r of c.roots){const q=r.alive&&fxSpot(r.uid);if(q)kaiSplash(q,1.3,q.m*1.2,9)}
     return rlCoSay('He dives!','Ring your bell to call him up',2000)}
   if(m.fall){await rlCoSay('He comes up by himself!',silent?'Your bell was silent: the full tide hits your team':c.out?'':'Your bell warned your team: half the damage',2000);if(!on())return;
     D.under=0;D.up=1;await rlCoBoss(c,{i:2,power:silent?1:.5});if(!on())return;X.fx=[]}
-  else if(m.ph==='up'&&fresh){X.fx=[];rlbSync();await rlCoSay('He rolls over','His scales close again',1500);if(!on())return}
+  else if(m.ph==='up'&&fresh){X.fx=[];D.open=0;rlCoRest(X);rlbSync();await rlCoSay('He rolls over','His scales close again',1500);if(!on())return}
   c.ph=m.ph;c.sh=m.n;c.last=m.ph!=='under';if(m.ph==='up'){rlCoBells(c);if(!m.fall)await rlCoBoss(c,{i:0})}
   else if(m.ph==='under'&&m.n===1){if(typeof rlSfx==='function')rlSfx('warn');rlbBanner(X.uid,'Rising Tide next!','','#58b8d8');await rlbDelay(1200)}
   else if(m.ph==='open'){const z=X.fx.find(f=>f.k==='defBreak');if(z)z.t=m.n;rlbSync()}
   if(on())rlCoMark()}
 // every bell rang: he has to come up, belly first. Only a small wave comes with him
 async function rlCoCalled(c,n){const X=c.boss;c.last=true;c.ph='open';c.sh=n;rlCoMark();rlCoRing();await rlCoSay(c.K.open,'His belly is open. Hit him!',2000);if(rlCoOn()!==c)return;
-  X.deep.under=0;X.deep.up=1;await rlCoBoss(c,{i:2,power:.25});if(rlCoOn()!==c)return;X.fx=[{k:'defBreak',t:n}];rlbSync();rlCoMark()}
+  X.deep.under=0;X.deep.up=1;X.deep.open=1;await rlCoBoss(c,{i:2,power:.25});if(rlCoOn()!==c)return;X.fx=[{k:'defBreak',t:n}];rlCoRest(X);rlbSync();rlCoMark()}
+// how he waits from now on (his belly open, listening, or as always)
+const rlCoRest=X=>{if(window.RlFig3d&&!STILL)RlFig3d.stance(X.uid,rlMonRest(X))};
 // the bells hang still again, one for everybody who is still in
 function rlCoBells(c){c.roots.forEach((r,i)=>{if(i?c.pals[i-1].out:c.out)return;r.alive=true;r.quiet=false;r.hp=r.maxHp;r.fx=[]});rlbSync();rlCoMark()}
 // the bells: drawn from a model made in code
@@ -420,8 +422,17 @@ async function rlCoCold(c,m){const on=()=>rlCoOn()===c,X=c.boss,fresh=m.was&&m.w
   c.sh=m.n;rlCoMark();await rlCoBoss(c,{i:c.r%2?0:1});
   if(on()&&m.n===1){if(typeof rlSfx==='function')rlSfx('warn');rlbBanner(X.uid,'Avalanche next!','','#bfe6ff');await rlbDelay(1200)}}
 // every fire burns: he breathes in to blow them out, and gets nothing but smoke
+// the smoke: it rises out of every burning bowl, drifts to him and hangs round his shoulders, clear of his name and his health, and he coughs some of it out again. As long as he chokes
+function rlCoSmoke(c){if(typeof fx3Draw!=='function'||STILL)return;const X=c.boss;let n=0;
+  const on=()=>rlCoOn()===c&&c.ph==='open'&&!c.done&&X.alive,
+  puff=(p,to,s,L,a)=>{const d=vR(0,1)<.5?-1:1,r=vR(-.5,.5);fxAdd(L,0,(g,u)=>{const k=1-(1-u)**1.6;fx3Draw(g,'puff-soot',.12+.86*u,{x:p.x+(to.x-p.x)*k,y:p.y+(to.y-p.y)*k-.25*s*Math.sin(u*3.1)},s*(.45+.75*k),{a,d,r:r+u*.5})})},
+  go=()=>{if(!on())return;const B=fxSpot(X.uid);if(B){const m=B.m,h={x:B.x,y:B.y-.55*m},R=c.roots.filter(r=>!r.alive&&!r.quiet),r=R[n%R.length],q=r&&fxSpot(r.uid);
+    if(q)puff({x:q.x,y:q.y-1.35*q.m},{x:h.x+(vR(0,1)<.5?-1:1)*vR(.25,.7)*m,y:h.y+vR(-.1,.35)*m},vR(.32,.44)*m,vR(1.7,2.2),.75);
+    if(n%2)puff({x:h.x+vR(-.7,.7)*m,y:h.y+vR(-.1,.4)*m},{x:h.x+(vR(0,1)<.5?-1:1)*vR(.7,1.1)*m,y:h.y-vR(0,.3)*m},vR(.32,.46)*m,vR(1.4,2),.55);
+    if(++n%9===4){const f=fxHand(X.uid,fxDir(X),true);if(f)for(const s of[-1,0,1])puff(f,{x:f.x+s*.6*m,y:f.y+vR(.05,.35)*m},.3*m,.8,.95)}}
+    fxLater(.24,go)};go()}
 async function rlCoChoke(c,n){const X=c.boss;c.sh=n;rlCoMark();await rlCoSay(c.K.open,'The smoke gets him. Hit him!',2000);if(rlCoOn()!==c)return;
-  X.fx=[{k:'burn',t:2}];await rlCoBoss(c,{i:1,power:.4});if(rlCoOn()!==c)return;c.last=true;c.ph='open';X.fx=[{k:'defBreak',t:n}];if(window.RlFig3d)RlFig3d.kneel(X.uid);setTimeout(()=>rlbShake(true),520);rlbSync();rlCoMark();await rlbDelay(900)}
+  X.fx=[{k:'burn',t:2}];await rlCoBoss(c,{i:1,power:.4});if(rlCoOn()!==c)return;c.last=true;c.ph='open';X.fx=[{k:'defBreak',t:n}];if(window.RlFig3d)RlFig3d.kneel(X.uid);rlCoSmoke(c);setTimeout(()=>rlbShake(true),520);rlbSync();rlCoMark();await rlbDelay(900)}
 // the fires: iron bowls from the Glacier Vault
 RL_MON.firebowl={n:'Fire bowl',m:[1.5,.1,.9,50],sk:[rlSk('Glow',{m:0})]};
 CR_CACHE.firebowl={box:[62,42,178,228],top:[120,44],art:'<g class="rl-root"><image class="on" href="models/realm/firebowl-cold.webp" x="13.500" y="21" width="213" height="230"/><image class="off" href="models/realm/firebowl-lit.webp" x="13.500" y="21" width="213" height="230"/></g>'};
@@ -434,15 +445,15 @@ async function rlCoTrial(c,m){const on=()=>rlCoOn()===c,X=c.boss,J=X.judge,fresh
   if(m.ph==='open'){if(fresh)return rlCoHeard(c,m.n);c.sh=m.n;const z=X.fx.find(f=>f.k==='defBreak');if(z)z.t=m.n;rlbSync();rlCoMark();
     if(m.keep)await rlCoSay('He wants to hear more','All right, and nobody guilty: he listens one round longer',1900);return}
   if(m.fall||fresh){const still=c.root.alive&&!c.out,n=c.mine.filter(x=>x.alive&&rlHas(x,'guilty')).length;
-    J.open=0;J.due=1;X.fx=[];c.last=false;c.ph='cold';c.sh=1;rlbSync();rlCoMark();
+    J.open=0;J.due=1;X.fx=[];c.last=false;c.ph='cold';c.sh=1;rlCoRest(X);rlbSync();rlCoMark();
     await rlCoSay('The Verdict!',c.out?'':m.fall?still?'Your scale never tipped: all of it hits your team':'Your scale speaks for your team: half the damage':n?`${n} of yours ${n>1?'are':'is'} guilty, and will feel it`:'Nobody in your team is guilty, so it is light',2000);if(!on())return;
-    await rlCoBoss(c,{i:2,power:m.fall?still?1:.5:.35});if(!on())return;J.due=0;X.fx=[];
+    await rlCoBoss(c,{i:2,power:m.fall?still?1:.5:.35});if(!on())return;J.due=0;X.fx=[];rlCoRest(X);
     c.sh=m.n;rlCoBells(c);return rlCoSay('The scales swing back','Tip yours again',1700)}
-  c.sh=m.n;J.due=m.n===1?1:0;rlCoMark();await rlCoBoss(c,{i:0});
+  c.sh=m.n;J.due=m.n===1?1:0;rlCoRest(X);rlCoMark();await rlCoBoss(c,{i:0});
   if(on()&&m.n===1){if(typeof rlSfx==='function')rlSfx('warn');rlbBanner(X.uid,'Verdict next!','','#ffd76a');await rlbDelay(1200)}}
 // every scale has tipped: he lowers his scythe and listens
 async function rlCoHeard(c,n){const X=c.boss;c.sh=n;rlCoMark();await rlCoSay(c.K.open,'He lowers his guard and listens. Hit him!',2000);if(rlCoOn()!==c)return;
-  X.judge.due=0;X.judge.open=1;X.fx=[{k:'defBreak',t:n}];c.last=true;c.ph='open';rlbSync();rlCoMark();await rlbDelay(700)}
+  X.judge.due=0;X.judge.open=1;X.fx=[{k:'defBreak',t:n}];c.last=true;c.ph='open';rlCoRest(X);rlbSync();rlCoMark();await rlbDelay(700)}
 // the scales: from the Pearl Vault, gilded
 RL_MON.judgescale={n:'Golden scale',m:[1.5,.1,.9,50],sk:[rlSk('Glow',{m:0})]};
 CR_CACHE.judgescale={box:[62,42,178,228],top:[120,44],art:'<g class="rl-root"><image class="on" href="models/realm/judgescale-still.webp" x="13.500" y="21" width="213" height="230"/><image class="off" href="models/realm/judgescale-tipped.webp" x="13.500" y="21" width="213" height="230"/></g>'};
@@ -546,6 +557,7 @@ RLLV.also=()=>{if(RLCO.lob){if(!RLLV.me)RLCO.lob=null;rlCoDraw()}};
 .co-leaf .rlb-tag{width:max-content;min-width:78px;opacity:1}.co-leaf .rlb-hp,.co-leaf .rlb-chips{display:none}.co-leaf .rlb-tag::after{content:attr(data-lock);order:2;font-size:13px;font-weight:700;line-height:1.1;color:#e9dfc6;text-shadow:0 1px 3px #000,0 0 6px rgba(0,0,0,.7);white-space:nowrap;align-self:center}.co-leaf.dead .rlb-tag::after{color:#8be39a}.co-leaf.co-next .rlb-tag::after{color:#ffb38a}
 .co-pens{display:flex;gap:3px;height:8px;order:1}.co-pens i{flex:1;border-radius:4px;background:rgba(0,0,0,.55);border:1px solid color-mix(in srgb,var(--pc) 60%,transparent);overflow:hidden}.co-pens u{display:block;height:100%;background:var(--pc);transition:width .4s}
 .co-tell .rlb-tag::before{white-space:pre!important;text-align:center;line-height:1.25;text-shadow:0 1px 3px #000,0 0 5px #000,0 0 9px rgba(0,0,0,.8)!important}
+@media(max-width:500px){.rlb:has(.co-root) .rlb-top>div:first-child{white-space:nowrap;font-size:.85em}}
 .co-lock.co-act .rlb-tag::before,.co-tell.co-act .rlb-tag::before{visibility:hidden}
 .rlb-sk.co-off{opacity:.62;border-color:#ffffff24!important}.rlb-sk.co-set{border-color:#ffd76a!important;box-shadow:0 0 14px #ffcf5a80}.rlb-sk.co-set .st{color:#ffe08a!important}.rlb-sk.co-off .st{color:#ffcf6b!important;display:flex;align-items:center;gap:5px;white-space:nowrap}.rlb-sk.co-off .st .rlb-fx{--c:18px;flex:none;position:relative;inset:auto}
 .rlb.co-open .co-root .rlb-tag{opacity:0}
