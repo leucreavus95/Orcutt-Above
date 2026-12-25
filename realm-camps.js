@@ -409,8 +409,9 @@ export function makeCamps(A,spots){
   let next=null;
   // n.go: a kind of thing instead of a place (chop, mine, pick, bench, fire); the marker stands on the nearest one
   // back: every monster of the kind a step asks for was just beaten; the marker stands where the first one returns, and the line counts down to it
-  const line=()=>{const s=Math.ceil((next.back||0)/1000);return next.n.d+(s>0?` · back in ${s/60|0}:${String(s%60).padStart(2,'0')}`:'')};
-  function aimNext(){const n=next.n,q=n.go&&A.guide&&A.guide(n.go),k=camps.find(c=>A.NODE[c.id].x===n.x&&A.NODE[c.id].y===n.y),[x,z]=q||(k?A.doorAt(A.NODE[k.id]):whereIs(n));next.x=x;next.z=z;next.back=q&&q[2];if(!shown)box.querySelector('span').textContent=line();beam.position.set(x,A.heightAt(x,z)+20,z)}
+  // hard: the level of the monster it leads to, when that is too strong for the team and nothing easier will do
+  const line=()=>{const s=Math.ceil((next.back||0)/1000);return next.n.d+(s>0?` · back in ${s/60|0}:${String(s%60).padStart(2,'0')}`:'')+(next.hard?` · Careful: level ${next.hard}, your team is level ${A.data().story.lv}`:'')};
+  function aimNext(){const n=next.n,q=n.go&&A.guide&&A.guide(n.go),k=camps.find(c=>A.NODE[c.id].x===n.x&&A.NODE[c.id].y===n.y),[x,z]=q||(k?A.doorAt(A.NODE[k.id]):whereIs(n));next.x=x;next.z=z;next.back=q&&q[2];next.hard=q&&q[3];if(!shown)box.querySelector('span').textContent=line();beam.position.set(x,A.heightAt(x,z)+20,z)}
   // do: a step of gathering or crafting. Its line is short and says how much is missing, so it also shows on a phone
   function setNext(n){const fresh=next&&(next.n.n!==n.n||next.n.d!==n.d);next={n,t:0};aimNext();if(shown)return;box.classList.toggle('do',!!n.go);box.querySelector('b').textContent=n.n;if(fresh){box.classList.remove('new');void box.offsetWidth;box.classList.add('new')}}
 
