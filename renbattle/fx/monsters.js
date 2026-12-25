@@ -74,7 +74,7 @@ export default E=>{const{MATES,add,later,HOME,HOMEZ,put,here,squash,shake,heat,c
     g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('uv',new T.BufferAttribute(uv,2));g.setIndex(ix);const m=new T.Mesh(g,mat);m.castShadow=true;m.frustumCulled=false;const X=V(),Y=V(),D=V(),Z=V(0,0,1);
     return{m,g,set(at){const P=Array.from({length:N+1},(_,i)=>at(i/N));for(let i=0;i<=N;i++){D.subVectors(P[Math.min(N,i+1)],P[Math.max(0,i-1)]).normalize();X.crossVectors(D,Z).normalize();Y.crossVectors(D,X);const r=R*(1-.35*i/N)*(i===N?.15:1);for(let j=0;j<=M;j++){const a=j/M*TAU,v=(i*(M+1)+j)*3,c=Math.cos(a)*r,s=Math.sin(a)*r;pos[v]=P[i].x+X.x*c+Y.x*s;pos[v+1]=P[i].y+X.y*c+Y.y*s;pos[v+2]=P[i].z+X.z*c+Y.z*s}}g.attributes.position.needsUpdate=true;g.computeVertexNormals()}}}
   const soil=r=>of(SOIL,r,'g');
-  return{tools:{go,start,bits,dust,flame,blaze,puff,rope,soil,GLEAF,MLEAF,MFIRE,GDROP,GROCK,MSOIL,puffTex},   // for the captains' ways (capways.js)
+  return{tools:{go,start,bits,dust,flame,blaze,puff,rope,soil,GLEAF,MLEAF,MFIRE,GDROP,GROCK,GPAGE,MPAPER,MSOIL,puffTex},   // for the captains' ways (capways.js)
     /* The slime gathers itself and goes home in one big bounce, arms in the air */
     bounce(r){const{p,d,a}=start(),GO=.24,LAND=.84,END=1.38,m=of(MGOO,r,'g'),c=of(GOO,r,'g');clip('gloop',.12);seek(.16);
       later(GO,()=>{bits(p,8,GDROP,m,.1,1.1,2.4);dust(p,5,soil(r),.4,.8)});later(LAND,()=>{bits(h,12,GDROP,m,.12,1.5,2.6);dust(h,8,soil(r),.5,1.1);shake(.06)});let drop=GO;
