@@ -52,10 +52,28 @@ export const WING={X0:7000,LAY,NICHES,MAPS,look:{stone:'#c9b391',floor:'#b98d5e'
       // the one they look at
       grip=()=>grips().map(q=>[Math.sin(me.yaw)*q.dir[0]+Math.cos(me.yaw)*q.dir[1],q]).filter(q=>q[0]>.6).sort((a,b)=>b[0]-a[0]).map(q=>q[1])[0];
     const move=(q,pull)=>{S.mv={i:q.i,o:S.o[q.i],d:pull?-q.d:q.d,t:0,pull,x:me.x,z:me.z,dir:q.dir};S.lean=0;return null};
+    /* THE SHELF HELP: after 30 moves Dot shows the next shelf of the shortest way out, again after every move, until the student is through.
+       A ring lies where to stand, and an arrow over the shelf shows which way it goes. To take the help out, delete this block and every line with HELP. */
+    const HELP={after:30,n:0,up:0,ring:null,arrow:null,at:null,
+      // every way the shelves can stand is looked at once, nearest first. A push or a pull needs the student at the shelf's end
+      next(){const T=P7(),N=Z.M.store.n,SH=Z.M.store,go=[[1,0],[-1,0],[0,1],[0,-1]],fill=(o,a)=>{const g=new Uint8Array(N*N),L=[a];T.forEach((_,i)=>cells(i,o[i]).forEach(([x,y])=>g[y*N+x]=1));if(g[a[1]*N+a[0]])return null;g[a[1]*N+a[0]]=2;
+          while(L.length){const[x,y]=L.pop();for(const[u,v]of go){const X=x+u,Y=y+v;if(X>=0&&Y>=0&&X<N&&Y<N&&!g[Y*N+X]){g[Y*N+X]=2;L.push([X,Y])}}}return g};
+        const[hx,hz]=here('green'),me0=[Math.round(3-hz/SQ),Math.round(hx/SQ+3)],inside=me0.every(v=>v>=0&&v<N);let Q=[[S.o.slice(),inside?me0:[0,SH.start],null]];const seen=new Set();
+        while(Q.length){const L=[];for(const[o,a,first]of Q){const g=fill(o,a);if(!g)continue;const k=o+'|'+g.indexOf(2);if(seen.has(k))continue;seen.add(k);if(g[SH.end*N+N-1]===2)return first;
+            T.forEach(([h,c,l],i)=>{for(const d of[1,-1]){const e=d>0?o[i]-1:o[i]+l,cell=v=>h?[v,c]:[c,v],is=(v,w)=>v>=0&&v<N&&g[cell(v)[1]*N+cell(v)[0]]!==1===w;if(e<0||e>=N||g[cell(e)[1]*N+cell(e)[0]]!==2)continue;
+              for(const[to,m,pull]of[[d>0?o[i]+l:o[i]-1,d,false],[e-d,-d,true]])if(is(to,true)){const n=o.slice();n[i]+=m;L.push([n,cell(e+m),first||{i,h,m,pull,at:cell(e)}])}}})}Q=L}
+        return null},
+      show(){if(st().shelf||HELP.n<HELP.after)return HELP.hide();const q=HELP.at=HELP.next();if(!q){say('Dot: “The way out is open!”',2600);return HELP.hide()}const[cx,cz]=mid(Z.M.rooms.green),[x,z]=sqAt(...q.at),s=Z.shelves[q.i].position;HELP.ring.position.set(cx+x,.07,cz+z);HELP.arrow.position.set(s.x,2.6,s.z);HELP.arrow.rotation.y=q.h?(q.m>0?0:Math.PI):(q.m>0?-Math.PI/2:Math.PI/2);HELP.ring.visible=HELP.arrow.visible=true;
+        say((HELP.n===HELP.after?'Dot whispers: “I think I see the way. Stand in the ring. ':'Dot: “')+(q.pull?'Pull this one.”':'Push this one.”'),HELP.n===HELP.after?5200:2600)},
+      hide(){HELP.at=null;if(HELP.ring)HELP.ring.visible=HELP.arrow.visible=false},
+      make(g){const a=new THREE.Shape([[0,1.15],[.8,.1],[.3,.1],[.3,-1],[-.3,-1],[-.3,.1],[-.8,.1]].map(p=>new THREE.Vector2(...p))),over=m=>{m.material.depthTest=false;m.renderOrder=5;m.visible=false;g.add(m);return m};
+        HELP.ring=over(new THREE.Mesh(new THREE.RingGeometry(.5,.72,28).rotateX(-Math.PI/2),flat('#ffd60a')));HELP.arrow=over(new THREE.Mesh(new THREE.ShapeGeometry(a).rotateX(-Math.PI/2),flat('#ffd60a')))},
+      // the camera rises while the help is on, so that the ring is in sight from anywhere in the store
+      beat(now,dt){HELP.up+=((HELP.at&&Z.room==='green'?innerWidth<innerHeight?14:5:0)-HELP.up)*Math.min(1,dt*3);if(HELP.at)HELP.arrow.scale.setScalar(1+Math.sin(now*.005)*.08)}};
     // on an upright phone the team's bars lie over the left side, where the sentence, the nine rooms and the shelves are: until a room is done only Leave and the goal stay
     if(!document.getElementById('mzseecss')){const c=document.createElement('style');c.id='mzseecss';c.textContent='@media(orientation:portrait){.mz.see{flex-direction:row;align-items:center}.mz.see>*{display:none}.mz.see>button:first-of-type,.mz.see>p.v:first-of-type{display:block}.mz.see>p.v{max-width:none}}';document.head.appendChild(c)}
     return{open:s=>({page:!!s.page}),
-      far:()=>P.far,   // from the lectern the whole sentence can be seen
+      far:()=>P.far+HELP.up,   // from the lectern the whole sentence can be seen
       lock(p,{real,d}){for(const q of[-1,1]){const b=real('maze-a-askdoor',{col:CASE[0],shape:b=>b.scale(.49,.45,.4)});b.position.set(q*.69,.95,0);(d.tags=d.tags||[]).push(b);p.add(b)}},
       build(M,g,{put,real,many}){const R=A.seed('wing');
         // bookcases along the walls, white patches where the floor was never written, and pages lying about
@@ -98,8 +116,9 @@ export const WING={X0:7000,LAY,NICHES,MAPS,look:{stone:'#c9b391',floor:'#b98d5e'
         {const[x,z]=mid(M.rooms.warden),q=real('maze-a-firstpage',{see:1,col:CASE[0]});q.position.set(x,0,z-5);g.add(q);A.solidC(x,z-5,1.45)}
         // one book in front of the secret room sticks out of the wall
         {const d=Z.doors.crack,q=new THREE.Group(),b=oddBook();q.add(b,real('camp-bookcase',{col:CASE[0],shape:b=>b.scale(1.13,.95,.55)}));q.position.set(d.x,0,d.z+.82);g.add(q);Z.odd=q}
+        HELP.make(g);
         P.i=-1;fresh();rack()},
-      spots(k,s,add,p){if(k==='green'&&!s.shelf&&!S.mv){add(p.cord.position,1.9,'Pull the cord: every shelf rolls back',()=>{rack();return null});const q=grip();if(q&&q.back)add({x:me.x,z:me.z},1,'Pull the shelf',()=>move(q,true))}},
+      spots(k,s,add,p){if(k==='green'&&!s.shelf&&!S.mv){add(p.cord.position,1.9,'Pull the cord: every shelf rolls back',()=>{rack();HELP.show();return null});const q=grip();if(q&&q.back)add({x:me.x,z:me.z},1,'Pull the shelf',()=>move(q,true))}},
       sync(s){Z.sheet.visible=Z.stand.visible=!s.cross;paint();if(s.shelf)Z.shelves.forEach(q=>{if(q.solid){A.dropSolid(q.solid);q.solid=null}});if(Z.odd)Z.odd.visible=!s.crack},
       hud(s,box){box.classList.toggle('see',Z.room==='hush'&&!s.cross||Z.room==='ink'&&!s.page||Z.room==='green'&&!s.shelf);if(s.page&&!s.open){const q=document.createElement('p');q.textContent=s.shelf?'The gate past the critics wants a sentence':'The store behind the copy desks leads on';box.appendChild(q)}},
       enter(){P.i=-1;P.show=0;fresh();if(!st().shelf)rack()},
@@ -117,11 +136,12 @@ export const WING={X0:7000,LAY,NICHES,MAPS,look:{stone:'#c9b391',floor:'#b98d5e'
           else if(at>=0&&at!==Q.at){if(Q.at>=0)Q.white=[...Q.white,Q.at].slice(-D.keep);Q.at=at;if(D.parts[Q.n]===at)Q.n++;paint();
             if(Q.n===D.parts.length&&at===D.end)told(act('nine'));
             else if(![...Array(9).keys()].some(i=>i!==at&&ways(at,i)&&!Q.white.includes(i))){fresh();put0('ink',5.8,-3.6,-Math.PI/2);told(act('lost'))}}}
+        HELP.beat(now,dt);
         // the store
         if(!s.shelf&&k==='green'&&!quiet){const[x,z]=here('green');
-          if(S.mv){const m=S.mv;m.t=Math.min(1,m.t+dt/GO);place(m.i,m.o+m.d*m.t);if(m.pull){me.x=m.x-m.dir[0]*SQ*m.t;me.z=m.z-m.dir[1]*SQ*m.t;me.vx=me.vz=0}if(m.t>=1){S.o[m.i]=m.o+m.d;place(m.i,S.o[m.i]);S.mv=null}}
+          if(S.mv){const m=S.mv;m.t=Math.min(1,m.t+dt/GO);place(m.i,m.o+m.d*m.t);if(m.pull){me.x=m.x-m.dir[0]*SQ*m.t;me.z=m.z-m.dir[1]*SQ*m.t;me.vx=me.vz=0}if(m.t>=1){S.o[m.i]=m.o+m.d;place(m.i,S.o[m.i]);S.mv=null;HELP.n++;HELP.show()}}
           else{const w=A.want,q=grips().find(q=>q.free&&q.g<.62&&w.x*q.dir[0]+w.z*q.dir[1]>Math.hypot(w.x,w.z)*.8+.01);if(q){S.lean+=dt;if(S.lean>LEAN)move(q,false)}else S.lean=0}
-          if(z<-RIM-.55)told(act('store'))}
+          if(z<-RIM-.55){HELP.hide();told(act('store'))}}
         if(s.shelf&&S.sink<1){S.sink=Math.min(1,S.sink+dt/1.6);Z.shelves.forEach(q=>{q.position.y=-1.8*S.sink;q.visible=S.sink<1})}
         Z.exit.rotation.y=now*.001},
       doorSay(s,D){if(!s.page)touch('dpage',D.page.x,D.page.z,2.6,()=>({msg:'Bars across an empty frame. Behind them you can see desks, and nobody at them. Something further in opens them.'}))}}}};
