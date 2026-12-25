@@ -29,7 +29,8 @@ const LAMP={g:['#ff9a1e','#ffe9ae'],e:['#ff4a10','#ffcf8a'],t:['#10a8d0','#d2fbf
 FOE_SKIN.lamplighter=FOE_SKIN.lampkeeper={lamp:LAMP,tint:{any:'#ffffff'}};
 // the glass (white in his glow picture) burns in color c, whitest in its middle; when the light is out it is dark. (While a fight closes, his pictures are already gone)
 function lampSkin(m,c,mid){m.userData.lamp=[c,mid];m.customProgramCacheKey=()=>'lamp';m.onBeforeCompile=sh=>{sh.uniforms.uLamp={value:c};sh.uniforms.uMid={value:mid};
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uLamp,uMid;float pane;').replace('#include <map_fragment>','#include <map_fragment>\n#ifdef USE_EMISSIVEMAP\npane=dot(texture2D(emissiveMap,vEmissiveMapUv).rgb,vec3(.3,.59,.11));diffuseColor.rgb*=1.-.8*smoothstep(.02,.3,pane);\n#endif')
+  sh.vertexShader='varying float vTall;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvTall=position.y;');   // only his head holds glass: from afar the small pictures of the glass bleed into a seam of his coat
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uLamp,uMid;varying float vTall;float pane;').replace('#include <map_fragment>','#include <map_fragment>\n#ifdef USE_EMISSIVEMAP\npane=dot(texture2D(emissiveMap,vEmissiveMapUv).rgb,vec3(.3,.59,.11))*step(.2,vTall);diffuseColor.rgb*=1.-.8*smoothstep(.02,.3,pane);\n#endif')
    .replace('#include <emissivemap_fragment>','totalEmissiveRadiance*=mix(uLamp,uMid,smoothstep(.3,.8,pane))*smoothstep(.0,.35,pane);')}}
 // one of them with a light of his own: gives f(seconds, how much of it burns), which lets it flicker a little and go out
 export function lampOwn(o){const L=[];o.traverse(q=>{const w=q.isMesh&&q.material.userData.lamp;if(!w)return;q.material=q.material.clone();lampSkin(q.material,...w);L.push(q.material)});const f0=Math.random()*9;

@@ -119,7 +119,10 @@ const rlMazeSt=(p,id)=>{const c=rlSt(p).mz,z=c[id],mk=RL_MAZE[id].make||rlMazeNe
 const rlVerses=([a,b,c,d])=>[`The ${d} came last of all, when every other voice was still.`,`The ${a} was already gone when the ${b} arrived.`,`The ${c} would not come before the ${b} had been and gone.`];
 // the first ten, all different: a random legendary, the three of RL_FIRST, and six who aren't legendary. The first four are the team.
 // Rarities are read here, so a champion whose rarity changes needs nothing else. They don't count toward the promised legendary
-function rlFirstTen(p){const F=RL_FIRST.map(x=>x[0]),L=RL_HEROES.filter(h=>h.r===5&&!F.includes(h.id)),ids=[rlRand(L).id,...F];
+// The legendary is one who carries a new team: with the other six (Brenna, Corvin, Lysa, Aster, Vexis, Thorne) a level 1 team won only 42 to 79% of the first tries in land 1,
+// with these six 92 to 99% (Dec 25, 2026). The others still come from every later summon
+const RL_FIRSTLEG=['phx','lynx','thun','crane','sal','tort'];
+function rlFirstTen(p){const F=RL_FIRST.map(x=>x[0]),five=RL_HEROES.filter(h=>h.r===5&&!F.includes(h.id)),strong=five.filter(h=>RL_FIRSTLEG.includes(h.id)),L=strong.length?strong:five,ids=[rlRand(L).id,...F];
   while(ids.length<10){const left=RL_HEROES.filter(h=>h.r<5&&!ids.includes(h.id)),R=left.filter(h=>h.r===4),pool=R.length&&(Math.random()<.24||R.length===left.length)?R:left.filter(h=>h.r<4);if(!pool.length)break;ids.push(rlRand(pool).id)}
   p.pulls+=ids.length;p.team=ids.slice(0,4);p.slots=null;return ids.map(id=>({id,note:rlAddHero(p,id)?'new':rlCopy(p,id),st:p.heroes[id].st}))}
 const rlTut=p=>{const t=rlSt(p).tut;return t==='done'?0:t||0};   // 1 to 5 while the tutorial runs
@@ -258,7 +261,7 @@ function rlSpots(p){const st=rlSt(p),t=rlTut(p),out=[],add=(id,xy,kind,o)=>out.p
   if(!t||t>3)add(t?'inkling':'dot',t?RL_TUTP.inkling:RL_TUTP.dot,'npc',{who:rlFolk('dot'),label:'Dot'});   // beside the road she draws, then in the village once Bram is safe
   if(t===2)add('slime1',RL_TUTP.slime1,'mon',mon('slime','wind'));
   if(t===3)add('slime2',RL_TUTP.slime2,'mon',{...mon('slime','water'),big:1});
-  if(t>=1&&t<=4)add('void',RL_TUTP.void,'void',{hot:t===4});
+  if(t>=1&&t<=4&&!rlRoadDrawn())add('void',RL_TUTP.void,'void',{hot:t===4});
   if(rlSideOpen(p,'miller')){const n=(st.side.miller||{}).s||0;RL_PRINTS.slice(0,n+1).forEach((q,i)=>add('print'+i,q,i===RL_PRINTS.length-1?'cellar':'print',{hot:i===n,to:RL_PRINTS[i+1]||null}))}
   if(rlSideOpen(p,'fold'))add('fold',RL_FOLD,'fold',{wolf:rlFoldWolf(),label:'Hazel’s fold'});
   RL_SPOTS.forEach(f=>f(p,st,add,mon));
@@ -332,7 +335,7 @@ function rlSceneBack(){const p=rlSceneOk()&&P_();if(!p)return;const st=rlSt(p),w
 function rlScene(k,o){RLSC.q.push(Object.assign(typeof k==='string'?{talk:RL_TALK[k]}:k,o))}
 const rlSceneOk=()=>ui.mode==='student'&&ui.sTab==='realm'&&!rlUI().b&&!rlPaused();
 // a new scene waits while a piece or a meal is being finished: its question, the lift off the bench, and the window that says what it is and who gets it
-const rlSceneWaits=()=>{const M=rlUI().modal,F=rlForge();return!!M&&['ask','who','cookask','served'].includes(M.t)||!!F&&F.on&&F.st==='lift'};
+const rlSceneWaits=()=>{const M=rlUI().modal,F=rlForge();return!rlRbTold()||!!M&&['ask','who','cookask','served'].includes(M.t)||!!F&&F.on&&F.st==='lift'};
 // a loading picture covers everything: whoever has something to say waits until it is gone
 const rlSceneCovered=()=>!!document.querySelector('.cmx');
 setInterval(()=>{rlSceneBack();if((RLSC.q.length&&!RLSC.on||RLSC.el&&RLSC.el.style.display==='none')&&rlSceneOk()&&!rlSceneCovered()&&!rlUI().modal&&!rlMenuOn()&&!rlSceneWaits())rlSceneShow()},1000);   // and nothing stays waiting when the student walks off
@@ -344,6 +347,8 @@ function rlSceneShow(){if(!rlSceneOk()||rlSceneCovered()){if(RLSC.el)RLSC.el.sty
 function rlSceneEnd(v){const c=RLSC.on;RLSC.on=null;if(c&&c.end)c.end(v);const p=P_();if(p)rlStoryTick(p);rlSave(ui.sId);rlSceneShow();if(!RLSC.on)render()}
 function rlGotHTML(got){return`<div class="rl-ritems">${got.map(i=>i.k==='gear'?`<div class="rl-ritem gear ${i.g.r}">${rlGearTile(i.g)}<span class="rar ${i.g.r}">${i.g.r}</span><b>${rlGearName(i.g)}</b><span class="muted">${RL_STAT[i.g.m].n} +${rlGearVal(i.g)}${RL_STAT[i.g.m].p?'%':''}</span></div>`:i.k==='mat'?`<div class="rl-ritem">${rlMatIcon(i.m)}<b>${i.v}</b><span class="muted">${esc(RL_MAT[i.m].n)}</span></div>`:`<div class="rl-ritem">${RL_ICON[i.k]||''}<b>${rlNum(i.v)}</b><span class="muted">${rlGotName(i.k,i.v)}</span></div>`).join('')}</div>`}
 // quiz: the answers all look the same. Without it the first button is the gold one
+// Dot says “There. One road.”: the white is off the road with that line, not after it
+const rlRoadDrawn=()=>{const c=RLSC.on;return !!(c&&c.talk&&c.talk===RL_TALK.void&&c.i===c.talk.length-1)};
 function rlSceneDraw(){const c=RLSC.on;let el=RLSC.el;if(!c){if(el){el.remove();RLSC.el=null}return}
   if(!el){el=RLSC.el=document.createElement('div');el.className='rl-scene';document.body.appendChild(el)}
   el.style.display='';RLSC.at=performance.now();const p=P_();let h='',cls='';
@@ -370,7 +375,7 @@ Object.assign(REALM_ACTIONS,{
   rlBegin(){const s=S(ui.sId),p=P_(),c=rlCfg();if(p.started)return;p.started=true;p.gems+=c.startGems;p.energy=c.energyMax;p.st=null;const st=rlSt(p);st.tut=1;st.main=0;RL3.cmd={k:'start'};rlVisit(p,'g0');rlSave(s.id);rlUI().v='world';render()},
   rlTutSkip(){const s=S(ui.sId),p=P_(),c=rlCfg();if(!c.tutSkip)return;if(!p.started){p.started=true;p.gems+=c.startGems;p.energy=c.energyMax}rlSt(p);
     rlFirstTen(p);const g=rlPickGear(p,'gift',0);rlEquipTo(p,'fox',g);p.st.tut='done';p.clr.g1=p.clr.g1||1;RLSC.q=[];RLSC.on=null;rlSceneDraw();rlVisit(p,'g0');rlVisit(p,'g1');rlSave(s.id);rlUI().v='world';render()},
-  rlScNext(){const c=RLSC.on;if(!c)return;if(c.talk&&c.i<c.talk.length-1){c.i++;rlSceneDraw();return}rlSceneEnd()},
+  rlScNext(){const c=RLSC.on;if(!c)return;if(c.talk&&c.i<c.talk.length-1){c.i++;rlSceneDraw();if(rlRoadDrawn())rl3dPush();return}rlSceneEnd()},
   rlScOpt(d){const c=RLSC.on;if(!c||!c.opts)return;const f=c.opts[+d.v][1];rlSceneEnd();f()},
   rlFirst(){const p=P_(),st=rlSt(p);if(st.tut!==1)return;const out=rlFirstTen(p);st.tut=2;rlSceneEnd();
     rlPull(out,()=>{rlScene({card:1,t:'Your first team',heroes:p.team.slice(),d:'The others wait in your Champions menu.'});rlScene('pick2');rlSceneShow();rl3dPush()})},
@@ -462,7 +467,7 @@ const _rlBattle=rlBattle;
 rlBattle=function(a,w,o){const B=_rlBattle(a,w,o);if(o&&o.noSkills)B.side[0].forEach(u=>{u.cds=[0,99,99]});return B};
 const _rlbPanel=rlbPanel;
 rlbPanel=function(){_rlbPanel();const b=rlUI().b;if(!b||b.res||b.math)return;const h=document.getElementById('rlb-hint'),t=b.ctx.tut;
-  if(t&&h){h.innerHTML=b.pick!=null?'<b>Now tap the slime.</b>':t===2?'<b>Tap your attack below.</b>':rlbCombo()?'<b>Pick a skill. A right answer fills your 5 points.</b>':'<b>Try the skill marked ⚡ Question.</b>';document.querySelectorAll('.rlb-sk').forEach((el,i)=>{if(t===2&&i)el.querySelector('.st').textContent='Later'})}
+  if(t&&h){h.innerHTML=b.pick!=null?'<b>Now tap the slime.</b>':t===2?'<b>Tap your attack below.</b>':rlbCombo()?b.B.combo?'<b>Pick a skill. Each one costs 1 point.</b>':'<b>Pick a skill. A right answer fills your 5 points.</b>':'<b>Try the skill marked ⚡ Question.</b>';document.querySelectorAll('.rlb-sk').forEach((el,i)=>{if(t===2&&i)el.querySelector('.st').textContent='Later'})}
   else if(h&&RL_HINTS['fight_'+b.ctx.node]&&b.pick!=null&&RL_HINTS['fight_'+b.ctx.node](b.B))h.textContent=RL_HINTS['fight_'+b.ctx.node](b.B);
   else if(h&&b.ctx.node==='g8'&&b.pick!=null&&b.B.side[1].some(u=>u.inert&&u.alive))h.textContent='Cut the roots first. They heal Thornback every turn.'};
 

@@ -20,9 +20,9 @@ const lampLick=(p,size,[c,edge],o)=>{foePuff(p,size,{col:edge,pale:.1,...o});foe
 // Wick Toss: he plucks a flame out of his own lantern and throws it
 async function lampToss(u,e){const q=fxSpot(e.t[0]),a=fxSpot(u.uid),d=fxDir(u),C=lampCol(u),lead=.98;if(!q||!a)return false;const m=a.m,k0=fxTone(C[0],.8);RlFig3d.move(u.uid,0,lead);
   // it burns in his palm, wherever his hand goes
-  const palm=()=>{const p=fxHand(u.uid,d);return p&&{x:p.x,y:p.y+.07*m}};
-  fxLater(.46,()=>fxAdd(lead-.46,0,(c,k)=>{const p=palm();if(!p)return;const g=Math.min(1,k*5);c.globalCompositeOperation='lighter';fxPic(c,FX_DOT[k0],p.x,p.y,.4*m*g,{a:.6});fxPic(c,FX_DOT[k0],p.x,p.y,.2*m*g,{a:1})}));
-  for(let t=.48;t<lead-.02;t+=.03)fxLater(t,()=>{const p=palm();if(p)lampLick({x:p.x+vR(-.02,.02)*m,y:p.y},vR(.11,.16)*m,C,{vy:-.4*m,life:.14})});
+  const palm=()=>{const p=fxHand(u.uid,d);return p&&{x:p.x,y:p.y+.07*m}},hid=t=>Math.min(1,Math.max(.12,Math.abs(t-.75)*12-.3));   // hid: about .75 s his hand is behind him, and the flame with it
+  fxLater(.46,()=>fxAdd(lead-.46,0,(c,k)=>{const p=palm();if(!p)return;const g=Math.min(1,k*5)*hid(.46+k*(lead-.46));c.globalCompositeOperation='lighter';fxPic(c,FX_DOT[k0],p.x,p.y,.4*m*g,{a:.6});fxPic(c,FX_DOT[k0],p.x,p.y,.2*m*g,{a:1})}));
+  for(let t=.48;t<lead-.02;t+=.03)if(hid(t)>.9)fxLater(t,()=>{const p=palm();if(p)lampLick({x:p.x+vR(-.02,.02)*m,y:p.y},vR(.11,.16)*m,C,{vy:-.4*m,life:.14})});
   await rlbDelay(lead*1000);const p=palm()||{x:a.x+d*.4*m,y:a.y-.8*m},b=fxAt(q,d,-.06,.6),fly=.3;let owed=0;
   fxAdd(fly,0,(c,k,dt)=>{const x=fxMix(p,b,k);x.y-=.32*m*4*k*(1-k);c.globalCompositeOperation='lighter';fxPic(c,FX_DOT[k0],x.x,x.y,.55*m,{a:.9});fxPic(c,FX_DOT[k0],x.x,x.y,.26*m,{a:1});owed+=dt*80;while(owed>1){owed--;lampLick({x:x.x+vR(-.04,.04)*m,y:x.y+vR(-.04,.04)*m},vR(.12,.22)*m,C,{vy:-.35*m,life:vR(.18,.34)})}});
   await rlbDelay(fly*1000);const n=q.m;foeBlast(b,11,n,1.7,C[0]);RlFig3d.knock(q.uid);rlbShake(false);
