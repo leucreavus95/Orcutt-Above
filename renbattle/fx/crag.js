@@ -22,7 +22,7 @@ const MCRACK=onFloor(new T.MeshBasicMaterial({color:0x140c07})),MHOT=onFloor(new
 const jag=(a,b,n,amp)=>{const d=b.clone().sub(a),l=d.length()||1,w=V(-d.z/l,0,d.x/l),q=[];for(let i=0;i<=n;i++)q.push(a.clone().addScaledVector(d,i/n).addScaledVector(w,i&&i<n?rnd(amp):0));return q};
 // how far down from its top the head of the maul reaches on each stage, in metres of his model
 const HEAD=[.13,.09,.08];
-export default E=>{const{HOME,HOMEZ,FOES,MATES,TG,add,later,tipAt,hitFoe,shake,halo,own,grip,here,put,clip,home}=E;
+export default E=>{const{HOME,HOMEZ,FOES,MATES,TG,add,later,tipAt,hitFoe,shake,halo,own,grip,here,put,clip,home,sound}=E;
   // a crack that races from a to b
   const race=(a,b,t,life=1.8,wild=.075)=>{const q=jag(a,b,Math.max(6,Math.round(a.distanceTo(b)*5)),wild),L=[{q,w:1,t0:0,t1:1}];for(let i=2;i<q.length-1;i+=2){const d=(b.clone().sub(a)).normalize(),s=i%4?1:-1,e=q[i].clone().addScaledVector(d,.16).add(V(-d.z*s*.2,0,d.x*s*.2));L.push({q:jag(q[i],e,3,.02),w:.5,t0:i/q.length,t1:Math.min(1,i/q.length+.15)})}crack(L,.05,life,{grow:t,hot:.9})};
   function rocks(p,n,sp=1.8,size=.06,o={}){for(let i=0;i<n;i++){const m=rock(i),a=o.dir!==undefined?o.dir+rnd(o.fan||.7):Math.random()*6.283,s=size*(.45+Math.random()),v=V(Math.cos(a)*.75,(o.up||1)*(.9+Math.random()*.9),-Math.sin(a)*.75).multiplyScalar(sp*(.5+Math.random()*.7)),w=V(rnd(12),rnd(12),rnd(12)),L=1.1+Math.random()*.6;let nb=0;m.position.copy(p).add(V(rnd(.1),0,rnd(.1)));add(m,(f,dt)=>{v.y-=9*dt;m.position.addScaledVector(v,dt);if(m.position.y<s*.6&&v.y<0){m.position.y=s*.6;v.y*=-.32;v.x*=.55;v.z*=.55;w.multiplyScalar(.45);nb++}m.rotation.x+=w.x*dt;m.rotation.y+=w.y*dt;m.rotation.z+=w.z*dt;m.scale.setScalar(s*Math.min(1,(L-f.t)*4));return f.t<L})}}
@@ -69,11 +69,11 @@ export default E=>{const{HOME,HOMEZ,FOES,MATES,TG,add,later,tipAt,hitFoe,shake,h
     const up=sstep(t,.25,.38)+.10*Math.sin(Math.PI*clamp((t-.27)/.20,0,1)),dn=sstep(t,1.46,1.70),on=sstep(t,.55,.7)*(1-sstep(t,1.2,1.4));
     z.g.position.set(q.x,t<.25?-9:-.12+(SLAB+.12)*up-(SLAB+.34)*dn+.012*Math.sin(t*41)*on,q.z);z.g.rotation.z=.10*Math.sin(Math.PI*clamp((t-.44)/.5,0,1))-.13*Math.sin(Math.PI*clamp((t-1.16)/.44,0,1))+.02*Math.sin(t*33)*on;z.g.rotation.x=.025*Math.sin(t*19)*on;
     const side=V(-z.d.z,0,z.d.x),edge=(x,y)=>q.clone().addScaledVector(z.d,x).addScaledVector(side,y);
-    if(past(.24)){star(z.p,.85,2.1,9);dust(z.p,10,.45,.9);rocks(z.p.clone().setY(.08),12,1.9,.055);sparks(z.p.clone().setY(.15),8,1.3);shake(.08);race(z.p,z.to.clone().addScaledVector(z.d,-.2),1.25,2.4,.10)}
-    if(past(.58)){dust(edge(0,0),6,.34,.8);rocks(edge(-.3,0),4,1.2,.04)}
+    if(past(.24)){sound('slab-up');star(z.p,.85,2.1,9);dust(z.p,10,.45,.9);rocks(z.p.clone().setY(.08),12,1.9,.055);sparks(z.p.clone().setY(.15),8,1.3);shake(.08);race(z.p,z.to.clone().addScaledVector(z.d,-.2),1.25,2.4,.10)}
+    if(past(.58)){sound('slab-ride',.95);dust(edge(0,0),6,.34,.8);rocks(edge(-.3,0),4,1.2,.04)}
     // it ploughs: earth and stones fly off its bow to both sides, dust stands behind it
     if(t>.56&&t<1.5){z.dt+=dt;while(z.dt>.045){z.dt-=.045;const s=z.k++%2?1:-1,o={dir:Math.atan2(z.d.z,-z.d.x)+s*1.15,fan:.7,up:.8};rocks(edge(.50,.30*s).setY(.05),1,1.6,.05,o);dust(edge(-.55,.22*s),1,.40,.25);if(z.k%3===0)sparks(edge(-.62,rnd(.4)).setY(.12),1,.7)}}
-    if(past(1.46)){rocks(edge(.45,0).setY(.06),9,1.7,.055,{dir:Math.atan2(-z.d.z,z.d.x),fan:1.8});dust(edge(.3,0),10,.46,.9);shake(.06)}
+    if(past(1.46)){sound('slab-end');rocks(edge(.45,0).setY(.06),9,1.7,.055,{dir:Math.atan2(-z.d.z,z.d.x),fan:1.8});dust(edge(.3,0),10,.46,.9);shake(.06)}
     if(past(1.72)){dust(z.to.clone(),8,.36,.8);star(z.to.clone(),.55,1.2,7);shake(.05)}
     if(t>=2.17){ride=null;home()}}
   // ---- end of the way home
