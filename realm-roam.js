@@ -61,6 +61,7 @@ const CSS=`.rb{position:fixed;inset:0;pointer-events:none;font:600 15px/1.3 syst
 @media(min-width:761px){body.bossnear:not(.roam) :is(.tide,.cold,.flm){top:148px}}
 @media(max-width:760px) and (min-height:481px){body.bossnear:not(.roam):not(.card) :is(.tide,.cold,.flm).hudbar{top:calc(var(--rbtop,150px) + 86px)}}
 body.bossnear .reg{top:max(18%,162px)}
+@media(max-width:700px) and (min-height:481px){body.card .rb:not(.fight) .rb-top{visibility:hidden}}   /* a card stands where his name is */
 @media(max-width:760px) and (min-height:481px){body.bossnear .reg{top:calc(var(--rbtop,150px) + 110px)}}
 @media(max-height:480px){.rb:not(.fight) .rb-top{top:58px}body.bossnear .reg{top:156px}.rb:not(.fight) .rb-note{white-space:nowrap}body.bossnear:not(.roam):not(.card) :is(.tide,.cold,.flm){top:108px;left:112px}body.card .rb:not(.fight) .rb-top{top:104px}body.card .rb:not(.fight) .rb-note{display:none}}
 @media(max-height:480px) and (min-width:761px){.rb:not(.fight) .rb-top{width:400px}body.card .rb:not(.fight) .rb-top{left:calc(100vw - 519px);width:300px}body.card.bossnear:not(.roam) :is(.tide,.cold,.flm){top:62px}}
@@ -169,7 +170,7 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
   /* ---------- the words on the screen ---------- */
   let hid=false,mut=false,close=false,listed='',told=false,view='0';const small=()=>innerWidth<760||innerHeight<=480;
   // upright, his name stands below the quest box, however many lines that has
-  let looked=0,low=150;const below=now=>{if(now<looked||innerWidth>760||innerHeight<=480)return;looked=now+400;const q=document.querySelector('.next'),b=q?ceil(q.getBoundingClientRect().bottom)+6:0,y=max(150,b);if(y!==low){low=y;document.body.style.setProperty('--rbtop',y+'px')}};
+  let looked=0,low=150;const below=now=>{if(now<looked||innerWidth>760||innerHeight<=480)return;looked=now+400;const q=document.querySelector('.next'),b=q?ceil(q.getBoundingClientRect().bottom)+6:0,y=max(150,b);if(y!==low){low=y;document.body.style.setProperty('--rbtop',y+'px');try{parent.document.body.style.setProperty('--rbtop',y+'px')}catch(e){}}};
   function hud(now){const near=!hid&&!mut&&boss&&S&&/roam|fight/.test(S.on)&&hypot(me.x-bx,me.z-bz)<34;el.classList.toggle('on',!!(near||fight||ended));el.classList.toggle('fight',fight);close=!!near;if(!fight)below(now);if(fight!==told){told=fight;document.body.classList.toggle('roam',fight);door.fight(fight)}
     // the question is at the top of an upright phone and at the right of one held sideways, so the picture moves out from under it and the boss stays in view
     const W=innerWidth,H=innerHeight,side=!fight||!document.body.classList.contains('touch')?0:H>W?1:H<=480?2:0,v=side?side+' '+W+' '+H:'0';if(v!==view){view=v;if(side)camera.setViewOffset(W,H,side===2?round(W*.15):0,side===1?-round(H*.13):0,W,H);else camera.clearViewOffset()}if(!S)return;

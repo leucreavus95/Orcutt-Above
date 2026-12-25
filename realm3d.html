@@ -26,7 +26,7 @@
   /* there the yellow button stands under Stamina, between the wave button and the card. On a small phone that room is too narrow: it ends at the card, with Stamina and the message above it */
   @media(max-height:480px){body.touch.card .mzu{left:calc((100vw - 138px)/2);bottom:20px}}
   @media(max-height:480px) and (max-width:760px){body.touch.card .mzu{left:auto;right:364px;transform:none;bottom:66px}body.touch.card:has(.mzu.on) .stam{bottom:116px}body.touch.card:has(.mzu.on) .msg{bottom:154px}}
-  @media(max-width:600px) and (min-height:481px){:is(.tide,.cold,.flm).hudbar{top:var(--rbtop,150px)}body.card :is(.tide,.cold,.flm).hudbar{top:482px}}   /* upright: below the quest box, or below the card */
+  @media(max-width:600px) and (min-height:481px){:is(.tide,.cold,.flm).hudbar{top:var(--rbtop,150px)}body.card :is(.tide,.cold,.flm).hudbar{top:calc(var(--rbtop,150px) + 332px)}}   /* upright: below the quest box, or below the card */
   /* without a card they stand at the lower edge, under the button and between the wave button and the map: in the middle they lay over the student */
   @media(max-height:480px) and (max-width:900px){body.touch:not(.card):not(.roam) .msg{bottom:8px;left:calc(50vw + 14px);max-width:calc(100vw - 446px);max-height:72px;padding:6px 12px;font-size:14px;line-height:1.2}}
   @media(max-height:480px) and (max-width:760px){body.touch:not(.card):not(.roam) .msg{font-size:12.5px;line-height:1.15;padding:4px 8px}}
