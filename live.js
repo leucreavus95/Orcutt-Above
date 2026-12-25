@@ -11,7 +11,7 @@ const LIVE_CFG={
   // Google accounts allowed into the teacher panel (must match the list in firestore.rules)
   teachers:['aarguijo2@orcutt-schools.net'],
 };
-const LIVE={taken:new Set(),
+const LIVE={taken:new Set(),rr:{},
   on:false,role:null,uid:null,email:'',name:'',sess:null,owner:null,err:'',
   base:{},remote:{},hashes:{},unsub:[],ready:false,onChange:null,
 };
@@ -338,14 +338,20 @@ async function lWipeRealm(ids){
 }
 /* ---------- Realm saves: same API the Realm code already uses ---------- */
 // tn counts the student's trades; the rules refuse a save with a lower count. tk names the last trade (see realm-market.js)
-function lRealmDoc(sid,body){const s=state.students.find(x=>x.id===sid);return{json:JSON.stringify(body),sid,classId:s?s.classId:(LIVE.sess&&LIVE.sess.cid)||'',owner:LIVE.owner,t:Date.now(),tn:body.tn||0,tk:body.tk||''}}
+// rr is the student's last Realm reset (rlReset on their record, realmReset in index.html). A save from before it no longer counts, also
+// when a page that had it open sends it in late. LIVE.rr: the reset this page knew when it read the save
+const lReset=sid=>((state.students.find(x=>x.id===sid)||{}).rlReset)||'',lRealmOld=(sid,d)=>(d.rr||'')!==lReset(sid);
+function lRealmDoc(sid,body){const s=state.students.find(x=>x.id===sid);return{rr:LIVE.rr[sid]??lReset(sid),json:JSON.stringify(body),sid,classId:s?s.classId:(LIVE.sess&&LIVE.sess.cid)||'',owner:LIVE.owner,t:Date.now(),tn:body.tn||0,tk:body.tk||''}}
 const L_REALM_DB={doc(path){
   const sid=String(path).replace(/^realm\//,''),ref=LIVE.db.doc('realm/'+sid);
   return{
-    async get(){const d=await ref.get({source:'server'});if(!d.exists)return{exists:false,data:()=>undefined};const body=JSON.parse(d.data().json||'{}');return{exists:true,data:()=>body}},
+    async get(){const d=await ref.get({source:'server'});LIVE.rr[sid]=lReset(sid);if(!d.exists)return{exists:false,data:()=>undefined};
+      if(lRealmOld(sid,d.data())){const{tn,tk}=d.data();return{exists:true,data:()=>({tn,tk})}}   // only the trade count goes on: the rules refuse a lower one
+      const body=JSON.parse(d.data().json||'{}');return{exists:true,data:()=>body}},
     async set(body){
       // a page opened before a fresh start must not save its old Realm progress back
       if(LIVE.role==='student'&&((state.settings||{}).resetId||'')!==(LIVE.bootReset||''))return;
+      if(sid in LIVE.rr&&LIVE.rr[sid]!==lReset(sid))return;   // the same after a reset of this one student
       await ref.set(lRealmDoc(sid,body))}
   };
 }};

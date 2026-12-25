@@ -115,7 +115,7 @@ const rlMatFrom=k=>{if(RL_ANY[k])return RL_ANY[k].from;const M=RL_MAT[k];if(M.t=
 
 /* ---------- the piece in 3D on the crafting screen ---------- */
 // <rl-piece o="...">: shows its flat picture until the 3D one is ready, and keeps it where there is no 3D
-customElements.define('rl-piece',class extends HTMLElement{connectedCallback(){import('./realm-bench3d.js?v=202612250806').then(m=>this.isConnected&&m.showPiece(this,JSON.parse(this.getAttribute('o')))).catch(()=>{})}});
+customElements.define('rl-piece',class extends HTMLElement{connectedCallback(){import('./realm-bench3d.js?v=202612251020').then(m=>this.isConnected&&m.showPiece(this,JSON.parse(this.getAttribute('o')))).catch(()=>{})}});
 
 /* ---------- the workbench ---------- */
 const rlSt1=(k,v)=>`${RL_STAT[k].n} +${v}${RL_STAT[k].p?'%':''}`;
@@ -302,6 +302,12 @@ rl3dBridge=function(){_rlBridgeG();Object.assign(window.__rlWorld,{
   // The box in the corner counts what a step still needs, and the marker goes on to the next one, so the world has to hear of it
   gathered(id){const p=P_();if(!p)return;if(id)rlCutClean(p)[id]=Date.now();rlSave(ui.sId);setTimeout(rl3dPush,0)},
   bench(){rlBench()},
+  // what a classmate makes, from the few letters they send (telling() in realm-gather.js): what their scene here needs to know, or null
+  mateWork(key){const[t,r,s,x]=String(key).split('_'),n=+s;
+    if(t==='s')return{kind:'raise',stone:1,s:12,c:RL_MAT.pstone.c,mats:RL_STONE.need.map(x=>RL_MAT[x.k].c),to:1};
+    if(t==='t')return RL_BINDC[+r]&&RL_BINDC[r-1]?{kind:'raise',stone:1,tome:+r,sew:true,s:12,c:RL_BINDC[+r],mats:[RL_BINDC[r-1]],to:Math.max(0,r-2)}:null;
+    if(t!=='c'&&t!=='r'||!Object.hasOwn(RL_REG,r)||!Object.hasOwn(RL_SLOTS,n))return null;
+    return t==='c'?!x||Object.hasOwn(RL_JEWEL,x)?rlForgeOpt({kind:'craft',reg:r,s:n,set:x||undefined}):null:rlForgeOpt({kind:'raise',reg:r,s:n,cost:rlRecipe(r,n),to:Math.min(3,+x||0)})},
   // the crafting scene (realm-forge.js): all three hits are done, and later the student has the finished piece in hand
   forged(hits){const p=P_();if(!p||!p.bench)return;if(hits!=null)p.bench.hits=hits;rlSave(ui.sId);rlAsk()},
   lifted(){const R=rlUI(),p=P_();if(R.stoned)return rlStoned();if(!R.fresh||!p.gear.some(g=>g.i===R.fresh.g))return;R.modal={t:'who',g:R.fresh.g,fresh:true};render()}})};

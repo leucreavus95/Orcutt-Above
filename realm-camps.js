@@ -6,15 +6,15 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {rigSheep,stepSheep} from './realm-sheep.js?v=202612250806';
-import {makeFire} from './realm-fire.js?v=202612250806';
-import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612250806';
-import {GATEWAY,offLeaf} from './realm-village.js?v=202612250806';
-import {fuse,inTurn,waitingTurns,turnUsed,turnDone} from './realm-light.js?v=202612250806';
-import {darkOf,hushModel} from './realm-dark.js?v=202612250806';
-import {coldOf,fireBowl} from './realm-cold.js?v=202612250806';
-import {goalsOf} from './realm-campgoals.js?v=202612250806';
-import {shelvesOf} from './realm-shelves.js?v=202612250806';
+import {rigSheep,stepSheep} from './realm-sheep.js?v=202612251020';
+import {makeFire} from './realm-fire.js?v=202612251020';
+import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612251020';
+import {GATEWAY,offLeaf} from './realm-village.js?v=202612251020';
+import {fuse,inTurn,waitingTurns,turnUsed,turnDone} from './realm-light.js?v=202612251020';
+import {darkOf,hushModel} from './realm-dark.js?v=202612251020';
+import {coldOf,fireBowl} from './realm-cold.js?v=202612251020';
+import {goalsOf} from './realm-campgoals.js?v=202612251020';
+import {shelvesOf} from './realm-shelves.js?v=202612251020';
 // what the gate doors are dyed with, by land
 const DOOR={g:'#ffffff',e:'#b08a80',t:'#cfe0dc',l:'#ffe2ac',d:'#a99cc8',s:'#cfe0f0',a:'#e8b890'};
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -203,6 +203,8 @@ export function makeCamps(A,spots){
     c.dk=0}
   const lampOf=(c,x,z,r)=>{let b=null,bd=r;for(const l of c.lamps)if(l.lit){const d=Math.hypot(l.x-x,l.z-z);if(d<bd){bd=d;b=l}}return b};
   const inLight=(c,P)=>{const[x,z]=local(c,P.x,P.z);return!!lampOf(c,x,z,POST)||Math.hypot(x-c.fireAt[0],z-c.fireAt[1])<EMBER};
+  // the lamp that would light up this pack where it stands, or null if it has light already
+  const darkBy=(c,P)=>{if(!c.lamps||inLight(c,{x:P.hx,z:P.hz}))return null;const[x,z]=local(c,P.hx,P.hz),far=l=>Math.hypot(l.x-x,l.z-z),l=c.lamps.reduce((a,b)=>far(b)<far(a)?b:a);return far(l)<POST?l:null};
   const postHere=()=>{for(const c of camps)if(c.built&&c.lamps&&c.open&&!c.D.done&&!c.wait)for(const l of c.lamps)if(!l.lit){const[x,z]=at(c,l.x,l.z);if(Math.hypot(x-me.x,z-me.z)<1.9)return{c,l}}return null};
   function light({c,l}){l.lit=true;l.t=0;if(!c.lampSaid){c.lampSaid=1;say('Light! They will turn to look at it. Go round behind them, before something puts it out.',4200)}return null}
   function night(c,dt,now,quiet){const D=c.D,raid=c.open&&!c.wait&&!D.done,[lx,lz]=local(c,me.x,me.z),dp=depth(c.k.poly,lx,lz);c.dk+=((D.done?0:Math.max(0,Math.min(1,(dp+7)/6)))-c.dk)*Math.min(1,dt*3);
@@ -257,7 +259,7 @@ export function makeCamps(A,spots){
   const at=(c,x,z)=>[c.x+x*Math.cos(c.rot)+z*Math.sin(c.rot),c.z-x*Math.sin(c.rot)+z*Math.cos(c.rot)];
   const local=(c,x,z)=>{const dx=x-c.x,dz=z-c.z;return[dx*Math.cos(c.rot)-dz*Math.sin(c.rot),dx*Math.sin(c.rot)+dz*Math.cos(c.rot)]};
   // what a camp is about besides its fights (realm-campgoals.js)
-  const GO=goalsOf({A,at,local,depth,B,say,standUp,G:{bang:()=>{const q=new THREE.Sprite(new THREE.SpriteMaterial({map:bang,transparent:true,depthTest:false}));q.scale.set(1.3,1.3,1);return q}}});
+  const GO=goalsOf({A,at,local,depth,B,say,standUp,darkBy,G:{bang:()=>{const q=new THREE.Sprite(new THREE.SpriteMaterial({map:bang,transparent:true,depthTest:false}));q.scale.set(1.3,1.3,1);return q}}});
   // shelves on rails and white patches (the Grand Archive, realm-shelves.js)
   const SH=shelvesOf({A,at,local,depth,toGate:id=>toGate(id),say});
   function build(c){c.built=c.away=true;const D=A.data().story.camps[c.id],g=c.g=new THREE.Group(),y=c.h;g.position.set(c.x,y,c.z);g.rotation.y=c.rot;scene.add(g);

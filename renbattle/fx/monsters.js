@@ -70,11 +70,11 @@ export default E=>{const{MATES,add,later,HOME,HOMEZ,put,here,squash,shake,heat,c
   // a small cloud that swells and thins out
   function puff(p,size,t,life,v,a=1){const o=sprite(t,false),f0=rnd(6);o.renderOrder=5;o.position.copy(p);add(o,(q,dt)=>{const k=q.t/life;v.multiplyScalar(1-1.6*dt);o.position.addScaledVector(v,dt);o.material.rotation=f0;o.scale.setScalar(size*(.45+.75*EO(k)));o.material.opacity=a*Math.min(1,k*8)*(1-k*k);return k<1})}
   // a thin rope through the points that at() gives, as many as it likes, drawn anew for every picture
-  function rope(R){const N=40,M=6,n=(N+1)*(M+1),pos=new Float32Array(n*3),uv=new Float32Array(n*2),ix=[],g=new T.BufferGeometry();for(let i=0;i<=N;i++)for(let j=0;j<=M;j++){const v=i*(M+1)+j;uv[v*2]=j/M;uv[v*2+1]=i*.4;if(i<N&&j<M)ix.push(v,v+M+1,v+1,v+1,v+M+1,v+M+2)}
-    g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('uv',new T.BufferAttribute(uv,2));g.setIndex(ix);const m=new T.Mesh(g,MVINE);m.castShadow=true;m.frustumCulled=false;const X=V(),Y=V(),D=V(),Z=V(0,0,1);
+  function rope(R,mat=MVINE){const N=40,M=6,n=(N+1)*(M+1),pos=new Float32Array(n*3),uv=new Float32Array(n*2),ix=[],g=new T.BufferGeometry();for(let i=0;i<=N;i++)for(let j=0;j<=M;j++){const v=i*(M+1)+j;uv[v*2]=j/M;uv[v*2+1]=i*.4;if(i<N&&j<M)ix.push(v,v+M+1,v+1,v+1,v+M+1,v+M+2)}
+    g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('uv',new T.BufferAttribute(uv,2));g.setIndex(ix);const m=new T.Mesh(g,mat);m.castShadow=true;m.frustumCulled=false;const X=V(),Y=V(),D=V(),Z=V(0,0,1);
     return{m,g,set(at){const P=Array.from({length:N+1},(_,i)=>at(i/N));for(let i=0;i<=N;i++){D.subVectors(P[Math.min(N,i+1)],P[Math.max(0,i-1)]).normalize();X.crossVectors(D,Z).normalize();Y.crossVectors(D,X);const r=R*(1-.35*i/N)*(i===N?.15:1);for(let j=0;j<=M;j++){const a=j/M*TAU,v=(i*(M+1)+j)*3,c=Math.cos(a)*r,s=Math.sin(a)*r;pos[v]=P[i].x+X.x*c+Y.x*s;pos[v+1]=P[i].y+X.y*c+Y.y*s;pos[v+2]=P[i].z+X.z*c+Y.z*s}}g.attributes.position.needsUpdate=true;g.computeVertexNormals()}}}
   const soil=r=>of(SOIL,r,'g');
-  return{
+  return{tools:{go,start,bits,dust,flame,blaze,puff,rope,soil,GLEAF,MLEAF,MFIRE,GDROP,GROCK,GPAGE,MPAPER,MSOIL,puffTex},   // for the captains' ways (capways.js)
     /* The slime gathers itself and goes home in one big bounce, arms in the air */
     bounce(r){const{p,d,a}=start(),GO=.24,LAND=.84,END=1.38,m=of(MGOO,r,'g'),c=of(GOO,r,'g');clip('gloop',.12);seek(.16);
       later(GO,()=>{bits(p,8,GDROP,m,.1,1.1,2.4);dust(p,5,soil(r),.4,.8)});later(LAND,()=>{bits(h,12,GDROP,m,.12,1.5,2.6);dust(h,8,soil(r),.5,1.1);shake(.06)});let drop=GO;
@@ -84,20 +84,21 @@ export default E=>{const{MATES,add,later,HOME,HOMEZ,put,here,squash,shake,heat,c
         if(u>0&&u<.85&&t>drop){drop=t+.075;const g=new T.Mesh(GDROP,m),y=q.clone().setY(up+.15),s=rr(.05,.09);g.castShadow=true;let v=0;add(g,(e,dt)=>{v-=8*dt;y.y+=v*dt;g.position.copy(y);g.scale.set(s,s*1.3,s);return y.y>.03})}
         return t<END},.3)},
     /* The wolf wheels round at a run, gallops home, rounds its own place and slows down into it, so that it stands there facing the team again */
-    gallop(r){const{p,a}=start(),T1=1.42,END=1.5,R=clamp((Math.min(9,...MATES.slice(1).map(q=>Math.abs(q.at(0).z-h.z)))-.85)/2,.17,.55),D=(.55-R)*1.85,c=soil(r),out=D>.35?1:-1,lat=V(0,0,h.z>.2?out:h.z<-.2?-out:p.z>h.z?1:-1),C=h.clone().add(V(-D,0,0)),E=C.clone().addScaledVector(lat,2*R),A=p.clone().addScaledVector(lat,Math.min(.9,1.7*R)),B=E.clone().add(V(1.7,0,0));clip('gallop',.14);
+    // o: a captain's own clips [name, how far it goes in a metre, its length], for the run and for the last steps, and what his feet leave behind
+    gallop(r,o={}){const RUN=o.run||['gallop',.235,.43],TROT=o.trot||['trot',.17,.6],{p,a}=start(),T1=1.42,END=1.5,R=clamp((Math.min(9,...MATES.slice(1).map(q=>Math.abs(q.at(0).z-h.z)))-.85)/2,.17,.55),D=(.55-R)*1.85,c=soil(r),out=D>.35?1:-1,lat=V(0,0,h.z>.2?out:h.z<-.2?-out:p.z>h.z?1:-1),C=h.clone().add(V(-D,0,0)),E=C.clone().addScaledVector(lat,2*R),A=p.clone().addScaledVector(lat,Math.min(.9,1.7*R)),B=E.clone().add(V(1.7,0,0));clip(RUN[0],.14);
       // the path: a curve that starts sideways, so that the wolf runs into the turn and never spins on the spot, then half a circle and the last steps forward. D: where the pack stands close (upright phones) it turns tighter, that far behind the row, or it would run through its neighbors. S: its points with the way run up to each
       const at=u=>{if(u>.9)return C.clone().lerp(h,(u-.9)*10);if(u>.65){const g=(u-.65)*4*Math.PI;return C.clone().add(V(-Math.sin(g)*R,0,lat.z*R*(1+Math.cos(g))))}const k=u/.65,v=1-k;return p.clone().multiplyScalar(v*v*v).addScaledVector(A,3*v*v*k).addScaledVector(B,3*v*k*k).addScaledVector(E,k*k*k)},S=[[0,p.clone()]];
       for(let i=1;i<=60;i++){const q=at(i/60);S.push([S[i-1][0]+q.distanceTo(S[i-1][1]),q])}
       const L=S[60][0],along=w=>{let i=1;while(i<60&&S[i][0]<w)i++;return S[i-1][1].clone().lerp(S[i][1],clamp((w-S[i-1][0])/(S[i][0]-S[i-1][0]),0,1))};
       // the way run by the time: off quickly, an even run, and slower and slower over the last third
       const UP=.1,DN=.38,run=x=>(x<UP?x*x/2/UP:x<1-DN?x-UP/2:1-UP/2-DN/2-(1-x)**2/2/DN)/(1-UP/2-DN/2);
-      const kick=(q,n)=>{dust(q,n,c,.32,.8);bits(q,n-1,GROCK,of(MSOIL,r,'g'),.035,.9,1.5)};let step=.08,face=a,was=a,lean=0,last=0,gait=0;
+      const kick=o.step||((q,n)=>{dust(q,n,c,.32,.8);bits(q,n-1,GROCK,of(MSOIL,r,'g'),.035,.9,1.5)});let step=.08,face=a,was=a,lean=0,last=0,gait=0;
       go(t=>{const x=clamp(t/T1,0,1),w=L*run(x),q=along(w),n=along(Math.min(L,w+.06)).sub(along(Math.max(0,w-.06))),dt=Math.max(.001,t-last);
         // it turns after its nose, never faster than a wolf can
         face+=clamp(wrap((x<1?Math.atan2(-n.z,n.x):0)-face),-9.5*dt,9.5*dt);
         const v=wrap(face-was)/dt;was=face;last=t;lean+=(clamp(v*.025,-.17,.17)*Math.cos(face)*(1-sstep(x,.8,1))-lean)*(1-Math.exp(-13*dt));
         // a gallop, a few steps at a trot, and it stands before the last bit of the way is done: its legs never wait in mid stride
-        if(x>=.86){if(gait<2){gait=2;clip('idle',.26)}}else if(x>=.66){if(!gait){gait=1;clip('trot',.15)}seek((w*.17+t*.35)%.6)}else seek((w*.235+.12*x)%.43);
+        if(x>=.86){if(gait<2){gait=2;clip('idle',.26)}}else if(x>=.66){if(!gait){gait=1;clip(TROT[0],.15)}seek((w*TROT[1]+t*.35)%TROT[2])}else seek((w*RUN[1]+.12*x)%RUN[2]);
         put(q.x,q.z,face);I.lift(0,0,0,lean);if(t>step&&x<.86){step=t+.12;kick(q,x<.6?4:2)}return t<END},.3)},
     /* The treant takes hold of a vine and swings home on it */
     vine(r){const{p,d,s,a,f}=start(),GRAB=.3,OFF=.84,DOWN=1.06,END=1.46,TOP=4.6,UP=6,c=soil(r),A=p.clone().addScaledVector(d,.5).setY(TOP),R=rope(.05),was=V(),over=p.clone().addScaledVector(f,.1).setY(I.h*1.2),hand=t=>over.clone().lerp(E.bone('pR_Hand').lerp(E.bone('pL_Hand'),.35),sstep(t,GRAB-.12,GRAB+.02));clip('timber',.18);seek(.05);
