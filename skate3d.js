@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Half-Pipe Heroes. What happens in the game is decided in skate-rules.js; this draws it. */
-import * as P from './play-kit.js?v=202612252316';
-import * as Y from './play-yard.js?v=202612252316';
-import {newGame,pipe,FLAT,RAD,EDGE,LIP,MID,HEARTS,POWERS,FOES,TAU,bot,SKILL} from './skate-rules.js?v=202612252316';
+import * as P from './play-kit.js?v=202612252319';
+import * as Y from './play-yard.js?v=202612252319';
+import {newGame,pipe,FLAT,RAD,EDGE,LIP,MID,HEARTS,POWERS,FOES,TAU,bot,SKILL} from './skate-rules.js?v=202612252319';
 const {THREE,V,clamp,mix,ease,PI,noise,scene,part,box,rod,slab,mesh,solid,shiny,puff,burst,sound,tone,hiss,say,pop,teach,men,kid,wear,run,K,SIZE,$}=P;
 const DEEP=3.2,BACK=-DEEP;// the pipe goes from z 1.6 back to z -3.2, the skater rides at z 0
 
