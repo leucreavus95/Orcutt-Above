@@ -11,9 +11,10 @@ const VD_ICON={
 const VD={res:[],q:'',busy:false,err:'',play:null,cache:{},player:null,api:null,tick:null,cap:null,charged:null,vol:100,muted:false};
 
 function vdToday(){return typeof today==='function'?today():new Date().toISOString().slice(0,10)}
+// starts a new day's count. Only called where a video or a search is counted and saved, never while drawing (see arcLeft in index.html)
 function vdDay(s){if(s.vDay!==vdToday()){s.vDay=vdToday();s.vPlays=0;s.vSearch=0}return s}
-function vdLeft(s){const c=vdCfg();vdDay(s);return c.daily>0?Math.max(0,c.daily-(s.vPlays||0)):Infinity}
-function vdSearchLeft(s){const c=vdCfg();vdDay(s);return c.searches>0?Math.max(0,c.searches-(s.vSearch||0)):Infinity}
+function vdLeft(s){const c=vdCfg();return c.daily>0?Math.max(0,c.daily-(s.vDay===vdToday()?s.vPlays||0:0)):Infinity}
+function vdSearchLeft(s){const c=vdCfg();return c.searches>0?Math.max(0,c.searches-(s.vDay===vdToday()?s.vSearch||0:0)):Infinity}
 function vdBlocked(text){
   const words=vdCfg().block.split(/[,\n]/).map(w=>w.trim().toLowerCase()).filter(Boolean);
   const t=String(text||'').toLowerCase();
@@ -86,7 +87,7 @@ function vdItems(){
   return(c.list||[]).map(v=>({...v,title:v.title&&v.title!==v.id?v.title:'Video from your teacher',thumb:v.thumb||`https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`}));
 }
 function sVideos(s){
-  const c=vdCfg();vdDay(s);
+  const c=vdCfg();
   const left=vdLeft(s),sleft=vdSearchLeft(s);
   const head=`<div class="vd-head"><div><h2 class="vd-h">Video break</h2>
     <p class="muted">${c.cost} coins each, plays once.${c.daily>0?` ${left} of ${c.daily} left today.`:''}${c.mode==='search'&&c.maxMin>0?` Up to ${c.maxMin} minutes.`:''}</p></div>
@@ -282,7 +283,7 @@ const VIDEO_ACTIONS={
       const cached=!!VD.cache['q:'+q.toLowerCase()];
       const out=await vdSearch(q);
       VD.res=out;
-      if(!cached){s.vSearch=(s.vSearch||0)+1;s.qLog=[q,...(s.qLog||[])].slice(0,20);save()}
+      if(!cached){vdDay(s);s.vSearch=(s.vSearch||0)+1;s.qLog=[q,...(s.qLog||[])].slice(0,20);save()}
       if(!out.length)VD.err='';
     }catch(e){VD.err=vdErrText(e);VD.res=[]}
     VD.busy=false;render();
@@ -295,7 +296,7 @@ const VIDEO_ACTIONS={
     if(vdLeft(s)<=0){toast('No videos left today');return}
     if(s.coins<c.cost){toast('Not enough coins');return}
     const at=Date.now();
-    s.coins-=c.cost;s.vPlays=(s.vPlays||0)+1;
+    s.coins-=c.cost;vdDay(s);s.vPlays=(s.vPlays||0)+1;
     s.vLog=[{id:v.id,t:v.title,c:v.ch,d:at},...(s.vLog||[])].slice(0,25);
     VD.charged=at;save();render();vdOpen(v);
   },
