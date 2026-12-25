@@ -14,7 +14,7 @@
    kinds.js (project files, optimization/run-stutter) walks through a land and names those missing.
    ============================================================ */
 import * as THREE from './three.module.min.js';
-import {FOE_SKIN,foeSkin} from './realm-foeskin.js?v=202612252131';
+import {FOE_SKIN,foeSkin} from './realm-foeskin.js?v=202612252137';
 
 export function makeWarm({renderer,camera,scene,me,seeThrough,tiled,campMats,houses,cutMat}){
   // three points in one spot: nothing is painted
