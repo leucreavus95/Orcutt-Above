@@ -69,7 +69,7 @@ function wrist(P,s,to,out){out.copy(to);for(let i=0;i<4;i++){const f=arm(P,s,out
 const LEGS={legL:{u:[.24,-.16,1],f:[.02,-1,.12]},legR:{u:[-.24,-.16,1],f:[-.02,-1,.05]}},DOWN={u:[0,-1,0],f:[0,-1,.2]};
 
 export async function makePlayer(scene,look,white){
-  const st=await makeStudent();await st.set(look);const at=new THREE.Group(),dir=white?1:-1;st.root.scale.setScalar(TALL);at.add(st.root);at.position.set(0,FLOOR,dir*BACK);at.rotation.y=white?PI:0;scene.add(at);
+  const st=await makeStudent();await st.set(look,()=>new Promise(r=>setTimeout(r,0)));const at=new THREE.Group(),dir=white?1:-1;st.root.scale.setScalar(TALL);at.add(st.root);at.position.set(0,FLOOR,dir*BACK);at.rotation.y=white?PI:0;scene.add(at);
   const P=K.newPose(),hipY=(SEAT-FLOOR)/TALL-.43,L=V(),RR=V(),hold=V(),want=V(),grip=V(),was=[13,0,20,0],rest=[0,0,0,0],oldL=V(),oldR=V(),leftL=V(),leftR=V(),arms=(l,r)=>[[l,oldL,leftL],[r,oldR,leftR]];
   const local=(v,out)=>out.set(-dir*v.x,v.y-FLOOR,-dir*(v.z)+BACK).divideScalar(TALL);     // from the table's places to the student's own
   const me={st,at,mood:'idle',moodT:0,t:rnd()*9,lean:14,turn:0,head:[16,0],look:V(),hand:null,k:{think:0,glad:0,sad:0,ouch:0}};

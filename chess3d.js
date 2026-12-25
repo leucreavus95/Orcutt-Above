@@ -1,6 +1,7 @@
 /* Chess: the board, the pieces, the controls, and matches between two students. The rules and the computer player are in chess-engine.js,
    the library and the students at the table in chess-room.js. The site hands the game everything through window.__chess (see index.html). */
 import * as THREE from './three.module.min.js';
+import {early,programs,fetchLooks,lighter,nextStep} from './arcade-fast.js?v=202612250136';
 import {makeRoom,makePlayer,PALS,LOOK,TOP} from './chess-room.js?v=202612250136';
 const OA=window.OAChess,QS=new URLSearchParams(location.search),VER=QS.get('v')||'';
 // The site hands the game everything through window.__chess (see index.html).
@@ -521,8 +522,10 @@ addEventListener('keydown',e=>{if(e.key==='Escape'){sel=null;showMarks()}if(e.ke
 
 /* ============================================================ a slow computer gets less detail, but never a picture coarser than its screen */
 const DPR=devicePixelRatio||1,TIERS=[[Math.min(2,Math.max(DPR,1)),2048],[Math.min(DPR,1.5),1024],[Math.min(DPR,1),1024],[Math.min(DPR,1),0]];let tier=0,times=[],settled=false,first=0;
-function quality(l){tier=Math.max(0,Math.min(TIERS.length-1,l));const[p,s]=TIERS[tier];renderer.setPixelRatio(p);sun.castShadow=s>0;if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}resize()}
-function pace(ms){if(settled||intro>0||!(ms<200))return;times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];first||=mid;if(mid<=23){settled=tier>0;return}if(tier<TIERS.length-1)return quality(tier+1);settled=true;if(mid>first*.85)quality(0)}
+function quality(l){tier=Math.max(0,Math.min(TIERS.length-1,l));const[p,s]=TIERS[tier];const lit=sun.castShadow!==s>0;renderer.setPixelRatio(p);sun.castShadow=s>0;if(lit)noShade.back();if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}resize()}
+// the grainy materials of the fade (see) are asked for too
+const noShade=lighter(renderer,scene,cam,sun,[],()=>Object.values(men).flatMap(m=>(m.mats||[]).flatMap(({o,a,b})=>[a,b].filter(q=>!q.length).map(material=>Object.create(o,{material:{value:material}})))));
+function pace(ms){if(settled||intro>0||!(ms<200))return;noShade.step();times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];first||=mid;if(mid<=23){settled=tier>0;return}if(tier<TIERS.length-1){noShade.ask();const to=nextStep(TIERS,tier);return to<TIERS.length-1||noShade.done?quality(to):0}settled=true;if(mid>first*.85)quality(0)}
 
 /* ============================================================ loop */
 let lastT=performance.now();
@@ -553,10 +556,11 @@ syncBoard();
 if(game.moves.length){const L=game.moves.length;lastMove={from:game.moves[L-1].slice(0,2),to:game.moves[L-1].slice(2,4)}}
 refresh();
 // the game never waits longer than this for the students, and goes on without them if they cannot be loaded
+fetchLooks([meInfo.look||LOOK,ONLINE?oppInfo.look||PALS[1]:PALS[LVL]]);early(renderer,scene,cam);
 const seats=Promise.all([[ME_COLOR,meInfo.look||LOOK],[opp,ONLINE?oppInfo.look||PALS[1]:PALS[LVL]]].map(([c,l],i)=>makePlayer(scene,l,c==='w').then(q=>{men[c]=q;bar(.55+.2*i)}).catch(e=>console.warn(e))));
 if(ONLINE){$('moves').innerHTML=`<div class="empty" id="wait">Waiting for ${esc(oppInfo.name)} to join…</div>`;netInit()}
 await Promise.race([seats,new Promise(r=>setTimeout(r,ONLINE?6000:15000))]);
-for(const f of[.5,1]){for(const k in men){men[k].fade=f;see(men[k])}renderer.compile(scene,cam)}placeCam();renderer.render(scene,cam);bar(1);$('load').classList.add('gone');setTimeout(()=>$('load')?.remove(),450);
+for(const f of[.5,1]){for(const k in men){men[k].fade=f;see(men[k])}await programs(renderer,scene,cam)}placeCam();renderer.render(scene,cam);bar(1);$('load').classList.add('gone');setTimeout(()=>$('load')?.remove(),450);
 lastT=performance.now();requestAnimationFrame(loop);
 if(!ONLINE){const st=game.status();if(st.over)finish(st);else if(game.turn()===opp)setTimeout(botTurn,900);else setTimeout(()=>{if(!over)banner(game.moves.length?'Welcome back: your move':`You play ${ME_COLOR==='w'?'White':'Black'} against ${BOT.name}`);men[ME_COLOR]&&men[ME_COLOR].set('think')},900)}
 window.__chessTest={game,playMove,finish,net,pieces,remaining,get over(){return over},cam,scene,renderer,req,camT,camS,men,took,anims,THREE,quality,get tier(){return tier},

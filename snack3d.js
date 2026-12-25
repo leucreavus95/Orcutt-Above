@@ -198,7 +198,7 @@ async function prepare(p,c){p.id=c.id;p.ready=false;p.sign=c.sign;p.st.root.visi
   try{await p.st.set(c.sign==='you'?my:c.pass.look,breath);if(p.id!==c.id)return;also(R,p.st.root,boothC,booth);await made(R);if(p.id!==c.id)return;photo(p,c);const real=c.sign==='grey'?greyed(my):my;await p.st.set(real,breath);if(p.id!==c.id)return;if(c.sign==='nomouth'||c.sign==='buttons')faceSign(p,c.sign);if(c.sign==='zipper')zipper(p);else if(p.zip){p.zip.removeFromParent();p.zip.geometry.dispose();p.zip=null}}
   catch(e){console.warn(e);if(p.id!==c.id)return;if(!photos.has(c.id))photos.set(c.id,canvas(172,208))}
   p.st.root.traverse(o=>{if(o.isMesh){o.castShadow=c.sign!=='noshadow'&&o.material!==apronM&&!o.material.transparent;if(c.sign==='nomirror')o.layers.disable(1);else o.layers.enable(1)}});if(c.sign==='nomirror')p.dark.layers.disable(1);else p.dark.layers.enable(1);
-  p.ph=0;p.ready=true}
+  also(R,p.st.root,mirrorC,scene,mirrorT);await programs(R,scene,camera,p.st.root);if(p.id!==c.id)return;p.ph=0;p.ready=true}
 const bodyOf=c=>c&&cust.find(p=>p.id===c.id);
 function keepReady(){for(const p of cust)if(p.id&&!(G.now&&G.now.id===p.id)&&!G.line.some(c=>c.id===p.id)){photos.delete(p.id);p.id=0;p.ready=false;p.st.root.visible=p.dark.visible=false}
   for(const c of G.line.slice(0,cust.length-1))if(!bodyOf(c)){const p=cust.find(p=>!p.id);if(!p)break;prepare(p,c);break}
@@ -358,11 +358,11 @@ function draw(dt,t){shake=Math.max(0,shake-dt);cam(t);people(dt,t);things(dt,t);
 
 /* ---------- keeping up on slow computers: extra sharpness and shadows go first, but the picture never gets coarser than the screen's own size ---------- */
 const DPR=devicePixelRatio||1,TIER=[[Math.min(2,DPR),1024],[Math.min(1.5,DPR),1024],[Math.min(1.25,DPR),512],[Math.min(1,DPR),512],[Math.min(1,DPR),0]];let tier=0,times=[],first=0,settled=false;
-function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.castShadow!==s>0;R.setPixelRatio(p);sun.castShadow=s>0;if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize();if(lit&&G)for(let i=0;i<2;i++)R.render(scene,camera)}   // without shadows everything needs other shaders, and the student is missing from the first picture made with them
+function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.castShadow!==s>0;R.setPixelRatio(p);sun.castShadow=s>0;if(lit)noShade.back();if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize();if(lit&&G)for(let i=0;i<2;i++)R.render(scene,camera)}   // without shadows everything needs other shaders, and the student is missing from the first picture made with them
 function resize(){R.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/Math.max(1,innerHeight);wide=camera.aspect>.95;cam(0);puffM.uniforms.h.value=innerHeight*R.getPixelRatio()/2/Math.tan(camera.fov*PI/360);place()}
 addEventListener('resize',resize);
 // the middle one of 80 frames counts, so a short hitch changes nothing. If less detail does not make it faster (a 30 Hz screen, a battery saver), the sharp picture comes back
-const noShade=lighter(R,scene,camera,sun);
+const noShade=lighter(R,scene,camera,sun,[[mirrorC,mirrorT]]);
 function pace(ms){if(settled||title||paused||ms>200)return;noShade.step();times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];first||=mid;if(mid<=23){settled=tier>0;return}if(tier<TIER.length-1){noShade.ask();const to=nextStep(TIER,tier);return to<TIER.length-1||noShade.done?quality(to):0}settled=true;if(mid>first*.85)quality(0)}
 
 /* ---------- running ---------- */

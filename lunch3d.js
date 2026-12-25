@@ -328,7 +328,7 @@ function people(dt,t){const line=station==='line'&&!title;for(const c of[...crow
     else{P=wait(c.P,t,c.s,f.mood);if(f.state==='ask')K.blend(P,point(c.A),.5+.5*Math.sin(t*3+c.s));c.mix+=((f.mood<.3?1:0)-c.mix)*(1-Math.exp(-dt*6));if(c.mix>.01)K.blend(P,impatient(c.A,t),c.mix)}
     if(line){show(c,P,x,z,turn,0)}}
   // someone who has left changes clothes and comes back as somebody else
-  for(const c of crowd)if(!c.free&&!G.folk.some(f=>f.body===c)){c.free=true;c.ready=false;c.st.set(somebody()).catch(()=>{}).then(()=>{plain(c);c.ready=true})}if(!G.folk.some(f=>f.body===boss))boss.free=true;
+  for(const c of crowd)if(!c.free&&!G.folk.some(f=>f.body===c)){c.free=true;c.ready=false;c.st.set(somebody(),breath).catch(()=>{}).then(()=>{plain(c);return programs(R,scene,camera,c.st.root)}).then(()=>{c.ready=true})}if(!G.folk.some(f=>f.body===boss))boss.free=true;
   // the chef
   const wr=G.writing;if(title){work(cook,t,Math.sin(t*1.3)*.35,-.6,1,0,KZ-.9);return}
   if(line){const x=wr&&!G.perks.buddy?spotX(wr.f.spot)+(wr.f.spot>2?.5:-.5):-(wide?2.5:1.95);cook.x=mix(cook.x??0,x,1-Math.exp(-dt*9));cook.ph=(cook.ph+dt*2.2)%1;const mv=Math.abs(x-cook.x);let P=wait(cook.P,t,0,1);if(wr&&!G.perks.buddy)P=write(cook.P,t);if(mv>.12)P=K.run(cook.P,{v:1.4,ph:cook.ph,t});show(cook,P,cook.x,-.82,mv>.12?Math.sign(x-cook.x)*Math.PI/2:0)}
@@ -358,7 +358,7 @@ function draw(dt,t){shake=Math.max(0,shake-dt);slide=Math.max(0,slide-dt);aim();
 
 /* ---------- keeping up on slow computers: extra sharpness and shadows go first, but the picture never gets coarser than the screen's own size ---------- */
 const DPR=devicePixelRatio||1,TIER=[[Math.min(2,DPR),1024],[Math.min(1.5,DPR),512],[Math.min(1.25,DPR),512],[Math.min(1,DPR),512],[Math.min(1,DPR),0]];let tier=0,times=[],first=0,settled=false;
-function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.castShadow!==s>0;R.setPixelRatio(p);sun.castShadow=s>0;if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize();if(lit&&G)for(let i=0;i<2;i++)R.render(scene,camera)}   // without shadows everything needs other shaders, and the student is missing from the first picture made with them
+function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.castShadow!==s>0;R.setPixelRatio(p);sun.castShadow=s>0;if(lit)noShade.back();if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize();if(lit&&G)for(let i=0;i<2;i++)R.render(scene,camera)}   // without shadows everything needs other shaders, and the student is missing from the first picture made with them
 function resize(){R.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/Math.max(1,innerHeight);wide=camera.aspect>.8;puffM.uniforms.h.value=innerHeight*R.getPixelRatio()/2/Math.tan(20*Math.PI/180);if(G)layBins(G.period?G.menu():{sauces:['red','green'],tops:['pep','mush','pepper'],sides:['milk','apple','cookie']})}
 addEventListener('resize',resize);
 // the middle one of 80 frames counts, so a short hitch changes nothing. If less detail does not make it faster (a 30 Hz screen, a battery saver), the sharp picture comes back

@@ -6,6 +6,7 @@
    also(R,what,camera,scene,target)  asks for the programs of a picture that goes somewhere else; await made(R) waits for them
    st.set(look,breath)             a student is dressed in small pieces, so the page never stands still for it
    fetchLooks(looks)              all files of these students are on their way at once, not the clothes after the body
+   await programs(R,scene,camera,what)  the same for somebody new in the scene who wears something nobody wore before
    lighter(R,scene,camera,sun)    the programs of the picture without shadows, made during play. ask() starts it, step() once a picture, done: all are there
    nextStep(TIER,tier)            the next step that changes anything: on a screen of plain density some are the same */
 import * as THREE from './three.module.min.js';
@@ -15,19 +16,25 @@ const LATE=9000,used=new WeakSet();
 function opened(R,most){let all=true;for(const p of R.info.programs){if(used.has(p))continue;if(!p.isReady()||most--<=0){all=false;continue}used.add(p);p.getUniforms();p.getAttributes()}return all}
 // The shadows are drawn with programs of their own, which compile() doesn't know: one for each way a thing that throws a shadow can be built
 const SIDE={[THREE.FrontSide]:THREE.BackSide,[THREE.BackSide]:THREE.FrontSide,[THREE.DoubleSide]:THREE.DoubleSide};
-function shades(R,scene,camera){const L=new Map();scene.traverse(o=>{const m=o.material;if(!o.isMesh||!o.castShadow||!m||m.length||o.customDepthMaterial)return;const map=m.map||null,k=[o.isSkinnedMesh,o.isInstancedMesh,!!o.instanceColor,!!map,m.side,Object.keys(o.geometry.attributes)].join();
-    if(!L.has(k))L.set(k,Object.create(o,{material:{value:new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:m.shadowSide??SIDE[m.side],map})}}))});
-  const was=R.getRenderTarget(),to=new THREE.WebGLRenderTarget(1,1);R.setRenderTarget(to);R.compile({traverse:f=>L.forEach(f),traverseVisible(){}},camera,{isScene:true,fog:null,environment:null,traverseVisible:f=>scene.traverseVisible(f)});R.setRenderTarget(was);to.dispose();kept.push(...L.values())}
-const kept=[];   // or their programs would go with them
-const ask=(R,scene,camera)=>{shades(R,scene,camera);R.compile(scene,camera)};
+const kept=new Map();   // by kind; without its material a program would go too
+function shades(R,scene,camera,what){const L=new Map();what.traverse(o=>{const m=o.material;if(!o.isMesh||!o.castShadow||!m||m.length||o.customDepthMaterial)return;const map=m.map||null,k=[o.isSkinnedMesh,o.isInstancedMesh,!!o.instanceColor,!!map,m.side,Object.keys(o.geometry.attributes)].join();
+    if(!kept.has(k)&&!L.has(k))L.set(k,Object.create(o,{material:{value:new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,side:m.shadowSide??SIDE[m.side],map})}}))});
+  if(!L.size)return;const was=R.getRenderTarget(),to=new THREE.WebGLRenderTarget(1,1);R.setRenderTarget(to);R.compile({traverse:f=>L.forEach(f),traverseVisible(){}},camera,{isScene:true,fog:null,environment:null,traverseVisible:f=>scene.traverseVisible(f)});R.setRenderTarget(was);to.dispose();L.forEach((o,k)=>kept.set(k,o))}
+const ask=(R,scene,camera,what=scene)=>{shades(R,scene,camera,what);R.compile(what,camera,scene)};
 export const breath=()=>new Promise(r=>setTimeout(r,0)),rest=()=>new Promise(r=>setTimeout(r,8));   // not requestAnimationFrame: that stops in a tab nobody looks at
-export const early=(R,scene,camera)=>{ask(R,scene,camera)};
+export const early=(R,scene,camera,what)=>{ask(R,scene,camera,what)};
 // for a picture into something else than the screen (a mirror, a photo): what is in it, its own scene for the light, and where it goes
 export function also(R,what,camera,scene=what,target=null){const was=R.getRenderTarget();R.setRenderTarget(target);try{R.compile(what,camera,scene)}finally{R.setRenderTarget(was)}}
-export async function programs(R,scene,camera){ask(R,scene,camera);await made(R)}
+export async function programs(R,scene,camera,what){ask(R,scene,camera,what);await made(R)}
 export async function made(R){const end=performance.now()+LATE;await rest();while(!opened(R,2)&&performance.now()<end)await rest()}
 export const fetchLooks=looks=>{for(const l of looks)ahead(l)};
-export function lighter(R,scene,camera,sun){let since=0,done=false;
-  return{get done(){return done},ask(){if(since)return;since=performance.now();const was=sun.castShadow;sun.castShadow=false;try{R.compile(scene,camera)}finally{sun.castShadow=was}},
+const none={traverse(){},traverseVisible(){}};
+// only what takes light, and what is drawn from both sides one after the other: everything else keeps its program, and would wait for the new one if it was asked for.
+// more: [camera, target] of other views of the same scene (a mirror). With them every program is looked up anew in every picture anyway
+// others(): things that will be drawn with another material later on
+export function lighter(R,scene,camera,sun,more=[],others=()=>[]){const lit={traverse:f=>{const g=o=>{const m=o.material;if(m&&(more.length||m.isMeshStandardMaterial||m.isMeshLambertMaterial||m.isMeshPhongMaterial||m.isMeshToonMaterial||m.lights||m.transparent&&m.side===THREE.DoubleSide&&!m.forceSinglePass))f(o)};scene.traverse(g);others().forEach(g)},traverseVisible(){}};let since=0,done=false;
+  return{get done(){return done},ask(){if(since)return;since=performance.now();const was=sun.castShadow;sun.castShadow=false;try{R.compile(lit,camera,scene);for(const[c,to]of more)also(R,lit,c,scene,to)}finally{sun.castShadow=was;this.back()}},
+    // three.js draws the shadows with the lights it noted last. Whoever turns them off or on says so here, or every shadow needs a new program once
+    back(){R.compile(none,camera,scene)},
     step(){if(since&&!done)done=opened(R,1)||performance.now()-since>LATE}}}
 export const nextStep=(T,l)=>{let n=l+1;while(n<T.length-1&&T[n].join()===T[l].join())n++;return n};
