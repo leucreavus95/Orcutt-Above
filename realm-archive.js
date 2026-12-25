@@ -156,11 +156,11 @@ const RL_BOOKS=[   // node, where the stand is, the line
   {at:'e2',xy:[6.5,-5],t:'“It made a promise, forgot what it had promised, and kept it all the same.”'},
   {at:'t1',xy:[6,6],t:'“She rang once for every ship that came home, and then the sea took her voice.”'},
   {at:'l2',xy:[-6,6],t:'“The judge had an answer for everybody. Nobody had asked a question.”'},
-  {at:'d1',xy:[6,5],t:'“Six flames, one match, and a man who walked the road alone every night.”'},
+  {at:'d1',xy:[9,-2.2],t:'“Six flames, one match, and a man who walked the road alone every night.”'},
   {at:'s2',xy:[-6,-6],t:'“‘Good morning,’ she said, and it broke on the ground in four pieces.”'}];
 const RL_PAGESPOTS=[
   {at:()=>rlOff('a3',[4.5,4]),say:'“I took what was in the chest, and then I put it back. It was for somebody who needs it more.” Next clue: “Where hurt feet go, and tired hearts.”'},
-  {at:()=>rlOff('a5',[-5,4.5]),say:'“I sat here for a whole day. I nearly turned round.” Next clue: “It goes up and up, and has no last step.”'},
+  {at:()=>rlOff('a5',[5,1.2]),say:'“I sat here for a whole day. I nearly turned round.” Next clue: “It goes up and up, and has no last step.”'},
   {at:()=>rlOff('a6',[5,4]),say:'“From up there you can see the road to Hearthfrost. I looked at it until it got dark.” Next clue: “The first thing you walk on, and the last thing you look back at.”'},
   {at:()=>rlOff('a0',[6,10]),say:'“If somebody finds this …” The rest is folded over, and there is a name on the outside: Jory.'}];
 Object.assign(RL_SIDE,{

@@ -31,6 +31,8 @@ export function makeRace(A){
   #race ol{list-style:none;margin:4px 0 0;padding:0;font-size:14px;font-weight:600;display:grid;gap:2px}#race ol li{display:flex;justify-content:space-between;gap:22px}#race .go{font-size:54px;line-height:1;color:#ffd23f}
   body:has(#race.on) #reg{visibility:hidden}
   body:has(#race.on) .rb:not(.fight) .rb-top{visibility:hidden}
+  /* the warmth, air or heat bar stands at the top too: the card goes under it */
+  @media(min-width:601px),(max-height:480px){.hud:has(:is(.tide,.cold,.flm).hudbar:not([style*=none])) #race{top:calc(max(9%,62px) + 46px)}}
   @media(max-width:760px){.hud:has(#race.on) .next{visibility:hidden}}`;document.head.append(st);
   const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]),show=h=>{if(box.dataset.h===h)return;box.dataset.h=h;box.innerHTML=h;box.classList.toggle('on',!!h)};
   /* ---------- the rings: light only, nothing solid ---------- */
