@@ -31,6 +31,8 @@ export function newGame(rnd=Math.random,from=0){
     // things
     for(let i=G.things.length-1;i>=0;i--){const t=G.things[i],T=THINGS[t.k],dx=G.x-t.x,dz=G.z-t.z,d=Math.hypot(dx,dz)||1e-3;if(d>r*.86+T.hit)continue;if(r>=T.need){G.things.splice(i,1);t.dx=-dx/d;t.dz=-dz/d;t.at=G.t;G.stuck.push(t);G.got++;G.score+=T.p;grow(T.v*.85);say('stick',{t,p:T.p})}
       else{const s=r*.86+T.hit;G.x=t.x+dx/d*s;G.z=t.z+dz/d*s;const v=-(G.vx*dx+G.vz*dz)/d;bounce(dx/d,dz/d,.7);if(v>1.6&&G.stun<=0){G.stun=.4;G.push=0;grow(-(G.r**3)*.09);t.shake=1;say('bump',{x:t.x,z:t.z,k:t.k})}}}
+    // who pushes walks behind the ball: small things there are kicked aside, big ones are walked around (snowball3d.js)
+    {const b=G.r*.97+.36,fx=G.x-Math.sin(G.yaw)*b,fz=G.z-Math.cos(G.yaw)*b;for(const t of G.things){const h=THINGS[t.k].hit;if(h>.3)continue;const dx=t.x-fx,dz=t.z-fz,d=Math.hypot(dx,dz)||1e-3,m=h+.34;if(d<m){t.x=cl(fx+dx/d*m,-W+h,W-h);t.z=cl(fz+dz/d*m,-D+h,D-h);t.yaw+=dt*4}}}
     // walls of snow blocks break only under the big push
     for(const w of G.walls){if(!w.on)continue;const c=Math.cos(w.yaw),s=Math.sin(w.yaw),lx=(G.x-w.x)*c-(G.z-w.z)*s,lz=(G.x-w.x)*s+(G.z-w.z)*c,qx=cl(lx,-1,1),qz=cl(lz,-.22,.22),ex=lx-qx,ez=lz-qz,d=Math.hypot(ex,ez);if(d>r*.9)continue;if(G.push>0){w.on=false;G.score+=80;grow(.16+G.r*.12);say('smash',{x:w.x,z:w.z,yaw:w.yaw})}else{const k=d||1e-3,nx=(ex*c+ez*s)/k,nz=(-ex*s+ez*c)/k;G.x+=nx*(r*.9-d);G.z+=nz*(r*.9-d);if(-(G.vx*nx+G.vz*nz)>2.4)say('thud',{x:w.x,z:w.z});bounce(nx,nz,.4)}}
     // the snowman so far is solid; warm puddles and sunshine melt the ball
