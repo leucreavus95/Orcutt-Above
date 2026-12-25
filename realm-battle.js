@@ -170,6 +170,8 @@ function rlbTags(){const box=document.getElementById('rlb-units'),st=document.ge
     // the last two: where his head begins, and that he is a boss
     // a classmate's name and what stands under it are wider than a bar: they stay on the screen while the camera moves, and go when the fighter is out of the picture
     if(el.classList.contains('co-pal')){const half=wide/2+4;tag.classList.toggle('away',x<S.left-20||x>S.right+20);x=Math.max(S.left+half,Math.min(S.right-half,x))}
+    // on an upright phone the bar of whoever stands at the edge slides inward, a little at most
+    else if(bhTall()){const half=wide/2+3,to=Math.max(S.left+half,Math.min(S.right-half,x));x+=Math.max(-30,Math.min(30,to-x))}
     // out of sight (under the floor): his bar fades where it was
     const gone=window.RlFig3d&&RlFig3d.away?+RlFig3d.away(el):0;if(gone!==1||!el.__bar)el.__bar=[(x-E.left)/k,(y-E.top)/k];
     todo.push([el,tag,...el.__bar,gone]);el.__pt=[x-S.left,y-S.top,high,wide,(o?S.top+o[1]:y)-S.top,boss]}
@@ -361,7 +363,7 @@ html:has(#rlb){overflow:hidden}
 .rlb-fx.new{animation:rlFxIn .5s cubic-bezier(.2,1.6,.4,1)}@keyframes rlFxIn{0%{transform:scale(2.2);opacity:0}45%{transform:scale(1.5);opacity:1}}
 .rlb-u.rlboss .rlb-tag{width:clamp(110px,62%,240px)}.rlb-u.rlboss .rlb-hp{height:14px}
 .rlb-u.wait{visibility:hidden}.rlb-u.wait .rlb-spr{animation:none!important}
-.rlb-u.enter.a .rlb-spr{animation:rlEnterL .7s cubic-bezier(.2,.8,.3,1) both}.rlb-u.enter.e .rlb-spr{animation:rlEnterR .7s cubic-bezier(.2,.8,.3,1) both}
+.rlb-u.enter.a .rlb-spr{animation:rlEnterL .7s cubic-bezier(.2,.8,.3,1) backwards}.rlb-u.enter.e .rlb-spr{animation:rlEnterR .7s cubic-bezier(.2,.8,.3,1) backwards}
 @keyframes rlEnterL{from{transform:translateX(-160%);opacity:0}}@keyframes rlEnterR{from{transform:translateX(160%);opacity:0}}
 .rlb-spr.dash{transform:translate(var(--dx),var(--dy)) scale(1.08)!important;animation:none!important;z-index:300}
 .rlb-spr.cast{animation:rlCast .5s ease-out!important}@keyframes rlCast{30%{transform:translateY(-8%) scale(1.05);filter:brightness(1.4) drop-shadow(0 0 14px #fff)}}

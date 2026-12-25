@@ -42,22 +42,22 @@ Object.assign(RL_TALK,{
    the gate. beams: see realm-camps.js. */
 Object.assign(RL_CAMPS,{
  a0:{r:13,cost:4,goal:'Free Ansel, the doorkeeper',who:'ansel',tower:0,slides:[[-4.2,4.2,4.2,4.2,3.6,0,0],[-2.8,-2.6,-2.8,2.2,3.4,1,0],[7.6,-1.4,3.4,-1.4,3.2,0,0]],packs:[
-   {n:'Gate guards',at:[0,1.4],face:0,lv:34,m:[['wolf','wind'],['golem','wind'],['owl','wind']]},
-   {n:'Campfire crew',at:[7.2,-4.6],face:-70,lv:35,m:[['drake','fire'],['golem','fire'],['wisp','fire']]},
-   {n:'Page pickers',at:[-7.4,-1.6],face:70,lv:35,m:[['specter','light'],['wolf','dark'],['wisp','water']]}]},
+   {n:'Gate guards',at:[0,1.4],face:0,lv:34,m:[['wolf','wind'],['papergolem','light'],['owl','wind']]},
+   {n:'Campfire crew',at:[7.2,-4.6],face:-70,lv:35,lead:0,m:[['drake','fire'],['golem','fire'],['wisp','fire']]},
+   {n:'Page pickers',at:[-7.4,-1.6],face:70,lv:35,m:[['inkling','dark'],['wolf','dark'],['wisp','water']]}]},
  a1:{r:13.5,cost:4,goal:'Free Beatrix, who keeps the records',who:'beatrix',tower:0,wheels:[[4.6,7.6]],slides:[[-3.4,5,1.2,5,4,0,1],[4.4,-3.4,4.4,1.8,4,1,1],[-4.6,-4.6,-4.6,-.4,3.6,1,1]],beams:[{at:[0,-1.4],a:0,sw:70,sp:.5}],packs:[
-   {n:'Gate guards',at:[-5.4,3],face:40,lv:36,m:[['owl','light'],['golem','light'],['owl','light']]},
+   {n:'Gate guards',at:[-5.4,3],face:40,lv:36,m:[['owl','light'],['papergolem','light'],['owl','light']]},
    {n:'Campfire crew',at:[7.8,-1.8],face:-120,lv:36,m:[['drake','water'],['wisp','water'],['specter','light'],['wolf','water']]},
    {n:'The captain',at:[-1.4,-6.6],face:0,lv:37,cap:'Overdue',m:[['golem','light'],['owl','wind'],['wisp','light']]}]},
  a4:{r:14,cost:4,goal:'Free Lorenz, the clerk of the index',who:'lorenz',tower:0,slides:[[-6.6,5.4,-1.8,5.4,3.8,0,0],[3.2,5.6,3.2,.4,3.6,1,0],[-3.4,-3.8,2.6,-3.8,4,0,0]],voids:[[-7.6,.8,1.2,.8,1.25,1.25],[8.6,4.8,8.6,-3.6,1.15,1.1]],packs:[
-   {n:'Gate guards',at:[-3.4,8],face:60,lv:38,m:[['specter','dark'],['imp','dark'],['wolf','dark']]},
+   {n:'Gate guards',at:[-3.4,8],face:60,lv:38,m:[['inkling','dark'],['imp','dark'],['wolf','dark']]},
    {n:'Campfire crew',at:[6.2,-6.4],face:-30,lv:38,m:[['golem','wind'],['drake','fire'],['treant','wind'],['owl','wind']]},
    {n:'The captain',at:[-6.6,-5.7],face:35,lv:39,cap:'The Bookworm',m:[['drake','dark'],['specter','light'],['wisp','water']]}]},
  a7:{r:14.5,cost:6,goal:'Free Philippa and take her key',who:'philippa',tower:0,wheels:[[-3.8,8.4],[7.6,-4.8]],slides:[[-2.8,4,2.8,4,4.2,0,1],[-6.2,-2.6,-6.2,2.6,3.8,1,1],[5.2,3.4,5.2,-1.4,3.8,1,1]],beams:[{at:[0,-2],a:0,sw:0,sp:.42}],voids:[[-3.4,-8.2,4,-8.2,1.2,1.15]],packs:[
-   {n:'Gate guards',at:[4.2,7],face:-40,lv:40,m:[['golem','dark'],['owl','dark'],['wolf','light']]},
+   {n:'Gate guards',at:[4.2,7],face:-40,lv:40,m:[['papergolem','dark'],['owl','dark'],['wolf','light']]},
    {n:'Campfire crew',at:[9.4,1],face:-90,lv:40,m:[['drake','fire'],['wolf','fire'],['wisp','fire'],['specter','dark']]},
-   {n:'The night shift',at:[-9.2,-.6],face:90,lv:41,m:[['wolf','water'],['specter','light'],['drake','water']]},
-   {n:'The captain',at:[0,-4.5],face:0,lv:42,cap:'The Sentinel',m:[['golem','light'],['owl','light'],['specter','dark']]}]}});
+   {n:'The night shift',at:[-9.2,-.6],face:90,lv:41,lead:0,m:[['wolf','water'],['specter','light'],['drake','water']]},
+   {n:'The captain',at:[0,-4.25],face:0,lv:42,cap:'The Sentinel',m:[['golem','light'],['owl','light'],['specter','dark']]}]}});
 
 /* ---------- the Unwritten Wing ----------
    The fading sentence: a path of tiles over white paper. It is there while the student stands at the lectern, and then it fades. RL_WINGPATH makes a new
@@ -83,9 +83,9 @@ RL_MAZE.a9={n:'The Unwritten Wing',todo:z=>z.open?'Find the first page':!z.page?
   rooms:{in:{c:1,r:0,n:'The last written door'},hush:{c:1,r:1,n:'The fading sentence'},guard:{c:1,r:2,n:'Guard room'},ink:{c:0,r:2,n:'The floor that forgets'},chest:{c:0,r:1,n:'Treasure'},red:{c:2,r:0,n:'The copy desks'},fire:{c:3,r:0,n:'A warm corner'},
     blue:{c:3,r:1,n:'The rejected drafts'},green:{c:2,r:1,n:'The shelf store'},cut:{c:2,r:2,n:'The critics'},store:{c:4,r:1,n:'The unread'},gate:{c:3,r:2,n:'Gate keepers'},warden:{c:3,r:3,n:'The first page'},nook:{c:2,r:9,n:'Secret: the footnote'},under:{c:4,r:9,n:'Secret: between the lines'}},
   links:[['in','hush'],['hush','guard'],['guard','ink','pk_guard'],['ink','chest','ask'],['in','red','page'],['red','fire'],['fire','blue'],['red','green'],['green','cut'],['blue','store'],['store','under'],['cut','nook','crack'],['cut','gate','lock'],['gate','warden','pk_gate']],
-  packs:{store:{n:'Sleeping drafts',lv:41,sleep:1,m:[['golem','wind'],['drake','fire'],['wisp','water']]},guard:{n:'The margin guards',lv:41,m:[['golem','light'],['owl','light'],['wisp','light']]},
-    blue:{n:'The rejected drafts',lv:42,who:'rejected drafts',m:[['drake','fire'],['specter','dark'],['drake','water']]},cut:{n:'The critics',lv:42,who:'critics',m:[['owl','dark'],['specter','light'],['owl','wind']]},
-    gate:{n:'Gate keepers',lv:43,m:[['golem','dark'],['treant','wind'],['drake','fire']]},warden:{n:'The Unfinished',lv:44,boss:1,m:[['specter','light'],['wisp','water'],['wolf','dark']]}},
+  packs:{store:{n:'Sleeping drafts',lv:41,sleep:1,m:[['golem','wind'],['drake','fire'],['wisp','water']]},guard:{n:'The margin guards',lv:41,m:[['papergolem','light'],['owl','light'],['wisp','light']]},
+    blue:{n:'The rejected drafts',lv:42,who:'rejected drafts',m:[['drake','fire'],['specter','dark'],['drake','water']]},cut:{n:'The critics',lv:42,who:'critics',m:[['owl','dark'],['inkling','dark'],['owl','wind']]},
+    gate:{n:'Gate keepers',lv:43,m:[['papergolem','dark'],['treant','wind'],['drake','fire']]},warden:{n:'The Unfinished',lv:44,boss:1,m:[['specter','light'],['wisp','water'],['wolf','dark']]}},
   act(p,z,act,arg,done){const hurt=v=>{for(const h of p.team)z.hp[h]=Math.max(.1,(z.hp[h]==null?1:z.hp[h])-v)},quiet=msg=>{rlSave(ui.sId);rl3dPush();return{ok:true,msg}};
     if(act==='verse'){z['v'+arg]=1;return{...quiet('“'+RL_MAZE.a9.notes(z)[arg]+'”'),ms:7000}}
     if(act==='slip'){z.slips=(z.slips||0)+1;hurt(.03);return quiet(z.slips===1?'White paper. It lets you sink in, and puts you back where you started.':z.slips===4?rlWingTip(z.path):'Not there. Back to the lectern.')}
@@ -119,7 +119,7 @@ RL_MAIN.push(
  {id:'blank',node:'a8',n:'The Story Nobody Finished',d:'The Blank uses every trick you have met on the way here. Every right answer writes one line of its story back.',rw:{xp:170,gems:300,gold:29000,core:['a',2]},pick:'a3',flag:'ch7',item:'Lost chapter 7: The Story Nobody Finished',scene:'blank'},
  {id:'lastline',talk:'lastline',at:'a8',xy:RL_LASTLINE(),n:'The Last Line',d:'The Blank stands still and waits. Walk up to it and choose how its story ends.',rw:{xp:60,gems:200},scene:'epilogue'});
 RL_TALK.epilogue=[['odette','Seven chapters. I never thought I would see them on one shelf.'],['odette','I told you that you were the last Keeper. I was wrong about that. Everybody who reads is one.']];
-RL_STORYITEMS.push(['key7','Key to the Unwritten Wing'],['page1','The first page of the Blank'],['ch7','Lost chapter 7 of 7']);
+RL_STORYITEMS.push(['key7','Key to the Unwritten Wing','Opens the labyrinth in the Unwritten Wing.'],['page1','The first page of the Blank','Makes the lines you write stay.'],['ch7','Lost chapter 7 of 7','A torn page from the missing book.']);
 Object.assign(RL_PICKS,{a1:{r:'rare',o:[[11,'spd','scribe'],[9,'cr','scribe'],[7,'hp','scribe']]},a2:{r:'epic',o:[[3,'cr','scribe'],[8,'def','scribe'],[1,'spd','scribe']]},a3:{r:'epic',o:[[6,'atk','scribe'],[10,'hpP','scribe'],[0,'res','scribe']]},
   books:{r:'legendary',o:[[3,'cr','scribe'],[5,'hpP','scribe'],[2,'atkP','scribe']]}});
 

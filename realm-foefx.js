@@ -15,6 +15,8 @@ const FOE_WIND={g:'#a8f0b8',l:'#ffe08a',d:'#c99bff',s:'#cfeeff'},FOE_FEATHER={g:
 // each kind's own way home after a blow (renbattle/fx/monsters.js); the inkling never leaves its place
 const MON_HOME={slime:'bounce',wolf:'gallop',treant:'vine',owl:'loop',golem:'stones',imp:'fire',drake:'blast',crab:'scuttle',wisp:'comet',specter:'mist',papergolem:'plane'};
 const foeCol=(map,u,any)=>map[rlFoeReg(u.el)]||map[any];
+// what a drake breathes: the land's own, but in the Archive his element, so that a water drake breathes water there and not fire
+const draReg=u=>{const r=rlFoeReg(u.el);return r==='a'&&u.el==='water'?'t':r};
 // a soft light of any color; pale: how white its heart is. Each one is painted once and kept, so a chance paleness comes from vPale, in steps of a
 // twentieth that nobody can tell apart: every spark used to get a picture of its own, 2000 after an hour
 const vPale=(a,b)=>Math.round(vR(a,b)*20)/20;
@@ -85,7 +87,7 @@ async function wolHowl(u,e){const T=foeAims(e),a=fxSpot(u.uid),d=fxDir(u),lead=.
 async function draWhip(u,e){const s=fxSpot(u.uid),R=await fxRunIn(u,e.t[0],0,{reach:1.45,own:true,lead:.6,early:.05,after:1.25});if(!R||!s)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.05,.6);
   foeTrail(u.uid,d,m,.3,'#ffe9c0',{w:.36,keep:.3});vfxPuff(p,22,m);fxRing(q,1.4,.4,'#fff0cf',m);foeDust({x:q.x,y:q.y-.05*m},.9*m);foeStones(q,6,m,{size:[.05,.1]});rlbShake(true);R.home();await rlbDelay(110);return true}
 // Breath: he rears up, fills his chest and pours fire (or water, frost, light) over the whole team
-async function draBreath(u,e){const T=foeAims(e),a=fxSpot(u.uid),d=fxDir(u),lead=.84,reg=rlFoeReg(u.el),C=foeCol(FOE_BREATH,u,'e');if(!T.length||!a)return false;RlFig3d.move(u.uid,1,lead);
+async function draBreath(u,e){const T=foeAims(e),a=fxSpot(u.uid),d=fxDir(u),lead=.84,reg=draReg(u),C=FOE_BREATH[reg]||FOE_BREATH.e;if(!T.length||!a)return false;RlFig3d.move(u.uid,1,lead);
   for(let t=.3;t<lead;t+=.06)fxLater(t,()=>{const p=fxHand(u.uid,d,true);if(p)foePuff({x:p.x+d*vR(.1,.5)*a.m,y:p.y+vR(-.3,.3)*a.m},.14*a.m,{vx:-d*.8*a.m,life:.25,col:C[1]})});
   await rlbDelay(lead*1000);rlbShake(false);fxRing(a,1.1,.5,'dust',a.m);
   // a stream to each of them, out of his mouth: white hot at first, dark at the end
@@ -103,9 +105,10 @@ async function speTouch(u,e){const G=foeCol(FOE_GHOST,u,'d'),s=fxSpot(u.uid);if(
   fxLater(.45,()=>fxAdd(.7,0,(c,k)=>{c.globalAlpha=.55*Math.sin(Math.PI*k);fxPic(c,FX_DOT[fxTone('#cfe9f5',.5)],q.x,q.y-.6*m,1.7*m,{a:.55*Math.sin(Math.PI*k)})}));
   fxLater(.85,()=>{arloShards({x:p.x,y:p.y},9,m,.12);fxRing(q,1.3,.45,G,m);rlbShake(true)});R.home();await rlbDelay(110);return true}
 const foeSs=(a,b,x)=>fxEase(Math.min(1,Math.max(0,(x-a)/(b-a))));
-// a dead knight's gauntlet that bursts out of the floor under someone, clenches, and sinks back. G: the light that comes up with it
+// a dead knight's gauntlet that bursts out of the floor under someone, clenches, and sinks back. It reaches to the waist, so that his head and
+// his health bar stay in sight. G: the light that comes up with it
 function graveHand(q,G,delay,onUp){const m=q.m;for(let i=0;i<7;i++)fxLater(delay+i*.06,()=>foePuff({x:q.x+vR(-.4,.4)*m,y:q.y+vR(-.08,.08)*m},vR(.3,.5)*m,{vy:-.5*m,life:.5,col:G,pale:.2,a:.5}));treCrack(q,1.2*m,1.5);
-  fx3('hand',{x:q.x,y:q.y+.06*m},1.02*m,{delay:delay+.42,life:1.25,d:Math.random()<.5?1:-1});if(onUp)fxLater(delay+.56,onUp)}
+  fx3('hand',{x:q.x,y:q.y+.1*m},.6*m,{delay:delay+.42,life:1.25,d:Math.random()<.5?1:-1});if(onUp)fxLater(delay+.56,onUp)}
 // Grave Grasp: he drives his claws into the ground, and giant hands burst up under everyone
 async function speGrasp(u,e){const T=foeAims(e),a=fxSpot(u.uid),d=fxDir(u),G=foeCol(FOE_GHOST,u,'d'),lead=.66;if(!T.length||!a)return false;RlFig3d.move(u.uid,1,lead);await rlbDelay(lead*1000);
   for(const o of[false,true]){const p=fxHand(u.uid,d,o);if(p&&!o){foeDust({x:p.x,y:a.y},.6*a.m);foeStones({x:p.x,y:a.y},6,a.m,{size:[.05,.1]})}}rlbShake(false);
@@ -135,7 +138,7 @@ async function owlStorm(u,e){const C=foeCol(FOE_FEATHER,u,'g'),W=foeCol(FOE_WIND
     fxShot(im,a,b,.14*m,{time:.17,delay:i*.014,ax:.9,trail:x=>foePuff(x,.1*m,{life:.18,col:W,grow:0,a:.5}),onHit(){vfxPuff(b,1,m);fxAdd(.75,0,(c,k)=>fxPic(c,im,b.x,b.y+Math.max(0,k-.55)**2*2.5*m,.14*m,{ax:.9,d,r:an,a:Math.min(1,(1-k)*4)}))}})}};
   volley(false);fxLater(.26,()=>volley(true));fxLater(.2,()=>rlbShake(false));fxLater(.46,()=>rlbShake(false));
   const p=fxAt(q,d,-.1,.85);[.77,.9,1.04].forEach((t,i)=>fxLater(t,()=>{foeClaws({x:p.x,y:p.y+(i-1)*.08*m},.9*m,{flip:i%2?-d:d,col:W,turn:[.7,.9,.45][i]});vfxPuff(p,6,m);foeShed(p,3,m,C);rlbShake(i===2)}));R.home();await rlbDelay(240);return true}
-// a whirlwind. path(t): where its foot is and how big it is (size 1 is 1.75 m tall); [x, y, size, opacity] or null
+// a whirlwind, in the color of the land (FX3_LAND). path(t): where its foot is and how big it is (size 1 is 1.75 m tall); [x, y, size, opacity] or null
 const foeTwister=(m,dur,path)=>fxAdd(dur,0,(c,u,dt,t)=>{const P=path(t);if(P&&P[2]>.02&&P[3]>0)fx3Draw(c,'whirl',.16+.56*u,{x:P[0],y:P[1]},P[2]*m*.82,{a:P[3]})});
 // lifted off the ground, spun and dropped
 function foeLift(q,h,time=.62){const F=RlFig3d,el=document.getElementById('rlu-'+q.uid),n=el&&el.querySelector('.rlb-spr');if(!n)return;F.knock(q.uid,true);const y=-h*q.m,s=vSp();
@@ -269,7 +272,7 @@ async function levDive(u){const a=fxSpot(u.uid);if(!a)return false;const m=a.m;i
   await rlbDelay(820);const o=levAt(u,.22);kaiSplash(o,.7,m,8);fx3('ring',o,1.3*m,{life:1.1,floor:true});await rlbDelay(260);return true}
 // Rising Tide: a whirlpool opens under the team while he bursts straight up out of the water; his head brings the tide down and it spouts
 async function levRise(u,e){const T=foeAims(e),a=fxSpot(u.uid);if(!T.length||!a)return false;const m=a.m;if(RlFig3d.stance(u.uid)!=='under')await levDive(u);
-  RlFig3d.move(u.uid,2,1.3);RlFig3d.stance(u.uid,'pose');const o=levAt(u,.22);fxLater(.54,()=>{levSplash(o,2.1,m,20);for(const s of[-1,1])fx3('splash',{x:o.x+s*.6*m,y:o.y-.05*m},1*m,{life:.9,floor:true,d:s});rlbShake(true)});
+  RlFig3d.stance(u.uid,u.deep&&u.deep.open?'belly':'pose',true);RlFig3d.move(u.uid,2,1.3);const o=levAt(u,.22);fxLater(.54,()=>{levSplash(o,2.1,m,20);for(const s of[-1,1])fx3('splash',{x:o.x+s*.6*m,y:o.y-.05*m},1*m,{life:.9,floor:true,d:s});rlbShake(true)});
   // the water runs off him
   for(let t=.7;t<1.5;t+=.07)fxLater(t,()=>fxBit(rlRand(KAI_DROPS),{x:a.x+vR(-.35,.35)*m,y:a.y-vR(.6,1.6)*m},vR(.06,.12)*m,{vx:vR(-.4,.4)*m,vy:0,m,g:7,life:.8,floor:a.y}));
   await bossMaelstrom(u,T,bossGroup(T));return true}

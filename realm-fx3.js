@@ -32,6 +32,7 @@ const FX3={blade:[192,192,8,8,-1,-1,1,1],
   mound:[160,112,10,10,-0.72,-0.36,0.72,0.648],
   "puff-earth":[256,256,16,8,-1,-1,1,1],
   "puff-snow":[256,256,16,8,-1,-1,1,1],
+  "puff-soot":[256,256,16,8,-1,-1,1,1],
   puff:[256,256,16,8,-1,-1,1,1],
   ring:[416,192,16,4,-1.3,-0.6,1.3,0.6],
   rock:[96,96,4,4,-0.5,-0.5,0.5,0.5],
@@ -139,6 +140,13 @@ const FX3={blade:[192,192,8,8,-1,-1,1,1],
   "sol-plume":[96,96,1,1,-0.5,-0.5,0.5,0.5],
   "sol-ring":[336,160,12,6,-1.05,-0.5,1.05,0.5]};
 const fx3Src=n=>'art/fx3-'+n+'.webp';
+// pictures that take the color of the land they are seen in: the owl's whirlwind, and in Hollowmere the dust and torn-up soil, which are bog and not sand.
+// Light and dark stay as painted; deep: how much of the color also darkens them
+const FX3_LAND={l:{whirl:['#f0cf6a',.2]},s:{whirl:['#a9d8f6',0]},d:{whirl:['#b98aff',.35],'puff-earth':['#8a7bb4',.55],'wave-dust':['#8a7bb4',.45],'crack-cold':['#8a7bb4',.45],'aura-dust':['#8a7bb4',.45]}};
+const fx3Dye=n=>{const L=typeof rlFoeReg==='function'&&FX3_LAND[rlFoeReg('water')];return L&&L[n]||null};
+function fx3Tint(x,im,sx,sy,w,h,[col,deep]){x.globalCompositeOperation='copy';x.drawImage(im,sx,sy,w,h,0,0,w,h);x.fillStyle=col;x.globalCompositeOperation='color';x.fillRect(0,0,w,h);
+  if(deep){x.globalCompositeOperation='multiply';x.globalAlpha=deep;x.fillRect(0,0,w,h);x.globalAlpha=1}x.globalCompositeOperation='destination-in';x.drawImage(im,sx,sy,w,h,0,0,w,h);x.globalCompositeOperation='source-over'}
+let fx3One=null;   // one frame in the color of the land, for a picture that is not unpacked
 // older names that other effects still ask for
 const FX3_AS={'crag-crack':'crack','crag-dust':'puff-earth','crag-snow':'puff-snow','kai-ring':'ring','crag-crystal':'crystal','arlo-crystal':'ice','digby-clod':'clod#0'};
 /* A browser unpacks a picture the first time it is drawn, and may forget it again. The big ones (up to 9 MB) took the whole fight with them for a moment, right
@@ -150,13 +158,14 @@ function fx3Unpack(names){fx3Drop();const run=fx3Run,probe=document.createElemen
   fx3Todo=[...new Set(names)].filter(n=>{const[w,h,N,cols]=FX3[n]||[0,0,0,1],size=w*Math.min(N,cols)*h*Math.ceil(N/cols);if(size<2e5||size>room)return false;room-=size;return true});
   const next=()=>{if(run!==fx3Run||!fx3Todo.length)return;if(VFX.items.length)return setTimeout(next,150);
     const n=fx3Todo[0],im=ART_IMG[fx3Src(n)],go=()=>{if(run===fx3Run){fx3Todo.shift();setTimeout(next,document.querySelector('.cmx')?0:30)}};
-    im.decode().then(()=>{if(run!==fx3Run)return;const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);probe.drawImage(c,0,0,1,1,0,0,1,1);FX3_SHEET.set(n,c)}).catch(()=>{}).then(go)};next()}
+    im.decode().then(()=>{if(run!==fx3Run)return;const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext('2d'),dye=fx3Dye(n);if(dye)fx3Tint(x,im,0,0,c.width,c.height,dye);else x.drawImage(im,0,0);probe.drawImage(c,0,0,1,1,0,0,1,1);FX3_SHEET.set(n,c)}).catch(()=>{}).then(go)};next()}
 function fx3Drop(){fx3Run++;fx3Todo=[];for(const c of FX3_SHEET.values())c.width=c.height=0;FX3_SHEET.clear()}
 // still unpacking? The loading picture waits for it, but never long
 const fx3Busy=()=>fx3Todo.length>0&&performance.now()-fx3Since<4000;
 // a picture of one frame: {im, x, y, w, h}. k: 0..1 through the frames, or none for one that loops by itself. 'rock#2' is one frame on its own
 function fx3Frame(n,k,fps=18){const[b,i]=n.split('#'),B=FX3[b],im=B&&(FX3_SHEET.get(b)||artImg(fx3Src(b)));if(!im)return null;const[w,h,N,cols]=B;
-  const f=i!==undefined?i%N:k===undefined?Math.floor(performance.now()/1000*fps*vSp())%N:Math.max(0,Math.min(N-1,Math.floor(k*N)));return{im,x:f%cols*w,y:Math.floor(f/cols)*h,w,h}}
+  const f=i!==undefined?i%N:k===undefined?Math.floor(performance.now()/1000*fps*vSp())%N:Math.max(0,Math.min(N-1,Math.floor(k*N)));const x=f%cols*w,y=Math.floor(f/cols)*h,dye=!FX3_SHEET.has(b)&&im.naturalWidth?fx3Dye(b):null;if(!dye)return{im,x,y,w,h};
+  const c=fx3One||(fx3One=document.createElement('canvas'));if(c.width!==w||c.height!==h){c.width=w;c.height=h}fx3Tint(c.getContext('2d'),im,x,y,w,h,dye);return{im:c,x:0,y:0,w,h}}
 // one frame cut out, for tints
 const FX3_CUT={};function fx3Cut(n){if(FX3_CUT[n])return FX3_CUT[n];const F=fx3Frame(n,0);if(!F)return null;const c=document.createElement('canvas');c.width=F.w;c.height=F.h;c.getContext('2d').drawImage(F.im,F.x,F.y,F.w,F.h,0,0,F.w,F.h);return FX3_CUT[n]=c}
 // draw frame k of a picture with its floor spot at p, m pixels to the metre. d: -1 mirrors it, r: turn, tall: stretched upward
@@ -180,7 +189,7 @@ const FX3_FOR={turtle:['splash','drop','ring','wave','wave-back','lance','curren
   glass:['glass-spear','glass-bit','glass-prism','glass-pane','glass-light'],
   'm:':['puff-earth','crack-cold','rock','rip','hitflash'],'m:fire':['crack','rip-fire'],'m:light':['lightfall'],'m:wind':['whirl'],'m:owl':['whirl'],'m:specter':['hand'],'m:papergolem':['page'],
   'm:slime:g':['goo-glob','goo-pool'],'m:slime:e':['goo-glob-red','goo-pool-red'],'m:slime:t':['goo-glob-blue','goo-pool-blue'],'m:inkling:d':['goo-glob-ink','goo-pool-ink','goo-cling-ink','goo-hood'],'m:inkling:a':['goo-glob-inkg','goo-pool-inkg','goo-cling-inkg','goo-hood-inkg'],'m:wraith':['goo-glob-ink','goo-pool-ink','goo-cling-ink'],
-  'm:water':['splash','drop','ring','ice','ice2','shard-ice'],'m:dark':['puff','slash','seal','moth'],'m:wolf':['halo-gold'],'m:crab':['dome','bead','crown-wide'],'m:leviathan':['splash','drop','ring'],'m:frostfang':['blast-frost','wave-frost','ice','ice2','shard-ice'],
+  'm:water':['splash','drop','ring','ice','ice2','shard-ice'],'m:dark':['puff','slash','seal','moth'],'m:wolf':['halo-gold'],'m:crab':['dome','bead','crown-wide'],'m:leviathan':['splash','drop','ring'],'m:frostfang':['puff-soot','blast-frost','wave-frost','ice','ice2','shard-ice'],
   // the pictures of each element (fxKind in realm-elemfx.js)
   'k:*':['aura-target','guard','wave-dust','puff-snow','shard-ice'],'k:fire':['wave-fire','aura-fire','blast-fire','flame','fireball'],'k:water':['ring','splash','drop','aura-water'],'k:frost':['crack-snow','rip-ice','wave-frost','aura-frost','blast-frost','ice','ice2'],
   'k:volt':['wave-volt','aura-volt'],'k:sound':['wave-sound','aura-sound','halo'],'k:gust':['wave-gust','aura-gust'],'k:gold':['wave-gold','aura-gold'],'k:dusk':['wave-dusk','aura-dusk'],'k:dust':['wave-dust','aura-dust'],

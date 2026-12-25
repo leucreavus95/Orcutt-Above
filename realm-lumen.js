@@ -47,7 +47,7 @@ Object.assign(RL_CAMPS,{
  l7:{r:14.5,cost:6,goal:'Free Maud and take her key',who:'maud',tower:0,beams:[{at:[0,1],a:0,sw:0,sp:.42},{at:[11.2,5.4],a:-112,sw:34,sp:.45},{at:[-11.2,5.6],a:112,sw:34,sp:.38}],packs:[
    {n:'Gate guards',at:[1.6,6.3],face:0,lv:21,m:[['golem','light'],['specter','light'],['owl','light']]},
    {n:'Campfire crew',at:[9.4,-1.6],face:-70,lv:21,m:[['drake','light'],['wisp','light'],['specter','light'],['owl','light']]},
-   {n:'Lamp turners',at:[-9.4,-1.2],face:70,lv:22,m:[['wisp','light'],['drake','light'],['wisp','light']]},
+   {n:'Lamp turners',at:[-9.4,-1.2],face:70,lv:22,lead:0,m:[['wisp','light'],['drake','light'],['wisp','light']]},
    {n:'The captain',at:[-1.6,-6.4],face:0,lv:23,cap:'Seraph Vane',m:[['specter','light'],['golem','light'],['drake','light']]}]}});
 
 /* ---------- the Gleaming Vault ----------
@@ -62,8 +62,8 @@ RL_MAZE.l6={n:'Gleaming Vault',todo:z=>z.open?'Find the Judge’s Lens':!z.sun?'
   rooms:{in:{c:0,r:0,n:'The bright door'},store:{c:1,r:0,n:'The lost lenses'},shade:{c:-1,r:0,n:'Hall of shade'},guard:{c:-2,r:0,n:'Guard room'},twin:{c:-2,r:1,n:'The glass twin'},fire:{c:-1,r:1,n:'A quiet corner'},red:{c:0,r:1,n:'The red lamp'},
     blue:{c:-1,r:2,n:'The blue lamp'},green:{c:0,r:2,n:'The green lamp'},cut:{c:1,r:2,n:'The glass cutters'},chest:{c:-2,r:2,n:'Treasure'},gate:{c:0,r:3,n:'Gate keepers'},warden:{c:1,r:3,n:'The empty court'},nook:{c:1,r:9,n:'Secret: behind the cutters'},under:{c:1,r:9,n:'Secret: over the white bridge'}},
   links:[['in','shade'],['in','store'],['in','red'],['shade','guard'],['guard','twin','pk_guard'],['twin','fire','sun'],['fire','red'],['twin','chest','ask'],['fire','blue'],['red','green'],['blue','green'],['green','cut'],['store','under'],['cut','nook','crack'],['green','gate','lock'],['gate','warden','pk_gate']],
-  packs:{store:{n:'Sleeping owls',lv:21,sleep:1,m:[['owl','light'],['owl','light'],['owl','light']]},guard:{n:'Vault guards',lv:21,m:[['golem','light'],['wisp','light'],['drake','light']]},
-    blue:{n:'The lamp thieves',lv:22,who:'lamp thieves',m:[['drake','light'],['specter','light'],['wisp','light']]},cut:{n:'The glass cutters',lv:22,who:'glass cutters',m:[['golem','light'],['owl','light'],['specter','light']]},
+  packs:{store:{n:'Sleeping owls',lv:21,sleep:1,m:[['owl','light'],['owl','light'],['owl','light']]},guard:{n:'Vault guards',lv:21,lead:1,m:[['golem','light'],['wisp','light'],['drake','light']]},
+    blue:{n:'The lamp thieves',lv:22,who:'lamp thieves',m:[['drake','light'],['specter','light'],['wisp','light']]},cut:{n:'The glass cutters',lv:22,who:'glass cutters',lead:2,m:[['golem','light'],['owl','light'],['specter','light']]},
     gate:{n:'Gate keepers',lv:23,m:[['specter','light'],['drake','light'],['golem','light']]},warden:{n:'The High Bailiff',lv:24,boss:1,m:[['golem','light'],['wisp','light'],['owl','light']]}},
   act(p,z,act,arg,done){const hurt=v=>{for(const h of p.team)z.hp[h]=Math.max(.1,(z.hp[h]==null?1:z.hp[h])-v)},quiet=msg=>{rlSave(ui.sId);rl3dPush();return{ok:true,msg}};
     if(act==='verse'){z['v'+arg]=1;return{...quiet('“'+RL_MAZE.l6.notes(z)[arg]+'”'),ms:7000}}
@@ -91,7 +91,7 @@ RL_MAIN.push(
  {id:'maud',node:'l7',n:'The Lamps of the Watch',d:'Maud kept the lamps at Seraph’s Watch until somebody turned them round. Free her and get the key.',rw:{xp:180,gems:90,tomes:3},flag:'key4',item:'Key to the Gleaming Vault',scene:'maud'},
  {id:'vault',node:'l6',n:'Into the Gleaming Vault',d:'The Judge’s Lens lies in the Gleaming Vault. It shows the other side of things, and what the Arbiter does next.',rw:{xp:210,gems:100,core:['l',1],find:['l',7]},flag:'lens',item:'The Judge’s Lens',scene:'lens'},
  {id:'arbiter',node:'l8',n:'The Fourth Chapter',d:'The Gilded Arbiter punishes whoever repeats the skill that was just used. Take turns with your skills, and he has nothing to say.',rw:{xp:210,gems:250,gold:17500,core:['l',2]},pick:'l3',flag:'ch4',item:'Lost chapter 4: The Judge Who Listened',scene:'arbiter'});
-RL_STORYITEMS.push(['key4','Key to the Gleaming Vault'],['lens','The Judge’s Lens'],['ch4','Lost chapter 4 of 7']);
+RL_STORYITEMS.push(['key4','Key to the Gleaming Vault','Opens the labyrinth in the Gleaming Vault.'],['lens','The Judge’s Lens','Shows what the Arbiter does next.'],['ch4','Lost chapter 4 of 7','A torn page from the missing book.']);
 Object.assign(RL_PICKS,{l1:{r:'rare',o:[[9,'cr','pilgrim'],[7,'hp','pilgrim'],[11,'spd','pilgrim']]},l2:{r:'rare',o:[[1,'spd','pilgrim'],[3,'cr','pilgrim'],[8,'def','pilgrim']]},l3:{r:'rare',o:[[10,'hpP','pilgrim'],[6,'atk','pilgrim'],[2,'res','pilgrim']]},
   tune:{r:'rare',o:[[0,'cr','pilgrim'],[5,'hpP','pilgrim'],[0,'atkP','pilgrim']]}});
 

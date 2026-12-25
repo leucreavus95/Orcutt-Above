@@ -27,8 +27,8 @@
   @media(max-height:480px){body.touch.working .mzu{bottom:16px}body.touch.working:not(.card):not(.roam) .msg{bottom:66px}}
   /* there the yellow button stands under Stamina, between the wave button and the card. On a small phone that room is too narrow: it ends at the card, with Stamina and the message above it */
   @media(max-height:480px){body.touch.card .mzu{left:calc((100vw - 138px)/2);bottom:20px}}
-  @media(max-height:480px) and (max-width:760px){body.touch.card .mzu{left:auto;right:364px;transform:none;bottom:66px}body.touch.card:has(.mzu.on) .stam{bottom:116px}body.touch.card:has(.mzu.on) .msg{bottom:154px}}
-  @media(max-width:600px) and (min-height:481px){:is(.tide,.cold,.flm).hudbar{top:var(--rbtop,150px)}body.card :is(.tide,.cold,.flm).hudbar{top:calc(var(--rbtop,150px) + 332px)}}   /* upright: below the quest box, or below the card */
+  @media(max-height:480px) and (max-width:760px){body.touch.card .mzu{left:auto;right:364px;transform:none;bottom:66px;padding:6px 10px;white-space:normal;line-height:1.15;max-width:max(110px,calc(100vw - 534px))}}   /* two lines, or it lies on the walking circle */
+  @media(max-width:600px) and (min-height:481px){:is(.tide,.cold,.flm).hudbar{top:var(--rbtop,150px)}body.card :is(.tide,.cold,.flm).hudbar{top:62px;left:calc(46vw + 42px);right:12px;width:auto;max-width:200px;transform:none}}   /* upright: below the quest box. With a card open, which starts there and fills the middle, right of the quest box */
   /* without a card they stand at the lower edge, under the button and between the wave button and the map: in the middle they lay over the student */
   @media(max-height:480px) and (max-width:900px){body.touch:not(.card):not(.roam) .msg{bottom:8px;left:calc(50vw + 14px);max-width:calc(100vw - 446px);max-height:72px;padding:6px 12px;font-size:14px;line-height:1.2}}
   @media(max-height:480px) and (max-width:760px){body.touch:not(.card):not(.roam) .msg{font-size:12.5px;line-height:1.15;padding:4px 8px}}
@@ -62,6 +62,14 @@
   .jump.ride{bottom:284px}.jump:active{background:#ffd23f;color:#1c1604}body.touch .jump:not(.ride),body.touch.rider:not(.noride) .jump.ride{display:block}.noride #kride{display:none}
   @media(max-height:480px){.jump.ride{right:102px;bottom:200px;width:60px;height:60px}}   /* a phone held sideways: beside Jump, because above it are the buttons at the top */
   @media(max-height:480px) and (max-width:700px){.jump{right:62px;bottom:192px;width:60px;height:60px}.jump.ride{right:130px;bottom:192px;width:54px;height:54px}}   /* there the top buttons stand in a column at the right edge */
+  /* a short upright phone: right above the map, so the cards of a tracked recipe and a meal fit between it and the buttons at the top */
+  @media(max-width:600px) and (min-height:481px) and (max-height:740px){.jump{bottom:126px}.jump.ride{bottom:206px}}
+  /* held sideways with a card open at the right: left of the card, with Stamina beside it */
+  @media(max-height:480px){body.touch.card .jump{right:364px;bottom:76px;width:60px;height:60px}body.touch.card .jump.ride{right:432px}
+    body.touch.card .stam{left:calc((100vw - 256px)/2);width:min(220px,calc(100vw - 624px))}body.touch.card.rider:not(.noride) .stam{left:calc((100vw - 324px)/2);width:min(152px,calc(100vw - 692px))}}
+  @media(max-height:480px) and (max-width:760px){body.touch.card .jump{width:54px;height:54px;bottom:130px;font-size:13px}body.touch.card .jump.ride{right:424px}
+    body.touch.card .stam{left:calc(100vw - 461px);width:72px;bottom:134px}body.touch.card.rider:not(.noride) .stam{left:calc(100vw - 391px);width:54px;bottom:190px}body.touch.card .msg{left:calc((100vw - 424px)/2);max-width:calc(100vw - 442px);bottom:174px}}
+  @media(max-height:480px) and (max-width:700px){.mini{width:140px;height:125px}}   /* below the column of buttons */
   .emo-b.inworld{position:fixed;right:12px;bottom:192px}body.touch .emo-b.inworld{right:auto;left:14px;bottom:252px}body.touch .emo-b.inworld b{display:none}
   @media(max-width:600px){body:not(.touch) .emo-b.inworld{bottom:128px}}@media(max-height:480px){body.touch .emo-b.inworld{left:178px;bottom:24px}body.touch:has(.emo-w.on) #use{visibility:hidden}}
   .stick-base{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:rgba(255,255,255,.08);opacity:.6}
@@ -86,42 +94,42 @@
 <script>try{if(parent!==window&&parent.rlLineOn)parent.rlLineOn(window)}catch(e){}</script>   <!-- realm-line.js: files that a lost connection cost are asked for again -->
 <script type="module">
 window.__up=1;   // the code is all here (rlFrame in realm-line.js)
-import('./realm-press.js?v=202612251600').catch(()=>{});   // buttons that go down and light up
+import('./realm-press.js?v=202612252054').catch(()=>{});   // buttons that go down and light up
 try{if(parent!==window&&parent.steadyOn)parent.steadyOn(window)}catch(e){}   // steady.js: a steady 30 pictures a second on a slow computer
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {MeshoptDecoder} from './three-meshopt.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth,BROOK} from './realm-campart.js?v=202612251600';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612251600';
-import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,farDoor,toGround,makeDoors,inRoom,floorAt,freeView,STOREY,signModel} from './realm-village.js?v=202612251600';
-import {makeRooms} from './realm-rooms.js?v=202612251600';
-import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612251600';
-import {ahead as wearAhead} from './student3d.js?v=202612251600';
-import {makeWarm} from './realm-warm.js?v=202612251600';
-import {campMats} from './realm-campart.js?v=202612251600';
-import {makeRounds} from './realm-rounds.js?v=202612251600';
-import {numbered,fours,coarse,roundHaze,drawNear,sendAhead,sendingAhead,keepPlaces,lightShadows,thinFoes,stepFoes,napFar,restPictures,packPictures,unpacking,want,fitPictures,makePace,makeNap,easyShadows,nearFirst,softStart,inTurn,inTurnWhile,takeTurns,waitingTurns} from './realm-light.js?v=202612251600';
-import {foeSkin} from './realm-foeskin.js?v=202612251600';
-import {makeMaze} from './realm-maze.js?v=202612251600';
-import {makeMap} from './realm-map.js?v=202612251600';
-import {makeLife,lightWindows} from './realm-life.js?v=202612251600';
-import {makeAnimals} from './realm-animals.js?v=202612251600';
-import {makeMood} from './realm-mood.js?v=202612251600';
-import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612251600';
-import {makeGather,cutMat,PLANT,TALL} from './realm-gather.js?v=202612251600';
-import {makeRide} from './realm-ride.js?v=202612251600';
-import {gaitOf,gaitRate,gaitTo,gaitClip,turnTo,leanTo,facing,makeFaceTurn,turnedTo,TURN,RIDE} from './student-gait.js?v=202612251600';
-import {makeRace} from './realm-racing.js?v=202612251600';
-import {fetchPeople} from './realm-bodies.js?v=202612251600';
-import {makeFolk} from './realm-folk.js?v=202612251600';
-import {makeWalkers} from './realm-walkers.js?v=202612251600';
-import {WAYS} from './realm-ways.js?v=202612251600';
-import {makeFriends} from './realm-friends.js?v=202612251600';
-import {fires,makeFire} from './realm-fire.js?v=202612251600';
-import {makeWorkers} from './realm-workers.js?v=202612251600';
-import {makeRoams,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612251600';
-import {EMOTES,makeEmoter,makePicker,makeAir,makeSteps,makeKnees,CROUCH,LEAP,GRAV} from './realm-emotes.js?v=202612251600';
+import {kindOf,depth,BROOK} from './realm-campart.js?v=202612252054';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612252054';
+import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,farDoor,toGround,makeDoors,inRoom,floorAt,freeView,STOREY,signModel} from './realm-village.js?v=202612252054';
+import {makeRooms} from './realm-rooms.js?v=202612252054';
+import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612252054';
+import {ahead as wearAhead} from './student3d.js?v=202612252054';
+import {makeWarm} from './realm-warm.js?v=202612252054';
+import {campMats} from './realm-campart.js?v=202612252054';
+import {makeRounds} from './realm-rounds.js?v=202612252054';
+import {numbered,fours,coarse,roundHaze,drawNear,sendAhead,sendingAhead,keepPlaces,lightShadows,thinFoes,stepFoes,napFar,restPictures,packPictures,unpacking,want,fitPictures,makePace,makeNap,easyShadows,nearFirst,softStart,inTurn,inTurnWhile,takeTurns,waitingTurns} from './realm-light.js?v=202612252054';
+import {foeSkin} from './realm-foeskin.js?v=202612252054';
+import {makeMaze} from './realm-maze.js?v=202612252054';
+import {makeMap} from './realm-map.js?v=202612252054';
+import {makeLife,lightWindows} from './realm-life.js?v=202612252054';
+import {makeAnimals} from './realm-animals.js?v=202612252054';
+import {makeMood} from './realm-mood.js?v=202612252054';
+import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612252054';
+import {makeGather,cutMat,PLANT,TALL} from './realm-gather.js?v=202612252054';
+import {makeRide} from './realm-ride.js?v=202612252054';
+import {gaitOf,gaitRate,gaitTo,gaitClip,turnTo,leanTo,facing,makeFaceTurn,turnedTo,TURN,RIDE} from './student-gait.js?v=202612252054';
+import {makeRace} from './realm-racing.js?v=202612252054';
+import {fetchPeople} from './realm-bodies.js?v=202612252054';
+import {makeFolk} from './realm-folk.js?v=202612252054';
+import {makeWalkers} from './realm-walkers.js?v=202612252054';
+import {WAYS} from './realm-ways.js?v=202612252054';
+import {makeFriends} from './realm-friends.js?v=202612252054';
+import {fires,makeFire} from './realm-fire.js?v=202612252054';
+import {makeWorkers} from './realm-workers.js?v=202612252054';
+import {makeRoams,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612252054';
+import {EMOTES,makeEmoter,makePicker,makeAir,makeSteps,makeKnees,CROUCH,LEAP,GRAV} from './realm-emotes.js?v=202612252054';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -266,7 +274,7 @@ const MAT={};const mat=(c,o)=>MAT[c+(o?JSON.stringify(o):'')]||(MAT[c+(o?JSON.st
    just inside, it hangs between the camera and the camp and would fill the picture.
    see: a quest's own thing hands over AHEAD instead of the student, and then stays whole between the two as well. */
 const SEE={value:new THREE.Vector3(0,0,-1)},AHEAD={value:new THREE.Vector3(0,0,-1)};   // the student, in camera space; a fixed spot just in front of the camera
-const NEAR_ALL=[3,6.5],NEAR_CAMP=[1.2,2.4],NEAR_GATE=[4.2,6],NEAR_HOUSE=[.4,1.2],NEAR_CASE=[3,6.5,.98];   // a house's walls stay whole next to the camera, or its hollow inside shows. The third number: how far along the way to the student things thin out (.88 if not given). A bookcase, the well's posts, and every tree and rock are taller than the student or can be, so they do right in front of them too
+const NEAR_ALL=[3,6.5],NEAR_CAMP=[1.2,2.4,.98],NEAR_GATE=[4.2,6],NEAR_HOUSE=[.4,1.2],NEAR_CASE=[3,6.5,.98],NEAR_TREE=[3,6.5,1.02];   // a house's walls stay whole next to the camera, or its hollow inside shows. The third number: how far along the way to the student things thin out (.88 if not given). A bookcase, the well's posts, and every tree and rock are taller than the student or can be, so they do right in front of them too, and so do a camp's walls. A rock can lean over the student: NEAR_TREE goes a little past them
 function seeThrough(m,near=NEAR_ALL,see=SEE){if(m.userData.see)return m;m.userData.see=1;const was=m.onBeforeCompile,key=m.userData.key||'';m.onBeforeCompile=sh=>{was(sh);sh.uniforms.uSee=see;sh.uniforms.uNear={value:new THREE.Vector3(near[0],near[1],near[2]||.88)};
     sh.fragmentShader='uniform vec3 uSee,uNear;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
     {vec3 sp=-vViewPosition;float st=dot(sp,uSee)/dot(uSee,uSee);
@@ -458,10 +466,12 @@ const covers=(()=>{let L=[],t=0;const add=(d,q)=>{for(const e of d.querySelector
 const signAt=new THREE.Vector3();
 // at the workbench and the pot the camera stands between the walls: a sign outside the house would show through them, so it fades out, too. all: false for a sign that only the walls hide
 const walled=(x,z)=>!!indoors&&!!gather&&Math.max(gather.forge.k,gather.camK)>.3&&!inRoom(indoors.q,x,z,.3);
+// a sprite with userData.face also hides while it lies over the student's head
 function shy(s,all=true){let k=1,own=1;const m=s.material;
   s.onBeforeRender=(R,S,cam)=>{own=m.opacity;const e=s.matrixWorld.elements,w=Math.hypot(e[0],e[1],e[2]),h=Math.hypot(e[4],e[5],e[6]);signAt.setFromMatrixPosition(s.matrixWorld).applyMatrix4(cam.matrixWorldInverse);
     const P=cam.projectionMatrix.elements,z=-signAt.z;let hid=walled(e[12],e[14]);
-    if(all&&!hid&&z>0){const X=innerWidth/2,Y=innerHeight/2,x=X+signAt.x*P[0]/z*X,y=Y-(signAt.y+(.5-s.center.y)*h)*P[5]/z*Y,a=w/2*P[0]/z*X,b=h/2*P[5]/z*Y;hid=covers().some(r=>x+a>r.left&&x-a<r.right&&y+b>r.top&&y-b<r.bottom)}
+    if(all&&!hid&&z>0){const X=innerWidth/2,Y=innerHeight/2,x=X+signAt.x*P[0]/z*X,y=Y-(signAt.y+(.5-s.center.y)*h)*P[5]/z*Y,a=w/2*P[0]/z*X,b=h/2*P[5]/z*Y;hid=covers().some(r=>x+a>r.left&&x-a<r.right&&y+b>r.top&&y-b<r.bottom)
+      if(!hid&&s.userData.face){const q=me.g.position,H=signAt.set(q.x,q.y+1.35,q.z).applyMatrix4(cam.matrixWorldInverse),d=-H.z,u=X+H.x*P[0]/d*X,v=Y-H.y*P[5]/d*Y;hid=Math.abs(u-x)<a+.3*P[0]/d*X&&Math.abs(v-y)<b+.45*P[5]/d*Y}}
     k=Math.max(0,Math.min(1,k+(hid?-.12:.12)));m.opacity=own*k};
   s.onAfterRender=()=>{m.opacity=own};return s}
 const BLOB=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,30);g.addColorStop(0,'rgba(0,0,0,.5)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
@@ -627,7 +637,7 @@ function attachModel(g,k,height,dress){
     modelAnim(g.userData.model,'pose',1)})}
 // Dresses the bare body as the student: their own hair, face and clothes from the Locker (student3d.js).
 function dressMe(o,done){o.visible=false;   // nobody sees the bare body while the clothes load
-  import('./student3d.js?v=202612251600').then(m=>m.dress(o)).then(d=>{me.dress=d;me.bare=false;return d.set(D.me.look)}).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true;done();if(o.parent)me.worn=me.dress})}
+  import('./student3d.js?v=202612252054').then(m=>m.dress(o)).then(d=>{me.dress=d;me.bare=false;return d.set(D.me.look)}).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true;done();if(o.parent)me.worn=me.dress})}
 // other clothes on the same body, so whoever sits, dances or rides goes on with it. Only a body that is still being made is made anew
 function changeMe(){if(me.worn&&me.worn===me.dress)me.worn.set(D.me.look).catch(e=>console.warn('Student look',e));else buildMe()}
 // put an enemy's model on its spot, recoloured for the region it lives in
@@ -661,8 +671,8 @@ function prop(name,cb){let c=PROPS[name];
       c.parts=parts;c.done=true;const L=c.cbs;c.cbs=[];L.forEach(f=>inTurn(()=>f(parts)));propGot++;ok()}),undefined,()=>{c.done=true;c.cbs.forEach(f=>f(null));c.cbs=[];propGot++;ok()})))}
   if(c.done){if(c.parts)want(c.parts.map);cb(c.parts)}else c.cbs.push(cb)}
 const propMats={},SOLID=new Set(['bench','camp-kettle']),asIs=m=>m;   // what the student works at stays whole: in those scenes the camera stands right next to it
-function propMat(name,parts,tint,glow){const k=name+(tint||'');return propMats[k]||(propMats[k]=(SOLID.has(name)?asIs:seeThrough)(new THREE.MeshLambertMaterial({map:parts.map,vertexColors:!parts.map,color:tint||'#fff',...glow&&parts.map&&{emissive:'#fff',emissiveMap:parts.map,emissiveIntensity:glow}}),/^camp-\w+gate$/.test(name)?NEAR_GATE:/^camp-|^pc-(rowboat|cart)$/.test(name)?NEAR_CAMP:name==='pc-well'||scenic(name)?NEAR_CASE:NEAR_ALL))}
-let scenery=null;const scenic=name=>(scenery||(scenery=new Set(Object.entries(TREES).map(([k,T])=>T.file||k)))).has(name.replace(/-far$/,''));
+function propMat(name,parts,tint,glow){const k=name+(tint||'');return propMats[k]||(propMats[k]=(SOLID.has(name)?asIs:seeThrough)(new THREE.MeshLambertMaterial({map:parts.map,vertexColors:!parts.map,color:tint||'#fff',...glow&&parts.map&&{emissive:'#fff',emissiveMap:parts.map,emissiveIntensity:glow}}),/^camp-\w+gate$/.test(name)?NEAR_GATE:/^camp-|^pc-(rowboat|cart)$/.test(name)?NEAR_CAMP:name==='pc-well'?NEAR_CASE:scenic(name)?NEAR_TREE:NEAR_ALL))}
+let scenery=null;const scenic=name=>(scenery||(scenery=new Set(Object.entries(TREES).flatMap(([k,T])=>[k,T.file||k])))).has(name.replace(/-far$/,''));
 // a model that is already in metres, front to +z: a group that fills as soon as the file is there
 function piece(name,tint){const g=new THREE.Group();prop(name,m=>{if(!m)return;const q=new THREE.Mesh(partOf(m),propMat(name,m,tint));q.castShadow=q.receiveShadow=true;g.add(q)});return g}
 /* Files that will be needed some day, such as the camps of the other lands: 9 MB. They are only fetched into the browser's cache, one after another, while the student
@@ -928,7 +938,7 @@ let grown=0;const reach=()=>grown||(grown=light?76:fitting()?110:165);
 const FOES=light?100:150;function growReach(dt){if(shown&&!arriving&&grown<1e3)grown=grown>200?1e9:reach()+dt*12}
 function loadTowns(){const calm=light&&built&&shown&&!arriving&&!(map&&map.on);for(let i=farTowns.length;i--;){const t=farTowns[i];if(Math.hypot(t.x-me.x,t.z-me.z)<Math.min(t.foe?FOES:150,reach())||map&&map.on&&Math.hypot(t.x-eye.x,t.z-eye.z)<eye.r){farTowns.splice(i,1);t.go();if(calm){inTurn(loadTowns);return}}}}
 const homes=[];let indoors=null;
-const rooms=makeRooms({THREE,loader:filed(),want,skin:(m,k)=>seeThrough(m,k==='bookcase'?NEAR_CASE:NEAR_ALL),addSolid}),roomKit=()=>({THREE,mat,campMat:API.campMat,roomMat});
+const rooms=makeRooms({THREE,loader:filed(),want,skin:(m,k)=>seeThrough(m,/^(bookcase|clock|wardrobe|dishes|goods|g-shelf|g-hearth)$/.test(k)?NEAR_CASE:NEAR_ALL),addSolid}),roomKit=()=>({THREE,mat,campMat:API.campMat,roomMat});
 const doors=makeDoors({get me(){return me},addSolid,dropSolid,id:o=>'d'+VILLAGE.indexOf(o.q),held:k=>!!friends&&friends.held.has(k),others:()=>[],hear:(k,g)=>sound.hit(k,true,g),
   open(o){if(o.room)return;const r=buildRoom(roomKit(),o.q,'room');o.room=r.g;o.levels=r.levels;showFloor(o,0);o.h.add(r.g);o.shell.add(o.far=farFloor(roomKit(),o.q));rooms.dress(o)}});
 function house(q){const H=HOUSES[q.k],y=heightAt(q.x,q.z),h=new THREE.Group();h.position.set(q.x,y,q.z);h.rotation.y=q.rot;scene.add(h);
@@ -1018,7 +1028,7 @@ function buildPlace(n){
   else if(n.t==='shrine'){// a crystal floats over the stones, blue until the shrine has given what it holds
     const orb=new THREE.Group();orb.position.y=3.15;g.add(orb);g.userData.orb=orb;
     orb.userData.paint=k=>{if(k)n=k;const c=orb.userData.m;if(c){c.color.set(n.done?'#ffd86a':'#8fdcff').multiplyScalar(1.5);c.emissive.set(n.done?'#a86a10':'#1f7fb8')}};
-    prop('maze-l-prism',m=>{if(!m)return;const q=new THREE.Mesh(partOf(m),new THREE.MeshLambertMaterial({map:m.map,vertexColors:!m.map}));q.scale.setScalar(1.15);orb.add(q);orb.userData.m=q.material;orb.userData.paint()});
+    prop('maze-l-prism',m=>{if(!m)return;const q=new THREE.Mesh(partOf(m),seeThrough(new THREE.MeshLambertMaterial({map:m.map,vertexColors:!m.map}),NEAR_CASE));q.scale.setScalar(1.15);orb.add(q);orb.userData.m=q.material;orb.userData.paint()});
     prop('shrine',m=>{let pl;if(m){pl=new THREE.Mesh(partOf(m),propMat('shrine',m));pl.scale.setScalar(2.9);{let b=99;for(let a=0;a<6.28;a+=.2){const d=roadDist(x+Math.sin(a)*6,z+Math.cos(a)*6);if(d<b){b=d;pl.rotation.y=a}}}pl.receiveShadow=true}else{pl=new THREE.Mesh(new THREE.CylinderGeometry(.5,.7,2.4,8),mat('#d8d0c0'));pl.position.y=1.2}pl.castShadow=true;g.add(pl)});
     const beam=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,30,12,1,true),new THREE.MeshBasicMaterial({color:'#bfeaff',transparent:true,opacity:.18,depthWrite:false}));beam.position.y=16;g.add(beam);g.userData.beam=beam}
   else if(n.t==='dungeon')pieces.entrance(g,n.reg,x,z);
@@ -1284,8 +1294,13 @@ addEventListener('keydown',e=>{if(e.code==='KeyF'&&!e.repeat&&!e.ctrlKey&&!e.met
 /* ---------- messages ---------- */
 let msgT=0;function say(t,ms){const m=document.getElementById('msg');m.textContent=t;m.classList.add('on');clearTimeout(msgT);msgT=setTimeout(()=>m.classList.remove('on'),ms||2600)}
 let regT=0;function regionBanner(r){const R=D.regs[r],el=document.getElementById('reg');el.querySelector('b').textContent=R.n;el.querySelector('span').textContent=(R.open?'Level '+R.lv:'Locked');
-  // upright, it stands below the quest box and the bars, however many lines those have
-  el.style.setProperty('--low',(innerWidth<=760&&innerHeight>480?Math.max(0,...[...document.querySelectorAll('.next,.hudbar')].map(e=>e.getBoundingClientRect().bottom))+8:0)+'px');el.classList.add('on');clearTimeout(regT);regT=setTimeout(()=>el.classList.remove('on'),2600)}
+  regLow();el.classList.add('on');clearTimeout(regT);regT=setTimeout(()=>el.classList.remove('on'),2600)}
+// upright, it stands below the quest box and the bars, however many lines those have; sideways, where the quest box is beside it, below the bars. A bar can come while the name is up, so this is asked again until it goes
+function regLow(){const el=document.getElementById('reg'),low=innerHeight<=480;el.style.setProperty('--low',(low||innerWidth<=760?Math.max(0,...[...document.querySelectorAll(low?'.hudbar':'.next,.hudbar')].map(e=>e.getBoundingClientRect().bottom))+8:0)+'px')}
+// the name comes once the student has been in a land for a moment: along a jagged border it changed three times in a second
+let regSaid=null,regSince=0,regL=0;
+function regStep(now){if(me.reg===regSaid)regSince=0;else if(!regSince)regSince=now;else if(now-regSince>700){regSince=0;regSaid=me.reg;regionBanner(regSaid)}
+  if(now-regL>150&&document.getElementById('reg').classList.contains('on')){regL=now;regLow()}}
 
 /* ---------- minimap ---------- */
 const mini=document.getElementById('minic'),mx2=mini.getContext('2d'),MINI=document.createElement('canvas');
@@ -1507,7 +1522,7 @@ let nextEmote=null;function showEmote(e){if(ride.state==='off'&&!EMOTES[e].arms)
 function playEmote(e){const M=me.g.userData.model;if(!M)return;if(emoM!==M){emoM=M;emo=makeEmoter(M.piv)}const moving=Math.hypot(me.vx,me.vz)>.5||me.jy>0||ride.up>.05,made=emo.play(e,moving);if(friends&&(made||!moving))friends.emote(e,me)}
 function emoStep(M,dt,moving){if(nextEmote&&ride.state!=='off'){const e=nextEmote;nextEmote=null;if(!moving&&canEmote())showEmote(e)}if(still())faceTurn.stop();const due=faceTurn.step(me,dt,moving);if(due)playEmote(due);if(emo&&emoM===M){if(still())emo.stop();if(roam&&roam.on&&!moving){const b=roam.at,w=Math.atan2(b.x-me.x,b.z-me.z)-(me.yaw||0);me.yaw=(me.yaw||0)+Math.atan2(Math.sin(w),Math.cos(w))*Math.min(1,dt*7)}const held=emo.held,gone=emo.gone;if(friends)emo.front=friends.ahead;emo.step(dt,moving);if(friends&&!gone&&(emo.gone||held&&!emo.on))friends.emote('stop',me)}}   // whoever ends a dance by a jump or in a menu hasn't walked, so the others have to be told
 /* the roaming bosses (realm-roam.js), where the page around this one has their fights to show */
-const roam=B.roam?makeRoams({API,scene,camera,me,heightAt,walkable,friends,folk,helpers:r=>{const P=PADS.find(P=>P.n.t==='town'&&P.n.reg===r);return{looks:P&&(D.folk||{})[P.n.id]||[],home:P}},door:B.roam,ride:()=>ride,say:(t,ms)=>say(t,ms),turnCam(to,k){camYaw+=Math.atan2(Math.sin(to-camYaw),Math.cos(to-camYaw))*k},
+const roam=B.roam?makeRoams({API,lairs:PADS.filter(p=>p.n.t==='boss'),scene,camera,me,heightAt,walkable,friends,folk,helpers:r=>{const P=PADS.find(P=>P.n.t==='town'&&P.n.reg===r);return{looks:P&&(D.folk||{})[P.n.id]||[],home:P}},door:B.roam,ride:()=>ride,say:(t,ms)=>say(t,ms),turnCam(to,k){camYaw+=Math.atan2(Math.sin(to-camYaw),Math.cos(to-camYaw))*k},
   act(e){const M=me.g.userData.model;if(!M)return;if(emoM!==M){emoM=M;emo=makeEmoter(M.piv)}if(e==='floor')emo.drop();emo.play(e,e!=='floor'&&(Math.hypot(me.vx,me.vz)>.5||me.jy>0))}}):null;API.roam=roam;
 // the way to a land's roaming boss for the marker, and the ms until it is back when it was beaten or got away
 function roamWay(r){if(!roam||!ROAMERS[r])return null;const m=roam.all.get(r),p=m&&m.at||roamAt(ROAMERS[r],Date.now()),S=m&&m.state;return[p.x,p.z,S&&S.back>0?S.back:0]}
@@ -1569,7 +1584,7 @@ function step(dt,now){
   // villagers beside the workbench step out of the picture while the student crafts
   {const F=gather.forge,off=F.k>.12&&F.on;document.body.classList.toggle('forging',off);for(const id in places){const n=places[id].userData.npc;if(n)n.visible=!off}
     if(off)for(const T of camps.things.values())if(T.s.kind==='npc'&&Math.hypot(T.x-me.x,T.z-me.z)<8)T.g.visible=false}
-  const[mx,my]=M2(me.x,me.z),r=regAt(mx,my);if(!maze.on&&r&&r!==me.reg){me.reg=r;regionBanner(r)}
+  const[mx,my]=M2(me.x,me.z),r=regAt(mx,my);if(!maze.on){if(r)me.reg=r;if(me.reg)regStep(now)}
   // places: spot the ones nearby, open the one you're standing in
   if(propDirty){propDirty=false;farSwap()}
   // twice a second, but one after another: all in one picture made every 15th of them come late on a slow computer. After a jump all at once
@@ -1680,7 +1695,7 @@ function frame(now){const began=performance.now(),mark=window.__mark;   // mark:
   if(window.__took)window.__took(performance.now()-began);   // only while the speed test runs
 }
 // the test accounts start it with a click on the FPS line (game-fps.js)
-window.__speedTest=()=>import('./realm-speed.js?v=202612251600').then(m=>m.speedTest({renderer,scene,camera,resize,key:window.__rlKey,step:()=>pace.step}));
+window.__speedTest=()=>import('./realm-speed.js?v=202612252054').then(m=>m.speedTest({renderer,scene,camera,resize,key:window.__rlKey,step:()=>pace.step}));
 if(light){renderer.compile(scene,camera);warm.start()}   // first what is about to be drawn, then the rest
 command(D.cmd);built=true;calmLine=()=>shown&&visible&&!arriving&&!parent.rlAheadBusy;requestAnimationFrame(frame);
 window.__w2=W2;window.__pace=pace;window.__inRoom=inRoom;window.__house=HOUSES;window.__doors=Object.fromEntries(Object.entries(HOUSES).map(([k,h])=>[k,h.door[0]]));window.__h=heightAt;window.__shape=shapeAt;window.__box=boxGap;window.__road=roadDist;window.__seg=segDist;window.__env={ROADS,W2,M2,sampleLand,PADS,CAMPS,roadDist,regAt};window.__ride=()=>ride;window.__rl3={data:()=>D,room:roomFor,waysMark,townUp,doors,walkers,workers,push:pushOut,solids:solidGrid,wild,spotAt,pieces,prop,race,folk,friends,roam,mood,life,animals,sound,treadOn,groves,homes,FOOT,footGap,hidden,chests,SEE,VILLAGE,get indoors(){return indoors},map,gather,camera,scene,renderer,ORES,TREES:WOODS,BUSHES,setProp,propSeen,get camps(){return camps},get maze(){return maze},moveTo,get hold(){return hold},CAMPS,say,probe:(x,z)=>{const[mx,my]=M2(x,z);return{land:+sampleLand(mx,my).toFixed(2),reg:regAt(mx,my),locked:lockedAt(x,z),walk:walkable(x,z)}},me,wild,hidden,STAM,pushOut,inSolid,solidGrid,BODY,places,get near(){return near},walkable,W2,M2,heightAt,teleport:(mx,my)=>{[me.x,me.z]=W2(mx,my)},get yaw(){return camYaw},set yaw(v){camYaw=v}};

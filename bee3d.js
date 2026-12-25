@@ -1,6 +1,6 @@
 /* The look, the sound and the controls of Bee Club. What a flower holds, what bees do and what gear costs is decided in bee-rules.js; this draws it. Everything is made in code. */
-import {THREE,K,V,clamp,mix,ease,near,turnTo,PI,TAU,J,seeded,FEET,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,canvas,texture,matte,solid,wave,myLook,classmate,arcade} from './grow-kit.js?v=202612251600';
-import {newGame,DAYS,SHOP,PATCHES,W,D,HIVE,PAD,REACH,BEAT} from './bee-rules.js?v=202612251600';
+import {THREE,K,V,clamp,mix,ease,near,turnTo,PI,TAU,J,seeded,FEET,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,canvas,texture,matte,solid,wave,myLook,classmate,arcade} from './grow-kit.js?v=202612252054';
+import {newGame,DAYS,SHOP,PATCHES,W,D,HIVE,PAD,REACH,BEAT} from './bee-rules.js?v=202612252054';
 
 const HUE=['#ff7fb2','#5b8cff','#ffffff'],NAMES=['pink','blue','white'];
 const A=await arcade({id:'bee3d',stick:true,test:'BEE',name:'Bee Club',intro:'The school beehive needs honey! Brush pollen off the flowers, carry it home and fill the giant jar before the bell. More bees join you every day.',go:'Open the hive',dark:'46,66,18',sky:'#c9ecf7',fog:[45,95],light:['#fffbe8','#8fae6a',1.8,'#fff0cc',2.3],shade:12,music:{speed:118,seed:77,calm:.3,chords:[[0,4,7,12],[5,9,12,17],[7,11,14,19],[0,4,7,16]]},

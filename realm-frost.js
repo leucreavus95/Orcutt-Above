@@ -40,7 +40,7 @@ Object.assign(RL_CAMPS,{
  s0:{r:13,cost:4,goal:'Free Halla, the warden of the pass',who:'halla',tower:0,heat:[[8,5],[-1.2,-3.4]],packs:[
    {n:'Gate guards',at:[.6,2.8],face:0,lv:28,m:[['wolf','water'],['wisp','water'],['wolf','water']]},
    {n:'Campfire crew',at:[6.6,-3.2],face:-60,lv:28,m:[['golem','water'],['owl','light'],['wisp','water']]},
-   {n:'Snow diggers',at:[-7,-2.8],face:50,lv:29,m:[['wolf','water'],['specter','light'],['golem','water']]}]},
+   {n:'Snow diggers',at:[-7,-2.8],face:50,lv:29,lead:1,m:[['wolf','water'],['specter','light'],['golem','water']]}]},
  s1:{r:13,cost:4,goal:'Free Kaspar, the ice cutter',who:'kaspar',tower:0,heat:[[-7.4,3.6],[1,-2.4]],packs:[
    {n:'Gate guards',at:[-.6,3.8],face:10,lv:29,m:[['owl','light'],['golem','water'],['owl','light']]},
    {n:'Campfire crew',at:[8,1.6],face:-100,lv:29,m:[['wolf','water'],['drake','water'],['wisp','water'],['wolf','water']]},
@@ -90,7 +90,7 @@ RL_MAZE.s6={n:'Glacier Vault',todo:z=>z.open?'Find the First Ember':z.page<2?`Sl
     return null}};
 
 /* ---------- the main quest ---------- */
-const RL_HEARTH={sanna:[1013,-38],halla:[948,-40],bruni:[1010,-84]};   // where they stand in Hearthfrost
+const RL_HEARTH={sanna:[1013,-38],halla:[948,-40],bruni:[968,-104]};   // where they stand in Hearthfrost
 RL_MAIN.push(
  {id:'halla',node:'s0',n:'Words That Fall',d:'In Frostfall every word freezes before anyone can hear it. The warden is held at Frostgate Pass. Keep warm in there: light the fire bowls.',rw:{xp:130,gold:9500,gems:50},pick:'s1',scene:'halla'},
  {id:'sanna',talk:'sanna',at:'s2',xy:RL_HEARTH.sanna,n:'A Fire to Talk By',d:'Find Sanna in Hearthfrost. She keeps the one fire that people can still talk beside.',rw:{xp:80,gems:40,tomes:3},scene:'sanna'},
@@ -99,7 +99,7 @@ RL_MAIN.push(
  {id:'ylva',node:'s7',n:'An Ear on the Ice',d:'Ylva has the key to the Vault. She is held at Howling Ridge, where the wind blows the fires out.',rw:{xp:190,gems:90,tomes:4},flag:'key6',item:'Key to the Glacier Vault',scene:'ylva'},
  {id:'glacier',node:'s6',n:'Fire Under the Ice',d:'The First Ember burns at the bottom of the Glacier Vault. It thaws whoever Frostfang freezes.',rw:{xp:220,gems:100,core:['s',1],find:['s',7]},flag:'ember',item:'The First Ember',scene:'glacier'},
  {id:'fang',node:'s8',n:'The Sixth Chapter',d:'Frostfang freezes the team a little more with every breath. Right answers thaw them, and fire makes him cough.',rw:{xp:220,gems:250,gold:20500,core:['s',2]},pick:'s3',flag:'ch6',item:'Lost chapter 6: The Winter That Listened',scene:'fang'});
-RL_STORYITEMS.push(['key6','Key to the Glacier Vault'],['ember','The First Ember'],['ch6','Lost chapter 6 of 7']);
+RL_STORYITEMS.push(['key6','Key to the Glacier Vault','Opens the labyrinth in the Glacier Vault.'],['ember','The First Ember','Thaws whoever Frostfang freezes.'],['ch6','Lost chapter 6 of 7','A torn page from the missing book.']);
 Object.assign(RL_PICKS,{s1:{r:'rare',o:[[11,'spd','trapper'],[9,'cr','trapper'],[7,'hp','trapper']]},s2:{r:'rare',o:[[3,'cr','trapper'],[8,'def','trapper'],[1,'spd','trapper']]},s3:{r:'rare',o:[[6,'atk','trapper'],[10,'hpP','trapper'],[0,'res','trapper']]},
   patrol:{r:'rare',o:[[2,'cr','trapper'],[4,'hpP','trapper'],[2,'atkP','trapper']]}});
 

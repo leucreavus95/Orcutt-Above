@@ -80,5 +80,6 @@ const _rlTrackF=rlTrackHTML;rlTrackHTML=p=>_rlTrackF(p)+(p.food&&RL_MEAL[p.food.
 .rl-okdot{display:inline-block;width:8px;height:8px;margin-left:4px;border-radius:50%;background:#5fe0b0}.rl-cook>.stack:not(.panel){max-height:min(56vh,460px);overflow:auto}
 @media(min-width:801px){.rl-foodg:has(>:nth-child(6)) .rlb-r{grid-row:span 2}}.rl-served .rl-mi{width:96px;height:96px}.rl-made .row{justify-content:center}.rl-mlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px;margin-bottom:12px}
 .rlt.rlt-food{display:flex;align-items:center;gap:9px;margin-top:8px;padding:7px 12px}.rlt-food .rl-mi{width:30px;height:30px}.rlt-food span{display:flex;flex-direction:column;line-height:1.25;font-size:13px;color:#c9c6d8}.rlt-food b{color:#5fe0b0;font-size:14px}
+@media(max-width:700px) and (min-height:481px) and (max-height:740px){.rlm-track .rlt{position:relative}.rlm-track .rlt-h{position:absolute;right:0;top:0}.rlm-track .rlt:has(>.rlt-h){padding-right:28px}.rlm-track .rlt-food{margin-top:4px;padding:5px 9px;gap:7px;max-width:128px}}
 @media(max-width:700px){.rlb-meal{display:none}.rl-cook{grid-template-columns:minmax(0,1fr)}.rl-mlist{grid-template-columns:minmax(0,1fr)}}
 `;document.head.appendChild(st)})();

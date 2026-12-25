@@ -40,8 +40,8 @@ const RL_CAMPS={
    {n:'Campfire crew',at:[-3.2,-1.4],face:75,lv:2,m:[['slime','water'],['wolf','wind'],['slime','wind']]},
    {n:'The captain',at:[3.2,-4.9],face:10,lv:3,cap:'Captain Puddle',m:[['slime','wind'],['slime','water'],['wolf','wind']]}]},
  g4:{r:11.5,cost:4,goal:'Free the gardeners',who:'flora',tower:1,packs:[
-   {n:'Gate guards',at:[0,6.4],face:0,lv:4,m:[['wolf','wind'],['treant','wind'],['wolf','wind']]},
-   {n:'Campfire crew',at:[-4.4,-1.6],face:75,lv:4,m:[['owl','wind'],['treant','wind'],['slime','wind'],['wolf','fire']]},
+   {n:'Gate guards',at:[0,6.4],face:0,lv:4,lead:0,m:[['wolf','wind'],['treant','wind'],['wolf','wind']]},
+   {n:'Campfire crew',at:[-4.4,-1.6],face:75,lv:4,lead:0,m:[['owl','wind'],['treant','wind'],['slime','wind'],['wolf','fire']]},
    {n:'The captain',at:[4.4,-6.6],face:10,lv:5,cap:'Captain Mossback',m:[['treant','wind'],['golem','wind'],['owl','wind']]}]},
  g7:{r:13,cost:6,goal:'Take the labyrinth key and free the villagers',who:'otto',tower:1,packs:[
    {n:'Gate guards',at:[0,5.8],face:0,lv:6,m:[['wolf','fire'],['golem','wind'],['wolf','fire']]},
@@ -131,9 +131,10 @@ const rlPackLeft=(p,id)=>RL_CAMPS[id].packs.map((q,i)=>i).filter(i=>!rlCampSt(p,
 /* ---------- building the fights ---------- */
 // two regions open at once in Acts 2 and 3; whichever the student does second is this many levels stronger
 const RL_SECOND={e:['t8',5],t:['e8',5],l:['d8',5],d:['l8',5]},rlUp=(p,r)=>{const q=RL_SECOND[r];return q&&p&&p.clr[q[0]]?q[1]:0};
-// A pack shows only its leader in the world; the others stand beside it in the fight. Without a captain or boss the biggest one leads.
+// A pack shows only its leader in the world; the others stand beside it in the fight. Without a captain or boss the biggest one leads,
+// unless the pack says who (lead: its place in m): no two packs of a camp show the same monster.
 const RL_LEAD=['papergolem','golem','drake','treant','crab','specter','inkling','wolf','owl','imp','wisp','slime'];
-const rlLead=q=>q.cap||q.boss?0:q.m.reduce((b,m,i)=>RL_LEAD.indexOf(m[0])<RL_LEAD.indexOf(q.m[b][0])?i:b,0);
+const rlLead=q=>q.cap||q.boss?0:q.lead!=null?q.lead:q.m.reduce((b,m,i)=>RL_LEAD.indexOf(m[0])<RL_LEAD.indexOf(q.m[b][0])?i:b,0);
 const rlLeadMid=(q,U)=>{const o=[...U],[u]=o.splice(rlLead(q),1);o.splice(o.length>>1,0,u);return o};   // the leader in the middle, its pack on both sides
 // key: where its strength stands in RL_HARD
 function rlPackUnits(q,lvUp,key){const L=q.lv+(lvUp||0);
@@ -201,11 +202,11 @@ function rlCampWon(id,flat){const p=P_(),C=rlCampSt(p,id);if(!p||rlPackLeft(p,id
   // whoever went in before the camp's day came, or after it was over, has taken it back all the same
   const st=rlSt(p),first=!p.clr[id],today=!first&&rlRetaken(p)===id,re=C.re||today,lv=re?rlTeamLv(p):RL_N[id].lv+rlWildUp(p,id,RL_N[id].lv),goal=rlGoalPay(p,id,lv);
   p.clr[id]=(p.clr[id]||0)+1;st.camp[id]={k:{},at:Date.now()};rlQ(p,'win',{node:id});
-  if(first){const elite=RL_N[id].t==='elite',rw={gems:elite?50:20,gold:rlGoldAt(id,500+RL_N[id].lv*150),...rlSktRw(id)};rlCampBox(st,id,rw);rlScene({card:1,t:'Camp cleared',s:RL_N[id].n+' is safe. It is now a rest stop. The camp chest is yours to open.'});
+  if(first){const elite=RL_N[id].t==='elite',rw={gems:elite?50:20,gold:rlGoldAt(id,500+RL_N[id].lv*150),...rlSktRw(id)};rlCampBox(st,id,rw);rlScene({card:1,t:'Camp cleared',s:RL_N[id].n+' is safe',d:'It is now a rest stop. The camp chest is yours to open.'});
     if(id==='g1'&&st.tut===5){rlScene('miller',{ask:'charm',end:()=>{st.tut='done';if(!rlCallGo(p))rlCallOver()}})}}
-  else if(re){if(today)st.raid.c=1;rlScene({card:1,t:'Camp taken back',s:'The people of '+RL_N[id].n+' cheer for you. There is something new in the camp chest.'});rlCampBox(st,id,{gems:15,gold:1200,tomes:1,['sk'+rlSktRoll('g')]:1})}
-  else{rlScene({card:1,t:'Camp cleared again',s:RL_N[id].n+' is quiet for a while. There is something in the camp chest.'});rlCampBox(st,id,{gold:rlGoldAt(id,200+lv*60),...(RL_N[id].t==='elite'?{tomes:1}:{})})}
-  if(goal){rlCampBox(st,id,goal.rw);const q=RLSC.q.concat(RLSC.on||[]).filter(x=>x.card&&/^Camp (cleared|taken)/.test(x.t)).pop();if(q)q.s=goal.s+' '+q.s}
+  else if(re){if(today)st.raid.c=1;rlScene({card:1,t:'Camp taken back',s:RL_N[id].n+' is safe again',d:'The people there cheer for you. There is something new in the camp chest.'});rlCampBox(st,id,{gems:15,gold:1200,tomes:1,['sk'+rlSktRoll('g')]:1})}
+  else{rlScene({card:1,t:'Camp cleared again',s:RL_N[id].n+' is quiet for a while',d:'There is something in the camp chest.'});rlCampBox(st,id,{gold:rlGoldAt(id,200+lv*60),...(RL_N[id].t==='elite'?{tomes:1}:{})})}
+  if(goal){rlCampBox(st,id,goal.rw);const q=RLSC.q.concat(RLSC.on||[]).filter(x=>x.card&&/^Camp (cleared|taken)/.test(x.t)).pop();if(q)q.d=goal.s+' '+(q.d||'')}
   rlStoryTick(p);rlSave(ui.sId);rl3dPush();rlSceneShow();return''}
 function rlMazeDone(p,id,res){const z=rlMazeSt(p,id),st=rlSt(p),tier=z.tier;
   if(tier==null){p.clr[id]=(p.clr[id]||0)+1;const got=rlReward(p,rlSktRw(id));if(res)res.items.push(...got)}
@@ -342,7 +343,7 @@ function rlSceneDraw(){const c=RLSC.on;let el=RLSC.el;if(!c){if(el){el.remove();
   if(c.talk&&c.i<c.talk.length){const[w,t]=c.talk[c.i],W=RL_CAST[w],last=c.i===c.talk.length-1;
     const more=last&&(c.opts||c.ask);
     h=`<div class="rl-say"><div class="rl-face ${w}">${rlCastSVG(w)}</div><div class="rl-words"><p class="rl-kicker">${W.n} · ${W.r}</p><p class="rl-line">${esc(t)}</p>${last&&c.ask==='first'?rlFirstHTML():last&&c.ask==='charm'?rlCharmHTML(p):last&&c.opts?`<div class="row${c.opts.length>3?' rl-many':''}">${c.opts.map((o,i)=>`<button class="btn${i||c.quiz?'':' pri'}" data-a="rlScOpt" data-v="${i}">${esc(o[0])}</button>`).join('')}</div>`:''}${more?'':`<div class="row rl-saynext"><span class="muted">${c.i+1} / ${c.talk.length}</span><button class="btn pri" data-a="rlScNext">${last?'Continue':'Next'}</button></div>`}</div></div>`;cls='low'}
-  else if(c.card)h=`<div class="rl-card"><p class="rl-kicker">${esc(c.t)}</p>${c.s?`<h3>${esc(c.s)}</h3>`:''}${c.heroes?`<div class="rl-trio">${c.heroes.map(x=>rlTrioCard(x)).join('')}</div>`:''}${c.item?`<p class="rl-item">${esc(c.item)}</p>`:''}${c.got&&c.got.length?rlGotHTML(c.got):''}<button class="btn pri" data-a="rlScNext">Continue</button></div>`;
+  else if(c.card)h=`<div class="rl-card"><p class="rl-kicker">${esc(c.t)}</p>${c.s?`<h3>${esc(c.s)}</h3>`:''}${c.d?`<p class="rl-tell">${esc(c.d)}</p>`:''}${c.heroes?`<div class="rl-trio">${c.heroes.map(x=>rlTrioCard(x)).join('')}</div>`:''}${c.item?`<p class="rl-item">${esc(c.item)}</p>`:''}${c.got&&c.got.length?rlGotHTML(c.got):''}<button class="btn pri" data-a="rlScNext">Continue</button></div>`;
   else if(c.pick)h=rlPickHTML(p,c);
   else if(c.q)h=`<div class="rl-card"><p class="rl-kicker">${esc(c.who||'The stone door asks')}</p><div class="q"><small>${esc(c.q.topic)}</small>${mathHTML(c.q.q)}</div><rl-pad fold k="${esc(c.q.q)}"></rl-pad><div class="choices">${c.q.choices.map((x,i)=>`<button class="choice" data-a="rlScAns" data-v="${i}"><span>${mathHTML(esc(x))}</span></button>`).join('')}</div></div>`;
   el.className='rl-scene modal '+cls;el.innerHTML=h;const b=el.querySelector('.btn.pri');if(b)setTimeout(()=>{try{b.focus({preventScroll:true})}catch(e){}},30)}
@@ -413,11 +414,12 @@ rlNodePanel=function(s,p,n){const t=rlTut(p),three=rl3dOn()&&!!document.getEleme
   if(n.id==='g8'&&!p.clr.g8)h=h.replace('<div class="rl-foes">',`<p>${rlSt(p).flags.axe?'Cut both roots first.':'Get the axe from Gale Hollow to cut his roots.'}</p><div class="rl-foes">`);
   if(RL_HINTS[n.id]&&!p.clr[n.id])h=h.replace('<div class="rl-foes">',`<p>${RL_HINTS[n.id](rlSt(p))}</p><div class="rl-foes">`);
   return h};
-const RL_STORYITEMS=[['key','Key to Gale Hollow'],['axe','Root-cutter axe'],['tools','Bram’s old tools'],['ch1','Lost chapter 1 of 7']];
+// flag, name, what it is for. The journal and the bag's Quest items page show the same list; every land adds its own
+const RL_STORYITEMS=[['key','Key to Gale Hollow','Opens the labyrinth under Gale Hollow.'],['axe','Root-cutter axe','Cuts the roots that heal Thornback.'],['tools','Bram’s old tools','An axe, a pick and a basket, for gathering.'],['ch1','Lost chapter 1 of 7','A torn page from the missing book.']];
 const rlWhere=at=>RL_N[at]?RL_N[at].n:'Orcutt Village';
 /* THE JOURNAL. Data: the next step (rlNext), the side quests that are open (RL_SIDE), the day's three (rlDailies), what the story gave (RL_STORYITEMS), the records.
    Actions: rlTutGo (go to the next step), rlFollow (a side quest, or back to the main story), rlMapShow (a camp taken back), rlClaim and rlClaimD (a reward). */
-const rlStoryPic=k=>{const f=(RL_ITEMS.find(x=>x[0]===k)||[])[3]||(k.startsWith('key')?'key-gold':/^(ch|page)/.test(k)?'lostpage':'');return f?`<img src="art/items/${f}.webp" alt="">`:rlMenuIcon(RL_MENUS.summon.i)};   // a thing without a picture of its own gets the drawn star
+const rlStoryPic=k=>{const f=RL_STORYPIC[k]||(k.startsWith('key')?'key-gold':/^(ch|page)/.test(k)?'lostpage':'');return f?`<img src="art/items/${f}.webp" alt="">`:rlMenuIcon(RL_MENUS.summon.i)};   // a thing without a picture of its own gets the drawn star
 // who a quest is about: the person it names, else the boss, captain or monster at its place, else a key (a labyrinth) or a page
 function rlQuestPic(o){const n=RL_N[o.at],Q=RL_CAMPS[o.at],by=t=>Object.keys(RL_CAST).map(k=>[t.search(new RegExp('\\b'+RL_CAST[k].n+'\\b')),k]).filter(x=>x[0]>=0).sort((a,b)=>a[0]-b[0]).map(x=>x[1])[0];
   const who=RL_CAST[o.talk]?o.talk:by(o.d)||o.all&&by(o.all.join(' ')),q=Q&&(Q.packs.find(x=>x.cap)||Q.packs[0]),m=q&&q.m[rlLead(q)];
@@ -426,8 +428,8 @@ function rlQuestView(s,p){const st=rlSt(p),N=rlNext(p),tut=rlTut(p),side=Object.
   const items=RL_STORYITEMS.filter(x=>st.flags[x[0]]),SQ=N.side&&RL_SIDE[N.side],pay=(Q,more='')=>`<p class="rl-rws num">${rlRwRow(Object.fromEntries(Object.entries(Q.rw).filter(([k])=>k!=='xp'&&k!=='set')),Q.rw.xp)}${more}</p>`;
   // after the last boss the daily quests come first
   const over=st.main>=RL_MAIN.length,day=tut?'':rlDailyHTML(p);
-  return`<div class="rl-qs${over?'':' day'}"><div><div class="panel rl-now">${rlQuestPic({...N,talk:M&&M.talk,all:SQ&&SQ.d})}<div><p class="rl-kicker">${SQ?'Side quest':'Next step'}</p><h2>${esc(N.n)}</h2><p>${esc(N.d)}</p>${M?pay(M,(M.pick?'<span>1 gear piece</span>':'')+(M.item?`<span>${esc(M.item)}</span>`:'')):SQ?pay(SQ):''}<div class="row">${N.wait?'':`<button class="btn pri" data-a="rlTutGo">${RL_ARROW} Go there</button>`}${SQ||N.side==='want'?'<button class="btn" data-a="rlFollow" data-v="">Main story</button>':''}</div></div></div>
-   ${over?day:''}${side.length||re?`<div class="panel stack"><h3>Side quests</h3>${side.map(k=>{const Q=RL_SIDE[k],W=rlSideNow(p,k);return`<div class="rl-quest qp">${rlQuestPic({at:W.at,d:W.d,all:Q.d})}<div class="stack" style="gap:4px"><b>${esc(Q.n)}</b><span class="muted">${esc(W.d)}</span>${pay(Q)}</div><button class="btn sm" data-a="rlFollow" data-v="${k}">${RL_ARROW} Go there</button></div>`}).join('')}${re?`<div class="rl-quest qp">${rlQuestPic({at:re,d:''})}<div class="stack" style="gap:4px"><b>Free ${esc(RL_N[re].n)} again</b>${pay({rw:{gems:15,gold:1200,tomes:1}})}</div><button class="btn sm" data-a="rlMapShow" data-v="${re}">${RL_ARROW} Show it</button></div>`:''}</div>`:''}</div>
+  return`<div class="rl-qs${over?'':' day'}"><div><div class="panel rl-now">${rlQuestPic({...N,talk:M&&M.talk,all:SQ&&SQ.d})}<div><p class="rl-kicker">${SQ?'Side quest':'Next step'}</p><h2>${esc(N.n)}</h2><p>${esc(N.d)}</p>${M?pay(M,(M.pick?'<span>1 gear piece</span>':'')+(M.item?`<span>${esc(M.item)}</span>`:'')):SQ?pay(SQ):''}<div class="row">${N.wait||N.look&&!N.go?'':`<button class="btn pri" data-a="rlTutGo">${RL_ARROW} Go there</button>`}${SQ||N.side==='want'?'<button class="btn" data-a="rlFollow" data-v="">Main story</button>':''}</div></div></div>
+   ${over?day:''}${side.length||re?`<div class="panel stack"><h3>Side quests</h3>${side.map(k=>{const Q=RL_SIDE[k],W=rlSideNow(p,k);return`<div class="rl-quest qp">${rlQuestPic({at:W.at,d:W.d,all:Q.d})}<div class="stack" style="gap:4px"><b>${esc(Q.n)}</b><span class="muted">${esc(W.d)}</span>${pay(Q)}</div><button class="btn sm" data-a="rlFollow" data-v="${k}">${W.look&&!W.go?'Follow':RL_ARROW+' Go there'}</button></div>`}).join('')}${re?`<div class="rl-quest qp">${rlQuestPic({at:re,d:''})}<div class="stack" style="gap:4px"><b>Free ${esc(RL_N[re].n)} again</b>${pay({rw:{gems:15,gold:1200,tomes:1}})}</div><button class="btn sm" data-a="rlMapShow" data-v="${re}">${RL_ARROW} Show it</button></div>`:''}</div>`:''}</div>
   <div>${over?'':day}${items.length?`<div class="panel stack"><h3>Story items</h3><div class="rl-sit">${items.map(x=>`<div>${rlStoryPic(x[0])}${esc(x[1])}</div>`).join('')}</div></div>`:''}${tut?'':rlMoreQuests(p)}</div></div>${tut?'':rlRecordsHTML(p)}`}
 /* ---------- the bridge to the 3D world ---------- */
 const _rl3dData=rl3dData;
@@ -466,6 +468,9 @@ rlbPanel=function(){_rlbPanel();const b=rlUI().b;if(!b||b.res||b.math)return;con
 .rl-saynext{justify-content:space-between}
 .rl-card{background:#1b1726;border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:22px;width:min(700px,100%);text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center}
 .rl-card h3{margin:0;font-size:22px}.rl-card .choices{width:100%}
+.rl-tell{margin:0;font-size:16px;line-height:1.45;text-wrap:balance}
+/* on a phone the rewards stand three in a row, so the button below them is always in sight */
+@media(max-width:560px){.rl-card .rl-ritems{align-self:stretch}.rl-card .rl-ritem{box-sizing:border-box;width:calc((100% - 16px)/3);min-width:0;padding:8px 4px;line-height:1.25}.rl-card .rl-ritem .muted{font-size:13px}}
 .rl-item{margin:0;padding:8px 16px;border-radius:10px;background:rgba(255,214,10,.12);border:1px solid rgba(255,214,10,.5);font-weight:700}
 .rl-trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px;width:100%;margin:4px 0}
 .rl-tri{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:10px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);color:inherit;font:inherit;font-size:14px}

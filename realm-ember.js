@@ -35,8 +35,8 @@ Object.assign(RL_CAMPS,{
    {n:'Campfire crew',at:[4.9,-4.2],face:200,lv:8,m:[['wolf','fire'],['imp','wind'],['slime','fire']]},
    {n:'Ember thieves',at:[-4.7,-2.6],face:90,lv:9,m:[['imp','fire'],['golem','fire'],['imp','fire']]}]},
  e1:{r:12.5,cost:4,goal:'Take back the coal wagons and free Ines, the driver',who:'driver',tower:1,barrels:[[-4.4,6.2],[3.8,-1.2]],packs:[
-   {n:'Gate guards',at:[1.6,5.2],face:0,lv:9,m:[['wolf','fire'],['imp','fire'],['wolf','fire']]},
-   {n:'Campfire crew',at:[-4.2,1.6],face:75,lv:8,m:[['imp','fire'],['wolf','fire'],['slime','fire'],['slime','fire']]},
+   {n:'Gate guards',at:[1.6,5.2],face:0,lv:9,lead:1,m:[['wolf','fire'],['imp','fire'],['wolf','fire']]},
+   {n:'Campfire crew',at:[-4.2,1.6],face:75,lv:8,lead:2,m:[['imp','fire'],['wolf','fire'],['slime','fire'],['slime','fire']]},
    {n:'The captain',at:[2.6,-6.4],face:10,lv:10,cap:'Captain Cinderpaw',m:[['wolf','fire'],['imp','fire'],['golem','fire']]}]},
  e3:{r:13,cost:4,goal:'Free the smiths of Smolder',who:'smith',tower:1,barrels:[[5.6,2.2],[-1.4,-3.2]],packs:[
    {n:'Gate guards',at:[1,5.4],face:0,lv:10,m:[['golem','fire'],['imp','fire'],['golem','fire']]},
@@ -107,7 +107,7 @@ RL_MAIN.push(
  {id:'roost',node:'e7',n:'The Roost',d:'Scorchwing sleeps on the key to the Magma Forge, up at Scorchwing Roost.',rw:{xp:140,gems:70,tomes:1},flag:'key2',item:'Key to the Magma Forge',scene:'roost'},
  {id:'forge',node:'e6',n:'Into the Magma Forge',d:'The first smiths left a hammer deep in the Magma Forge. It is the one thing that opens the Colossus’s shell.',rw:{xp:170,gems:80,core:['e',1],find:['e',7]},flag:'hammer',item:'The Shellbreaker',scene:'forge'},
  {id:'pyre',node:'e8',n:'The Second Chapter',d:'The Pyre Colossus has forgotten what he guards. Break his shell each time he raises it.',rw:{xp:180,gems:200,gold:8000,core:['e',2]},pick:'e3',flag:'ch2',item:'Lost chapter 2: The Mountain That Kept Its Promise',scene:'pyre'});
-RL_STORYITEMS.push(['key2','Key to the Magma Forge'],['hammer','The Shellbreaker'],['ch2','Lost chapter 2 of 7']);
+RL_STORYITEMS.push(['key2','Key to the Magma Forge','Opens the labyrinth in the Magma Forge.'],['hammer','The Shellbreaker','Cracks the Pyre Colossus’s shell.'],['ch2','Lost chapter 2 of 7','A torn page from the missing book.']);
 Object.assign(RL_PICKS,{e1:{r:'rare',o:[[9,'cr','cinderhide'],[7,'hp','cinderhide'],[11,'spd','cinderhide']]},e2:{r:'rare',o:[[1,'spd','cinderhide'],[3,'cr','cinderhide'],[5,'hpP','cinderhide']]},e3:{r:'rare',o:[[10,'hpP','cinderhide'],[11,'spd','cinderhide'],[8,'def','cinderhide']]},
   sword:{r:'rare',o:[[6,'atk','cinderhide'],[6,'spd','cinderhide'],[6,'cr','cinderhide']]}});
 
