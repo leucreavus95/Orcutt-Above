@@ -44,11 +44,11 @@ const foeAims=e=>e.t.map(fxSpot).filter(Boolean);
 async function golSlam(u,e){const R=await fxRunIn(u,e.t[0],0,{reach:1.1,lead:.7,early:.12,after:.85});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.2,0);
   treCrack(p,1.9*m,2.2);fxRing(p,1.7,.5,'#fff0cf',m);foeDust({x:p.x,y:p.y-.1*m},1.1*m);for(const s of[-1,1])foeDust({x:p.x+s*.5*m,y:p.y},.7*m,{delay:.04});foeStones(p,14,m);rlbShake(true);R.home();await rlbDelay(110);return true}
 // Harden: he knocks his fists together twice, then stands like a rock
-async function golHarden(u){const a=fxSpot(u.uid),d=fxDir(u),lead=1.05,m=a&&a.m;if(!a)return false;RlFig3d.move(u.uid,1,lead);
-  const knock=n=>()=>{const r=fxHand(u.uid,d),l=fxHand(u.uid,d,true);if(!r||!l)return;const p=fxMix(r,l,.5);foeStones({x:p.x,y:p.y+.1*m},n,m,{size:[.05,.11],floor:a.y});fxGlow('gold',p,.6*m,.2);rlbShake(false)};fxLater(.38,knock(5));fxLater(.7,knock(8));
-  await rlbDelay(lead*1000);fxRing(a,1.8,.7,'#ffe0a0',m);fxRing(a,1.2,.7,'#ffe0a0',m,.12);fxGlow('gold',{x:a.x,y:a.y-.6*m},2.2*m,.55);foeDust({x:a.x-.6*m,y:a.y},.8*m);foeDust({x:a.x+.6*m,y:a.y},.8*m);rlbShake(false);
-  // stones lift off the ground around him, and snap onto his body
-  for(let i=0;i<9;i++){const w=i/9*6.283,n=rlRand(CRAG_ROCK),im=fxTint(n,'#b9b2a6')||n,s=vR(.14,.24)*m,r0=vR(0,6);fxAdd(.95,i*.02,(c,k)=>{const g=fxEase(Math.min(1,k/.55)),z=k>.6?fxEase((k-.6)/.4):0,r=(.95-.65*z)*m;fxPic(c,im,a.x+Math.cos(w+k*2)*r,a.y-(.1+.75*g)*m+Math.sin(w+k*2)*r*FX_FLAT*(1-z),s*Math.min(1,k*6),{r:r0+k*4,a:k>.9?(1-k)*10:1})})}
+async function golHarden(u){const a=fxSpot(u.uid),d=fxDir(u),lead=1.05,m=a&&a.m,ice=fxGround()==='frost',ring=ice?'#bfe6ff':'#ffe0a0',glow=ice?fxTone(ring,.7):'gold';if(!a)return false;RlFig3d.move(u.uid,1,lead);
+  const knock=n=>()=>{const r=fxHand(u.uid,d),l=fxHand(u.uid,d,true);if(!r||!l)return;const p=fxMix(r,l,.5);foeStones({x:p.x,y:p.y+.1*m},n,m,{size:[.05,.11],floor:a.y});fxGlow(glow,p,.6*m,.2);rlbShake(false)};fxLater(.38,knock(5));fxLater(.7,knock(8));
+  await rlbDelay(lead*1000);fxRing(a,1.8,.7,ring,m);fxRing(a,1.2,.7,ring,m,.12);fxGlow(glow,{x:a.x,y:a.y-.6*m},2.2*m,.55);foeDust({x:a.x-.6*m,y:a.y},.8*m);foeDust({x:a.x+.6*m,y:a.y},.8*m);rlbShake(false);
+  // stones (ice in the ice land) lift off the ground around him, and snap onto his body
+  for(let i=0;i<9;i++){const w=i/9*6.283,n=rlRand(CRAG_ROCK),im=ice?'shard-ice#'+i%4:fxTint(n,'#b9b2a6')||n,s=vR(.14,.24)*m,r0=vR(0,6);fxAdd(.95,i*.02,(c,k)=>{const g=fxEase(Math.min(1,k/.55)),z=k>.6?fxEase((k-.6)/.4):0,r=(.95-.65*z)*m;fxPic(c,im,a.x+Math.cos(w+k*2)*r,a.y-(.1+.75*g)*m+Math.sin(w+k*2)*r*FX_FLAT*(1-z),s*Math.min(1,k*6),{r:r0+k*4,a:k>.9?(1-k)*10:1})})}
   await rlbDelay(300);return true}
 
 /* ---------- the slime ---------- */
