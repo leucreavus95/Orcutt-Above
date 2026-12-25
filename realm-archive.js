@@ -76,7 +76,7 @@ function rlWingPath(){for(;;){const W=7,H=8,P=[[3,7]],has=(x,y)=>P.some(q=>q[0]=
 // Dot's tip: how the sentence really begins, counted from its first tile in the middle
 const rlWingTip=P=>rlDotSays('I say it to myself. Start in the middle, then '+P.slice(1,5).map(([x,y],i)=>x<P[i][0]?'left':x>P[i][0]?'right':y<P[i][1]?'up':'down').join(', ')+' …',1);
 function rlWingNew(o){return{v:2,k:{},hp:{},seen:{in:1},page:0,path:rlWingPath(),...o}}
-const RL_WINGRIDDLE=[['The gate is a sentence with holes in it: “Once there was a … ”',['dot','dragon','king'],0],['“… and it waited for somebody to come and …”',['fight it','read on','lock the door'],1],['“But nobody ever wrote the …”',['next line','title','price'],0]];
+const RL_WINGRIDDLE=[['The gate is a sentence with holes in it: “Once there was a …”',['dot','dragon','king'],0],['“… and it waited for somebody to come and …”',['fight it','read on','lock the door'],1],['“But nobody ever wrote the …”',['next line','title','price'],0]];
 RL_DUNGEON.a9={el:'light',sets:['archivist','focus','blade']};
 RL_MAZE.a9={n:'The Unwritten Wing',todo:z=>z.open?'Find the first page':!z.page?'Find the four sentence pieces':!z.shelf?'Get through the shelf store':z.shut&&Object.keys(z.k).length<z.shut?'Win a fight or rest, then try the gate again':'Answer the gate’s questions',cost:6,lv:42,key:'key7',locked:'Philippa, top of the Archive',make:rlWingNew,
   notes:()=>['A page forgets you when you turn your back. It takes three more pages before it remembers.','Take hold of a shelf by its end. It goes forward or back, and it never turns.','“Once there was a dot.” The rest of the page is white.'],
