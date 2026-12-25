@@ -43,7 +43,9 @@ function rlPartLand(p,k,r){const L=Object.keys(RL_REGPART).filter(q=>rlRegOpen(p
     far=q=>Math.abs(at.indexOf(q)-at.indexOf(r)),been=q=>RL_NODES.some(n=>n.reg===q&&p.vis[n.id]),sure=q=>RL_REGPART[q].includes(k),near=Q=>[...Q].sort((a,b)=>been(b)-been(a)||sure(b)-sure(a)||far(a)-far(b)||at.indexOf(a)-at.indexOf(b))[0]||'';
   return A.includes(r)?r:near(A)||(L.includes(r)?r:near(L))}
 // how to get a material in land r: what to do, how far it is, and what the marker looks for
-function rlMatStep(p,k,n,r){const M=RL_MAT[k],job=RL_JOBOF[M.t]||(M.t==='food'?'pick':''),q=job?r:rlPartLand(p,k,r)||r,of=`${q===p.pos[0]?'':` in ${RL_REG[q].n}`}: ${M.n} ${rlMatHave(p,k)}/${n}`;   // another land than the one the student is in is named
+// wood, ore and crystals need Bram's tools: without them the way leads there first. Bushes are picked by hand
+function rlMatStep(p,k,n,r){const M=RL_MAT[k],job=RL_JOBOF[M.t]||(M.t==='food'?'pick':'');if(job&&job!=='pick'&&!rlHasTools(p)){const m=rlSideNow(p,'miller');return{n:'Find Bram’s tools',d:`You need them to get ${M.n}. Follow the footprints.`,at:m.at,xy:m.xy}}
+  const q=job?r:rlPartLand(p,k,r)||r,of=`${q===p.pos[0]?'':` in ${RL_REG[q].n}`}: ${M.n} ${rlMatHave(p,k)}/${n}`;   // another land than the one the student is in is named
   return job?{d:`${{chop:'Chop trees',mine:M.t==='shard'?'Mine crystals':'Mine rocks',pick:'Pick bushes'}[job]}${of}`,go:job+':'+r+(job==='mine'?':'+k:'')}:{d:`Fight ${rlOneOf(rlPartMons(q,k))}${of}`,at:q+'0',go:`fight:${q}:${rlPartMons(q,k)}`}}
 // d is one short line: what to do, and how far it is. k is the row it belongs to on the door;
 // steps without a row (Bram, the workbench) have b, the words on a button
@@ -105,7 +107,7 @@ const _rlFollowW=REALM_ACTIONS.rlFollow;
 Object.assign(REALM_ACTIONS,{rlSeek(d){const p=P_(),M=rlUI().modal;if(!rlCanSeek(p,d.v))return;
     if(M&&M.t==='craft'&&['craft','jewel'].includes(M.tab))p.pin={reg:M.reg,s:M.s,...M.set&&{set:M.set}};   // from the workbench: the piece it is for is tracked, so the bench opens on it again
     rlSt(p).want={k:d.v,n:+d.w,...M&&M.t==='craft'&&M.tab==='raise'&&{up:M.g}};rlUI().node=null;rlSave(ui.sId);rl3dPush();rlMenuClose()},
-  rlDailyGo(d){const p=P_();if(RL_DAYWIN[d.v])return rlMenuOpen(RL_DAYWIN[d.v]);if(!rlDailyWay(d.v))return render();rlSt(p).want={k:'day',id:d.v,d:rlDay()};rlUI().node=null;rlSave(ui.sId);rl3dPush();rlMenuClose()},
+  rlDailyGo(d){const p=P_();if(d.v==='du')rlUI().btab='gear';if(RL_DAYWIN[d.v])return rlMenuOpen(RL_DAYWIN[d.v]);if(!rlDailyWay(d.v))return render();rlSt(p).want={k:'day',id:d.v,d:rlDay()};rlUI().node=null;rlSave(ui.sId);rl3dPush();rlMenuClose()},
   rlFollow(d){const st=rlSt(P_());delete st.want;delete st.make;return _rlFollowW.call(this,d)}});
 
 /* ---------- the door ---------- */

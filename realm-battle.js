@@ -116,7 +116,7 @@ function rlbHold(box,first){const late=()=>typeof rlArtWaiting==='function'&&[..
     const h=document.querySelector('#rlb-panel .rlb-hint.wide span');if(h&&h.textContent==='Getting the fighters ready…')h.textContent='…';
     (comic?comic.done():Promise.resolve()).then(()=>{E.forEach(el=>el.classList.remove('wait'));done()})};look()})}
 function rlbSync(){const b=rlUI().b;if(!b)return;const B=b.B;
-  for(const u of B.all()){const el=document.getElementById('rlu-'+u.uid);if(!el)continue;
+  for(const u of B.all()){const el=document.getElementById('rlu-'+u.uid);if(!el)continue;if(b.owed===u.uid){el.classList.toggle('turn',b.actor===u.uid);continue}
     const pend=!!(b.rezPend&&b.rezPend.has(u.uid));el.classList.toggle('dead',!u.alive||pend);el.classList.toggle('turn',b.actor===u.uid&&u.alive);el.classList.toggle('stunned',rlHas(u,'stun'));el.classList.toggle('veiled',u.alive&&rlHas(u,'veil'));el.classList.toggle('iced',u.alive&&rlHas(u,'freeze'));
     const hp=el.querySelector('.hp'),sh=el.querySelector('.sh'),tx=el.querySelector('.rlb-hp span'),fx=el.querySelector('.rlb-chips');
     hp.style.width=(u.hp/u.maxHp*100)+'%';hp.classList.toggle('low',u.hp/u.maxHp<.3);sh.style.width=Math.min(100,u.shield/u.maxHp*100)+'%';tx.textContent=u.alive?rlNum(u.hp):'';
@@ -242,6 +242,9 @@ async function rlbPlay(ev){
     if(e.go)e.go();   // a skill that draws each blow as it lands
     if(e.k!=='act'&&typeof rlSfxEvent==='function')rlSfxEvent(e,B); // realm-battlesound.js
     const own=e.k!=='act'&&e.k!=='fx'&&typeof fxNews==='function'&&fxNews(e,ev[at+1],ev[at-1]); // fire, poison and frost: realm-elemfx.js
+    // he will fall in his own turn, to a counter: until that blow lands he is seen alive (rlbSync)
+    if(e.k==='act'&&ev.slice(at+1).some(x=>x.k==='counter')&&ev.slice(at+1).some(x=>x.k==='die'&&x.u===e.u))b.owed=e.u;
+    if(b.owed!=null&&(e.k==='die'||e.k==='hit')&&e.u===b.owed)b.owed=null;
     if(e.k==='act'){if(ev.slice(0,at).some(x=>x.k==='act'))await rlbSettle();if(!rlUI().b)return;if(typeof rlSfxEvent==='function')rlSfxEvent(e,B);
       const u=B.find(e.u),s=u.sk[e.s],el=document.getElementById('rlu-'+e.u),spr=el&&el.querySelector('.rlb-spr');lastEl=u.el;b.actor=e.u;if(s.res){b.rezPend=new Set(e.t.filter(t=>{const x=document.getElementById('rlu-'+t);return x&&x.classList.contains('dead')}))}rlbTurn(e.u);
       const foe=s.tg==='e1'||s.tg==='eA',ult=e.s===(u.tale?3:2),col=RL_EL[u.el].c,src=rlbPt(e.u);
@@ -296,7 +299,7 @@ async function rlbPlay(ev){
       const q=ev.slice(0,at).reverse().find(x=>x.k==='die'),u=q&&B.find(q.u);if(u&&u.side&&u.kind!=='hero')await rlbDelay(u.boss||u.elite?1100:900)}
     else if(e.k==='fxgone')rlbSync();
   }
-  rlbHush();rlbSync();
+  b.owed=null;rlbHush();rlbSync();
 }
 window.addEventListener('resize',()=>{if(VFX.cv)vfxSize()});
 
