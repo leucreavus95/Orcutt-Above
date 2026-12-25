@@ -1,0 +1,3 @@
+// Plays Treasure Claw many times without a picture: node tools/claw/bot.mjs [games]
+import {play,SKILL} from '../../claw-rules.js';const n=+process.argv[2]||40,R=s=>()=>((s=Math.imul(s^s>>>15,1|s)+0x6D2B79F5|0,(s^s>>>14)>>>0)/4294967296);
+for(const[w,h]of[[7,7.4],[4.3,10.4]])for(const k in SKILL){const r=Array.from({length:n},(_,i)=>play(SKILL[k],R(i*77+5),w,h)),a=f=>r.reduce((s,x)=>s+f(x),0)/n,d=[0,1,2,3].map(i=>{const l=r.map(x=>x.log[i]).filter(x=>x!==undefined);return l.length?Math.round(l.reduce((a,b)=>a+b)/l.length)+'('+l.length+')':'-'});console.log(w,k,'won',r.filter(x=>x.won).length,'of',n,'score',Math.round(a(x=>x.score)),'seconds',Math.round(a(x=>x.t)),'money by day',d.join(' '))}

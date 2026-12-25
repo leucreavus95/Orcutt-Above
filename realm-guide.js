@@ -60,11 +60,12 @@ function rlGuideCraft(p){const q=rlCraftQ(p),R=rlUI(),M=R.modal;if(!q||rlSt(p).f
 
 /* ---------- the lock ---------- */
 const rlGuideKeyName=k=>k==='Escape'?'Esc':rlKeyName(k);
-// may anything be locked now? Not in a talk, a fight, a race, at work, or while a piece is being made
+// may anything be locked now? Not in a talk, a fight, a race, at work, or while a piece is being made,
+// nor beside a place's card. The place alone (node) says nothing: a village's square is a place too, but has no card
 function rlGuideFree(){if(!rlSceneOk()||RLSC.on||RLSC.q.length&&!rlUI().modal||document.hidden||!document.getElementById('rl-hud'))return false;
   const F=rlForge();if(F&&F.on&&!rlUI().modal)return false;if(typeof RLCO!=='undefined'&&(RLCO.lob||RLCO.inv))return false;
   if(rlUI().v!=='world'||rlUI().modal)return true;
-  try{const W=RL3.f.contentWindow.__rl3;return!!W&&!W.gather.work&&!(W.roam&&W.roam.on)&&!(W.race&&W.race.on)&&!rlUI().node}catch(e){return false}}
+  try{const W=RL3.f.contentWindow.__rl3;return!!W&&!W.gather.work&&!(W.roam&&W.roam.on)&&!(W.race&&W.race.on)&&!RL3.panelKey}catch(e){return false}}
 function rlGuideFind(){const p=rlGuideFree()&&P_();if(!p||!p.started||rlTut(p))return null;
   let G=null;for(const f of RL_GUIDES)if(G=f(p))break;if(!G)return null;
   const b=document.querySelector(G.q),a=b&&(G.many?b.querySelector('button:not([disabled])'):b);if(!a||a.disabled)return null;   // a: the button that has to be in sight

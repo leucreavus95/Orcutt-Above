@@ -1,0 +1,8 @@
+/* Plays Glow Puck without a screen, to see how hard it is: node tools/puck/bot.mjs [games] [first|beginner|middle|good] */
+import {newGame} from '../../puck-rules.js';
+// skill: how well they judge the puck, v: how fast they move their hand
+export const KIND={first:{skill:.05,v:2.2},beginner:{skill:.3,v:2.9},middle:{skill:.55,v:3.6},good:{skill:.85,v:4.4}};
+export const rand=seed=>{let s=seed*7919+13;return()=>((s=(s*16807)%2147483647)/2147483647)};
+export function player(G,K){return()=>{const m=G.me,I={mx:0,mz:0,act:false};G.aim=null;if(G.phase!=='play')return I;const[x,z]=G.brain(m,K.skill,1/60),dx=x-m.x,dz=z-m.z,l=Math.hypot(dx,dz),v=Math.min(1,K.v/4.6,l*60/4.6);if(l>.004){I.mx=dx/l*v;I.mz=dz/l*v}return I}}
+export function game(K,seed){const r=rand(seed),G=newGame(r),P=player(G,K,r);G.start();let n=0;const l=[];while(G.phase!=='over'&&n++<60*60*15){if(G.phase==='pick')G.choose(G.offer[Math.floor(r()*G.offer.length)]);else G.step(1/60,P());for(const e of G.events.splice(0))if(e.k==='bell')l.push([G.round,e.won,G.t])}return{score:G.score,min:n/3600,round:G.round+1,...G.stats,lives:G.lives,l}}
+if(typeof process!=='undefined'&&import.meta.url.endsWith(process.argv[1].split('/').pop())){const n=+process.argv[2]||20;for(const k of process.argv[3]?[process.argv[3]]:Object.keys(KIND)){const l=Array.from({length:n},(_,i)=>game(KIND[k],i+1)),a=f=>(l.reduce((s,g)=>s+f(g),0)/n).toFixed(1);console.log(k,'points',a(g=>g.score),'minutes',a(g=>g.min),'round',a(g=>g.round),'wins',a(g=>g.wins),'goals',a(g=>g.goals),'done',a(g=>g.lives>0),'won/seconds',[0,1,2,3,4,5,6].map(i=>{const m=l.flatMap(g=>g.l.filter(q=>q[0]===i)),b=f=>(m.reduce((s,x)=>s+f(x),0)/Math.max(1,m.length)).toFixed(1);return b(x=>x[1]?1:0)+'/'+b(x=>x[2])}).join(' '))}}
