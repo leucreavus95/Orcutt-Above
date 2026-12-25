@@ -34,8 +34,8 @@ const DRILL_SAYS={
   heal:'The shield took a big part of it. Fern, heal the team before it gets worse.',
   free:'You’ve got it. Finish the last two your own way.'};
 // the signs of the last card, in his order
-const DRILL_SIGNS=[['burn','Gets hurt every turn.'],['stun','Loses its next turn.'],['chill','Three of these freeze an enemy.'],['shield','Takes the damage first.'],['windup','Shield your team, or finish it first.']];
-const rlSignList=L=>`<div class="rl-signs">${L.map(([k,t])=>`<div><span class="rlb-fx ${RL_FX[k].buff?'up':'dn'}" style="--fc:${RL_FX[k].c}">${rlbFxIcon(k)}</span><p><b>${esc(RL_FX[k].n)}</b> ${esc(t)}</p></div>`).join('')}</div>`;
+const DRILL_SIGNS=[['burn','Fire damage taken every turn.'],['stun','Loses next turn.'],['chill','At 3 Chills, it freezes and loses next turn.'],['shield','Absorbs damage taken.'],['windup','This enemy’s strongest attack comes next turn. Shield your team!']];
+const rlSignList=L=>`<div class="rl-signs">${L.map(([k,t])=>`<div><span class="rlb-fx ${RL_FX[k].buff?'up':'dn'}" style="--fc:${RL_FX[k].c}">${rlbFxIcon(k)}</span><p><b>${esc(RL_FX[k].n)}:</b> ${esc(t)}</p></div>`).join('')}</div>`;
 
 /* ---------- the turns ----------
    u: a champion, i: the skill, at: the dummy (0 to 2), say: Boone's line, fx: it is sure to land, fall: this blow fells it.
