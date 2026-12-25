@@ -167,7 +167,7 @@ export default E=>{const{FOES,MATES,add,later}=E,I=MATES[0],me=()=>flat(I),flat=
         for(const p of all)r=Math.max(r,Math.hypot(p[0]-x,p[1]-z));to[0]=x;to[1]=z;to[2]=r;all.sort((a,b)=>(b[0]-x)**2+(b[1]-z)**2-(a[0]-x)**2-(a[1]-z)**2);all.length=Math.min(all.length,150);if(first){first=false;[I.x,I.z,I.r]=to}},
       step(t){const k=1-Math.exp(-(t-last)*25);last=t;I.x+=(to[0]-I.x)*k;I.z+=(to[1]-I.z)*k;I.r+=(to[2]-I.r)*k}};return I}
   const puddles=(Q,k,time)=>run(Q,6,time,(p,i)=>splash(p,k,rr(.2,.3),.2,2)),stomp=c=>{const p=me();rocks(p,5,c);dust(p,8,c,.4,.8)},SC=()=>rr(.88,1.1);
-  return{rocks,bits,dust,spring,pour:splash,drop,thing,piece,   // these also for bosses.js and capways.js
+  return{rocks,bits,dust,spring,pour:splash,drop,   // these also for bosses.js
     /* Briar */
     // his vines run out of the ground under the mace, come up round everyone and pull tight
     bramble(){for(const Q of FOES){const p=flat(Q),h=Q.h*.56*SC(),a=me(),d=p.clone().sub(a),w=V(-d.z,0,d.x).normalize();

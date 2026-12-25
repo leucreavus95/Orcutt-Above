@@ -108,7 +108,9 @@ async function rlMkStep(sid,id,{pick,edit,put,also}){const k='market/'+id,q=also
   finally{RLMK.busy=false}}
 // a save was refused: if another tab has traded since, its save is the true one
 async function rlMkStale(sid){if(!rlMkLive())return false;const d=await LIVE.db.doc('realm/'+sid).get({source:'server'}).catch(()=>null),p=RLS.cache[sid];
-  if(!d||!d.exists||!p||(d.data().tn||0)<=(p.tn||0))return false;let v=null;try{v=rlMigrate(JSON.parse(d.data().json))}catch(e){}if(!v)return false;
+  if(!d||!d.exists||!p||(d.data().tn||0)<=(p.tn||0))return false;
+  if(lRealmOld(sid,d.data())){p.tn=d.data().tn;rlSave(sid);return true}   // a save from before the teacher's reset: this page's is the true one
+  let v=null;try{v=rlMigrate(JSON.parse(d.data().json))}catch(e){}if(!v)return false;
   RLS.cache[sid]=v;RLS.again[sid]=false;if(ui.sId===sid&&ui.sTab==='realm'){Object.assign(rlUI(),{modal:null,hero:null});render();toast('You used the Realm in another tab or on another device, so it was loaded again.')}return true}
 const rlMkPost=(sid,give,want)=>{const id=(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random()).replace(/[^\w-]/g,''),s=S(sid),held=rlMkClean(give);
   if(!held||held.k==='gold'||!rlMkClean(want)||want.k!=='gold'||!rlMkFair(held,want)||rlMkMine(sid).length>=RL_MKMAX)return Promise.reject(rlMkErr('short'));

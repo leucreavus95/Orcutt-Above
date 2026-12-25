@@ -76,7 +76,6 @@ export function cast(F,k,foes,team,given,free){const M=mods[free?free[0]:F.ch];i
     way(Q){const p=F.see.p,[x,z]=X(p.x,p.z);return Q.at(0).setY(0).sub(V(x,0,z)).normalize()},
     tipAt:(b=0)=>hand(G.tip).addScaledVector(tipDir(),b),butt:()=>hand(G.butt),lpalm:(v=G.palm)=>bone('L_Hand',...v),sideTip:i=>hand(G.side[i]),
     // is his move `c` still going on, and how far is it
-    clock:()=>api.time(),   // how far his clip is, whichever it is
     on:c=>c===S.clip&&live(),time:()=>live()?api.time():99,
     // the blow lands: from the `land`th on, the battle goes on (numbers, flinching)
     hitFoe(){if(++n>=(S.land||1))ok()},
