@@ -11,16 +11,19 @@
    held    names of the doors and gates classmates here keep open
    step(dt,now,me,up,mine) mine: those this student keeps open. Once per frame, after the student has moved. now in seconds.
    ================================================================ */
-import {makeEmoter} from './realm-emotes.js?v=202612250820';
-import {makeCrowd,nameTag} from './realm-crowd.js?v=202612250820';
+import {makeEmoter} from './realm-emotes.js?v=202612250834';
+import {makeCrowd,nameTag} from './realm-crowd.js?v=202612250834';
 const COME=75,GO=100,MOST=24,GAP=.4;
 export function makeFriends({scene,camera,heightAt,live,place,look,room}){
   const crowd=makeCrowd({scene,camera,heightAt,late:.65,step:GAP,close:5}),off=new Map(),held=new Set();crowd.free=room||null;let slow=0,here='',mine='';
   // each browser has its own clock: the quickest message so far says how far apart theirs and ours are
   const time=a=>{const t=a[4]/1000,d=performance.now()/1000-t,o=off.get(a[0]);const v=o==null||Math.abs(d-o)>5?d:Math.min(o+.002,d);off.set(a[0],v);return t+v};
-  const news=a=>{const o=crowd.all.get(a[0]);if(!o)return;if(o.f!==a[6]){o.f=a[6];o.said=false}crowd.news(a[0],{t:time(a),x:a[2],z:a[3],u:a[5],e:a[7],w:a[8],k:words(a).filter(k=>k<'a').join()})};
+  const news=a=>{const o=crowd.all.get(a[0]);if(!o)return;if(o.f!==a[6]){o.f=a[6];o.said=false}const run=(raceOf(a)||{}).i!=null;if(!!o.run!==run){o.run=run;o.said=false}crowd.news(a[0],{t:time(a),x:a[2],z:a[3],u:a[5],e:a[7],w:a[8],k:words(a).filter(k=>k<'a').join()})};
   // the doors they hold open, in small letters, and in capitals what they work on (realm-matework.js)
   const words=a=>a[9]?a[9].split(','):[];
+  // a classmate in a race: Rg-3-57 is on the way to ring 3 in land g and set off in second 57 of the live server's clock (Rg-0: still counting down), Eg-358-1 finished in 35.8 seconds, and 1: nobody in class is faster
+  const raceOf=a=>{for(const w of words(a)){const m=/^([RE])([a-z])-(\d+)(?:-(\d+))?$/.exec(w);if(m)return m[1]==='R'?{reg:m[2],i:+m[3],at:m[4]==null?null:+m[4]}:{reg:m[2],end:+m[3]*100,first:m[4]==='1'}}return null};
+  const rung=new Map(),note=o=>o.f&&!o.sw?' (in battle)':o.run?' (racing)':'';
   // a look carries what they ride. Getting on or off doesn't need a new body
   const split=l=>{const{ride=null,...rest}=l||look||{};return[rest,ride]};
   const drop=id=>{crowd.leave(id);off.delete(id)};
@@ -47,10 +50,11 @@ export function makeFriends({scene,camera,heightAt,live,place,look,room}){
   const face=me=>{let b=null,m=8;for(const o of crowd.all.values()){if(!o.ready||o.off||Math.abs((o.up||0)-high)>1.5)continue;const d=Math.hypot(o.x-me.x,o.z-me.z);if(d<m){m=d;b=o}}return b&&Math.atan2(b.x+(b.ax||0)-me.x,b.z+(b.az||0)-me.z)};
   const card=o=>{if(shown===o.id){shown=null;live.card(null)}else{shown=o.id;live.card(o.id,()=>{shown=null})}};
   // gone(id): somebody who isn't drawn here cut this down
-  const api={gone:null,crowd,held,stop,near,face,card,pose:(o,e)=>{if(e==='floor'&&o.emo)o.emo.drop();(o.emo??=makeEmoter(o.turn)).play(e,o.spd>.8)},get shown(){return shown},emote:(e,me)=>live.me(here||place(),me.x,me.z,high,e,me.yaw,mine),step(dt,now,me,up=0,open='',inside=false,work=false){mine=open;const p=place();high=up;if(shown!=null){const o=crowd.all.get(shown);if(!o||Math.hypot(o.x-me.x,o.z-me.z)>REACH+3){shown=null;live.card(null)}}if(p!==here){here=p;for(const id of[...crowd.all.keys()])drop(id);slow=0}
-      live.me(p,me.x,me.z,up,undefined,me.yaw,mine);held.clear();for(const o of live.all())if(o.at&&o.at[1]===here)for(const k of words(o.at)){if(k>='a')held.add(k);else if(k[0]==='D'&&api.gone&&!crowd.all.has(o.id))api.gone(k.slice(1))}if((slow-=dt)<=0){slow=.5;choose(me)}
+  // racing(): the classmates in a race, also those too far away to be drawn. rang(name): somebody here rang that quest bell
+  const api={gone:null,rang:null,racing:()=>live.all().filter(o=>o.at&&o.at[1]===here).map(o=>({id:o.id,name:o.n,x:o.at[2],z:o.at[3],...raceOf(o.at)})).filter(o=>o.reg),crowd,held,stop,near,face,card,pose:(o,e)=>{if(e==='floor'&&o.emo)o.emo.drop();(o.emo??=makeEmoter(o.turn)).play(e,o.spd>.8)},get shown(){return shown},emote:(e,me)=>live.me(here||place(),me.x,me.z,high,e,me.yaw,mine),step(dt,now,me,up=0,open='',inside=false,work=false){mine=open;const p=place();high=up;if(shown!=null){const o=crowd.all.get(shown);if(!o||Math.hypot(o.x-me.x,o.z-me.z)>REACH+3){shown=null;live.card(null)}}if(p!==here){here=p;for(const id of[...crowd.all.keys()])drop(id);slow=0}
+      live.me(p,me.x,me.z,up,undefined,me.yaw,mine);held.clear();for(const o of live.all())if(o.at&&o.at[1]===here)for(const k of words(o.at)){if(k>='a')held.add(k);else if(k[0]==='D'&&api.gone&&!crowd.all.has(o.id))api.gone(k.slice(1));else if(k[0]==='B'&&api.rang&&rung.get(o.id)!==k){rung.set(o.id,k);api.rang(k.slice(1))}}for(const id of rung.keys()){const o=live.all().find(o=>o.id===id);if(!o||!o.at||!words(o.at).includes(rung.get(id)))rung.delete(id)}if((slow-=dt)<=0){slow=.5;choose(me)}
       if(room)part(me,work,inside||work?.62:.8);   // a room is narrow, outdoors there is space for a little more
       crowd.names=!work;crowd.step(dt,now,me);
       // sw: the crossed swords already float over them and their monster (swords() in realm3d.html), so the name stays short
-      for(const o of crowd.all.values())if(o.ready&&(!o.said||o.sw!==o.swSaid)){o.said=true;o.swSaid=o.sw;const t=nameTag(o.f&&!o.sw?o.name+' (in battle)':o.name);t.position.copy(o.tag.position);o.g.remove(o.tag);o.tag.material.map.dispose();o.tag.material.dispose();o.g.add(o.tag=t)}}};
+      for(const o of crowd.all.values())if(o.ready&&(!o.said||o.sw!==o.swSaid)){o.said=true;o.swSaid=o.sw;const t=nameTag(o.name+note(o));t.position.copy(o.tag.position);o.g.remove(o.tag);o.tag.material.map.dispose();o.tag.material.dispose();o.g.add(o.tag=t)}}};
   return api}

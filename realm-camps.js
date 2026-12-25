@@ -6,15 +6,15 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {rigSheep,stepSheep} from './realm-sheep.js?v=202612250820';
-import {makeFire} from './realm-fire.js?v=202612250820';
-import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612250820';
-import {GATEWAY,offLeaf} from './realm-village.js?v=202612250820';
-import {fuse,inTurn,waitingTurns,turnUsed,turnDone} from './realm-light.js?v=202612250820';
-import {darkOf,hushModel} from './realm-dark.js?v=202612250820';
-import {coldOf,fireBowl} from './realm-cold.js?v=202612250820';
-import {goalsOf} from './realm-campgoals.js?v=202612250820';
-import {shelvesOf} from './realm-shelves.js?v=202612250820';
+import {rigSheep,stepSheep} from './realm-sheep.js?v=202612250834';
+import {makeFire} from './realm-fire.js?v=202612250834';
+import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612250834';
+import {GATEWAY,offLeaf} from './realm-village.js?v=202612250834';
+import {fuse,inTurn,waitingTurns,turnUsed,turnDone} from './realm-light.js?v=202612250834';
+import {darkOf,hushModel} from './realm-dark.js?v=202612250834';
+import {coldOf,fireBowl} from './realm-cold.js?v=202612250834';
+import {goalsOf} from './realm-campgoals.js?v=202612250834';
+import {shelvesOf} from './realm-shelves.js?v=202612250834';
 // what the gate doors are dyed with, by land
 const DOOR={g:'#ffffff',e:'#b08a80',t:'#cfe0dc',l:'#ffe2ac',d:'#a99cc8',s:'#cfe0f0',a:'#e8b890'};
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -436,7 +436,7 @@ export function makeCamps(A,spots){
     for(const T of things.values())if(T.s.kind==='flame'&&!T.s.on&&Math.hypot(T.x-me.x,T.z-me.z)<2.4)return['Take a flame',()=>{const r=B.touch('flame');if(r&&r.carry)C.p=1;return r}];
     for(const T of things.values())if(T.s.use&&!T.s.on&&Math.hypot(T.x-me.x,T.z-me.z)<T.reach)return[T.s.use,()=>B.touch(T.s.id)];
     for(const T of things.values()){if(T.s.use)continue;if(!T.bell&&!(T.glint&&T.glint.visible)||Math.hypot(T.x-me.x,T.z-me.z)>2.4)continue;
-      if(T.glint)return['Dig it out',()=>B.touch(T.s.id)];if(!T.s.on)return['Ring the '+T.s.name+' bell',()=>{T.swing=2.5;return B.touch(T.s.id)}]}
+      if(T.glint)return['Dig it out',()=>B.touch(T.s.id)];if(!T.s.on)return['Ring the '+T.s.name+' bell',()=>{T.swing=2.5;rung={k:T.s.name,till:Date.now()+3000};return B.touch(T.s.id)}]}
     // people come last, so nobody who stands beside a thing takes its key. Where two stand together, the one with a sign goes first
     let who=null,best=9;for(const T of things.values())if(T.who){const d=Math.hypot(T.who[0]-me.x,T.who[1]-me.z),v=d-({'!':6,'?':6,talk:3}[T.s.mark]||0);if(d<2.4&&d<work&&v<best){best=v;who=T.who}}
     if(!who)return gateHere(GATEWAY.r);
@@ -444,7 +444,7 @@ export function makeCamps(A,spots){
 
   /* ---------- a flame carried by hand (The Cold Forge) ----------
      The wind comes every 7 seconds, with a second of warning. Walking in it or running at any time shrinks the flame. */
-  const C={p:1,g:null};
+  const C={p:1,g:null};let rung=null;
   function carry(dt,now,speed,quiet){const T=[...things.values()].find(q=>q.s.kind==='flame'),on=!!(T&&T.s.on);if(!C.g){if(!on)return;C.g=flame();scene.add(C.g);C.box=document.createElement('div');C.box.className='flm hudbar';C.box.innerHTML='<b>Flame</b><u><i></i></u><span></span>';document.querySelector('.hud').appendChild(C.box);
       const st=document.createElement('style');st.textContent='.flm{position:absolute;left:50%;top:max(16%,62px);transform:translateX(-50%);width:190px;text-align:center;font:700 13px system-ui,sans-serif;text-shadow:0 1px 3px #000}.flm u{display:block;height:11px;margin:4px 0;border-radius:6px;background:rgba(10,16,30,.75);border:1px solid rgba(255,255,255,.5);overflow:hidden}.flm i{display:block;height:100%;background:linear-gradient(90deg,#ff7a1c,#ffd23a)}';document.head.appendChild(st);
       C.dust=[];for(let i=0;i<18;i++){const q=new THREE.Mesh(new THREE.BoxGeometry(1.5,.03,.03),new THREE.MeshBasicMaterial({color:'#f4e6d4',transparent:true,opacity:0,depthWrite:false}));q.userData={o:i/18,a:(i*37%18)/18,y:.4+(i%6)*.4};scene.add(q);C.dust.push(q)}}
@@ -513,6 +513,9 @@ export function makeCamps(A,spots){
       if(!T.r||T.s.kind==='npc')continue;const on=d<T.r;if(on&&!T.on&&!quiet){T.on=true;const r=B.touch(T.s.id);if(r&&r.msg)say(r.msg,3200);if(r&&r.ok&&T.s.kind==='mon')A.freeze()}else if(!on)T.on=false}
   }
   return{camps,SH,use,step,shake,update,toGate,has:id=>camps.some(q=>q.id===id),inside,makePack,at,things,hide:v=>{beam.visible=!v;box.style.display=v?'none':''},
+    // for the classmates (realm-matework.js): what this student carries, and the quest bell they just rang. rang: a classmate rang that one
+    get telling(){const L=[GO.telling];if(C.g&&C.g.visible)L.push('Cf-'+Math.round((.22+Math.ceil(C.p*4)/4*.3)*100));if(rung){if(Date.now()<rung.till)L.push('B'+rung.k);else rung=null}return L.filter(Boolean).join()},
+    rang(k){for(const T of things.values())if(T.s.kind==='bell'&&T.s.name===k)T.swing=Math.max(T.swing||0,2.5)},
     get heavy(){return GO.heavy},get lit(){return!!(C.g&&C.g.visible)},   // wild monsters keep away from a flame in the hand
     // nothing grows in a camp, on the way to a gate past Greenhollow, or where a story thing stands
     clear:(x,z)=>!!inside(x,z,2.6)||camps.some(c=>{const[u,v]=local(c,x,z);return Math.abs(u)<3.4&&v>0&&v<c.r+c.way})||(A.data().story.spots.concat([{x:520,y:1080}]).some(s=>{const[a,b]=whereIs(s);return Math.hypot(a-x,b-z)<(s.kind==='void'?5:s.x===520?6.5:2.5)}))}}

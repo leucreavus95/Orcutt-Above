@@ -7,6 +7,10 @@
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const HOLD=6,FLEE=5.2,STEP=.6,SWELL=1.36,AGAIN=10;   // seconds an open sluice stays open alone; how fast the runner runs; how fine its way is looked for; how much bigger the dammed pond is; seconds until a fire barrel is back when all are gone
 
+// a thing to carry, as big as in the camp's goal. name: 'sack', or a model of the camps, labyrinths or side quests. Classmates see it on the back of whoever carries it (realm-matework.js)
+export const loadOf=(A,name,size)=>{const m=A.piece(/^(maze|side)-/.test(name)?name:'camp-'+name);m.scale.setScalar(size);const g=new A.THREE.Group();g.add(m);return g};
+export const BACK={off:.42,up:.62,size:.8};   // how far behind the student it hangs, how high, and how much smaller than on the ground
+const loadIs=T=>[T.model||'sack',T.size||(T.model?.75:1.35)];
 export function goalsOf({A,at,local,depth,B,say,G,standUp}){
   const{THREE,scene,me,mat}=A;
   const shore=new THREE.MeshLambertMaterial({color:'#8a7350'});
@@ -34,7 +38,7 @@ export function goalsOf({A,at,local,depth,B,say,G,standUp}){
       for(const e of[-1,0,1])post(T.at[0]+e*.95,T.at[1],.45)}
     else if(T.alarm==='drum'){const[x,z]=T.at,m=A.piece('camp-wardrum');q.drum=m;m.position.set(x,0,z);q.g.add(m);post(x,z,.7)}
     show(c)}
-  const thing=T=>{const k=T.model||'sack',m=A.piece(/^(maze|side)-/.test(k)?k:'camp-'+k);m.scale.setScalar(T.size||(T.model?.75:1.35));const g=new THREE.Group();g.add(m);return g};
+  const thing=T=>loadOf(A,...loadIs(T));
   function show(c){const q=c.goal,T=q.t,st=T.st;
     if(T.k==='sacks'){q.items.forEach((s,i)=>{const safe=!!(st.in||{})[i],mine=load&&load.c===c&&load.i===i;s.safe=safe;s.g.visible=!safe&&!mine;s.torn=over(c);s.ring.visible=!s.torn;s.m.scale.y=s.torn?.4:1;if(q.pile[i])q.pile[i].visible=safe})}
     else if(T.k==='blast')q.items.forEach((s,i)=>{const was=s.safe;s.safe=!!(st.in||{})[i];s.g.visible=!s.safe;s.ring.visible=!over(c);if(s.safe&&!was&&s.solid){A.dropSolid(s.solid);s.solid=null}});
@@ -101,7 +105,7 @@ export function goalsOf({A,at,local,depth,B,say,G,standUp}){
       if(q.pond){q.lv+=((dry?0:q.items.some(s=>s.left>0)?.93:1)-q.lv)*Math.min(1,dt*.9);const[a,b]=q.size,k=.82+(SWELL-.82)*q.lv+Math.sin(now*.0016)*.012;q.pond.scale.set(a*k,1,b*k);q.mud.scale.set(a*SWELL+.2,1,b*SWELL+.2)}}
     if(T.k==='cages')for(const s of q.items){s.out+=((s.free?1:0)-s.out)*Math.min(1,dt*2.2);s.d.rotation.y=-1.9*Math.min(1,s.out*1.6);const w=Math.max(0,s.out-.35)/.65,[x,z]=at(c,s.x+w*.5,s.z+w*2.1);s.p.position.set(x,c.h+.3*(1-Math.min(1,w*2)),z);s.p.rotation.y=c.rot}
     if(q.run)run(c,dt,now,quiet);
-    if(load&&load.c===c){const m=load.m,y=A.heightAt(me.x,me.z)+me.jy;m.position.set(me.x-Math.sin(me.yaw)*.42,y+.62,me.z-Math.cos(me.yaw)*.42);m.rotation.y=me.yaw;m.scale.setScalar(.8);if(Math.hypot(c.x-me.x,c.z-me.z)>c.r+7)drop()}}
+    if(load&&load.c===c){const m=load.m,y=A.heightAt(me.x,me.z)+me.jy;m.position.set(me.x-Math.sin(me.yaw)*BACK.off,y+BACK.up,me.z-Math.cos(me.yaw)*BACK.off);m.rotation.y=me.yaw;m.scale.setScalar(BACK.size);if(Math.hypot(c.x-me.x,c.z-me.z)>c.r+7)drop()}}
 
   // the goal in the corner of the screen while the student is in the camp: what, how far, and where the arrow points. s: the few words a phone held sideways has room for
   function hud(camps){const c=camps.find(c=>live(c)&&Math.hypot(c.x-me.x,c.z-me.z)<c.r+1.5&&depth(c.k.poly,...local(c,me.x,me.z))>-1.5);if(!c)return null;const q=c.goal,T=q.t,st=T.st,near=L=>L.length?L.reduce((a,b)=>far(c,b.x,b.z)<far(c,a.x,a.z)?b:a):null;
@@ -117,4 +121,5 @@ export function goalsOf({A,at,local,depth,B,say,G,standUp}){
   const near=(c,v)=>{if(!v&&load&&load.c===c)drop();const q=c.goal;if(!q||q.seen===v)return;q.seen=v;q.people.forEach(p=>p.visible=v);if(q.run)q.run.g.visible=v};
   // after a lost fight: hands empty, nobody on the run, both sluices shut
   const reset=c=>{drop();const q=c.goal;if(!q)return;if(q.run){scene.remove(q.run.g);q.run=null}for(const s of q.items)if(s.left)s.left=0};
-  return{sync,here,reset,step,near,hud,drop,get heavy(){return!!load}}}
+  return{sync,here,reset,step,near,hud,drop,get heavy(){return!!load},
+    get telling(){if(!load||!load.c.goal)return'';const[k,s]=loadIs(load.c.goal.t);return'C'+k+'-'+Math.round(s*100)}}}
