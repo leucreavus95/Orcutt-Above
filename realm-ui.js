@@ -126,7 +126,7 @@ function rlNodeIcon(t){return{
 // the world itself is drawn by realm3d.html, in a frame laid over #rl3d
 function rlWorld(s,p){return rl3dOn()?'<div id="rl3d"></div>':`<div class="rl-no3d"><h2>This device can't show the 3D world</h2><p>The Realm needs WebGL. Try an up-to-date Chrome, or another computer. Your champions, gear and quests are still in the menu.</p></div>`}
 // chests open with F everywhere; on a touch screen the button is enough
-const rlByHand=()=>matchMedia('(pointer:coarse)').matches,rlKeyF=()=>rlByHand()?'':' (F)';
+const rlByHand=()=>matchMedia('(pointer:coarse)').matches,rlKeyF=()=>rlByHand()?'':' (F)',rlSpaceKey=()=>rlByHand()?'':' <kbd>Space</kbd>';   // a button with data-space is pressed by the space bar (realm-press.js)
 // a phone or tablet has no keys: there a text names the window in the menu instead. rlHowTo('c','Champions') is "press C" or "open Champions in the menu"
 const rlHowTo=(k,n)=>rlByHand()?`open ${n} in the menu`:`press ${k.toUpperCase()}`,rlNoTeam=()=>`Add champions to your team first (${rlHowTo('c','Champions')}).`;
 // F at a place with a closed chest or at a camp's shut gate or a labyrinth's door (gate: its id): the same as the button on its card
@@ -492,7 +492,7 @@ function rlbResult(b){const r=b.res,help=!r.won&&typeof rlLossHTML==='function'?
   return`<div class="rlb-res"><h2 class="${r.won?'good':'bad'}">${r.won?'Victory':'Defeat'}</h2>${r.arenaD!=null?`<p class="big num ${r.arenaD>=0?'good':'bad'}">${r.arenaD>=0?'+':''}${r.arenaD}</p><p class="muted">Rating now ${r.rating}</p>`:''}
    ${b.ctx.friend?`<p class="muted">A friendly battle with ${esc(b.ctx.friend)}. Nothing is won or lost.</p>`:r.won||r.arenaD!=null?`<div class="rl-ritems">${r.items.map(item).join('')}</div>${help}`:`<p class="muted">${b.ctx.loseNote?`${esc(b.ctx.loseNote)} `:''}${help?'':'Upgrade gear, level up your champions, and try again.'}</p>${help}`}
    ${Object.keys(r.xp).length?`<div class="rlb-xps">${Object.keys(r.xp).map(id=>`<div class="rlb-xp${r.ups[id]?' up':''}"><span class="rl-pframe r${RL_H[id].r}">${rlHeroSVG(id,{motes:false})}</span><b>${esc(crName(id,(P_()&&P_().heroes[id]||{}).st))}</b><span>${rlXpFull(id,r)?'Max level':`+${r.xp[id]} XP`}</span>${r.ups[id]?'<em>Level up!</em>':''}</div>`).join('')}</div>`:''}
-   <div class="row" style="justify-content:center">${craft?`<button class="btn pri" data-a="rlLossMake">${rlCanCraft(P_(),b.piece.r,b.piece.s)?'Go to workbench':'Make it'}</button>`:''}<button class="btn${craft?'':' pri'}" data-a="rlbQuit">Continue</button>${b.ctx.node&&!b.ctx.arenaVs&&b.ctx.kind!=='tower'?`<button class="btn" data-a="rlbAgain">Fight again</button>`:''}${b.ctx.kind==='tower'&&r.won?`<button class="btn" data-a="rlbAgain">Next floor</button>`:''}</div></div>`}
+   <div class="row" style="justify-content:center">${craft?`<button class="btn pri" data-a="rlLossMake">${rlCanCraft(P_(),b.piece.r,b.piece.s)?'Go to workbench':'Make it'}</button>`:''}<button class="btn${craft?'':' pri'}" data-space data-a="rlbQuit">Continue</button>${b.ctx.node&&!b.ctx.arenaVs&&b.ctx.kind!=='tower'?`<button class="btn" data-a="rlbAgain">Fight again</button>`:''}${b.ctx.kind==='tower'&&r.won?`<button class="btn" data-a="rlbAgain">Next floor</button>`:''}</div></div>`}
 
 /* ---------- actions ---------- */
 const P_=()=>RLS.cache[ui.sId];

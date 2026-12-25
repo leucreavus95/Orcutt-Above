@@ -39,8 +39,8 @@ function rlRiseNext(){rlRiseEnd();const o=RLRISE.q.shift();if(!o)return;const{id
   // the two figures stand here unseen; the canvas shows them. They look straight at the viewer, whose eye is level with them (el)
   const ROOM=1.35,unit=(k,s)=>{BH_AZ[k]={side:true,turn:Math.PI+.3,want:Math.PI,x:0,z:0,el:0,t:performance.now()};return`<div class="rlb-u hero e" id="rlu-${k}" data-room="${ROOM}"><div class="rlb-spr">${rlHeroBody(id,s)}</div></div>`};
   el.innerHTML=`<div class="rs-hide" aria-hidden="true">${unit('riseA',st-1)}${unit('riseB',st)}</div><canvas aria-hidden="true"></canvas>
-   <div class="rs-say"><p class="rl-kicker">Stage ${st}</p><h2>${esc(crName(id,st))}</h2><p>+10% health, attack and defense</p>${A?`<p><b>${esc(H.sk[st-1].n)}</b> ${esc(A.s)}</p>`:''}<div class="row"><button class="btn pri" data-rs="next">Continue</button></div></div>
-   <button class="btn sm rs-skip" data-rs="skip">Skip</button>`;
+   <div class="rs-say"><p class="rl-kicker">Stage ${st}</p><h2>${esc(crName(id,st))}</h2><p>+10% health, attack and defense</p>${A?`<p><b>${esc(H.sk[st-1].n)}</b> ${esc(A.s)}</p>`:''}<div class="row"><button class="btn pri" data-space data-rs="next">Continue</button></div></div>
+   <button class="btn sm rs-skip" data-space data-rs="skip">Skip${rlSpaceKey()}</button>`;
   document.body.appendChild(el);const cv=el.querySelector(':scope>canvas'),c=cv.getContext('2d'),box=el.querySelectorAll('.rl-artcv'),END=3.6,P=[];
   let t=-1,last=performance.now(),born=last,burst=false,cast=false;const said=()=>{if(!el.classList.contains('done')){el.classList.add('done');if(!RLRISE.q.length)el.querySelector('.rs-skip').remove();el.querySelector('[data-rs=next]').focus({preventScroll:true})}};
   el.onclick=e=>{const b=e.target.closest('[data-rs]'),k=b&&b.dataset.rs;if(k==='next')return rlRiseNext();if(k==='skip'){RLRISE.q=[];if(t>=END)return rlRiseEnd();t=END;burst=cast=true;P.length=0;said()}};
@@ -86,7 +86,7 @@ function rlRiseNext(){rlRiseEnd();const o=RLRISE.q.shift();if(!o)return;const{id
 .rl-rise .rs-hide{position:absolute;inset:0;visibility:hidden}.rl-rise .rs-hide .rlb-u{left:50%;top:64%;height:min(130vh,150vw)}.rl-rise .rs-hide .rlb-spr{animation:none!important}
 .rs-say{position:absolute;left:0;right:0;top:73%;padding:0 20px;text-align:center;color:#fff;opacity:0;transform:translateY(12px);transition:opacity .4s,transform .4s;pointer-events:none}
 .rl-rise.done .rs-say{opacity:1;transform:none;pointer-events:auto}.rs-say h2{margin:2px 0 6px;font-size:clamp(24px,4vw,38px)}.rs-say p{margin:3px 0;font-size:17px}.rs-say .row{justify-content:center;margin-top:14px}
-.rs-skip{position:absolute;right:18px;top:18px}
+.rs-skip{position:absolute;right:18px;top:18px}.rs-skip kbd{margin-left:6px;padding:1px 6px;border:1px solid;border-radius:5px;font:600 12px var(--body);opacity:.75}
 .rl-skt{display:flex;gap:6px;flex-wrap:wrap}.rl-skt button{display:inline-flex;gap:5px;align-items:center;min-height:36px;padding:4px 9px;border-radius:9px;border:2px solid transparent;background:rgba(255,255,255,.07);color:inherit;font:inherit;cursor:pointer}
 .rl-skt button[aria-pressed=true]{border-color:#ffd76a}.rl-skt button.off{opacity:.55}.rl-skt button:disabled{opacity:.4;cursor:default}.rl-skhint{flex-basis:100%;margin:2px 0 0;font-size:14px;line-height:1.35;color:#ffe08a}
 .rl-sktl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:3px 0}.rl-sktl .rl-stars i{font-style:normal;opacity:.25}.rl-sktl .btn{padding:3px 10px}
