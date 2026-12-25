@@ -15,21 +15,20 @@ const SFX_KIND={};
 for(const[k,who]of Object.entries({
   fire:'fox wick phx chain sal',water:'turtle ray crab marsh',ice:'ice frowl glass',wind:'bow lance jack crane',light:'star deer flag med',dark:'moth raven bas sab m:arbiter m:wraith',
   bolt:'lynx thun',earth:'ram mole boar tort bug pan m:golem',leaf:'tree shroom herb stag beav m:treant m:papergolem',bell:'bell drum'}))for(const w of who.split(' '))SFX_KIND[w]=k;
-/* Real recordings: audio/sfx/<f>.mp3. The key is the sound's name, alone or with whose or which magic it is: 'swing:crane' (one champion,
+/* Real recordings: audio/sfx/<f>.mp3. The key is the sound's name, alone or with whose or which magic it is: 'swing:lynx' (one champion,
    by id), 'shot:phx.1' (only that champion's first skill), 'hit:fire' (one kind of magic), 'heal' (everyone). The closest match wins, 0 keeps
    the made sound and {} is silence. 'start' is the wind-up of a skill from its first moment (len: how long it may last), also before a run; 'way:thun.haul-off' is one champion's
    way home; 'shot' of a skill for the own team plays only if it names that skill. at: the second in the file that meets the blow,
-   for swings and for spells as they leave the hand; without it the sound starts at once. g: how loud. again: seconds after the first shot when the next ones leave.
+   for swings and for spells as they leave the hand; without it the sound starts at once. g: how loud. again: seconds after the first shot or swing when the next ones come.
    of: the blow comes at this part of the wind-up, not at its end. jumps: the skill sounds it itself, once for each jump of a chain (rlSfxShot). for: whose it is, where the key doesn't say it. fit: it fades out when its time (len) is over, so it also ends in time in a fast battle. Files come from sounds/tools/addsound.py, trimmed and even in loudness */
 const RL_SFX_FILE={
-  'swing:crane':{f:'wind-slash',at:.15,g:.8},
   'shot:light':{f:'holy-light',at:.35,g:.6},
   'shot:dark':{f:'dark-bolt',g:.8},
   'shot:fire':{f:'fire-burst',at:.2,g:.8},
   'swing:fox':{f:'flame-slash',at:.08,g:1.3},
   'shot:bolt':{f:'lightning-bolt',g:.8},
   'charge:lynx.2':{f:'static-wind',at:.55,g:.9},'shot:lynx.2':{f:'chain-zap',g:1.35,jumps:1},   // Voltan: static while the arcs run between his fists, then a zap for each jump
-  'shot:ice':{f:'ice-burst',at:.1,g:.8},'shot:ice.2':{f:'ice-lance',g:.85,again:[.52,1.04]},'hit:ice.2':{f:'ice-hit',g:.8},   // Arlo's lances, a throw and a hit for each
+  'shot:ice':{f:'ice-burst',at:.1,g:.8},
   'shot:bell.1':{f:'bell-pulse',g:1.25},'hit:bell.1':{f:'bell-toll',g:1.1},   // Chime's Soundwave: a low strike for each ring, and a long toll as they hit
   'shot:water':{f:'water-burst',g:.8},
   'swing:turtle.1':{f:'wave-rush',at:.39,g:.6},'hit:turtle.1':{f:'wave-hit',g:.95},   // Kai's fist: the water rushes in, and breaks over the enemy
@@ -65,6 +64,21 @@ const RL_SFX_FILE={
   // Brakk rides a wave into them; his bubble home
   'start:crab.3':{f:'brak-tide',g:.38,len:2.1,fit:1},'hit:crab.3':{f:'brak-crash',g:1.07},
   'way:crab.bubble-up':{f:'brak-bubble',g:.3},'way:crab.bubble-ride':{f:'brak-ride',g:.19,fit:1},'way:crab.bubble-pop':{f:'brak-pop',g:.38},
+  // Wick, a candle: a flame, soft wax, and it lands; fire grows and sweeps over all three
+  'charge:wick.1':{f:'wick-kindle',g:.38,at:.6},'shot:wick.1':{f:'wick-toss',g:.60},'hit:wick.1':{f:'wick-splat',g:.95},
+  'charge:wick.3':{f:'wick-swell',g:.38,at:.8},'shot:wick.3':{f:'wick-sweep',g:.67},'hit:wick.3':{f:'wick-blaze',g:.95},
+  // Origa folds herself into a paper crane, cuts, and flies home; three feathers with a hit for each; wind grows until the paper flies
+  'start:crane.1':{f:'orig-fold',g:.38,len:1.1,fit:1},'swing:crane.1':{f:'orig-cut',g:.45,at:.001,of:.79},'hit:crane.1':{f:'orig-slash',g:.95},'way:crane.paper-home':{f:'orig-home',g:.3,at:.001,of:.36},
+  'charge:crane.2':{f:'orig-draw',g:.38,at:.5},'shot:crane.2':{f:'orig-feather',g:.56,again:[.18,.34]},'hit:crane.2':{f:'orig-pierce',g:.89},
+  'charge:crane.3':{f:'orig-wind',g:.43,at:1.32},'shot:crane.3':{f:'orig-loose',g:.60},'hit:crane.3':{f:'orig-storm',g:.95},
+  // Arlo: cold air, two swings, the ice breaks, and he skates home; three lances, a throw and a hit for each; ice closes round the team
+  'start:ice.1':{f:'arlo-frost',g:.38,len:.6},'swing:ice.1':{f:'arlo-swing',g:.46,at:.001,of:.47,again:[.36]},'hit:ice.1':{f:'arlo-break',g:.85},
+  'way:ice.ice-road':{},'way:ice.ice-skate':{f:'arlo-skate',g:.27},'way:ice.ice-stop':{f:'arlo-skate',g:.27},
+  'charge:ice.2':{f:'arlo-cold',g:.38,at:.41},'shot:ice.2':{f:'arlo-lance',g:.60,again:[.52,1.04]},'hit:ice.2':{f:'arlo-shatter',g:.89},
+  'charge:ice.3':{f:'arlo-freeze',g:.61,at:.6},'shot:ice.3':{f:'arlo-ward',g:1.07,at:-.12},
+  // Brenna: her lamp flares, the burning swing, and warm wings home
+  'start:med.1':{f:'bren-lamp',g:.39,len:.6},'swing:med.1':{f:'bren-swing',g:.48,at:.001,of:.3},'hit:med.1':{f:'bren-burn',g:.95},
+  'way:med.lamp-up':{f:'bren-fly',g:.31},'way:med.lamp-ride':{},'way:med.lamp-land':{f:'bren-land',g:.34},
   'shot:glass':0,   // Lysa counts as ice, but throws glass
 };
 const rlSfxFile=(n,o)=>RL_SFX_FILE[[n+':'+o.who+'.'+o.sk,n+':'+o.who,n+':'+o.kind,n].find(k=>k in RL_SFX_FILE)];
@@ -157,6 +171,8 @@ function makeBattleSound(ctx,rand=Math.random){
     'ice-road':(p,t,l,g)=>{bits(p,16,t,.62,1500,4600,.075*g,.035);puff(p,0,'bandpass',900,2400,.9,t,.5,.05*g,.2);thud(p,t,.35*g)},
     'ice-skate':(p,t,l,g)=>{puff(p,0,'bandpass',1500,2700,1.5,t,.34,.13*g,.07);puff(p,1,'bandpass',520,820,1.4,t,.3,.25*g,.06)},
     'ice-stop':(p,t,l,g)=>{puff(p,0,'bandpass',3300,1300,.8,t,.36,.17*g,.03);bits(p,9,t+.05,.34,1900,5000,.05*g,.035)},
+    // Origa: paper wings
+    'paper-home':(p,t,l,g)=>{puff(p,0,'bandpass',500,1500,1,t,Math.max(.3,l),.12*g,.15)},
     // Ren: she goes up in her own fire, the fox races home, and she steps out of it
     'fox-up':(p,t,l,g)=>{puff(p,0,'bandpass',420,1500,.7,t,.42,.13*g,.22);puff(p,1,'lowpass',220,620,.7,t,.42,.65*g,.2)},
     'fox-run':(p,t,l,g)=>{ride(p,1,'lowpass',380,620,.8,t,l,.62*g,5.4,.3);ride(p,0,'bandpass',800,1300,.7,t,l,.055*g,5.4,.4);bits(p,Math.round(l*12),t,l,1300,3600,.06*g,.025)},
@@ -182,7 +198,7 @@ function makeBattleSound(ctx,rand=Math.random){
     'haul-down':(p,t,l,g)=>{thud(p,t,1.35*g,82);puff(p,0,'highpass',2600,1100,.6,t,.08,.16*g,.001);bits(p,7,t+.03,.34,2300,5000,.09*g,.018);puff(p,1,'lowpass',240,70,.7,t+.04,.6,.7*g,.02)},
   };
   // measured: he lands as loud as a small blow, sets out softer, and what carries him stays under both
-  const WAY_LOUD={'bubble-up':2.54,'bubble-ride':1.86,'bubble-pop':1.05,'log-up':0.67,'log-roll':0.17,'log-off':1.14,'slab-up':0.62,'slab-ride':0.13,'slab-end':0.77,'dig-in':1.04,'dig-run':0.17,'dig-out':0.81,'surf-up':0.58,'surf-ride':0.18,'surf-end':1.12,'ice-road':2.02,'ice-skate':2.14,'ice-stop':1.55,'fox-up':0.48,'fox-run':0.17,'fox-out':0.73,'fork-in':1.76,'fork-fly':1.64,'straw-land':0.83,'lamp-up':0.81,'lamp-ride':0.92,'lamp-land':0.9,'leap-off':0.7,'leap-fly':1.55,'leap-down':0.65,'venom-in':1.1,'venom-swim':0.37,'venom-out':1.14,'haul-off':0.98,'haul-down':0.64};
+  const WAY_LOUD={'paper-home':1,'bubble-up':2.54,'bubble-ride':1.86,'bubble-pop':1.05,'log-up':0.67,'log-roll':0.17,'log-off':1.14,'slab-up':0.62,'slab-ride':0.13,'slab-end':0.77,'dig-in':1.04,'dig-run':0.17,'dig-out':0.81,'surf-up':0.58,'surf-ride':0.18,'surf-end':1.12,'ice-road':2.02,'ice-skate':2.14,'ice-stop':1.55,'fox-up':0.48,'fox-run':0.17,'fox-out':0.73,'fork-in':1.76,'fork-fly':1.64,'straw-land':0.83,'lamp-up':0.81,'lamp-ride':0.92,'lamp-land':0.9,'leap-off':0.7,'leap-fly':1.55,'leap-down':0.65,'venom-in':1.1,'venom-swim':0.37,'venom-out':1.14,'haul-off':0.98,'haul-down':0.64};
   const S={
     way:(p,t,o)=>WAY[o.kind](p,t,o.len,o.g*WAY_LOUD[o.kind]),
     charge:(p,t,o)=>CHARGE[o.kind](p,t,o.len,o.g),
@@ -248,7 +264,7 @@ function rlSfxPan(uid){const p=typeof rlbPt==='function'&&rlbPt(uid);return p&&V
 const rlSfxUnit=uid=>{const b=rlUI().b;return b&&b.B.find(+uid)};
 function rlSfxMove(uid,k,lead){const u=rlSfxUnit(uid);if(!u||!u.sk[k])return;const s=u.sk[k],sp=vSp(),l=Math.max(.06,lead/sp),pan=rlSfxPan(uid),ring=document.querySelector(`#rlu-${CSS.escape(uid)} .rlb-ring`),foe=s.tg==='e1'||s.tg==='eA';
   // someone who ran up to the enemy swings; everyone else casts from where they stand
-  if(foe&&ring&&ring.style.visibility==='hidden'&&s.tg==='e1'){const o={len:l,pan,who:u.id,sk:k+1};RLBS.only=rlSfxReal('swing',o)||rlSfxReal('hit',o);return rlSfx('swing',o)}   // his magic's recording never plays here, so it must not mute the blow
+  if(foe&&ring&&ring.style.visibility==='hidden'&&s.tg==='e1'){const o={len:l,pan,who:u.id,sk:k+1};RLBS.only=rlSfxReal('swing',o)||rlSfxReal('hit',o);const q=rlSfxReal('swing',o)?rlSfxFile('swing',o):{};for(const a of[0,...(q.again||[])])rlSfx('swing',o,a/sp);return}   // his magic's recording never plays here, so it must not mute the blow
   const kind=rlSfxKind(u);rlSfx('charge',{kind,who:u.id,sk:k+1,len:l,pan,g:foe?1:.7});if(foe){const o={kind,who:u.id,sk:k+1,pan,g:.8};const q=rlSfxReal('shot',o)?rlSfxFile('shot',o):{};if(!q.jumps)for(const a of[0,...(q.again||[])])rlSfx('shot',o,l+a/sp)}
   else if(RL_SFX_FILE['shot:'+u.id+'.'+(k+1)])rlSfx('shot',{kind,who:u.id,sk:k+1,pan,g:.8},l)}
 // a champion's own way home (realm-arenafx.js, renbattle/fx/): which moment of it (WAY above), and how many seconds it lasts
