@@ -18,6 +18,16 @@ const rlCfg=()=>({...RL_SET_DEFAULT,...((typeof state!=='undefined'&&state&&stat
 const rlHmIsle=cid=>{const c=C(cid);return c&&c.isle||cid};
 // the test accounts, one in each class. Only a teacher can change a student's name (firestore.rules)
 const rlTestAccount=id=>{const s=id&&S(id);return!!s&&/^mr\.? a\.? test account$/i.test(String(s.name||'').trim().replace(/\s+/g,' '))};
+/* ElevenLabs sounds and voices: who may hear them? Its rules want a written yes for a site for people under 18 (asked Dec 24, 2026).
+   'off' = nobody, 'test' = only Albert's test accounts, 'all' = everyone, once that yes is there. All others hear the free ones.
+   Ask rlAiSounds() when a sound is about to play: the student on the screen can change without a reload. */
+const RL_AI_SOUNDS='test';
+const rlAiSounds=()=>RL_AI_SOUNDS==='all'||RL_AI_SOUNDS==='test'&&rlTestAccount(ui.sId);
+// the sound effects that have such a file, in audio/sfx/ai under the same name. Nobody else's page ever asks for one
+const RL_AI_SFX=new Set(['nyx-dark','nyx-blade','nyx-cut','golem-arm','golem-fist','ui-skill','ui-target']);
+// the bytes of a sound effect: theirs if it may play here, otherwise (or if it doesn't come) the free one
+const rlSfxBytes=async(f,ver)=>{const get=u=>fetch('audio/sfx/'+u+'.mp3?'+ver).then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer()});
+  return RL_AI_SFX.has(f)&&rlAiSounds()?get('ai/'+f).catch(()=>get(f)):get(f)};
 // is the Realm closed for whoever is looking? Paused, the teacher, the test accounts and the chosen test student still get in. With its switch off it isn't there for any student
 function rlPaused(){const c=rlCfg();if(!c.on&&!(typeof isTeach==='function'&&isTeach()))return true;return!!c.maint&&!(typeof isTeach==='function'&&isTeach())&&!(c.tester&&c.tester===ui.sId)&&!rlTestAccount(ui.sId)}
 // closed in the middle of a fight, one with a roaming boss included: it may be finished and pays as always. Only once its result is put away does the notice come
