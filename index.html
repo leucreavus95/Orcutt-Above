@@ -127,6 +127,7 @@ td{padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
 .tile .nm{font-weight:700;font-size:16px;line-height:1.15;overflow-wrap:anywhere}
 .tile .pts{font-family:var(--display);font-size:22px}
 .selbar{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;background:var(--text);color:var(--bg);border-radius:999px;padding:8px 10px 8px 20px;display:flex;gap:12px;align-items:center;font-weight:700;z-index:30;box-shadow:0 8px 30px #000a;max-width:calc(100% - 32px)}
+body:has(.selbar) .toast{bottom:80px}   /* above the bar for the selected students, never over its buttons */
 .selbar .btn{background:var(--bg);color:var(--text)}
 .selbar .btn.pri{background:var(--accent);color:var(--on-accent)}
 
@@ -780,82 +781,82 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 <div id="modal"></div>
 <div id="vdhost"></div>
 <div id="toast"></div>
-<script src="comic.js?v=202612250116"></script>
-<script src="student.js?v=202612250116"></script>
-<script src="realm-load.js?v=202612250116"></script>
-<script src="realm-passes.js?v=202612250116"></script>
+<script src="comic.js?v=202612250137"></script>
+<script src="student.js?v=202612250137"></script>
+<script src="realm-load.js?v=202612250137"></script>
+<script src="realm-passes.js?v=202612250137"></script>
 <!-- the Realm's own files. They load when somebody opens it: realm-load.js -->
-<script src="realm-line.js?v=202612250116" type="text/realm"></script>
-<script src="realm-data.js?v=202612250116" type="text/realm"></script>
-<script src="realm-art.js?v=202612250116" type="text/realm"></script>
-<script src="realm-core.js?v=202612250116" type="text/realm"></script>
-<script src="realm-combo.js?v=202612250116" type="text/realm"></script>
-<script src="realm-people.js?v=202612250116" type="text/realm"></script>
-<script src="realm-pad.js?v=202612250116" type="text/realm"></script>
-<script src="realm-ui.js?v=202612250116" type="text/realm"></script>
-<script src="realm-battle.js?v=202612250116" type="text/realm"></script>
-<script src="realm-creature.js?v=202612250116" type="text/realm"></script>
-<script src="realm-roster.js?v=202612250116" type="text/realm"></script>
-<script src="realm-images.js?v=202612250116" type="text/realm"></script>
-<script src="realm-view.js?v=202612250116" type="text/realm"></script>
-<script src="realm-fx3.js?v=202612250116" type="text/realm"></script>
-<script src="realm-arenafx.js?v=202612250116" type="text/realm"></script>
-<script src="realm-foefx.js?v=202612250116" type="text/realm"></script>
-<script src="realm-bossfx.js?v=202612250116" type="text/realm"></script>
-<script src="realm-elemfx.js?v=202612250116" type="text/realm"></script>
-<script src="realm-captains.js?v=202612250116" type="text/realm"></script>
-<script src="realm-worldart.js?v=202612250116" type="text/realm"></script>
-<script src="realm-icons.js?v=202612250116" type="text/realm"></script>
-<script src="realm-rise.js?v=202612250116" type="text/realm"></script>
-<script src="realm-summon.js?v=202612250116" type="text/realm"></script>
-<script src="realm-craft.js?v=202612250116" type="text/realm"></script>
-<script src="realm-story.js?v=202612250116" type="text/realm"></script>
-<script src="realm-goals.js?v=202612250116" type="text/realm"></script>
-<script src="realm-ember.js?v=202612250116" type="text/realm"></script>
-<script src="realm-tide.js?v=202612250116" type="text/realm"></script>
-<script src="realm-lumen.js?v=202612250116" type="text/realm"></script>
-<script src="realm-mere.js?v=202612250116" type="text/realm"></script>
-<script src="realm-frost.js?v=202612250116" type="text/realm"></script>
-<script src="realm-archive.js?v=202612250116" type="text/realm"></script>
-<script src="realm-menu.js?v=202612250116" type="text/realm"></script>
-<script src="realm-music.js?v=202612250116" type="text/realm"></script>
-<script src="realm-battlesound.js?v=202612250116" type="text/realm"></script>
-<script src="realm-bag.js?v=202612250116" type="text/realm"></script>
-<script src="realm-meals.js?v=202612250116" type="text/realm"></script>
-<script src="realm-market.js?v=202612250116" type="text/realm"></script>
-<script src="realm-mail.js?v=202612250116" type="text/realm"></script>
-<script src="realm-merchant.js?v=202612250116" type="text/realm"></script>
-<script src="realm-stock.js?v=202612250116" type="text/realm"></script>
-<script src="realm-orders.js?v=202612250116" type="text/realm"></script>
-<script src="realm-home.js?v=202612250116" type="text/realm"></script>
-<script src="realm-races.js?v=202612250116" type="text/realm"></script>
-<script src="realm-mate.js?v=202612250116" type="text/realm"></script>
-<script src="realm-live.js?v=202612250116" type="text/realm"></script>
-<script src="realm-coop.js?v=202612250116" type="text/realm"></script>
-<script src="realm-pvp.js?v=202612250116" type="text/realm"></script>
-<script src="realm-roamdoor.js?v=202612250116" type="text/realm"></script>
-<script src="realm-roamcard.js?v=202612250116" type="text/realm"></script>
-<script src="realm-lesson.js?v=202612250116" type="text/realm"></script>
-<script src="realm-door.js?v=202612250116" type="text/realm"></script>
-<script src="realm-voice.js?v=202612250116" type="text/realm"></script>
-<script src="realm-tower.js?v=202612250116" type="text/realm"></script>
-<script src="realm-tips.js?v=202612250116" type="text/realm"></script>
-<script src="realm-pass.js?v=202612250116" type="text/realm"></script>
-<script src="realm-press.js?v=202612250116" type="text/realm"></script>
-<script src="realm-guide.js?v=202612250116" type="text/realm"></script>
-<script src="meter.js?v=202612250116"></script>
-<script src="steady.js?v=202612250116"></script>
-<script src="game-fps.js?v=202612250116"></script>
-<script src="voice.js?v=202612250116"></script>
-<script src="video.js?v=202612250116"></script>
-<script src="auction.js?v=202612250116"></script>
-<script src="backup.js?v=202612250116"></script>
+<script src="realm-line.js?v=202612250137" type="text/realm"></script>
+<script src="realm-data.js?v=202612250137" type="text/realm"></script>
+<script src="realm-art.js?v=202612250137" type="text/realm"></script>
+<script src="realm-core.js?v=202612250137" type="text/realm"></script>
+<script src="realm-combo.js?v=202612250137" type="text/realm"></script>
+<script src="realm-people.js?v=202612250137" type="text/realm"></script>
+<script src="realm-pad.js?v=202612250137" type="text/realm"></script>
+<script src="realm-ui.js?v=202612250137" type="text/realm"></script>
+<script src="realm-battle.js?v=202612250137" type="text/realm"></script>
+<script src="realm-creature.js?v=202612250137" type="text/realm"></script>
+<script src="realm-roster.js?v=202612250137" type="text/realm"></script>
+<script src="realm-images.js?v=202612250137" type="text/realm"></script>
+<script src="realm-view.js?v=202612250137" type="text/realm"></script>
+<script src="realm-fx3.js?v=202612250137" type="text/realm"></script>
+<script src="realm-arenafx.js?v=202612250137" type="text/realm"></script>
+<script src="realm-foefx.js?v=202612250137" type="text/realm"></script>
+<script src="realm-bossfx.js?v=202612250137" type="text/realm"></script>
+<script src="realm-elemfx.js?v=202612250137" type="text/realm"></script>
+<script src="realm-captains.js?v=202612250137" type="text/realm"></script>
+<script src="realm-worldart.js?v=202612250137" type="text/realm"></script>
+<script src="realm-icons.js?v=202612250137" type="text/realm"></script>
+<script src="realm-rise.js?v=202612250137" type="text/realm"></script>
+<script src="realm-summon.js?v=202612250137" type="text/realm"></script>
+<script src="realm-craft.js?v=202612250137" type="text/realm"></script>
+<script src="realm-story.js?v=202612250137" type="text/realm"></script>
+<script src="realm-goals.js?v=202612250137" type="text/realm"></script>
+<script src="realm-ember.js?v=202612250137" type="text/realm"></script>
+<script src="realm-tide.js?v=202612250137" type="text/realm"></script>
+<script src="realm-lumen.js?v=202612250137" type="text/realm"></script>
+<script src="realm-mere.js?v=202612250137" type="text/realm"></script>
+<script src="realm-frost.js?v=202612250137" type="text/realm"></script>
+<script src="realm-archive.js?v=202612250137" type="text/realm"></script>
+<script src="realm-menu.js?v=202612250137" type="text/realm"></script>
+<script src="realm-music.js?v=202612250137" type="text/realm"></script>
+<script src="realm-battlesound.js?v=202612250137" type="text/realm"></script>
+<script src="realm-bag.js?v=202612250137" type="text/realm"></script>
+<script src="realm-meals.js?v=202612250137" type="text/realm"></script>
+<script src="realm-market.js?v=202612250137" type="text/realm"></script>
+<script src="realm-mail.js?v=202612250137" type="text/realm"></script>
+<script src="realm-merchant.js?v=202612250137" type="text/realm"></script>
+<script src="realm-stock.js?v=202612250137" type="text/realm"></script>
+<script src="realm-orders.js?v=202612250137" type="text/realm"></script>
+<script src="realm-home.js?v=202612250137" type="text/realm"></script>
+<script src="realm-races.js?v=202612250137" type="text/realm"></script>
+<script src="realm-mate.js?v=202612250137" type="text/realm"></script>
+<script src="realm-live.js?v=202612250137" type="text/realm"></script>
+<script src="realm-coop.js?v=202612250137" type="text/realm"></script>
+<script src="realm-pvp.js?v=202612250137" type="text/realm"></script>
+<script src="realm-roamdoor.js?v=202612250137" type="text/realm"></script>
+<script src="realm-roamcard.js?v=202612250137" type="text/realm"></script>
+<script src="realm-lesson.js?v=202612250137" type="text/realm"></script>
+<script src="realm-door.js?v=202612250137" type="text/realm"></script>
+<script src="realm-voice.js?v=202612250137" type="text/realm"></script>
+<script src="realm-tower.js?v=202612250137" type="text/realm"></script>
+<script src="realm-tips.js?v=202612250137" type="text/realm"></script>
+<script src="realm-pass.js?v=202612250137" type="text/realm"></script>
+<script src="realm-press.js?v=202612250137" type="text/realm"></script>
+<script src="realm-guide.js?v=202612250137" type="text/realm"></script>
+<script src="meter.js?v=202612250137"></script>
+<script src="steady.js?v=202612250137"></script>
+<script src="game-fps.js?v=202612250137"></script>
+<script src="voice.js?v=202612250137"></script>
+<script src="video.js?v=202612250137"></script>
+<script src="auction.js?v=202612250137"></script>
+<script src="backup.js?v=202612250137"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-database-compat.js"></script>
-<script src="abyss.js?v=202612250116"></script>
-<script src="live.js?v=202612250116"></script>
+<script src="abyss.js?v=202612250137"></script>
+<script src="live.js?v=202612250137"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -1200,15 +1201,16 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const statusCls=()=>'status'+(LINE.lost||store.status==='error'||store.kind==='none'?' warn':store.status==='saving'?' saving':'');
 function statusDraw(){const el=document.getElementById('status');if(el){el.className=statusCls();el.textContent=statusText()}}
 function setStatus(st){store.status=st;statusDraw()}
-/* A student's connection. It counts as lost when the browser says so, when the live connection (DUEL.down, live.js) has been gone for 5 seconds,
-   or when a save has had no answer for 10. What a student does meanwhile stays on this page and is saved once it is back. */
+/* The connection. It counts as lost when the browser says so, when the live connection (DUEL.down for a student, TP.down for the teacher, live.js)
+   has been gone for 5 seconds, or when a save has had no answer for 10 (30 for the teacher, whose saves can be big).
+   What is done meanwhile stays on this page and is saved once it is back. */
 const LINE={lost:false,tick:0};
 function lineCheck(){
-  const now=Date.now(),lost=store.kind==='live'&&LIVE.role==='student'&&LIVE.ready&&(navigator.onLine===false||!!DUEL.down&&now-DUEL.down>5000||store.writing&&now-store.since>10000);
+  const now=Date.now(),t=LIVE.role==='teacher',down=t?TP.down:DUEL.down,lost=store.kind==='live'&&!!LIVE.role&&LIVE.ready&&(navigator.onLine===false||!!down&&now-down>5000||store.writing&&now-store.since>(t?30000:10000));
   if(lost===LINE.lost)return lost;
   LINE.lost=lost;statusDraw();
   document.body.classList.toggle('noline',lost);   // the Realm covers the status line, so it shows a sign of its own (rlLineTag in realm-menu.js)
-  if(LIVE.role==='student'&&LIVE.ready)toast(lost?'No internet connection. Keep this page open, and what you do is saved when it\'s back.':'You\'re connected again.',null,lost?7000:3000);
+  if(LIVE.role&&LIVE.ready)toast(lost?'No internet connection. Keep this page open, and what you do is saved when it\'s back.':'You\'re connected again.',null,lost?7000:3000);
   return lost;
 }
 function lineStart(){if(LINE.tick)return;LINE.tick=setInterval(lineCheck,1000);addEventListener('online',lineCheck);addEventListener('offline',lineCheck)}
@@ -1424,9 +1426,12 @@ function tPlayPage(){
    ${F('auction','auction',NAVC.auction,'Silent auctions',tAuctions,onOff('set-auc','data-c="set" data-k="auction.on"',aucCfg().on,'Silent auctions are open to students'))}</div>`;
 }
 /* ---------- Setup: classes, behaviors, and the rest ---------- */
+const classInfo=c=>{const n=state.students.filter(s=>s.classId===c.id).length;return`${n} ${n===1?'student':'students'} · code ${esc(c.code)}`};
+// a new name or code shows in the class's row at once. Only the row changes, so the box being typed in stays as it is
+function classRow(c){const b=document.querySelector(`.fbtn[data-v="c:${c.id}"]`);if(b){b.querySelector('b').textContent=c.name;b.querySelector('.muted').innerHTML=classInfo(c)}}
 function tSetupPage(){
   return`<div class="cbar"><div class="row"><button class="btn pri" data-a="addStudent">Add student</button><button class="btn" data-a="addClass">Add class</button></div></div><div class="folds">
-   ${state.classes.map(c=>{const n=state.students.filter(s=>s.classId===c.id).length;return fold('c:'+c.id,'roster',NAVC.roster,esc(c.name),`${n} ${n===1?'student':'students'} · code ${esc(c.code)}`,()=>tStudents(c))}).join('')}
+   ${state.classes.map(c=>fold('c:'+c.id,'roster',NAVC.roster,esc(c.name),classInfo(c),()=>tStudents(c))).join('')}
    ${fold('behaviors','behaviors',NAVC.behaviors,'Behaviors',`${state.behaviors.length} point buttons`,tBehaviors)}
    ${fold('ranks','ranks',NAVC.ranks,'Ranks',`${LV_MAX} levels`,tRanks)}
    ${fold('backup','settings',NAVC.settings,'Backups',bkInfo(),tBackup)}
@@ -2037,7 +2042,10 @@ function abyResults(){const s=S(ui.sId),r=abyRec(),P=abyQs(r),lb=abyClassBoard(s
     <p class="ab-small">Next dive in ${next}.</p><button class="ab-go" data-ab="again">Back to the arcade</button></div>`)}
 function arcArt(id){const a=ARC_ART[id];if(!a)return'';return`<svg class="arc-art" viewBox="0 0 320 140" aria-hidden="true"><defs><pattern id="arcHatch" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 8 L8 0" stroke="#fff" stroke-width="1"/></pattern></defs>${a}</svg>`}
 const AR={cv:null,stop:null,flap:null};
-function arcLeft(s){const a=state.settings.arcade;if(s.aDay!==today()){s.aDay=today();s.aPlays=0}return a.daily>0?Math.max(0,a.daily-s.aPlays):Infinity}
+// Drawing a page never changes a student's record: a change that isn't saved holds back the points the teacher gives (lReconcile in live.js)
+function arcLeft(s){const a=state.settings.arcade;return a.daily>0?Math.max(0,a.daily-(s.aDay===today()?s.aPlays||0:0)):Infinity}
+// a play that counts for today: the first one of a day starts from 0
+function arcCount(s){if(s.aDay!==today()){s.aDay=today();s.aPlays=0}s.aPlays=(s.aPlays||0)+1}
 const arcBest=(s,id)=>(s.arc&&s.arc[id]&&s.arc[id].best)||0;
 function arcStop(){if(AR.stop){AR.stop();AR.stop=null;save()}AR.flap=null;if(ui.arc&&ui.arc.phase==='play')ui.arc=null}
 // A game opens with its whole picture and the buttons above it (Give up) between the bar at the top and, on a phone, the one at the bottom.
@@ -3051,7 +3059,7 @@ const A={
   scrim(d,el,ev){if(ev.target===el){if(ui.modal&&(ui.modal.type==='invite'||ui.modal.type==='duel'))return A.close();ui.modal=null;renderModal()}},
   confirmYes(){const f=ui.modal&&ui.modal.fn;ui.modal=null;if(f)f();render()},
   addBehavior(d){state.behaviors.push({id:uid(),name:+d.v>0?'New positive':'New negative',pts:+d.v});save();render()},
-  delBehavior(d){state.behaviors=state.behaviors.filter(b=>b.id!==d.v);save();render()},
+  delBehavior(d){const b=state.behaviors.find(x=>x.id===d.v);if(b)confirmBox('Remove '+b.name+'?','Its button goes away. Points you already gave for it stay.','Remove',()=>{state.behaviors=state.behaviors.filter(x=>x.id!==d.v);save()})},
   addStudent(){if(!state.classes.length){toast('Add a class first');return}ui.modal={type:'student'};renderModal()},
   editStudent(d){ui.modal={type:'student',id:d.v};renderModal()},
   saveStudent(){
@@ -3112,7 +3120,7 @@ const A={
   annOpen(){ui.modal={type:'ann'};renderModal()},
   annSend(){const t=document.getElementById('ann-txt'),txt=(t&&t.value||'').trim();
     if(!txt){const e=document.getElementById('ann-err');if(e)e.textContent='Type a message first.';return}
-    state.settings.ann={id:uid(),text:txt.slice(0,280),at:Date.now()};save();ui.modal=null;render();toast('Message sent to every student')},
+    state.settings.ann={id:uid(),text:txt.slice(0,280),at:Date.now()};save();ui.modal=null;render();toast(lineCheck()?'No internet connection. Students get your message when it\'s back.':'Message sent to every student')},
   annClear(){delete state.settings.ann;save();ui.modal=null;render();toast('Message taken down')},
   annOk(){const a=annLive();if(a){ANN.mem[annKey()]=a.id;try{localStorage.setItem(annKey(),a.id)}catch(e){}}annSync()},
   onlineOpen(){ui.modal={type:'online'};renderModal()},
@@ -3176,7 +3184,7 @@ const A={
     if(!still)setTimeout(()=>{if(ui.drop&&ui.drop.item===r.item){ui.drop.phase='done';if(ui.modal&&ui.modal.type==='drops')renderModal()}},950)},
   arcInfo(d){ui.modal={type:'arcinfo',id:d.v};renderModal()},
   arcPlay(d){const s=S(ui.sId),a=state.settings.arcade,gm=ARCADE.find(x=>x.id===d.v);if(!s||!gm||a.off[gm.id]||s.coins<payCost(gm.id)||arcLeft(s)<=0||gm.frame&&netGone())return;
-    arcStop();const paid=payCost(gm.id);s.coins-=paid;s.aPlays=(s.aPlays||0)+1;s.arc=s.arc||{};const r=s.arc[gm.id]=s.arc[gm.id]||{best:0,plays:0};if(r.save)delete r.save;r.plays++;save();ui.arc={id:gm.id,phase:'play',m:d.m,paid};render()},
+    arcStop();const paid=payCost(gm.id);s.coins-=paid;arcCount(s);s.arc=s.arc||{};const r=s.arc[gm.id]=s.arc[gm.id]||{best:0,plays:0};if(r.save)delete r.save;r.plays++;save();ui.arc={id:gm.id,phase:'play',m:d.m,paid};render()},
   arcQuit(){arcStop();ui.arc=null;render()},
 };
 // once the Realm's code is there (realm-load.js), its buttons work like all the others
@@ -3201,8 +3209,8 @@ const CH={
   logclass(el){ui.logClass=el.value;render()},
   bname(el){const b=state.behaviors.find(x=>x.id===el.dataset.v);if(b){b.name=el.value.trim()||b.name;save()}},
   bpts(el){const b=state.behaviors.find(x=>x.id===el.dataset.v);if(b){const n=Math.max(1,Math.abs(parseInt(el.value,10))||1);b.pts=n*Math.sign(b.pts);save()}},
-  cname(el){const c=C(el.dataset.v);if(c&&el.value.trim()){c.name=el.value.trim();save()}},
-  async ccode(el){const c=C(el.dataset.v),v=el.value.trim().toUpperCase();if(c&&badId(v)){el.value=c.code;return toast('A class code can\'t have a / in it')}if(c&&v&&!state.classes.some(x=>x!==c&&x.code.toUpperCase()===v)){if(c.code.toUpperCase()!==v){const taken=await codeTaken(v);if(taken){el.value=c.code;return toast(taken)}}const k=C(c.id);if(k){k.code=v;save()}}else{el.value=c.code;toast('Class codes have to be different from each other')}},
+  cname(el){const c=C(el.dataset.v);if(c&&el.value.trim()){c.name=el.value.trim();save();classRow(c)}},
+  async ccode(el){const c=C(el.dataset.v),v=el.value.trim().toUpperCase();if(c&&badId(v)){el.value=c.code;return toast('A class code can\'t have a / in it')}if(c&&v&&!state.classes.some(x=>x!==c&&x.code.toUpperCase()===v)){if(c.code.toUpperCase()!==v){const taken=await codeTaken(v);if(taken){el.value=c.code;return toast(taken)}}const k=C(c.id);if(k){k.code=v;save();classRow(k)}}else{el.value=c.code;toast('Class codes have to be different from each other')}},
   clevel(el){const c=C(el.dataset.v);if(c){c.level=+el.value;save()}},
   set(el){const t=el.dataset.t;setPath(el.dataset.k,t==='bool'?el.checked:t==='int'?Math.max(0,parseInt(el.value,10)||0):el.value);save();if(t!=='int'||el.dataset.k.startsWith('drops.rates')||el.dataset.k==='arcade.cost')render()},
   iprice(el){const id=el.dataset.v;state.itemCfg[id]={...state.itemCfg[id],price:el.value===''?null:Math.max(0,parseInt(el.value,10)||0)};save()},
@@ -3265,7 +3273,7 @@ async function liveBoot(){
 }
 async function liveEnterTeacher(user){
   ui.live={phase:'loading',msg:'Loading your classes…'};render();
-  try{const r=await lStartTeacher(user);state=r.st;store.db=L_REALM_DB;ui.mode='teacher';ui.tTab=ui.tTab||'class';ui.classId=null;ui.sId=null;ui.live={phase:'in',first:r.first};await lPrepHashes(state);render();save();setTimeout(bkDaily,8000);clearInterval(BK.tick);BK.tick=setInterval(bkDaily,36e5)}
+  try{const r=await lStartTeacher(user);state=r.st;store.db=L_REALM_DB;ui.mode='teacher';ui.tTab=ui.tTab||'class';ui.classId=null;ui.sId=null;ui.live={phase:'in',first:r.first};await lPrepHashes(state);lineStart();render();save();setTimeout(bkDaily,8000);clearInterval(BK.tick);BK.tick=setInterval(bkDaily,36e5)}
   catch(e){console.error(e);ui.live={phase:'landing',terr:'Could not load your classes ('+esc(e.code||e.message||'error')+'). Check that the database rules were published.'};render()}
 }
 async function liveEnterStudent(sess,login){
@@ -3290,7 +3298,7 @@ async function liveTeacher(){
 // Without a connection the database never answers, so signing out waits only a moment for it. What isn't saved by then is lost: ask first.
 async function liveOut(sure){
   if(lineCheck()&&unsaved()&&!sure)return confirmBox('Sign out without a connection?','The last things you did aren\'t saved yet, and they are lost if you sign out now. Stay on this page until the connection is back to keep them.','Sign out anyway',()=>liveOut(true));
-  leaveGame();clearTimeout(store.timer);try{await(LIVE.role==='teacher'?flush():Promise.race([flush(),wait(LINE.lost?0:8000)]))}catch(e){}
+  leaveGame();clearTimeout(store.timer);try{await(LIVE.role==='teacher'&&!LINE.lost?flush():Promise.race([flush(),wait(LINE.lost?0:8000)]))}catch(e){}
   store.turn=(store.turn||0)+1;store.writing=store.dirty=store.wait=false;store.status='saved';
   try{await lSignOut()}catch(e){}
   LINE.lost=false;document.body.classList.remove('noline');ui.live={phase:'landing'};ui.sId=null;ui.drop=null;ui.modal=null;render();

@@ -16,11 +16,11 @@
    seen is a spot that moves along its path, without a body.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {dice,around,beside,pass} from './realm-same.js?v=202612250116';
+import {dice,around,beside,pass,turnTo} from './realm-same.js?v=202612250137';
 const CELL=1.5,SLOWER=5,LAND=156,BODY=84,LIVE=62,STEP=1.35,LADEN=1.1;   // metres; SLOWER: how many times as long as a student they need; where they get a body, and where it moves; metres a second without and with a load
 const NEARBY=[14,72],TRIP=190,TOUR=150,CLOSER=2.5;     // how far from the village they work; seconds for one trip there and back, for a traveler's way from one place to the next, and for the last steps up to the work
 const JOBS=['chop','mine','pick'],LOAD={chop:{file:'pc-logs',s:.5},mine:{file:'camp-crate',s:.55},pick:{file:'camp-sack',s:.8},road:{file:'camp-sack',s:.62}};
-const turn=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a)),ease=x=>x*x*(3-2*x);
+const ease=x=>x*x*(3-2*x);
 /* A: scene, me, camera, folk, kit, prop, partOf, looks (town: list of looks), towns ([{id,x,z}]), ROADS, goods(): where a village's goods are brought ([{node,x,z,yaw}]), room(x,z,r): is there space (only what stands there for every student counts), build(town): put up what is still missing around it, and say how much stands there, now(): the time everybody shares (seconds), students(): [x,z] of everybody who plays here, away(x,z): is it a camp or a boss's walk,
    roadDist, regAt(x,z): the land there, others(): everybody else about [{x,z}], ground, solidC, dropSolid */
 const STOOP={lean:1.42,dip:.245,ahead:.13,head:-.12};   // how far down they go, in body heights and radians
@@ -54,11 +54,37 @@ export function makeWorkers(A){
       q.position.set(-(b.min.x+b.max.x)/2,-(b.min.y+b.max.y)/2,-(b.min.z+b.max.z)/2).multiplyScalar(L.s);if(b.max.x-b.min.x<b.max.z-b.min.z){const t=q.position.x;q.rotation.y=Math.PI/2;q.position.x=q.position.z;q.position.z=-t}
       g.userData.deep=Math.min(b.max.x-b.min.x,b.max.z-b.min.z)*L.s;g.userData.tall=(b.max.y-b.min.y)*L.s;g.userData.wide=Math.max(b.max.x-b.min.x,b.max.z-b.min.z)*L.s;g.add(q)});return g}
   // (materials of their own: the camera doesn't see through what somebody carries)
-  const drop=w=>{if(w.pack){w.pack.removeFromParent();w.pack=null}};
+  const drop=w=>{if(w.pack){unload(w.pack);w.pack=null}},unload=g=>{g.removeFromParent();if(g.userData.K)for(const s of g.children)if(s.isMesh)s.geometry.dispose()};   // the straps are cut for one body only
   // the load moves with the chest, a hand's width behind it
-  const mid=new THREE.Vector3(),q0=new THREE.Quaternion();
-  function onBack(w){const b=w.R&&w.R.bones.Spine02;if(!w.pack||!b)return;if(w.pack.parent!==A.scene)A.scene.add(w.pack);w.pack.visible=w.g.visible&&w.o.turn.visible;b.getWorldPosition(mid);const d=.13+(w.pack.userData.deep||.3)/2,a=w.rot+w.o.yaw;
-    w.pack.position.set(mid.x-Math.sin(a)*d,mid.y+.02,mid.z-Math.cos(a)*d);w.o.turn.getWorldQuaternion(q0);w.pack.quaternion.copy(q0)}
+  const mid=new THREE.Vector3();
+  /* The traveler's sack, held by two straps: over the shoulder, down the chest and under the arm back to the sack. They are laid round the body they have
+     (whatever they wear) as it stands before it moves, and from then on sack and straps go with the chest like its clothes. K: from the chest's bone to there */
+  const CHEST=/Hips|Spine|Shoulder/i,strapMat=new THREE.MeshLambertMaterial({color:'#6d4a2c'});
+  // the outside of a heap of points [a,b], all the way round
+  const hull=P=>{P=P.slice().sort((p,q)=>p[0]-q[0]||p[1]-q[1]);const half=L=>{const h=[];for(const p of L){while(h.length>1){const[a,b]=[h[h.length-2],h[h.length-1]];if((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0])>0)break;h.pop()}h.push(p)}h.pop();return h};return half(P).concat(half(P.reverse()))};
+  // how far out it goes from (0,b0) in the direction (sin t, cos t)
+  const reach=(H,b0,t)=>{const s=Math.sin(t),c=Math.cos(t);let r=0;for(let i=0;i<H.length;i++){const p=H[i],q=H[(i+1)%H.length],ex=q[0]-p[0],ey=q[1]-p[1],D=s*ey-c*ex;if(Math.abs(D)<1e-9)continue;const py=p[1]-b0,u=(p[0]*ey-py*ex)/D,v=(p[0]*c-py*s)/D;if(u>r&&v>=-1e-6&&v<=1.000001)r=u}return r||.07};
+  function strapped(w){const m=w.o.near,sk=m.skeleton,at=sk.bones.findIndex(b=>b.name==='Spine02'),G=m.geometry,P=G.attributes.position,J=G.attributes.skinIndex,W=G.attributes.skinWeight,c=new THREE.Vector3().setFromMatrixPosition(sk.boneInverses[at].clone().invert()),v=new THREE.Vector3(),L=[];
+    for(let i=0;i<P.count;i++){let b=0;for(let k=1;k<4;k++)if(W.getComponent(i,k)>W.getComponent(i,b))b=k;v.fromBufferAttribute(P,i).applyMatrix4(m.bindMatrix).sub(c);const n=sk.bones[J.getComponent(i,b)].name;if(!CHEST.test(n)&&!(/Arm$/.test(n)&&Math.abs(v.x)<.105))continue;L.push([v.x,v.y,v.z])}
+    const K=sk.boneInverses[at].clone().multiply(new THREE.Matrix4().makeTranslation(c.x,c.y,c.z)),S=new THREE.Matrix4().multiplyMatrices(w.R.bones.Spine02.matrixWorld,K).getMaxScaleOnAxis(),U=w.pack.userData,deep=U.deep/S,tall=U.tall/S;
+    const back=Math.min(...L.filter(p=>Math.abs(p[0])<.08&&Math.abs(p[1])<.1).map(p=>p[2])),g=new THREE.Group(),sack=w.pack;g.add(sack);sack.visible=true;sack.scale.setScalar(1/S);sack.position.set(0,.01,back-deep*.31);
+    for(const side of[-1,1]){const X=.07,low=-.05,Q=[],N=[],put=(x,y,z,nx,ny,nz)=>{Q.push(new THREE.Vector3(x*side,y,z));N.push(new THREE.Vector3(nx*side,ny,nz))},gap=.012;
+      const over=hull(L.filter(p=>Math.abs(p[0]*side-X)<.03).map(p=>[p[2],p[1]])),round=hull(L.filter(p=>Math.abs(p[1]-low+.02)<.06).map(p=>[p[0]*side,p[2]]));
+      const mid=(H,k)=>{let a=1e9,b=-1e9;for(const p of H){a=Math.min(a,p[k]);b=Math.max(b,p[k])}return(a+b)/2},mz=mid(over,0),O=over.map(p=>[p[0]-mz,p[1]]),rz=mid(round,1);
+      put(X*.9,tall*.3,back-deep*.2,0,1,0);
+      for(let t=-1.1;t<1.75;t+=.2){const r=reach(O,low,t)+gap;if(low+Math.cos(t)*r<low+.035)break;put(X,low+Math.cos(t)*r,mz+Math.sin(t)*r,0,Math.cos(t),Math.sin(t))}
+      const t0=Math.atan2(X,.12);for(let t=t0+.42;t<2.6;t+=.22){const r=reach(round,rz,t)+gap+.004;put(Math.sin(t)*r,low-.03+.012*(t-t0),rz+Math.cos(t)*r,Math.sin(t),0,Math.cos(t))}
+      put(X*.9,-tall*.3,back-deep*.25,0,0,-1);g.add(new THREE.Mesh(ribbon(Q,N),strapMat));g.children[g.children.length-1].castShadow=true}
+    g.userData={K};g.matrixAutoUpdate=false;w.pack=g}
+  // a flat band with a little thickness along the points Q, its face turned to N
+  function ribbon(Q,N,wide=.017,thick=.0045){const n=Q.length*4,C=new THREE.CatmullRomCurve3(Q,false,'centripetal'),pos=[],ix=[],p=new THREE.Vector3(),t=new THREE.Vector3(),o=new THREE.Vector3(),s=new THREE.Vector3();
+    for(let i=0;i<=n;i++){const u=i/n,k=Math.min(Q.length-2,Math.floor(u*(Q.length-1)));C.getPoint(u,p);C.getTangent(u,t);o.copy(N[k]).lerp(N[k+1],u*(Q.length-1)-k).addScaledVector(t,-o.dot(t)).normalize();s.crossVectors(t,o);
+      for(const[a,b]of[[-1,-1],[-1,1],[1,1],[1,-1]])pos.push(p.x+s.x*a*wide+o.x*b*thick,p.y+s.y*a*wide+o.y*b*thick,p.z+s.z*a*wide+o.z*b*thick);
+      if(i<n)for(let j=0;j<4;j++){const a=i*4+j,b=i*4+(j+1)%4;ix.push(a,b,a+4,b,b+4,a+4)}}
+    let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(ix);g=g.toNonIndexed();g.computeVertexNormals();return g}
+  function onBack(w){const b=w.R&&w.R.bones.Spine02;if(!w.pack||!b)return;if(!w.pack.userData.K){if(!w.pack.userData.deep||!w.o.near)return;   // the sack or the body isn't loaded yet
+      w.pack.removeFromParent();b.updateWorldMatrix(true,false);strapped(w)}
+    if(w.pack.parent!==A.scene)A.scene.add(w.pack);w.pack.visible=w.g.visible&&w.o.turn.visible;b.updateWorldMatrix(true,false);w.pack.matrix.multiplyMatrices(b.matrixWorld,w.pack.userData.K);w.pack.matrixWorldNeedsUpdate=true}
   // in front of the chest, or on its way between there and the ground (w.low: the place on the ground, w.up: 0 on the ground, 1 carried). The hands go where it is
   const spot=new THREE.Vector3(),flat=(g,x,z)=>A.ground(x,z)+(g.userData.tall||.4)/2-.02;
   function inFront(w,dt){const g=w.pack,b=w.R&&w.R.bones.Spine02;w.grip+=((g&&w.up>-1?1:0)-w.grip)*Math.min(1,dt*(w.st==='load'?4.5:w.st==='drop'&&!g?3:8));if(g&&b){if(g.parent!==A.scene)A.scene.add(g);g.visible=w.g.visible&&w.o.turn.visible;const a=w.rot+w.o.yaw,U=g.userData,d=.2+(U.deep||.3)/2,k=ease(Math.max(0,Math.min(1,w.up)));
@@ -73,7 +99,7 @@ export function makeWorkers(A){
     // the working moves go over the clip, like the student's
     w.o.emo={before(){if(!w.R)w.R=kit.rig(w.o.turn,kit.TALL);w.R.before()},step(dt){const r=w.R;r.after();w.w+=((w.move?1:0)-w.w)*Math.min(1,dt*9);if(w.move)w.last=w.move;if(w.w>.02&&w.last)r.pose(w.last.s,w.w,w.last.tool&&tool(w),w.last.give||0);if(w.tool)w.tool.visible=!!(w.last&&w.last.tool&&w.w>.4&&w.g.visible);if(w.job==='road')onBack(w);else inFront(w,dt)}}}
   function tool(w){if(!w.tool){w.tool=kit.tools[w.job].clone();A.scene.add(w.tool)}return w.tool}
-  function bare(w){if(w.g)A.scene.remove(w.g);if(w.tool)A.scene.remove(w.tool);if(w.pack)w.pack.removeFromParent();if(w.solid)A.dropSolid(w.solid);Object.assign(w,{pack:null,low:null,g:null,o:null,R:null,tool:null,solid:null,move:null,last:null})}
+  function bare(w){if(w.g)A.scene.remove(w.g);if(w.tool)A.scene.remove(w.tool);if(w.pack)unload(w.pack);if(w.solid)A.dropSolid(w.solid);Object.assign(w,{pack:null,low:null,g:null,o:null,R:null,tool:null,solid:null,move:null,last:null})}
 
   /* ---------- a day's work ---------- */
   // where each of a village's three stands at the shop's front, and where the goods go
@@ -166,7 +192,7 @@ export function makeWorkers(A){
     // to where the timetable wants them, never through a student. A spot that turned out a little different is walked to, not jumped to
     const x0=w.x,z0=w.z,free=fresh||!w.g,[nx,nz,met]=free?[p.x+w.sx,p.z+w.sz,false]:pass(w,p.x+w.sx,p.z+w.sz,S,A.room,dt),dx=nx-x0,dz=nz-z0,l=Math.hypot(dx,dz);w.x=nx;w.z=nz;if(free)w.shut=false;
     const v=l/Math.max(dt,.001);w.speed+=((v>3?0:v)-w.speed)*Math.min(1,dt*10);if(w.speed<.04)w.speed=0;
-    if(fresh){w.rot=p.rot;w.placed=true;w.speed=0}else w.rot+=turn(w.rot,(met||!p.go)&&v>.4?Math.atan2(dx,dz):p.rot)*Math.min(1,dt*5);
+    if(fresh){w.rot=p.rot;w.spin=0;w.placed=true;w.speed=0}else turnTo(w,(met||!p.go)&&v>.4?Math.atan2(dx,dz):p.rot,5,dt);
     if(w.see)body(w);else if(w.g)bare(w);if(!w.g)return;
     if(D.t&&st!=='home')begin(w,D);
     if(st==='work'){work(w,D,at)}
