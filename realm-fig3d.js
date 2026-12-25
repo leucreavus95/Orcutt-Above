@@ -7,10 +7,10 @@
    All figures share one hidden WebGL canvas (a sheet with one cell per figure).
    In a land with a 3D arena (realm-arena3d.js) they stand in the place itself instead: one picture of everything, drawn by fig.draw. */
 import * as THREE from './three.module.min.js';
-import * as A3 from './realm-arena3d.js?v=202612251600';
+import * as A3 from './realm-arena3d.js?v=202612251611';
 import * as LFX from './renbattle/live-fx.js';
 import {clear} from './renbattle/shelf.js';
-import {thinShadows,letGo} from './realm-light.js?v=202612251600';
+import {thinShadows,letGo} from './realm-light.js?v=202612251611';
 
 const CHAMP={fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick',beav:'burl',crab:'brakk',lynx:'voltan',glass:'lysa',phx:'solenne',crane:'origa',tort:'garrow',bug:'tink',bas:'vexis',shroom:'pip',herb:'sage',stag:'thorne',lance:'milo',med:'brenna',pan:'kestran',sal:'ignis',raven:'corvin'};
 // champions made in Tripo have their own file: it faces them the right way, turns their heads and knows their moves
@@ -354,7 +354,7 @@ export const fig={
   // how wide he is near the floor, from his middle
   girth(uid){const F=byUid(uid);return F&&F.unitH?F.wide*F.unitH/F.h:1},
   // how he waits from now on: under water ('under'), or as always ('pose'). Gives how he waits now
-  stance(uid,name){const F=byUid(uid);return F&&F.api.rest&&!F.dead?F.api.rest(name):'pose'},
+  stance(uid,name,later){const F=byUid(uid);return F&&F.api.rest&&!F.dead?F.api.rest(name,later):'pose'},
   // keep a move going until the next call: running, or a hop home (once)
   loop(uid,name,rate=1){const F=byUid(uid);if(F&&!F.dead){F.api.play(name,{fade:.12,then:null});F.move=name;F.rate=rate;F.hitAt=1e9}},
   // brought to his knees: he drops, then breathes there until he rises or falls for good (needs the clips kneel, kneeling, jolt, rise and slump)
