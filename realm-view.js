@@ -104,7 +104,7 @@ function bhRound(W,T,face){const deep=w=>{let s=0;for(let i=1;i<24;i++){const p=
 const bhLong=W=>{let s=0,a=W.p;for(let i=1;i<=16;i++){const b=bhOn(W,i/16);s+=Math.hypot(b[0]-a[0],b[1]-a[1]);a=b}return s};
 function bhRun(u,p,q,loop='run',face=null,flow=0,to=null){const uid=u.uid,A=BH_AZ[uid],F=RlFig3d,unit=document.getElementById('rlu-'+uid),spr=unit.querySelector('.rlb-spr'),shadow=unit.querySelector('.rlb-shadow'),home=bhSee(A.x,A.z),big=u.boss?1.5:u.elite?1.12:1,
   [v,gait]=u.kind!=='hero'&&(BH_RUN['m:'+rlMonArt(u)+':'+loop]||BH_RUN['m:'+rlMonArt(u)])||BH_RUN[u.id+':'+loop]||BH_RUN[u.id]||BH_RUN.any,W=bhRound({p,q,c:face==null?null:bhBend(p,q,face)},bhThings(u,to),face),dist=bhLong(W)/M_/big,s=Math.max(.45,Math.min(2.1,dist/v)),sp=vSp(),a=bhAlong(W,0),turn=Math.abs(bhWrap(a-A.turn))>1.2?.2:0;
-  A.want=a;F.loop(uid,loop,gait?Math.max(.8,Math.min(1.6,dist/s/gait)):1);
+  A.want=a;const rate=gait?Math.max(.8,Math.min(1.6,dist/s/gait)):1;F.loop(uid,loop,rate);if(typeof rlSfxFeet==='function')rlSfxFeet(u,rate,s+turn);
   const N=20,K=Array.from({length:N+1},(_,i)=>{const e=flow?bhFlow(i/N):bhPace(i/N),o=bhSee(...bhOn(W,e));return{transform:`translate(${(o.x-home.x).toFixed(1)}px,${(o.y-home.y).toFixed(1)}px) scale(${(o.k/home.k).toFixed(3)})`}});
   A.way={...W,t0:performance.now()+turn*1000/sp,ms:s*1000/sp,pace:1,flow};if(A.x!==q[0]||A.z!==q[1])bhWatch(q,u.side,s*1000+3500,1,uid);else bhWatch(null);const old=A.runs||[];
   A.runs=[spr,shadow].map(x=>{x.style.transformOrigin=x===spr?'50% 100%':'50% 50%';return x.animate(K,{duration:s*1000/sp,delay:turn*1000/sp,fill:'both'})});old.forEach(r=>r.cancel());
