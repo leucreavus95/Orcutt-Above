@@ -62,6 +62,9 @@ const _rlApplyFxSee=rlApplyFx,_rlResistSee=rlResist;
 rlApplyFx=function(B,src,tgt,f,...a){return _rlApplyFxSee(B,src,tgt,rlSure&&f.length>2&&(f[0]==='atbDown'||RL_FX[f[0]]&&!RL_FX[f[0]].buff)?[f[0],f[1],100,...f.slice(3)]:f,...a)};
 rlResist=function(a,b){return!rlSure&&_rlResistSee(a,b)};
 
+// four dummies side by side on an upright phone: smaller, or the ball of one is inside the target of the next
+const _rlUnitStyleSee=rlUnitStyle;
+rlUnitStyle=function(B,u){const h=_rlUnitStyleSee(B,u);return u.side&&rlShowOn()&&bhTall()?h.replace(/--s:([\d.]+)/,(_,n)=>`--s:${(n*.76).toFixed(2)}`):h};
 const _rlBattleShellSee=rlBattleShell;
 rlBattleShell=function(s,p){const h=_rlBattleShellSee(s,p),b=rlShowOn();if(!b)return h;
   return h.replace('class="rlb"','class="rlb show"').replace(/<div class="row">[\s\S]*?<\/div><\/div>\s*<div class="rlb-order"/,`<div class="row">${rlSeeStages(b.ctx.st,'rlShowSt')}${rlSoundBtn()}<button class="btn sm" data-a="rlbQuit">Back</button></div></div><div class="rlb-order"`)};
