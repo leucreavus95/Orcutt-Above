@@ -75,7 +75,7 @@ const cap3=(u,T,what,...a)=>!!(RlFig3d.thing&&RlFig3d.thing(u.uid,T.map(q=>q.uid
 /* ---------- Greenhollow ---------- */
 // Belly Flop: down he comes, and green slime spurts out from under him
 async function capFlop(u,e){const R=await capRun(u,e,1.05,.8,1.15);if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.1,.1);
-  capHit(q,p,{crack:0,stones:0});cap3(u,[q],'splash','slime',1.25);R.home();await rlbDelay(110);return true}
+  capHit(q,p,{crack:0,stones:0});cap3(u,[q],'splash','slime',1.55);foeLift(q,.16,.36);R.home();await rlbDelay(110);return true}
 // Bucket Splash: a lump of pond for each of them flies out of the bucket
 async function capBucket(u,e){const T=foeAims(e);if(!T.length)return false;const a=await capCast(u,.95);if(!a)return false;rlbShake(false);
   T.forEach((q,i)=>{cap3(u,[q],'lump','slime',.42,.8);fxLater(.42,()=>{cap3(u,[q],'splash','slime',.95);RlFig3d.knock(q.uid);if(!i)rlbShake(true)})});await rlbDelay(460);return true}
@@ -95,7 +95,7 @@ async function capHide(u){const a=await capCast(u,.95);if(!a)return false;const 
 
 /* ---------- Emberpeak ---------- */
 // Ember Claws: right paw, left paw; the cuts burn
-async function capClaws(u,e){const R=await capRun(u,e,1.15,.5,1.15);if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.05,.72),cut=(open,f,turn,big)=>{foeTrail(u.uid,d,m,.18,'#ff8a3a',{w:.24,lines:3,keep:.22,open});foeClaws(p,(big?1.5:1.25)*m,{flip:f,turn,col:'#ff8a3a',life:.75});renEmbers(p,big?26:14,m,big?3:2.2);RlFig3d.knock(q.uid);rlbShake(big)};
+async function capClaws(u,e){const R=await capRun(u,e,.95,.5,1.15);if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.05,.72),cut=(open,f,turn,big)=>{foeTrail(u.uid,d,m,.18,'#ff8a3a',{w:.24,lines:3,keep:.22,open});foeClaws(p,(big?1.5:1.25)*m,{flip:f,turn,col:'#ff8a3a',life:.75});renEmbers(p,big?26:14,m,big?3:2.2);RlFig3d.knock(q.uid);rlbShake(big)};
   cut(false,d,.8,false);fxLater(.24,()=>{cut(true,-d,.65,true);renBurn(q,.7)});R.home();await rlbDelay(330);return true}
 // Forge Howl: his fists strike sparks, and the heat of the forge goes through the whole pack
 async function capForge(u,e){const T=foeAims(e),a0=fxSpot(u.uid),d=fxDir(u);if(!a0)return false;fxLater(.5,()=>{const r=fxHand(u.uid,d),l=fxHand(u.uid,d,true);if(r&&l){const p=fxMix(r,l,.5);renEmbers(p,18,a0.m,2.8);fxGlow('fire',p,1.1*a0.m,.22);rlbShake(false)}});
@@ -103,7 +103,7 @@ async function capForge(u,e){const T=foeAims(e),a0=fxSpot(u.uid),d=fxDir(u);if(!
   wave(0);fxLater(.34,()=>wave(1));fxLater(.68,()=>wave(2));capCheer(T,'#ff7a3a');await rlbDelay(420);return true}
 // Smelter Hook: a glowing iron fist comes up from below
 async function capHook(u,e){const R=await capRun(u,e,1.05,.72,.95);if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.1,.7);
-  foeTrail(u.uid,d,m,.2,'#ff7a1c',{w:.4,keep:.26});capHit(q,p,{crack:1.3,stones:6});cap3(u,[q],'splash','slag',1.1);renEmbers(p,14,m,3);foeLift(q,.32,.5);R.home();await rlbDelay(110);return true}
+  foeTrail(u.uid,d,m,.2,'#ff7a1c',{w:.4,keep:.26});capHit(q,p,{crack:1.3,stones:6});cap3(u,[q],'splash','slag',1.1);renEmbers(p,14,m,3);foeLift(q,.72,.68);R.home();await rlbDelay(110);return true}
 // Stoke: the grate in his belly blazes up, and slag hardens around him
 async function capStoke(u){const a0=fxSpot(u.uid),d=fxDir(u);if(!a0)return false;const belly=()=>fxAt(fxSpot(u.uid)||a0,d,.35,.62);for(const t of[.4,.68])fxLater(t,()=>{renEmbers(belly(),9,a0.m,2);fxGlow('ember',belly(),.9*a0.m,.22);rlbShake(false)});
   const a=await capCast(u,.95);if(!a)return false;const m=a.m;rlbShake(true);fxGlow('fire',belly(),2.2*m,.5);cap3(u,[u],'splash','slag',1);renEmbers(belly(),18,m,3);foeDust(a,1.1*m);
@@ -134,7 +134,7 @@ async function capRising(u,e){const T=foeAims(e);if(!T.length)return false;fxLat
   T.forEach((q,i)=>{const m=q.m;fx3('splash',q,.55*m,{life:.8,floor:true});kaiDrops({x:q.x,y:q.y-.3*m},5,m,q.y+4);cap3(u,[q],'kelp');RlFig3d.knock(q.uid)});
   fxLater(.42,()=>{T.forEach(q=>{RlFig3d.knock(q.uid);brkDrops(fxBody(q),6,q.m,1,q.y)});rlbShake(false)});await rlbDelay(330);return true}
 // Riptide Tail: his tail comes round with a wave in front of it
-async function capTail(u,e){const R=await capRun(u,e,1.4,.72,1.05);if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.05,.5);
+async function capTail(u,e){const R=await capRun(u,e,1.12,.72,1.05);if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.05,.5);
   foeTrail(u.uid,d,m,.26,'#7fdcf0',{w:.4,keep:.3});capHit(q,p,{crack:0,stones:0,dust:0});fx3('wave',{x:q.x,y:q.y},1.05*m,{life:.8,d});kaiSplash(q,1.2,m,14);kaiHit(p,m,1.3);R.home();await rlbDelay(110);return true}
 // Storm Call: he pulls the lightning down on all of them
 async function capStorm(u,e){const T=foeAims(e),a0=fxSpot(u.uid);if(!T.length||!a0)return false;bossGloom(1.7,.55);for(let t=.35;t<.95;t+=.09)fxLater(t,()=>{const p={x:a0.x+vR(-.12,.12)*a0.m,y:a0.y-1.7*a0.m};voltBolt({x:p.x+vR(-.5,.5)*a0.m,y:p.y-vR(.7,1.3)*a0.m},p,a0.m,{w:.04,life:.14,amp:.14,forks:1});fxGlow('volt',p,.6*a0.m,.14)});
