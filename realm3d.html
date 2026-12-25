@@ -1191,16 +1191,7 @@ function tuftCell(i,j){const k=i+','+j;let t=tuftCells.get(k);if(t!==undefined)r
     const c=g==='l'||g==='a'?new THREE.Color(BARE[g]):regionColor(g,x,z,1,false),bl=BLOOM[g]&&r()<.09?new THREE.Color(BLOOM[g][r()*BLOOM[g].length|0]):null;c.multiplyScalar(.95+r()*.4);t={x,z,y:heightAt(x,z)-.04,a:r()*6.28,s:.75+r()*.75,c,bl,g}}
   tuftCells.set(k,t);return t}
 const tuftO=new THREE.Object3D();
-/* Wild flowers in the wide meadows of the green lands, in drifts of one color, so the ground a boss needs for its fight isn't bare. They stand on every device, one draw call
-   for each meadow, and are seen from far away. Everyone walks through them. */
-const wildflowers=[];
-function buildFlowers(){for(const g of['g','t','l'])for(const m of ROAMERS[g].stops.map(s=>s.at)){const r=seed('flowers'+m),L=[],R=m[2]+3,N=g==='g'?620:300;
-    for(let k=0;k<9000&&L.length<N;k++){const a=r()*6.283,d=Math.sqrt(r())*R,x=m[0]+Math.sin(a)*d,z=m[1]+Math.cos(a)*d,drift=vnoise(x*.21+9,z*.21+31),j=r(),c=r();
-      if(drift<.5+j*.12||roadDist(x,z)<2.4||regAt(...M2(x,z))!==g||brookDist(x,z)<2||!standsFree(x,z,.3))continue;const B=BLOOM[g];L.push([x,z,r()*6.283,1.25+r()*.8,B[(vnoise(x*.09+70,z*.09+5)*7+c*1.1|0)%B.length]])}
-    const q=new THREE.InstancedMesh(blooms.geometry,sway(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),75),L.length||1);q.count=L.length;q.receiveShadow=true;
-    L.forEach(([x,z,a,s,c],i)=>{tuftO.position.set(x,heightAt(x,z)-.03,z);tuftO.rotation.y=a;tuftO.scale.setScalar(s);tuftO.updateMatrix();q.setMatrixAt(i,tuftO.matrix);q.setColorAt(i,new THREE.Color(c))});
-    q.computeBoundingSphere();scene.add(q);wildflowers.push({q,x:m[0],z:m[1],R})}}
-function stepTufts(now){if(!tufts){buildTufts();buildFlowers()}const on=!maze.on&&!light;tufts.visible=blooms.visible=on;for(const w of wildflowers)w.q.visible=!maze.on&&Math.hypot(w.x-me.x,w.z-me.z)<w.R+75;windU.value=now*.001%6283;tuftMe.value.set(me.x,0,me.z);if(!on)return;
+function stepTufts(now){if(!tufts)buildTufts();const on=!maze.on&&!light;tufts.visible=blooms.visible=on;windU.value=now*.001%6283;tuftMe.value.set(me.x,0,me.z);if(!on)return;
   if(tuftAt&&Math.hypot(tuftAt[0]-me.x,tuftAt[1]-me.z)<2)return;tuftAt=[me.x,me.z];if(tuftCells.size>12000)tuftCells.clear();
   let n=0,b=0;const q=Math.ceil(GR/GQ),ci=Math.floor(me.x/GQ),cj=Math.floor(me.z/GQ);
   for(let j=-q;j<=q;j++)for(let i=-q;i<=q;i++){if(i*i+j*j>q*q)continue;const t=tuftCell(ci+i,cj+j);if(!t||!D.regs[t.g].open)continue;
@@ -1252,18 +1243,22 @@ const trailGone=(t,ph)=>{t+=ph;const n=Math.floor(t/REST_EVERY);return n*(REST_E
 const trailNow=w=>onLoop(w.base+w.v*trailGone(allClock(),w.i*13),w.tr.L);
 // which monster it is after the n-th time it came back: one after another, so those in a land differ
 const trailKind=(r,i,day,n)=>{const M=D.mons[r];return M[((seed('trail'+day+r)()*M.length|0)+i+n*(M.length-1))%M.length]};
+const held0=M=>!!M.by&&!M.mine;
 const trailSpeed=(m,i)=>(i%2?-1:1)*1.35*((ENEMY[m.id]||{}).walk||1);
 // it begins again, on this page: as another monster, if n says so
 function trailStart(w,M){w.n=M.n;const m=trailKind(w.r,w.i,w.day,w.n);
   if(m!==w.m||!w.g){if(w.g){swords(w,false);foesDue.delete(w.g);scene.remove(w.g);w.sw=null}const g=w.g=figure(1.6);g.visible=false;scene.add(g);w.m=m;w.model=()=>enemyModel(g,m,1.6,w.r)}
-  w.v=trailSpeed(m,w.i);w.base=typeof M.base==='number'?M.base:seed('base'+w.day+w.key+w.n)()*w.tr.L;w.seen=M.base;w.st='roam';w.cd=3;w.far=true;w.stuck=0;trailPut(w)}
-function trailPut(w){w.arc=trailNow(w);trailAt(w.tr,w.arc);w.x=w.hx=trailP[0];w.z=w.hz=trailP[1];w.lv=regionLv(w.r,w.x,w.z);w.lvT=1}
-// back to the trail by the shortest way after a chase or a fight
-function trailBack(w){w.arc=trailNear(w.tr,w.x,w.z,trailNow(w));trailAt(w.tr,w.arc);w.hx=trailP[0];w.hz=trailP[1];w.stuck=0}
+  w.v=trailSpeed(m,w.i);w.base=typeof M.base==='number'?M.base:seed('base'+w.day+w.key+w.n)()*w.tr.L;w.seen=M.base;w.cd=3;w.far=true;trailPut(w)}
+function trailPut(w){w.st='roam';w.crumbs=[];w.hops=w.fade=w.stuck=0;w.arc=trailNow(w);trailAt(w.tr,w.arc);w.x=w.hx=trailP[0];w.z=w.hz=trailP[1];w.lv=regionLv(w.r,w.x,w.z);w.lvT=1}
+/* Off its trail, in a chase or on the way to a fight, it remembers its steps (w.crumbs), and afterwards it walks back over them: a straight way back could end behind a rock or a camp.
+   Where it has been in a circle it takes the shortcut. When there are none left it is on its trail again. The next place goes into hx, hz */
+function trailCrumb(w){const C=w.crumbs,n=C.length;if(!n||Math.hypot(C[n-2]-w.x,C[n-1]-w.z)>1)C.push(w.x,w.z)}
+function trailBack(w){const C=w.crumbs;for(let i=0;i<C.length;i+=2)if(Math.hypot(C[i]-w.x,C[i+1]-w.z)<.9){C.length=i;break}
+  const n=C.length;w.st=n?'home':'roam';if(n){w.hx=C[n-2];w.hz=C[n-1]}else{trailAt(w.tr,w.arc);w.hx=trailP[0];w.hz=trailP[1]}}
 /* where it walks now, in trailP. It looks a metre ahead, and when it is behind the clock it follows its trail faster until it has caught up. The answer: its speed */
 function trailStep(w){const s=w.v<0?-1:1,T=w.tr,rest=trailRests(allClock(),w.i*13),to=trailNow(w)+(rest?0:s);let gap=onLoop((to-w.arc)*s,T.L);if(gap>T.L-60)gap=0;   // a little ahead of the clock: it waits
   for(let n=0;gap>.05&&n<12;n++){trailAt(T,w.arc);const dx=trailP[0]-w.x,dz=trailP[1]-w.z;if(dx*dx+dz*dz>1.2)break;const q=Math.min(gap,.25);w.arc=onLoop(w.arc+q*s,T.L);gap-=q}
-  trailAt(T,w.arc);w.hx=trailP[0];w.hz=trailP[1];w.late=gap>9;const v=Math.abs(w.v),d=Math.hypot(trailP[0]-w.x,trailP[1]-w.z);return w.late?wildRun(w):v*clamp((d+gap)*.95,.5,1.5)}
+  trailAt(T,w.arc);w.hx=trailP[0];w.hz=trailP[1];w.late=gap>9;if(gap<3)w.hops=0;const v=Math.abs(w.v),d=Math.hypot(trailP[0]-w.x,trailP[1]-w.z);return w.late?wildRun(w):v*clamp((d+gap)*.95,.5,1.5)}
 /* asked by realm-live.js when a student's fight with one is over: from where on its trail the clock counts from now on, for everyone. Lost: where they fought. Won: the next one begins far from every student */
 window.__rlTrail=(key,won)=>{const w=wild.find(w=>w.key===key&&w.tr);if(!w)return;const t=trailGone(allClock(),w.i*13),L=w.tr.L;if(!won)return onLoop(trailNear(w.tr,w.x,w.z)-w.v*t,L);
   const S=[[me.x,me.z]];if(B.live&&B.live.all)for(const o of B.live.all())if(o.at&&o.at[1]==='w')S.push([o.at[2],o.at[3]]);
@@ -1683,8 +1678,9 @@ function step(dt,now){
     if(M.rest||w.off||!D.regs[w.r].open){   // beaten: it shrinks away where it stood, and comes back somewhere else in a while
       swords(w,false);if(w.g.visible&&(w.bye=(w.bye||0)+dt)<.5)w.g.scale.setScalar(1-w.bye*2);else{w.g.visible=false;w.far=true}continue}
     if(w.bye){w.bye=0;w.g.scale.setScalar(1)}
-    if(w.tr&&(M.n!==w.n||M.base!==w.seen)&&!still()){if(M.n!==w.n)trailStart(w,M);else{w.base=w.seen=M.base;trailBack(w)}}
-    const held=!!M.by&&!M.mine;if(held){if(w.far||Math.hypot(M.x-w.x,M.z-w.z)>12){w.x=M.x;w.z=M.z}w.st='roam';w.cd=3}   // a classmate is fighting it: it runs to that place and stays, and nobody else can take it
+    if(w.tr&&(M.n!==w.n||M.base!==w.seen)&&!still()){if(M.n!==w.n)trailStart(w,M);else w.base=w.seen=M.base}
+    if(w.fade&&!held0(M)){w.g.scale.setScalar(Math.max(.01,w.fade*2));if((w.fade-=dt)<=0){w.g.scale.setScalar(1);trailPut(w);w.far=true}continue}   // it has lost its way: it shrinks away and goes on where it belongs
+    const held=held0(M);if(held){if(w.far||Math.hypot(M.x-w.x,M.z-w.z)>12){w.x=M.x;w.z=M.z;if(w.tr){w.crumbs=[];w.arc=trailNear(w.tr,w.x,w.z,trailNow(w))}}w.st='roam';w.cd=3}   // a classmate is fighting it: it runs to that place and stays, and nobody else can take it
     if(w.tr&&(w.lvT-=dt)<0){if(w.far&&!held)trailPut(w);else{w.lvT=1;w.lv=regionLv(w.r,w.x,w.z)}}   // out of sight: once a second its place by the clock
     w.cd=Math.max(0,w.cd-dt);const dm=Math.hypot(me.x-w.x,me.z-w.z),home=Math.hypot(w.x-w.hx,w.z-w.hz);
     if(dm<Math.min(130,FOES,reach())&&w.model){w.model();w.model=null}
@@ -1694,13 +1690,13 @@ function step(dt,now){
     if(peace)w.wary=dm<7;else if(dm>7||dm<1.5&&toward(w.x,w.z))w.wary=false;if(peace||w.wary)w.cd=Math.max(w.cd,.1);
     w.waits=!held&&(peace>0||w.wary)&&dm<2.4;if(w.go){w.go=false;if(w.waits){w.waits=w.wary=false;w.cd=0;w.now=true}}
     if(!held&&w.st==='roam'&&dm<7&&!w.cd&&!safe&&myLand===w.r&&!still()&&!indoors&&!camps.inside(me.x,me.z,2)&&!camps.lit&&!(w.tr&&idle))w.st='chase';   // one that comes by leaves a student alone who hasn't moved for half a minute
-    if(w.st==='chase'&&(dm>13||home>22||w.cd||safe||myLand!==w.r)){if(w.tr)trailBack(w);w.st=w.tr||home>7?'home':'roam'}   // it gives up, and walks all the way back before it looks for anyone again
-    if(w.st==='home'&&home<(w.tr?1.5:5))w.st='roam';
-    let pace=0;if(w.tr&&!held&&w.st==='roam')pace=trailStep(w);
+    if(w.st==='chase'&&(dm>13||home>22||w.cd||safe||myLand!==w.r))w.st=w.tr||home>7?'home':'roam'   // it gives up, and walks all the way back before it looks for anyone again
+    if(w.st==='home'&&!w.tr&&home<5)w.st='roam';
+    let pace=0;if(w.tr){if(held||w.st==='chase')trailCrumb(w);else{if(w.st==='home'||w.crumbs.length)trailBack(w);if(w.st==='roam')pace=trailStep(w)}}
     const chase=w.st==='chase',[gx,gz]=chase?[me.x,me.z]:held?[M.x,M.z]:w.tr||w.st==='home'||w.round===T?[w.hx,w.hz]:wildGoal(w,T),v=chase||held?wildRun(w):pace||wildWalk(w);
     const EM=w.g.userData.model,ox=w.x,oz=w.z,d=Math.hypot(gx-w.x,gz-w.z);let turn=0;
     // it looks for its way a few times a second. When it gets no nearer for a while it stays where it is until the next place
-    const aim=chase?'c':w.tr?'t'+(w.arc>>2):gx+'/'+gz;if(aim!==w.aim||d<w.best-.2){w.aim=aim;w.best=d;w.stuck=0}else if(w.tr&&d<.8)w.stuck=0;else if((w.stuck+=dt)>1.5&&!held){if(w.tr){if(!chase&&w.stuck>3){w.stuck=2;w.arc=onLoop(w.arc+(w.v<0?-2:2),w.tr.L);trailAt(w.tr,w.arc);w.hx=trailP[0];w.hz=trailP[1]}}else if(w.st==='roam'&&(w.round===undefined||w.round<T))w.round=T}   // on a trail it leaves out the place it can't get to
+    const aim=chase?'c':w.tr&&w.st==='roam'?'t'+(w.arc>>2):gx+'/'+gz;if(aim!==w.aim||d<w.best-.2){w.aim=aim;w.best=d;w.stuck=0}else if(w.tr&&d<.8)w.stuck=0;else if((w.stuck+=dt)>1.5&&!held){if(w.tr){if(!chase&&w.stuck>3){w.stuck=2;if(++w.hops>4)w.fade=.5;else if(w.st==='home')w.crumbs.length-=2;else w.arc=onLoop(w.arc+(w.v<0?-2:2),w.tr.L)}}else if(w.st==='roam'&&(w.round===undefined||w.round<T))w.round=T}   // on a trail it leaves out the place it can't get to
     if(w.round===T&&home<.8)w.round=T+.5;   // round by its home, then on to the place
     if((w.look=(w.look||0)-dt)<=0||w.lookFor!==aim){w.look=.12;w.lookFor=aim;w.way=d>.3&&(chase||w.stuck<4)?wildWay(w,gx,gz,d):null}
     if(d>.3&&w.way!=null){
