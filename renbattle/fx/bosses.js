@@ -130,8 +130,10 @@ export default E=>{const{MATES,add,later,HOME,HOMEZ,put,here,squash,shake,heat,c
       let page=0;go(t=>{const c=t<FLY?.42+t*.96:t<LAND?.9+(t-FLY)*.5:1.27+(t-LAND)*1.3,z=clamp((t-.1)/(LAND+.1),0,1);seek(c);const u=clamp((t-FLY)/(LAND-FLY),0,1),e=u*u*(3-2*u),b=Math.sin(Math.PI*u),q=p.clone().addScaledVector(d,e);put(q.x,q.z,o.a*(1-e)+TAU*(z+(z*z*(3-2*z)-z)*.5)-spun(c));squash(1,1,1,.62*b);
         if(u>.05&&u<.9&&t>page){page=t+.055;paper(q.clone().setY(1.3+.6*b),1,.1)}return t<END},.3);later(LAND+.12,()=>{paper(h,10,I.h*.9);K.dust(h,8,'#cbb98e',.4,.8)})},
     /* The Leviathan: he slithers home in one wide curve, never turning on the spot, and leaves a wet trail that dries behind him */
-    pool(){const o=here(),p=o.p.setY(0),d=h.clone().sub(p),len=d.length(),f=d.clone().normalize(),s0=V(-f.z,0,f.x),side=s0.multiplyScalar(s0.z*p.z>0?-1:1),R=clamp(len*.42,.75,1.25),TIME=clamp(1.35+len*.33,1.9,2.5),END=TIME+.12,
-        pt=(u,q)=>p.clone().addScaledVector(d,u).addScaledVector(side,q*R),r=ribbon([p.clone(),pt(.1,.75),pt(.5,1.12),pt(.92,.95),h.clone().addScaledVector(f,R*.62).addScaledVector(side,R*.3),h.clone().addScaledVector(f,R*.45).addScaledVector(side,-R*.12),h.clone()],.36,MWET),yaw=v=>Math.atan2(-v.z,v.x);
+    pool(){const o=here(),p=o.p.setY(0),d=h.clone().sub(p),len=d.length(),f=d.clone().normalize(),s0=V(-f.z,0,f.x),side=s0.multiplyScalar(s0.z*p.z>0?-1:1),wide=clamp(len*.42,.75,1.25),gap=Math.min(9,...MATES.slice(1).map(q=>Math.abs(q.at(0).z-h.z))),tight=gap<wide+1,R=tight?.5:wide,TIME=tight?clamp(1.55+len*.33,2.1,2.7):clamp(1.35+len*.33,1.9,2.5),END=TIME+.12,
+        pt=(u,q)=>p.clone().addScaledVector(d,u).addScaledVector(side,q*R),by=(x,z)=>h.clone().addScaledVector(f,x).addScaledVector(side,z),
+        // where the others stand close (an upright phone) he passes between them and makes his turn behind the row
+        r=ribbon(tight?[p.clone(),pt(.16,.7),pt(.5,.9),pt(.82,.1),by(.3,.02),by(.85,.4),by(1.3,.12),by(1.02,-.3),by(.5,-.12),h.clone()]:[p.clone(),pt(.1,.75),pt(.5,1.12),pt(.92,.95),by(R*.62,R*.3),by(R*.45,-R*.12),h.clone()],.36,MWET),yaw=v=>Math.atan2(-v.z,v.x);
       put(p.x,p.z,o.a);clip('run',.3);add(r.m,g=>{const a=sstep(g.t,1.2,TIME+.9),z=pace(g.t);r.set(Math.min(a,.985),Math.max(.012,z-.03));if(a>=1){r.g.dispose();return false}return true});
       function pace(t){const k=clamp(t/TIME,0,1);return k*k*(3-2*k)*.7+k*.3}
       // he looks where he goes; at the start and the end his turn is spread out

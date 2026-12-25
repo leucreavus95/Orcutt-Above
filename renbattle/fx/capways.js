@@ -8,6 +8,8 @@ import {ribbon} from './ribbon.js';
 export const SKILLS=[],GLOW=0xffe0a0;
 const TAU=Math.PI*2,rr=(a,b)=>a+Math.random()*(b-a),mix=(a,b,k)=>a+(b-a)*k,soft=k=>k*k*(3-2*k);
 // off quickly, an even middle, and a calm end: how far after a part k of the time
+// pulled by something: he picks up speed, an even middle, a short stop
+const pull=k=>{k=clamp(k,0,1);return k<.3?k*k/.468:k>.86?1-(1-k)**2/.2184:(k-.15)/.78};
 const ride=k=>{k=clamp(k,0,1);return k*k*(3-2*k)*.7+k*.3};
 
 /* ---------- a wave that rolls: x is the way it goes, one high, one long, one wide on each side ---------- */
@@ -37,7 +39,7 @@ const BARK=canvasTex(64,(x,n)=>{x.fillStyle='#7a5138';x.fillRect(0,0,n,n);for(le
 const GLINK=new T.TorusGeometry(.052,.017,6,12).scale(1.45,1,1),MIRON=flat('#6a6672',{roughness:.5,metalness:.3});
 // Glint's slab: a plate broken out of the quarry floor, its top flat, its edges rough, crystals in its rim
 const GSLAB=(()=>{const N=11,R=Array.from({length:N},(_,i)=>.86+.2*Math.sin(i*2.7)*Math.cos(i*1.3)),P=[],a=(i,r,y)=>{const w=i%N/N*TAU;return[Math.cos(w)*R[i%N]*r*1.12,y+.02*Math.sin(i%N*3.1),Math.sin(w)*R[i%N]*r]};for(let i=0;i<N;i++){const t=a(i,.9,0),t2=a(i+1,.9,0),e=a(i,1,-.07),e2=a(i+1,1,-.07),b=a(i,.72,-.26),b2=a(i+1,.72,-.26);P.push([0,.015,0],t2,t,t,t2,e2,t,e2,e,e,e2,b2,e,b2,b)}
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P.flat(),3));g.computeVertexNormals();return g})(),MSLAB=flat('#d8c49c',{flatShading:true,side:T.DoubleSide});
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P.flat(),3));g.computeVertexNormals();return g})(),MSLAB=flat('#a98f66',{flatShading:true,side:T.DoubleSide});
 // Shrill's notes: a round head, a stem and a flag, or two heads under one bar. Gold like his collar
 const MNOTE=flat('#f2c64e',{roughness:.35,metalness:.25,emissive:'#a8761e',emissiveIntensity:.45}),GHEAD=new T.SphereGeometry(.15,16,12).scale(1.25,.85,.8).rotateZ(.35),GSTEM=new T.CylinderGeometry(.026,.026,.56,8).translate(.15,.3,0),GBAR=new T.BoxGeometry(.46,.1,.07).translate(.36,.56,0),
   GFLAG=new T.ExtrudeGeometry((()=>{const s=new T.Shape();s.moveTo(0,0);s.quadraticCurveTo(.05,-.12,.2,-.2);s.quadraticCurveTo(.25,-.3,.16,-.42);s.quadraticCurveTo(.17,-.28,0,-.2);return s})(),{depth:.05,bevelEnabled:false}).translate(.16,.58,-.025);
@@ -85,9 +87,9 @@ export default E=>{const{MATES,add,later,HOME,HOMEZ,put,squash,shake,heat,clip,s
     /* Mossback: one long bound home, leaves flying, and he lands on his knuckles */
     bound(r){leap(.3,.98,1.5,1.05,{clip:'bound',at:t=>t<.3?t:t<.98?t+.02:Math.min(1.68,t+.02),off(p){dust(p,8,soil(r),.5,1.1);rock(p,8,r,.055,2);leaves(p.clone().setY(I.h*.5),10);shake(.05)},air(q){leaves(q,2)},down(p){dust(p,10,soil(r),.55,1.4);rock(p,10,r,.06,2.1);leaves(p.clone().setY(I.h*.5),12);shake(.12)}})},
     /* Briar: his vines shoot over the ground past his place, take hold and pull him home, his heels plowing the earth */
-    vines(r){const{p,d,f,s,a}=start(),HOLD=.36,OFF=1.22,END=1.6,way=t=>{const k=clamp((t-HOLD)/(OFF-HOLD),0,1);return k<.3?k*k/.6/.85:k>.86?1-(1-k)**2/.28/.85:(k-.15)/.85*1+.0};clip('hauled',.2);
+    vines(r){const{p,d,f,s,a}=start(),HOLD=.36,OFF=1.22,END=1.6,way=t=>pull((t-HOLD)/(OFF-HOLD));clip('hauled',.2);
       // each of them from a place on him to one in the ground
-      [['pR_Arm',.62,.75],['pL_Arm',-.62,.75],['pTop',.12,1.15]].forEach(([b,x,far],i)=>{const g=h.clone().addScaledVector(s,x*.75).addScaledVector(f,far),R=rope(.05,MVINE),N=11,T0=i*.04;
+      [['pR_Arm',-1.25,.5],['pL_Arm',1.25,.5],['pTop',.12,1.15]].forEach(([b,x,far],i)=>{const g=h.clone().addScaledVector(s,x*.75).addScaledVector(f,far),R=rope(.07,MVINE),N=11,T0=i*.04;
         add(R.m,q=>{const t=q.t-T0,o=bone(b).addScaledVector(f,.06),e=EO(clamp(t/(HOLD-.06),0,1)),back=sstep(q.t,OFF+.02,OFF+.3),tip=o.clone().lerp(g,Math.max(.03,e)).setY(mix(o.y,-.05,e)+.75*Math.sin(Math.PI*e)*(1-e*.6)),taut=sstep(q.t,HOLD-.02,HOLD+.1),root=o.clone().lerp(g,back).setY(o.y*(1-back)-.12*back);
           R.set(u=>{const c=root.clone().lerp(tip,u),y=Math.sin(Math.PI*u);c.y+=y*((1-taut)*.22*Math.sin(u*9+t*14)-.1*taut*(1-back))+.02*y*taut*Math.sin(u*20+t*40);c.addScaledVector(s,y*.12*(1-taut)*Math.sin(u*7+t*11+i));return c});if(back>=1){R.g.dispose();return false}return true});
         later(HOLD-.03+T0,()=>{rock(g,5,r,.05,1.8);dust(g,4,soil(r),.36,.7)});later(OFF+.16,()=>{rock(g,3,r);dust(g,2,soil(r),.3,.5)})});
@@ -105,13 +107,13 @@ export default E=>{const{MATES,add,later,HOME,HOMEZ,put,squash,shake,heat,clip,s
         if(t>next&&t<OFF-.04){next=t+.055;const w=q.clone().addScaledVector(s,n++%2?.3:-.3);K.bits(w.setY(.06),1,()=>K.drop('slag',rr(.03,.06)),1.5);if(n%3===0)blaze(w.setY(.02).addScaledVector(f,-.3),rr(.22,.36),MFIRE.e,.45)}
         if(t>OFF+.06&&!go.up){go.up=1;clip('idle',.32)}land(t-OFF-.12,.045);return t<END},.3);go.up=0},
     /* Scorchwing: he beats his way up, flies home over the others and comes down on his place with his wings high */
-    soar(r){const{p,d,s,a}=start(),DOWN=1.26,END=1.78,TOP=1.35;clip('soar',.16);dust(p,10,soil(r),.55,1.5);for(let i=0;i<6;i++)later(i*.015,()=>{const g=i/6*TAU;blaze(p.clone().add(V(Math.cos(g)*.35,0,Math.sin(g)*.35)),rr(.34,.5),MFIRE.e,.5)});shake(.05);let next=.1,n=0,fold=0;
+    soar(r){const{p,d,s,a}=start(),DOWN=1.26,END=1.78,TOP=1.15;clip('soar',.16);dust(p,10,soil(r),.55,1.5);for(let i=0;i<6;i++)later(i*.015,()=>{const g=i/6*TAU;blaze(p.clone().add(V(Math.cos(g)*.35,0,Math.sin(g)*.35)),rr(.34,.5),MFIRE.e,.5)});shake(.05);let next=.1,n=0,fold=0;
       go(t=>{const u=clamp(t/DOWN,0,1),k=soft(clamp((u-.06)/.8,0,1)),q=p.clone().addScaledVector(d,k),y=TOP*Math.sin(Math.PI*u**.82)**.9;put(q.x,q.z,a*(1-k));I.lift(0,y,0,.1*Math.sin(TAU*u)*Math.sign(s.z||1));
         if(t>next&&u<.75){next=t+.06;blaze(bone(n++%2?'R_Claw':'pT4'),rr(.16,.28),MFIRE.e,.36,V(0,-.4,rnd(.3)))}
         if(t>DOWN-.24&&!fold){fold=1;clip('perch',.14)}return t<END},.3);
       later(DOWN,()=>{dust(h,10,soil(r),.52,1.4);rock(h,6,r);shake(.08)})},
     /* Pinchworth: he hurls his anchor back past his place, it bites, and the chain hauls him home on his hull */
-    anchor(r){const{p,d,f,s,a}=start(),THROW=.26,BITE=.54,OFF=1.32,END=1.75,g=h.clone().addScaledVector(f,.95).addScaledVector(s,.16),A=K.thing('anchor',.74),yaw=Math.atan2(-f.z,f.x),way=t=>{const k=clamp((t-BITE-.02)/(OFF-BITE-.02),0,1);return k<.3?k*k/.51:k>.86?1-(1-k)**2/.238:(k-.15)/.85};clip('tow',.14);
+    anchor(r){const{p,d,f,s,a}=start(),THROW=.26,BITE=.54,OFF=1.32,END=1.75,g=h.clone().addScaledVector(f,.95).addScaledVector(s,.16),A=K.thing('anchor',.74),yaw=Math.atan2(-f.z,f.x),way=t=>pull((t-BITE-.02)/(OFF-BITE-.02));clip('tow',.14);
       // the chain ends in the ring of the anchor
       const G=new T.Group(),L=Array.from({length:44},()=>{const m=new T.Mesh(GLINK,MIRON);m.castShadow=true;G.add(m);return m}),X=V(1,0,0),q1=new T.Quaternion(),q2=new T.Quaternion(),D=V();
       add(A,q=>{const t=q.t,u=clamp((t-THROW)/(BITE-THROW),0,1),o=sstep(t,OFF+.05,OFF+.36),c=bone('R_Claw');A.visible=true;A.rotation.set(0,yaw,0,'YXZ');if(u<=0){A.position.copy(c).add(V(0,-.3,0));A.scale.setScalar(.74*EO(clamp(t/.14,.02,1)))}else{A.scale.setScalar(.74);A.position.copy(c.add(V(0,-.3,0))).lerp(g,u);A.position.y=mix(A.position.y,0,u)*(1-u)+1.15*4*u*(1-u)*.6-.16*sstep(u,.85,1)-.9*o;A.rotation.z=-TAU*(1-u)*.9-.42*sstep(u,.6,1)}return o<1});
@@ -121,7 +123,7 @@ export default E=>{const{MATES,add,later,HOME,HOMEZ,put,squash,shake,heat,clip,s
       go(t=>{const k=way(t),q=p.clone().addScaledVector(d,k),on=sstep(t,BITE,BITE+.08)*(1-sstep(t,OFF-.08,OFF));seek(Math.min(1.73,t<OFF?t*1.02:1.35+(t-OFF)));put(q.x,q.z,a*(1-soft(k)));I.lift(0,.02*on*Math.abs(Math.sin(t*26)),0,.035*Math.sin(t*19)*on);
         if(t>next&&t<OFF-.03){next=t+.045;const w=q.clone().addScaledVector(s,n++%2?.36:-.36).setY(.04);drops(w,2,MDROP,.055,1,1.7);if(n%3===0)rock(w,1,r)}land(t-OFF,.04);return t<END},.3)},
     /* Glint: he pounds the floor, a slab breaks out of it under his feet and grinds home with him, and settles into the ground */
-    slab(r){const{p,d,f,s,a}=start(),HIT=.36,OFF=1.32,END=1.72,Y=.24,way=t=>ride((t-HIT-.08)/(OFF-HIT-.08)),B=new T.Group(),m=new T.Mesh(GSLAB,MSLAB);m.castShadow=m.receiveShadow=true;B.add(m);for(let i=0;i<4;i++){const c=K.piece('blue',rr(.16,.26),1.05),w=i*TAU/4+.7;c.position.set(Math.cos(w)*.82,-.12,Math.sin(w)*.72);c.rotation.set(Math.sin(w)*.6,i,-Math.cos(w)*.6);B.add(c)}
+    slab(r){const{p,d,f,s,a}=start(),HIT=.36,OFF=1.32,END=1.72,Y=.24,way=t=>ride((t-HIT-.08)/(OFF-HIT-.08)),B=new T.Group(),m=new T.Mesh(GSLAB,MSLAB);m.castShadow=m.receiveShadow=true;B.add(m);for(let i=0;i<4;i++){const c=K.piece('blue',rr(.34,.48),1.05),w=i*TAU/4+.7;c.position.set(Math.cos(w)*.86,-.1,Math.sin(w)*.74);c.rotation.set(Math.sin(w)*.6,i,-Math.cos(w)*.6);B.add(c)}
       clip('slab',.14);const high=t=>EO(clamp((t-HIT)/.16,0,1))*(1-sstep(t,OFF,OFF+.22));
       add(B,q=>{const t=q.t,e=high(t);B.visible=t>HIT;const z=p.clone().addScaledVector(d,way(t));B.position.copy(z).setY(Y*e-.3*(1-e)*sstep(t,OFF,OFF+.3)+.012*Math.sin(t*37)*e);B.rotation.set(.03*Math.sin(t*23)*e,a,(.07-.02*Math.sin(t*19))*e*Math.sign(-f.x||1));B.scale.set(.72+I.w,1,.7+I.w);return t<OFF+.32});
       later(HIT,()=>{rock(p,14,r,.065,2.4);dust(p,10,soil(r),.52,1.3);K.bits(p,5,()=>K.piece('blue',rr(.08,.14),1),1.8);shake(.12)});later(OFF+.08,()=>{rock(h,9,r,.055,1.8);dust(h,10,soil(r),.5,1.2);shake(.08)});let next=HIT+.12,n=0;
@@ -134,7 +136,7 @@ export default E=>{const{MATES,add,later,HOME,HOMEZ,put,squash,shake,heat,clip,s
       dust(p,6,soil(r),.42,1);later(DOWN,()=>{dust(h,7,soil(r),.44,1.1);bits(h.clone().setY(I.h*.5),5,GLEAF,MBLUE,.12,.9,1.1,2,{drag:2,life:1.3});shake(.045)});let up=0;
       go(t=>{const k=clamp((t-GO)/(DOWN-GO),0,1),e=mix(k,soft(k),.45),q=at(k<.001?0:e);put(q.x,q.z,a*(1-soft(k)));I.lift(0,tall(k)*(1-.0*e),0,.07*Math.sin(k*TAU*2));if(t>DOWN-.1&&!up){up=1;clip('idle',.26)}land(t-DOWN,.05);return t<END},.3)},
     /* Vane: he rises on two beats of his wings, folds them over his place and drops into it, blade first */
-    drop(r){const{p,d,a}=start(),TOP=.98,DOWN=1.16,END=1.76,Y=1.5;clip('rise',.14);bits(p.clone().setY(I.h*.6),6,GLEAF,MIVORY,.16,.9,1.1,1.8,{drag:2,tall:.5,life:1.5});dust(p,6,soil(r),.42,1);let next=.2;
+    drop(r){const{p,d,a}=start(),TOP=.98,DOWN=1.16,END=1.76,Y=1.25;clip('rise',.14);bits(p.clone().setY(I.h*.6),6,GLEAF,MIVORY,.16,.9,1.1,1.8,{drag:2,tall:.5,life:1.5});dust(p,6,soil(r),.42,1);let next=.2;
       go(t=>{const u=clamp((t-.08)/(TOP-.08),0,1),k=soft(clamp(u*1.04,0,1)),q=p.clone().addScaledVector(d,k),v=clamp((t-TOP)/(DOWN-TOP),0,1),y=Y*(Math.sin(Math.PI/2*u)**1.25+.05*Math.sin(u*TAU*2)*(1-u))*(1-v*v),z=t-DOWN;seek(Math.min(1.83,t));put(q.x,q.z,a*(1-k));I.lift(0,y-(z>0?.05*Math.exp(-6*z):.05*v),0);
         if(t>next&&u<.95){next=t+.12;bits(q.setY(y+I.h*.6),1,GLEAF,MIVORY,.15,.4,.3,1.6,{drag:1.8,life:1.5,light:1})}return t<END},.3);
       later(DOWN,()=>{rock(h,12,r,.06,2.2);dust(h,10,soil(r),.5,1.4);bits(h.clone().setY(I.h*.5),7,GLEAF,MIVORY,.15,1.1,1.3,1.9,{drag:2,life:1.4});E.halo(h.clone().setY(.12),1.5,.35,0xffd97a);shake(.12)})}
