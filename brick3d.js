@@ -1,6 +1,6 @@
 /* The look, the sound and the controls of Brick Club. How the balls fly, what they break and what everything costs is decided in brick-rules.js; this draws it. Everything is made in code. */
-import {THREE,K,V,clamp,mix,ease,near,turnTo,PI,TAU,J,any,seeded,FEET,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,moved,canvas,texture,matte,solid,shiny,wait,wave,myLook,classmate,arcade} from './grow-kit.js?v=202612252239';
-import {newGame,SHOP,KEYS,TIME,WALLS,PADY,FLOOR,PAD,BALL,BURNT} from './brick-rules.js?v=202612252239';
+import {THREE,K,V,clamp,mix,ease,near,turnTo,PI,TAU,J,any,seeded,FEET,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,moved,canvas,texture,matte,solid,shiny,wait,wave,myLook,classmate,arcade} from './grow-kit.js?v=202612252332';
+import {newGame,SHOP,KEYS,TIME,WALLS,PADY,FLOOR,PAD,BALL,BURNT} from './brick-rules.js?v=202612252332';
 
 const fmt=n=>n<1e4?Math.floor(n).toLocaleString('en-US'):n<1e6?(n/1e3).toFixed(n<1e5?1:0)+'K':(n/1e6).toFixed(n<1e7?2:1)+'M',tallNow=()=>innerWidth/innerHeight<.8,size=()=>tallNow()?[3.9,10.6]:[6,9.6];
 const A=await arcade({id:'brick3d',test:'BRICK',name:'Brick Club',intro:'Ten brick walls, four minutes. Bounce the balls off your trampoline to set them on fire, and buy more balls with every brick you break.',go:'Start bouncing',dark:'74,34,24',sky:'#f2c98c',fog:[50,120],light:['#fff6e6','#b98a62',1.9,'#fff2d8',2.0],shade:9,music:{speed:122,seed:63,calm:.25,chords:[[0,4,7,12],[7,11,14,19],[9,12,16,21],[5,9,12,17]]},

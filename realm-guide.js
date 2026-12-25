@@ -40,6 +40,7 @@ function rlGuideCall(p){const q=rlCallQ(p),R=rlUI();if(!q||RLPULL.el)return null
   if(!k)return R.v==='world'?null:{q:'.rlm-h [data-a="rlMenuX"]',t:'Back to Odette',k:'Escape'};
   if(k==='call')return rlGuideTo('summon')||{q:'#rlm-body [data-a="rlSummon"][data-v="1"]',t:'Call a champion'};
   const id=rlCallWho(p,q);
+  if(R.modal&&R.modal.t==='room')return{q:'.rl-room',t:'Choose who makes room',many:true};
   return rlGuideTo('heroes')||(R.hero&&R.hero!==id?{q:'[data-a="rlHeroBack"]',t:'Back to all champions',k:'Escape'}:!R.hero?{q:`#rlm-body [data-a="rlHero"][data-v="${id}"]`,t:'Pick '+RL_H[id].n}
     :k==='team'?{q:`#rlm-body [data-a="rlTeamToggle"][data-v="${q.id}"]`,t:'Add to your team'}:{q:'#rlm-body [data-a="rlTome"]',t:'Use an Experience Tome'})}
 // A Better Edge: to the piece, Upgrade, and out again when Bram has something to say

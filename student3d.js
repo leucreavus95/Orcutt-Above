@@ -4,7 +4,7 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {MeshoptDecoder} from './three-meshopt.js';
-import {makeFace,facePics} from './student-face.js?v=202612252239';
+import {makeFace,facePics} from './student-face.js?v=202612252332';
 const files={},file=u=>files[u]??=fetch(new URL(u,import.meta.url)).then(r=>{if(!r.ok)throw Error(u+' '+r.status);return r.arrayBuffer()}).catch(e=>{delete files[u];throw e});
 // the models are packed (tools/student/pack.mjs), so they need the decoder
 const parse=async u=>{const[b]=await Promise.all([file(u),MeshoptDecoder.ready]);return new Promise((a,n)=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(b.slice(0),'',a,n))};
@@ -181,10 +181,11 @@ export async function stage(box,look,opt={}){
   st.clips.idle.play();const C=R.domElement;C.style.cssText='display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab';C.setAttribute('role','img');C.setAttribute('aria-label','Your avatar. Drag to turn it.');box.append(C);
   C.onpointerdown=e=>{drag=e.clientX;turnTo=null;C.setPointerCapture(e.pointerId)};C.onpointermove=e=>{if(drag===null)return;yaw+=(e.clientX-drag)*.01;drag=e.clientX};C.onpointerup=C.onpointercancel=C.onlostpointercapture=()=>{drag=null};
   const draw=n=>{if(dead||!box.isConnected){raf=0;return}raf=requestAnimationFrame(draw);if(n-was<30)return;const dt=Math.min(.06,(n-was)/1000);was=n;const W=box.clientWidth,H=box.clientHeight;if(!W||!H)return;if(cam.aspect!==W/H||C.width!==Math.round(W*R.getPixelRatio())){R.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix()}
-    let f=to==='extra'&&back?[.62,2]:FR[to]||FR.body;const k=1-Math.exp(-dt*7),T=Math.tan(Math.PI/15);if(to==='body'||to==='bust'||to==='hat'||to==='head'){const far=st.reach(),low=f[0]-f[1]*T,top=Math.max(f[0]+f[1]*T,far.top+.03);f=[(low+top)/2,Math.max((top-low)/2/T,to==='head'?(far.side+.015)/T/Math.max(cam.aspect,.62):0)]}if(turnTo!==null){yaw+=(turnTo-yaw)*k;if(Math.abs(turnTo-yaw)<.01)turnTo=null}cur=cur.map((v,i)=>v+(f[i]-v)*k);st.mixer.update(dt);st.root.rotation.y=yaw;const d=cur[1]*Math.max(1,.62/cam.aspect);cam.position.set(0,cur[0]+d*.07,d);cam.lookAt(0,cur[0],0);R.render(S,cam)};
+    let f=to==='extra'&&back?[.62,2]:FR[to]||FR.body;const k=1-Math.exp(-dt*7),T=Math.tan(Math.PI/15);if(to==='body'||to==='bust'||to==='extra'||to==='hat'||to==='head'){const far=st.reach(),low=f[0]-f[1]*T,top=Math.max(f[0]+f[1]*T,far.top+.03);f=[(low+top)/2,Math.max((top-low)/2/T,to==='head'?(far.side+.015)/T/Math.max(cam.aspect,.62):0)]}if(turnTo!==null){yaw+=(turnTo-yaw)*k;if(Math.abs(turnTo-yaw)<.01)turnTo=null}cur=cur.map((v,i)=>v+(f[i]-v)*k);st.mixer.update(dt);st.root.rotation.y=yaw;const d=cur[1]*Math.max(1,.62/cam.aspect);cam.position.set(0,cur[0]+d*.07,d);cam.lookAt(0,cur[0],0);R.render(S,cam)};
+  const home=()=>{yaw=Math.atan2(Math.sin(yaw),Math.cos(yaw));turnTo=back?2.6:.35};   // to the side that shows the most
   const stop=()=>{dead=true;cancelAnimationFrame(raf);R.dispose();R.forceContextLoss();C.remove()};C.addEventListener('webglcontextlost',stop);raf=requestAnimationFrame(draw);
   // frame('body back') also turns it round, for things worn on the back
   // off the page the figure rests; wake() starts it again after it is put back
-  return{wake:()=>{if(!raf&&!dead){was=performance.now();raf=requestAnimationFrame(draw)}},dead:()=>dead,set:l=>st.set(l),frame:f=>{const b=/ back$/.test(f);to=f.split(' ')[0];if(b!==back){back=b;yaw=Math.atan2(Math.sin(yaw),Math.cos(yaw));turnTo=b?2.6:.35}},turn:y=>{yaw=y},stop,st,box,draw:()=>{was=-1e3;draw(performance.now())}};
+  return{wake:()=>{if(!raf&&!dead){was=performance.now();raf=requestAnimationFrame(draw)}},dead:()=>dead,set:l=>st.set(l),home,frame:f=>{const b=/ back$/.test(f);to=f.split(' ')[0];if(b!==back){back=b;home()}},turn:y=>{yaw=y},stop,st,box,draw:()=>{was=-1e3;draw(performance.now())}};
 }
 export {THREE};
