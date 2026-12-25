@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Wash Day. What the jet takes away and what gear costs is decided in wash-rules.js; this makes the shapes and draws them. Everything is made in code.
    Mud is a number at every corner of a shape (aDirt). The shapes are cut into small triangles so that the stripes you wash have clean edges. */
-import {THREE,K,V,clamp,mix,ease,near,turnTo,PI,TAU,J,any,seeded,FEET,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,moved,canvas,texture,matte,solid,shiny,wait,wave,myLook,classmate,arcade} from './grow-kit.js?v=202612251118';
-import {newGame,JOBS,SHOP,WIDE,DONE} from './wash-rules.js?v=202612251118';
+import {THREE,K,V,clamp,mix,ease,near,turnTo,PI,TAU,J,any,seeded,FEET,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,moved,canvas,texture,matte,solid,shiny,wait,wave,myLook,classmate,arcade} from './grow-kit.js?v=202612251143';
+import {newGame,JOBS,SHOP,WIDE,DONE} from './wash-rules.js?v=202612251143';
 
 /* ---------- the shapes ---------- */
 // cuts triangles until no side is longer than max

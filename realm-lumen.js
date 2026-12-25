@@ -104,7 +104,7 @@ Object.assign(RL_SIDE,{
  mirror:{n:'The Honest Mirror',d:['Fenn, the mirror maker in Sunspire, has a mirror he cannot sell. Ask him why.','Go to the mirror in the Prism Garden and beat your own team’s reflection.','Tell Fenn in Sunspire that you beat the mirror.'],at:'l3',rw:{xp:120,gems:80},open:(p,st)=>!!st.flags.met_ilse}});
 // which towers are left, in the journal and in the corner
 const _rlTideCluesL=rlTideClues;
-rlTideClues=function(p){_rlTideCluesL(p);const T=rlSt(p).side.tune;if(T&&T.s)RL_SIDE.tune.d[1]=`Tune the three towers. Each one wants two right answers. Still out of tune: ${RL_TUNE.filter((q,i)=>!T.t[i]).map(q=>q[1]).join(', ')}.`};
+rlTideClues=function(p){_rlTideCluesL(p);const T=rlSt(p).side.tune;if(T&&T.s)RL_SIDE.tune.d[1]=`Each tower wants two right answers. Still out of tune: ${RL_TUNE.map((q,i)=>T.t[i]?'':q[1]+((T.h||{})[i]?' (1 of 2)':'')).filter(Boolean).join(', ')}.`};
 RL_SPOTS.push((p,st,add)=>{if(!rlRegOpen(p,'l'))return;const M=rlMainNow(st),N=k=>({who:rlFolk(k),label:RL_CAST[k].n}),T=st.side.tune||{},Q=st.side.mirror||{};
   add('ilse',RL_SUNSPIRE.ilse,'npc',{...N('ilse'),mark:rlMark(M&&M.talk==='ilse'||rlSideOpen(p,'tune')&&T.s&&T.t.every(Boolean),rlSideOpen(p,'tune')&&!T.s)});
   add('fenn',RL_SUNSPIRE.fenn,'npc',{...N('fenn'),mark:rlMark(rlSideOpen(p,'mirror')&&Q.won,rlSideOpen(p,'mirror')&&!Q.s)});
@@ -118,7 +118,7 @@ RL_TOUCH.ilse=(p,st)=>{const M=rlMainNow(st),T=st.side.tune||(st.side.tune={});
   else rlSays(p,'ilse','ilse');
   rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}};
 RL_TUNE.forEach(([,name],i)=>RL_TOUCH['tune'+i]=(p,st)=>{const T=st.side.tune;if(!T||!T.s||T.done||T.t[i])return{ok:false};
-  const left=Math.ceil(((T.w||{})[i]-Date.now())/1000);if(left>0)return{ok:false,msg:`The tower is still ringing from the wrong note. Wait ${left} seconds, or try another one.`};
+  const left=Math.ceil(((T.w||{})[i]-Date.now())/1000);if(left>0)return{ok:false,msg:`The tower is still ringing from the wrong note. Wait ${left} second${left===1?'':'s'}${T.t.some((v,j)=>!v&&j!==i)?', or try another one':''}.`};
   const s=S(ui.sId),ask=n=>rlScene({q:genQuestion((C(s.classId)||{level:2}).level),who:n?'One more, to hold the note':'The tower hums a sum',end:ok=>{p.math.tot++;if(ok){p.math.ok++;rlQ(p,'math',{});if(n){T.t[i]=1;rl3dSay('The note is right, and it holds. '+(T.t.every(Boolean)?'All three towers sing again. Tell Ilse.':'The tower sings.'))}else{(T.h||(T.h={}))[i]=1;ask(1)}}
     else{(T.w||(T.w={}))[i]=Date.now()+20000;rl3dSay(n?'The first note holds. Give the tower a moment, then try the second one.':'The note slips away. Give the tower a moment, then try again.')}rlSave(ui.sId);rl3dPush()}});
   ask((T.h||{})[i]?1:0);rlSceneShow();return{ok:true}});
