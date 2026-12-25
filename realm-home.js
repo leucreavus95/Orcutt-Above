@@ -11,7 +11,7 @@
    Nice house stamps are stamps/{isle}_{sid}: {isle, classId, owner, sid, to, wk, t}: whose houses a student stamped this week.
    ================================================================ */
 const RLHM={open:false,list:[],on:'',st:'',un:null,busy:false,mod:null,load:null,wrap:null,f:null,news:'',told:'',st2:'',stamps:[],un2:null};
-const rlHmMods=()=>RLHM.mod?Promise.resolve(RLHM.mod):RLHM.load??=Promise.all([import('./realm-plots.js?v=202612250241'),import('./realm-island.js?v=202612250241')]).then(([P,I])=>RLHM.mod={P,I}).catch(e=>{RLHM.load=null;throw e});
+const rlHmMods=()=>RLHM.mod?Promise.resolve(RLHM.mod):RLHM.load??=Promise.all([import('./realm-plots.js?v=202612250430'),import('./realm-island.js?v=202612250430')]).then(([P,I])=>RLHM.mod={P,I}).catch(e=>{RLHM.load=null;throw e});
 // school breaks are kept as one flat list, from, to, from, to... The last "to" is 0 while the break is on
 const rlHmBreaks=()=>{const b=rlCfg().breaks||[],L=[];for(let i=0;i<b.length;i+=2)L.push([b[i],b[i+1]||null]);return L};
 const rlHmBreakOn=()=>{const b=rlHmBreaks();return!!b.length&&b.at(-1)[1]===null};
@@ -37,7 +37,9 @@ function rlHmTally(sid){const wk=rlOrdWeek(),at=new Map(RLHM.list.filter(d=>d.ho
 // gives a stamp to the house on this plot, or takes it back. '' when it is saved, or the reason why not
 async function rlHmStamp(sid,plot){const s=S(sid),isle=rlHmIsle(s.classId),d=RLHM.list.find(x=>x.isle===isle&&x.plot===plot);if(!d||!d.house)return'There is no house here any more.';if(d.sid===sid)return'You can’t stamp your own house.';if(RLHM.st2!=='on')return'Stamps don’t work right now. Try again later.';
   const was=rlHmTally(sid).mine,to=was.includes(d.sid)?was.filter(x=>x!==d.sid):[...was,d.sid].slice(-48),id=isle+'_'+sid,doc={isle,classId:s.classId,owner:rlMkLive()?LIVE.owner:'',sid,to,wk:rlOrdWeek(),t:Date.now()};
-  try{if(rlMkLive())await LIVE.db.doc('stamps/'+id).set(doc);else{const all=rlLocal.all('stamps');all[id]=doc;rlLocal.put('stamps',all);RLHM.stamps=[...RLHM.stamps.filter(x=>x.sid!==sid),doc];rlHmPush()}return''}
+  if(rlMkLive()&&LINE.lost)return'No internet connection. Stamp this house when it’s back.';
+  // without a line this waits, so after a moment the student hears that it is still on its way
+  try{if(rlMkLive()){const sent=LIVE.db.doc('stamps/'+id).set(doc);sent.catch(e=>console.warn('Stamp',e));if(await Promise.race([sent.then(()=>0),new Promise(ok=>setTimeout(ok,6000,1))]))return'The internet is slow right now. Your stamp is saved as soon as it gets through.'}else{const all=rlLocal.all('stamps');all[id]=doc;rlLocal.put('stamps',all);RLHM.stamps=[...RLHM.stamps.filter(x=>x.sid!==sid),doc];rlHmPush()}return''}
   catch(e){console.warn('Stamp',e);return'That did not go through. Check your connection and try again.'}}
 // is this plot free again because nobody paid for two weeks?
 const rlHmLapsed=(d,now=Date.now())=>RLHM.mod.P.upkeep({plot:d.plot,until:d.until},now,rlHmBreaks()).lost;
@@ -91,7 +93,7 @@ async function rlHmGo(){const s=S(ui.sId),p=P_();if(!s||!p||RLHM.open)return;
   if(RLHM.open||ui.mode!=='student'||ui.sTab!=='realm')return;Object.assign(rlUI(),{v:'world',modal:null,node:null});RLHM.open=true;await rlHmCheck();render()}
 function rlHmLeave(){if(!RLHM.open)return;RLHM.open=false;const c=RlComic.get('island');if(c)c.drop();if(RLHM.wrap)RLHM.wrap.remove();RLHM.wrap=RLHM.f=null;window.__rlHome=null;render()}
 function rlHmMount(){if(RLHM.wrap)return;const sid=ui.sId;
-  window.__rlHome={data:rlHmData,sound:()=>rlSoundNow(),step:(kind,arg)=>rlHmStep(sid,kind,arg),stamp:plot=>rlHmStamp(sid,plot),leave:rlHmLeave,
+  window.__rlHome={data:rlHmData,sound:()=>rlSoundNow(),line:()=>LINE.lost,step:(kind,arg)=>rlHmStep(sid,kind,arg),stamp:plot=>rlHmStamp(sid,plot),leave:rlHmLeave,
     ready:()=>new Promise(ok=>{const t0=Date.now(),t=setInterval(()=>{if(RLHM.st==='on'||RLHM.st==='off'||Date.now()-t0>12000){clearInterval(t);ok(RLHM.st==='on')}},60)})};
   const w=RLHM.wrap=document.createElement('div');w.className='rl-home';const f=RLHM.f=document.createElement('iframe');f.title='The housing island in 3D';f.onload=()=>{try{f.focus()}catch(e){}};w.append(f);document.body.appendChild(w);
   rlFrame(f,'island3d.html?v='+(typeof siteV==='function'?siteV():''),{id:'island',name:'The island',open:()=>RlComic.open('island',{label:'The housing island'}).set(.1),back:['Back to the Realm',rlHmLeave]})}

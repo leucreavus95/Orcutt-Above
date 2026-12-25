@@ -115,7 +115,7 @@ const rlMatFrom=k=>{if(RL_ANY[k])return RL_ANY[k].from;const M=RL_MAT[k];if(M.t=
 
 /* ---------- the piece in 3D on the crafting screen ---------- */
 // <rl-piece o="...">: shows its flat picture until the 3D one is ready, and keeps it where there is no 3D
-customElements.define('rl-piece',class extends HTMLElement{connectedCallback(){import('./realm-bench3d.js?v=202612250241').then(m=>this.isConnected&&m.showPiece(this,JSON.parse(this.getAttribute('o')))).catch(()=>{})}});
+customElements.define('rl-piece',class extends HTMLElement{connectedCallback(){import('./realm-bench3d.js?v=202612250430').then(m=>this.isConnected&&m.showPiece(this,JSON.parse(this.getAttribute('o')))).catch(()=>{})}});
 
 /* ---------- the workbench ---------- */
 const rlSt1=(k,v)=>`${RL_STAT[k].n} +${v}${RL_STAT[k].p?'%':''}`;
@@ -219,8 +219,8 @@ function rlAskHTML(p){const M=rlUI().modal,b=p.bench,ok=M.pick!=null&&M.q.choice
 // top row: battle gear. Bottom row: necklace, belt, both earrings, both rings
 // where a piece goes on a champion: its own place, or for earrings and rings the empty or weaker one
 function rlPlaceFor(p,id,g){const fit=RL_SLOTS.map((s,i)=>i).filter(i=>RL_SLOTS[i].fit.includes(g.s)),h=p.heroes[id],w=i=>{const o=p.gear.find(x=>x.i===h.g[i]);return o?1+RL_GRAR.indexOf(o.r)*20+o.lv:0};return fit.find(i=>h.g[i]===g.i)??fit.sort((a,b)=>w(a)-w(b))[0]}
-// a champion's power if they wore the piece, against now
-function rlGain(p,id,g){const h=p.heroes[id],keep=h.g,a=rlPower(rlHeroStats(p,id));h.g=[...keep];h.g[rlPlaceFor(p,id,g)]=g.i;const b=rlPower(rlHeroStats(p,id));h.g=keep;return Math.round(b-a)}
+// a champion's power if they wore the piece, against now. at: the place it goes to, if the student chose one
+function rlGain(p,id,g,at){const h=p.heroes[id],keep=h.g,a=rlPower(rlHeroStats(p,id));h.g=[...keep];h.g[at==null?rlPlaceFor(p,id,g):at]=g.i;const b=rlPower(rlHeroStats(p,id));h.g=keep;return Math.round(b-a)}
 // the best spare gear for a champion. Pieces others wear stay with them; finishing a set's 4 or 6 counts as extra power
 function rlBestFor(p,id){const h=p.heroes[id],keep=h.g,G=new Map(p.gear.map(g=>[g.i,g])),pool=p.gear.filter(g=>{const o=rlOwner(p,g.i);return!o||o===id});
   const score=()=>{const n={};for(const i of h.g){const g=G.get(i);if(g&&RL_SETS[g.set].reg)n[g.set]=(n[g.set]||0)+1}let k=1;for(const s in n)k+=n[s]>=6?.12:n[s]>=4?.05:0;return rlPower(rlHeroStats(p,id))*k};
@@ -365,6 +365,9 @@ rl-piece{position:absolute;left:18%;right:18%;top:4%;bottom:4%;display:grid;plac
 .rl-gi .gm{fill:color-mix(in srgb,var(--sc) 30%,#fff);stroke:#17121f;stroke-width:1.2;paint-order:stroke}.rl-gi .gm .k{fill:#17121f;stroke:none}
 .rl-sub{display:flex;justify-content:space-between;align-items:center;gap:8px}
 @media(max-width:900px){.rl-sim{grid-template-columns:minmax(0,1fr);gap:12px}.rl-bpieces{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}.rl-sim .rl-bpiece{padding:5px 2px;font-size:11px}.rl-sim .rl-btile{width:min(44px,90%)}.rl-plate{height:280px}.rl-go{position:sticky;bottom:0}}
+/* an upright screen: Track and Craft stay at the lower edge, and nothing shows through or below them */
+@media(max-width:900px) and (min-height:501px){.rl-go{bottom:-20px;z-index:2;padding:8px 0 20px;background:#13111f}}
+@media(max-width:380px){.rl-wrow{grid-template-columns:40px minmax(0,1fr) 92px;gap:8px}.rl-wrow .rl-pframe{width:40px}.rl-wname b{font-size:15px}}
 @media(max-width:600px){.rl-bmodal{position:relative}.rl-bhead h3{width:100%}.rl-bhead>.btn{position:absolute;right:14px;top:14px}.rl-btabs{width:100%;flex-wrap:wrap}.rl-btabs .pill{flex:1 0 30%;padding-inline:4px;font-size:12px;justify-content:center;text-align:center;white-space:nowrap}}
 @media(max-width:600px){.rl-bdr{grid-template-columns:56px 14px 56px minmax(0,1fr);gap:8px}.rl-bdgo{grid-column:1/-1}.rl-bds{flex:1;width:auto}.rl-bdgo .btn{min-width:112px}.rl-bregs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;flex:none}.rl-bregs .pill{flex:none}}
 `;document.head.appendChild(st)})();
