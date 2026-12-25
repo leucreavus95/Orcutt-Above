@@ -6,14 +6,15 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {makeFire} from './realm-fire.js?v=202612250211';
-import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612250211';
-import {GATEWAY,offLeaf} from './realm-village.js?v=202612250211';
-import {fuse,inTurn,waitingTurns,turnUsed,turnDone} from './realm-light.js?v=202612250211';
-import {darkOf,hushModel} from './realm-dark.js?v=202612250211';
-import {coldOf,fireBowl} from './realm-cold.js?v=202612250211';
-import {goalsOf} from './realm-campgoals.js?v=202612250211';
-import {shelvesOf} from './realm-shelves.js?v=202612250211';
+import {rigSheep,stepSheep} from './realm-sheep.js?v=202612250241';
+import {makeFire} from './realm-fire.js?v=202612250241';
+import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612250241';
+import {GATEWAY,offLeaf} from './realm-village.js?v=202612250241';
+import {fuse,inTurn,waitingTurns,turnUsed,turnDone} from './realm-light.js?v=202612250241';
+import {darkOf,hushModel} from './realm-dark.js?v=202612250241';
+import {coldOf,fireBowl} from './realm-cold.js?v=202612250241';
+import {goalsOf} from './realm-campgoals.js?v=202612250241';
+import {shelvesOf} from './realm-shelves.js?v=202612250241';
 // what the gate doors are dyed with, by land
 const DOOR={g:'#ffffff',e:'#b08a80',t:'#cfe0dc',l:'#ffe2ac',d:'#a99cc8',s:'#cfe0f0',a:'#e8b890'};
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -361,10 +362,9 @@ export function makeCamps(A,spots){
     else if(s.kind==='fold'){T.r=0;const F=A.person(A.data().story.camps.g2.who);F.position.set(5,A.heightAt(x+5,z+1)-y,1);g.add(F);T.who=[x+5,z+1,'hazel','Hazel'];const m=markOver('!');m.position.x=5;m.position.z=1;m.position.y+=F.position.y;g.add(m);const L=sign('Hazel’s fold','','#ffd96a',3);L.position.set(0,3.4,0);g.add(L);
       const rails=[];for(let i=0;i<14;i++){const a=i/14*6.28+.2;if(Math.abs(wrap(a-1.6))<.35)continue;const X=Math.sin(a)*4.4,Z=Math.cos(a)*4.4;rails.push([X,A.heightAt(x+X,z+Z)-y-.08,Z,a]);T.solids.push(A.solidB(x+X,z+Z,2,.25,a))}
       real(g,'pc-fence',{then:e=>{const q=new THREE.InstancedMesh(e.geometry,e.material,rails.length),o=new THREE.Object3D();rails.forEach(([a,b,c,r],i)=>{o.position.set(a,b,c);o.rotation.y=r;o.scale.set(.93,.8,.8);o.updateMatrix();q.setMatrixAt(i,o.matrix)});q.castShadow=q.receiveShadow=true;e.parent.add(q);e.removeFromParent()}});
-      // down: how far the head is lowered to the grass, 0 to 1. The neck bends in a second shape of the same model
       T.mark=sign('This one?','','#ffd96a',1.7);T.mark.visible=false;g.add(T.mark);
       T.sheep=[0,1,2,3,4].map(i=>{const w=i===s.wolf,q=new THREE.Group(),a=i/5*6.28,S={q,x:Math.sin(a)*2.1,z:Math.cos(a)*2.1,yaw:a*2,w,t:Math.random()*6,down:0};g.add(q);
-        real(q,w?'side-wolfsheep':'side-sheep',{col:[1.35,1.33,1.3],then:e=>{if(w)return;const b=e.geometry;if(!b.morphAttributes.position){const P=b.attributes.position,M=new Float32Array(P.count*3);for(let i=0;i<P.count;i++){const X=P.getX(i),Y=P.getY(i),Z=P.getZ(i),k=Math.max(0,Math.min(1,(Z-.12)/.34))*Math.max(0,Math.min(1,(Y-.5)/.2)),r=1.25*k*k*(3-2*k),u=Y-.66,v=Z-.2;M[i*3]=X;M[i*3+1]=.66+u*Math.cos(r)-v*Math.sin(r);M[i*3+2]=.2+v*Math.cos(r)+u*Math.sin(r)}b.morphAttributes.position=[new THREE.BufferAttribute(M,3)]}e.updateMorphTargets();S.m=e}});return S})}
+        real(q,w?'side-wolfsheep':'side-sheep',{col:[1.35,1.33,1.3],then:e=>rigSheep(THREE,S,e)});return S})}
     else if(s.kind==='bell'){T.r=0;real(g,'maze-t-bellframe');const b=new THREE.Group();b.position.set(0,2.5,.06);real(b,'maze-t-bell',{col:DYE[s.name],s:1.3,at:[0,-1.11,0]});real(b,'maze-t-clapper',{s:.62,at:[0,-1.24,0]});g.add(b);T.bell=b;if(s.on)T.swing=2.5;T.solids.push(A.solidC(x,z,.55),A.solidC(x-1,z,.25),A.solidC(x+1,z,.25))}
     else if(s.kind==='glint'){T.r=0;const m=new THREE.MeshBasicMaterial({color:'#fff3b0',transparent:true,depthWrite:false,side:THREE.DoubleSide});T.glint=new THREE.Group();T.glint.visible=false;for(let i=0;i<2;i++){const q=new THREE.Mesh(new THREE.CircleGeometry(.5,4),m);q.scale.set(.28,1,1);q.rotation.z=i*Math.PI/2;T.glint.add(q)}T.glint.position.set(-.17,.95,.1);g.add(T.glint);real(g,'side-sandmound',{col:[1.35,1.3,1.25],at:[0,-.05,0]})}
     else if(s.kind==='spire'){T.r=0;real(g,'side-spire');
@@ -502,10 +502,7 @@ export function makeCamps(A,spots){
       // Dot, who has a model of her own: like the villagers she turns to the student only while they talk
       if(T.own){const M=T.own.userData.model;if(d>5.5)T.talk=false;if(M){M.yaw+=wrap((T.talk?Math.atan2(me.x-T.x,me.z-T.z):0)-M.yaw)*Math.min(1,dt*4);A.modelAnim(M,'pose',1);A.modelTurn(M,dt);M.mx.update(dt)}}
       if(T.mon){const M=T.mon.userData.model;if(M){M.yaw+=wrap(Math.atan2(me.x-T.x,me.z-T.z)-M.yaw)*Math.min(1,dt*4);A.modelAnim(M,'pose',1);A.modelTurn(M,dt);M.mx.update(dt)}else T.mon.position.y=Math.abs(Math.sin(now*.004))*.12}
-      if(T.sheep)for(const q of T.sheep){q.t+=dt;const k=q.t%7;if(k<2){q.x+=Math.sin(q.yaw)*dt*.5;q.z+=Math.cos(q.yaw)*dt*.5;if(Math.hypot(q.x,q.z)>3)q.yaw=Math.atan2(-q.x,-q.z)+Math.random()-.5}else if(k-dt<2)q.yaw+=Math.random()*2-1;
-        // real sheep put their heads down to graze; the wolf never does
-        const want=!q.w&&k>2.4?1:0;q.down+=(want-q.down)*Math.min(1,dt*3);if(q.m)q.m.morphTargetInfluences[0]=q.down;for(const o of T.sheep){const u=q.x-o.x,v=q.z-o.z,m=Math.hypot(u,v);if(o!==q&&m<1.5&&m>.01){q.x+=u/m*dt*.8;q.z+=v/m*dt*.8}}
-        q.q.position.set(q.x,A.heightAt(T.x+q.x,T.z+q.z)-T.g.position.y+(k<2?Math.abs(Math.sin(q.t*8))*.03:0),q.z);q.q.rotation.y=q.yaw}
+      if(T.sheep)stepSheep(T.sheep,dt,(x,z)=>A.heightAt(T.x+x,T.z+z)-T.g.position.y);
       // the sheep the student stands closest to wears a sign, and stopping there asks about it. Walking past one asks nothing, and after an answer it takes a step before the next question
       if(T.sheep){const far=q=>Math.hypot(T.x+q.x-me.x,T.z+q.z-me.z);if(!quiet){const q=T.sheep.reduce((a,b)=>far(b)<far(a)?b:a);T.near=far(q)<1.35?q:null;if(T.asked&&Math.hypot(me.x-T.asked[0],me.z-T.asked[1])>.6)T.asked=null;
           if(T.near&&!T.asked&&speed<.3){T.asked=[me.x,me.z];B.touch('sheep'+T.sheep.indexOf(q))}}
