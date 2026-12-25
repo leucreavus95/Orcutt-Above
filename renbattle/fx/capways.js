@@ -38,6 +38,7 @@ const BARK=canvasTex(64,(x,n)=>{x.fillStyle='#7a5138';x.fillRect(0,0,n,n);for(le
 // Pinchworth's chain: links of dark iron
 const GLINK=new T.TorusGeometry(.052,.017,6,12).scale(1.45,1,1),MIRON=flat('#6a6672',{roughness:.5,metalness:.3});
 // Glint's slab: a plate broken out of the quarry floor, its top flat, its edges rough, crystals in its rim
+const GFOAM=new T.IcosahedronGeometry(1,2);
 const GSLAB=(()=>{const N=11,R=Array.from({length:N},(_,i)=>.86+.2*Math.sin(i*2.7)*Math.cos(i*1.3)),P=[],a=(i,r,y)=>{const w=i%N/N*TAU;return[Math.cos(w)*R[i%N]*r*1.12,y+.02*Math.sin(i%N*3.1),Math.sin(w)*R[i%N]*r]};for(let i=0;i<N;i++){const t=a(i,.9,0),t2=a(i+1,.9,0),e=a(i,1,-.07),e2=a(i+1,1,-.07),b=a(i,.72,-.26),b2=a(i+1,.72,-.26);P.push([0,.015,0],t2,t,t,t2,e2,t,e2,e,e,e2,b2,e,b2,b)}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P.flat(),3));g.computeVertexNormals();return g})(),MSLAB=flat('#a98f66',{flatShading:true,side:T.DoubleSide});
 // Shrill's notes: a round head, a stem and a flag, or two heads under one bar. Gold like his collar
@@ -52,10 +53,13 @@ export default E=>{const{MATES,add,later,HOME,HOMEZ,put,squash,shake,heat,clip,s
   // a short settling after he has come down, z seconds ago
   const land=(z,k=.07)=>{if(z>0){const b=k*Math.exp(-9*z)*Math.sin(z*24);squash(1+b*.5,1-b,1+b*.5,0)}};
   // someone who rides a wave home. UP: it lifts him, OFF: it sets him down
-  function surf(r,o){const{p,d,f,s,a}=start(),UP=.3,OFF=1.3,END=1.72,W=wave(o.col,o.mat),H=o.high,L=o.wide,yaw=Math.atan2(-f.z,f.x),way=t=>ride((t-UP*.6)/(OFF-UP*.6)),at=k=>p.clone().addScaledVector(d,k).addScaledVector(s,.1*Math.sin(k*TAU)*Math.sin(Math.PI*k));clip(o.clip,.22);
+  // foam along the foot of a wave W, all the way round, in uneven heaps; it hides where the wave meets the floor. k: how much of it there is
+  function foam(W,L,c){const N=84,m=new T.InstancedMesh(GFOAM,flat(c,{roughness:.55}),N),x=W.g.attributes.position,F=Array.from({length:N},(_,i)=>{const b=i<54;return{row:b?0:NU,z:b?rr(.02,.98):rr(.04,.96),r:rr(.05,.09)+(i%5?0:rr(.03,.07)),a:rr(0,TAU),v:rr(4,8),out:rr(-.05,.1)*(b?-1:1),sx:rr(1,1.7),up:rr(0,.5)}}),o=new T.Object3D(),v=V(),w=V();m.castShadow=m.receiveShadow=true;m.frustumCulled=false;
+    return{m,set(t,k){W.m.updateMatrix();w.set(1,0,0).applyQuaternion(W.m.quaternion);F.forEach((e,i)=>{const y=clamp(e.z,0,1)*NV,j=Math.min(NV-1,y|0),u=y-j,n=e.row*(NV+1)+j;v.set(mix(x.getX(n),x.getX(n+1),u),0,mix(x.getZ(n),x.getZ(n+1),u)).applyMatrix4(W.m.matrix).addScaledVector(w,e.out);const s=e.r*L*Math.min(1,k*1.4)*(1+.28*Math.sin(e.a+t*e.v))+1e-4;o.position.set(v.x,s*e.up,v.z);o.scale.set(s*e.sx,s*.8,s*1.2);o.rotation.y=e.a;o.updateMatrix();m.setMatrixAt(i,o.matrix)});m.instanceMatrix.needsUpdate=true},end(){m.material.dispose();m.dispose()}}}
+  function surf(r,o){const{p,d,f,s,a}=start(),UP=.3,OFF=1.3,END=1.72,W=wave(o.col,o.mat),H=o.high,L=o.wide,S=foam(W,L,o.foam),yaw=Math.atan2(-f.z,f.x),way=t=>ride((t-UP*.6)/(OFF-UP*.6)),at=k=>p.clone().addScaledVector(d,k).addScaledVector(s,.1*Math.sin(k*TAU)*Math.sin(Math.PI*k));clip(o.clip,.22);
     const high=t=>EO(clamp((t-.04)/UP,0,1))*(1-sstep(t,OFF-.04,OFF+.26));
     // it goes on a little, breaks behind his place and runs out
-    prop(W.m,q=>{const t=q.t,k=high(t),on=t>OFF?.5*EO(clamp((t-OFF)/.4,0,1)):0;W.m.visible=k>.01;W.m.position.copy(at(way(t))).addScaledVector(f,.16+on);W.m.rotation.y=yaw;W.m.scale.set(.62*L*(1+.25*(1-k)),Math.max(.001,H*k*(1+.04*Math.sin(t*9))),L*(.7+.3*k)*(1+.25*sstep(t,OFF,OFF+.3)));W.set(t);if(t>OFF+.28){W.g.dispose();W.m.material.dispose();return false}return true});
+    prop(W.m,q=>{const t=q.t,k=high(t),on=t>OFF?.5*EO(clamp((t-OFF)/.4,0,1)):0;W.m.visible=k>.01;W.m.position.copy(at(way(t))).addScaledVector(f,.16+on);W.m.rotation.y=yaw;W.m.scale.set(.62*L*(1+.25*(1-k)),Math.max(.001,H*k*(1+.04*Math.sin(t*9))),L*(.7+.3*k)*(1+.25*sstep(t,OFF,OFF+.3)));W.set(t);S.set(t,k);if(t>OFF+.28){S.gone=true;W.g.dispose();W.m.material.dispose();return false}return true});prop(S.m,()=>{if(S.gone)S.end();return!S.gone});
     o.begin(p);let next=.25,n=0;later(OFF+.02,()=>o.end(h));
     go(t=>{const k=way(t),q=at(k),e=high(t),z=t-OFF-.2;put(q.x,q.z,a*(1-soft(k)));I.lift(0,H*.86*e+.03*e*Math.sin(t*9),0,.06*Math.sin(t*5)*e);if(t>next&&t<OFF-.05){next=t+.09;o.trail(q,f,s,n++)}if(z>0)land(z,.05);return t<END},.3)}
   // someone who leaps home. GO: he leaves the ground, LAND: he is down, up: how high
@@ -80,10 +84,10 @@ export default E=>{const{MATES,add,later,HOME,HOMEZ,put,squash,shake,heat,clip,s
       if(!X)return;add(new T.Object3D(),e=>{const q=E.here().p.setY(0),c=E.clock();if(e.t>.1&&c<was&&X[0])X[0](q);was=c;if(X[1]&&e.t>.12&&e.t>next){next=e.t+X[1];n++;X[2](q)}return e.t<time&&!E.dead()})},
 
     /* Puddle: a swell of pond slime comes up under him and carries him home */
-    pond(r){surf(r,{clip:'surf',col:SLIME,mat:{roughness:.32},high:.52,wide:.86,begin(p){K.pour(p,'slime',.62,.3,7);dust(p,5,soil(r),.4,.8)},trail(q,f,s,n){if(n%2)K.pour(q.clone().addScaledVector(f,-.42).addScaledVector(s,rnd(.3)),'slime',rr(.2,.3),.12,2);K.bits(q.clone().addScaledVector(f,.55).setY(.5),1,()=>K.drop('slime',rr(.03,.06)),1.2)},
+    pond(r){surf(r,{clip:'surf',col:SLIME,mat:{roughness:.32},foam:'#7fd63e',high:.52,wide:.86,begin(p){K.pour(p,'slime',.62,.3,7);dust(p,5,soil(r),.4,.8)},trail(q,f,s,n){if(n%2)K.pour(q.clone().addScaledVector(f,-.42).addScaledVector(s,rnd(.3)),'slime',rr(.2,.3),.12,2);K.bits(q.clone().addScaledVector(f,.55).setY(.5),1,()=>K.drop('slime',rr(.03,.06)),1.2)},
       end(p){K.pour(p,'slime',.8,.34,10);shake(.06)}})},
     /* Ness: he rides his own wave home like a surfer */
-    surf(r){surf(r,{clip:'surf',col:WATER,mat:{roughness:.28},high:.62,wide:1,begin(p){drops(p,12);dust(p,5,soil(r),.4,.8)},trail(q,f,s,n){drops(q.clone().addScaledVector(f,.5).addScaledVector(s,rnd(1.2)).setY(.6),2,MDROP,.05,.7,1.2);drops(q.clone().addScaledVector(f,-.5).addScaledVector(s,n%2?.4:-.4),1,MDROP,.05,.6,1.1)},
+    surf(r){surf(r,{clip:'surf',col:WATER,mat:{roughness:.28},foam:'#eefbff',high:.62,wide:1,begin(p){drops(p,12);dust(p,5,soil(r),.4,.8)},trail(q,f,s,n){drops(q.clone().addScaledVector(f,.5).addScaledVector(s,rnd(1.2)).setY(.6),2,MDROP,.05,.7,1.2);drops(q.clone().addScaledVector(f,-.5).addScaledVector(s,n%2?.4:-.4),1,MDROP,.05,.6,1.1)},
       end(p){drops(p.clone().setY(.2),16,MDROP,.07,1.7,2.3);shake(.06)}});
       const p=E.here().p.setY(0),d=h.clone().sub(p),w=ribbon([p.clone(),p.clone().addScaledVector(d,.33).add(V(0,0,.05)),p.clone().addScaledVector(d,.66).add(V(0,0,-.05)),h.clone()],.4,MWET);add(w.m,q=>{const a=sstep(q.t,1,2),b=ride((q.t-.2)/1.1);w.set(Math.min(.985,a),Math.max(.012,b));if(a>=1){w.g.dispose();return false}return true})},
     /* Mossback: one long bound home, leaves flying, and he lands on his knuckles */

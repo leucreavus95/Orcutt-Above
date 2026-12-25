@@ -84,6 +84,13 @@ export default E=>{const{MATES,add,later,HOME,HOMEZ,put,here,squash,shake,heat,c
       L=(close?[[1.25,-.25],[1.5,.18],[1.42,.5],[1.02,.78],[.5,.84],[.12,.66]]:[[.55,-.25],[.8,.2],[1.05,.45],[1.5,.52],[1.95,.36],[2.2,.02]]).map(([r,y],j)=>{const b=a+lean*j/5;const w=j&&j<5?rnd(.16):0,v=j&&j<5?rnd(.2):0;return V(p.x+Math.cos(b+v)*W*(r+w),y*H*k,p.z+Math.sin(b+v)*W*(r+w))}),
       r=root(L,rr(.085,.115),.72),d=i%3*.04;
       add(r.m,f=>{const t=f.t-t0-d,u=EO(clamp(t/up,0,1)),o=clamp((t-life)/.34,0,1);r.m.visible=t>0;if(t>0)r.set(-.6,Math.max(.03,u*(1-o*o)));if(down)r.m.position.y=-down(f.t);if(o>=1||down&&r.m.position.y<-H){r.g.dispose();return false}return true})}}
+  // where the others stand close (an upright phone) his long tail has no room for a turn: there the tide takes him home, coiled up as he stands, straight through the gap
+  function ebb(o,p,d,s0){const f=d.clone().normalize(),UP=.2,OFF=1.4,END=1.75,way=t=>{const k=clamp((t-UP*.5)/(OFF-UP*.5),0,1);return k*k*(3-2*k)*.75+k*.25},on=k=>p.clone().addScaledVector(d,k).addScaledVector(s0,.05*Math.sin(k*TAU)),
+      r=ribbon([p.clone().addScaledVector(f,-.45),on(.25),on(.5),on(.75),h.clone().addScaledVector(f,.35)],.62,MWET);clip('idle',.25);let wet=.05,n=0;
+    add(r.m,g=>{const a=sstep(g.t,.75,OFF+.75),b=clamp(way(g.t)+.3,0,1)*sstep(g.t,0,.25);r.set(Math.min(a,.985),Math.max(.012,b));if(a>=1){r.g.dispose();return false}return true});
+    go(t=>{const k=way(t),q=on(k),e=sstep(t,0,UP)*(1-sstep(t,OFF-.05,OFF+.2));put(q.x,q.z,o.a*(1-sstep(k,0,1)));I.lift(0,e*(.09+.03*Math.sin(t*9)),0,.035*Math.sin(t*6)*e);
+      if(t>wet&&t<OFF){wet=t+.13;const g=n++%2?1:-1,w=E.spot(q.x+f.x*.35+s0.x*.42*g,q.z+f.z*.35+s0.z*.42*g);levSplash(w,.26,w.m,3)}
+      if(t<END)return true;I.lift();return false},.3)}
   return{
     /* The Gilded Arbiter: he falls apart into gold dust from his crown down, it streams home and he is poured together from it, his hem first */
     dust(){const o=here(),p=o.p.setY(0),d=h.clone().sub(p),side=V(-d.z,0,d.x).normalize(),H=I.h,GO=[.14,.82],IN=[.86,1.56],END=2,N=340,ca=Math.cos(-o.a),sa=Math.sin(-o.a);put(p.x,p.z,o.a);
@@ -130,10 +137,10 @@ export default E=>{const{MATES,add,later,HOME,HOMEZ,put,here,squash,shake,heat,c
       let page=0;go(t=>{const c=t<FLY?.42+t*.96:t<LAND?.9+(t-FLY)*.5:1.27+(t-LAND)*1.3,z=clamp((t-.1)/(LAND+.1),0,1);seek(c);const u=clamp((t-FLY)/(LAND-FLY),0,1),e=u*u*(3-2*u),b=Math.sin(Math.PI*u),q=p.clone().addScaledVector(d,e);put(q.x,q.z,o.a*(1-e)+TAU*(z+(z*z*(3-2*z)-z)*.5)-spun(c));squash(1,1,1,.62*b);
         if(u>.05&&u<.9&&t>page){page=t+.055;paper(q.clone().setY(1.3+.6*b),1,.1)}return t<END},.3);later(LAND+.12,()=>{paper(h,10,I.h*.9);K.dust(h,8,'#cbb98e',.4,.8)})},
     /* The Leviathan: he slithers home in one wide curve, never turning on the spot, and leaves a wet trail that dries behind him */
-    pool(){const o=here(),p=o.p.setY(0),d=h.clone().sub(p),len=d.length(),f=d.clone().normalize(),s0=V(-f.z,0,f.x),side=s0.multiplyScalar(s0.z*p.z>0?-1:1),wide=clamp(len*.42,.75,1.25),gap=Math.min(9,...MATES.slice(1).map(q=>Math.abs(q.at(0).z-h.z))),tight=gap<wide+1,R=tight?.5:wide,TIME=tight?clamp(1.55+len*.33,2.1,2.7):clamp(1.35+len*.33,1.9,2.5),END=TIME+.12,
+    pool(){const o=here(),p=o.p.setY(0),d=h.clone().sub(p),len=d.length(),f=d.clone().normalize(),s0=V(-f.z,0,f.x),side=s0.multiplyScalar(s0.z*p.z>0?-1:1),wide=clamp(len*.42,.75,1.25),gap=Math.min(9,...MATES.slice(1).map(q=>Math.abs(q.at(0).z-h.z))),R=wide,TIME=clamp(1.35+len*.33,1.9,2.5),END=TIME+.12,
         pt=(u,q)=>p.clone().addScaledVector(d,u).addScaledVector(side,q*R),by=(x,z)=>h.clone().addScaledVector(f,x).addScaledVector(side,z),
-        // where the others stand close (an upright phone) he passes between them and makes his turn behind the row
-        r=ribbon(tight?[p.clone(),pt(.16,.7),pt(.5,.9),pt(.82,.1),by(.3,.02),by(.85,.4),by(1.3,.12),by(1.02,-.3),by(.5,-.12),h.clone()]:[p.clone(),pt(.1,.75),pt(.5,1.12),pt(.92,.95),by(R*.62,R*.3),by(R*.45,-R*.12),h.clone()],.36,MWET),yaw=v=>Math.atan2(-v.z,v.x);
+        r=ribbon([p.clone(),pt(.1,.75),pt(.5,1.12),pt(.92,.95),by(R*.62,R*.3),by(R*.45,-R*.12),h.clone()],.36,MWET),yaw=v=>Math.atan2(-v.z,v.x);
+      if(gap<wide+1){r.g.dispose();return ebb(o,p,d,s0)}
       put(p.x,p.z,o.a);clip('run',.3);add(r.m,g=>{const a=sstep(g.t,1.2,TIME+.9),z=pace(g.t);r.set(Math.min(a,.985),Math.max(.012,z-.03));if(a>=1){r.g.dispose();return false}return true});
       function pace(t){const k=clamp(t/TIME,0,1);return k*k*(3-2*k)*.7+k*.3}
       // he looks where he goes; at the start and the end his turn is spread out

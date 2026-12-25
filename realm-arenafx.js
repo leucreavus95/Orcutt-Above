@@ -657,7 +657,7 @@ const treLeaves=(p,n,m,up=1)=>{for(let i=0;i<n;i++)vfxP({x:p.x+vR(-.4,.4)*m,y:p.
 // split earth, without the glow of Crag's cracks
 const treCrack=(p,size,life,delay=0)=>fxFlat('crack-cold',p,size*.35,size,{life,delay,grow:.08/life,fade:.6,r:vR(0,6.3)});
 // Branch Swat: he lumbers in, clubs the target sideways and tears back across it with the same hand
-async function treSwat(u,e){const R=await fxRunIn(u,e.t[0],0,{reach:.95,lead:.6,early:.1,after:1.15});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,0,.65);
+async function treSwat(u,e){const R=await fxRunIn(u,e.t[0],0,{reach:.95,lead:.6,early:.1,after:u.boss?.8:1.15});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,0,.65);
   const blow=v=>{fxCloud('crag-dust',{x:p.x,y:p.y+.15*m},.75*m,{life:.45,a:.8});treLeaves(p,10,m,v);rlbShake(false)};blow(1);fxLater(.33,()=>blow(.7));
   R.home();await rlbDelay(110);return true}
 // from which side he falls over the middle t of a team: straight, unless one of his roots (or a friend's champion) stands where he would. Then he comes a little from the side, where the team has more room
@@ -673,7 +673,7 @@ async function treTimber(u,e){const F=RlFig3d,uid=u.uid,unit=document.getElement
   // the ones next to the trunk are thrown off to their own side
   const near=[...T].sort((g,h)=>Math.abs(g.x-c.x)-Math.abs(h.x-c.x)).slice(0,2);
   for(const q of T)if(near.includes(q)&&Math.abs(q.x-c.x)<L*1.1){const s=q.x<c.x?-1:1;bhTall()?treThrow(q,s*.1*L,.3*L,sp):treThrow(q,s*.42*L,(s<0?-.12:.16)*L,sp)}else{treCrack(q,q.m,1.5,.08);fxCloud('crag-dust',q,.6*q.m,{life:.6,delay:.08,a:.8});cragRocks(q,4,q.m,{size:[.08,.15]})}
-  const home=(async()=>{await rlbDelay(1750);const way=!F.down(uid)&&fxOwnWay(u);if(way){unit.style.zIndex='';await Promise.race([way.end,rlbDelay(6000)])}else if(!F.down(uid)){const b=bhRun(u,to,p);unit.style.transition=`z-index ${b.time/sp}s linear`;unit.style.zIndex='';await b.done}bhRest(uid);if(!F.down(uid))F.idle(uid,.2);ring.style.visibility=unit.style.zIndex=unit.style.transition=''})();
+  const home=(async()=>{await rlbDelay(u.boss?950:1750);const way=!F.down(uid)&&fxOwnWay(u);if(way){unit.style.zIndex='';await Promise.race([way.end,rlbDelay(6000)])}else if(!F.down(uid)){const b=bhRun(u,to,p);unit.style.transition=`z-index ${b.time/sp}s linear`;unit.style.zIndex='';await b.done}bhRest(uid);if(!F.down(uid))F.idle(uid,.2);ring.style.visibility=unit.style.zIndex=unit.style.transition=''})();
   rlArenaAway[uid]=home.then(()=>{delete rlArenaAway[uid]});await rlbDelay(110);return true}
 // on an upright phone they stand too close for that: there he is thrown out of the row, toward the viewer
 // thrown off his feet; then he turns to his own spot and runs back to it
