@@ -336,10 +336,13 @@ export function letGo(t){const E=entries.get(t);for(const q of E?E.t:[t]){q.disp
 /* How finely a shape is painted, in pictures per metre of its own space, where it is painted most coarsely: all but a 50th of its skin is finer. */
 const dabs=new WeakMap();   // parts painted with one single point of the picture: those points. realm-half.js looks whether they keep their color
 const A=new THREE.Vector3(),B2=new THREE.Vector3(),C=new THREE.Vector3();
+// two numbers for each point as one plain list, which is read much faster (all points of a shape are looked at)
+function plainPairs(U){if(!U.isInterleavedBufferAttribute&&!U.normalized&&U.itemSize===2)return U.array;const n=U.count,f=new Float64Array(n*2),D=U.data||U,A=D.array,w=D.stride||U.itemSize,o=U.offset||0,k=U.normalized?A instanceof Uint16Array?65535:A instanceof Uint8Array?255:A instanceof Int16Array?32767:A instanceof Int8Array?127:0:1;
+  for(let i=0;i<n;i++)if(k){f[i*2]=Math.max(A[i*w+o]/k,-1);f[i*2+1]=Math.max(A[i*w+o+1]/k,-1)}else{f[i*2]=U.getX(i);f[i*2+1]=U.getY(i)}return f}
 function fine(m){const g=m.geometry,P=g.attributes.position,U=g.attributes.uv;if(!U)return 0;let v=grain.get(P);if(v!==undefined)return v;
-  const ix=g.index,n=(ix?ix.count:P.count)/3|0,step=Math.max(1,n/3000|0),L=[],D=new Map();let all=0;const p=(i,q)=>m.isSkinnedMesh?m.getVertexPosition(i,q):q.fromBufferAttribute(P,i);
-  const dab=(a,b,c)=>{const u=U.getX(a),v=U.getY(a);return Math.max(Math.abs(u-U.getX(b)),Math.abs(u-U.getX(c)),Math.abs(v-U.getY(b)),Math.abs(v-U.getY(c)))<3e-4&&[u,v]};
-  for(let i=0;i<n;i++){const a=ix?ix.getX(i*3):i*3,b=ix?ix.getX(i*3+1):i*3+1,c=ix?ix.getX(i*3+2):i*3+2,q=dab(a,b,c);if(q)D.set((q[0]*8192|0)+'_'+(q[1]*8192|0),q);if(q||i%step)continue;p(a,A);p(b,B2).sub(A);p(c,C).sub(A);
+  const ix=g.index,n=(ix?ix.count:P.count)/3|0,step=Math.max(1,n/(rough?1500:3000)|0),X=ix&&ix.array,F=plainPairs(U),L=[],D=new Map();let all=0;const p=(i,q)=>m.isSkinnedMesh?m.getVertexPosition(i,q):q.fromBufferAttribute(P,i);
+  const flat=(p,q)=>{const d=p-q;return d<3e-4&&d>-3e-4},dab=(a,b,c)=>{const u=F[a*2],v=F[a*2+1];return flat(u,F[b*2])&&flat(u,F[c*2])&&flat(v,F[b*2+1])&&flat(v,F[c*2+1])&&[u,v]};
+  for(let i=0;i<n;i++){const a=X?X[i*3]:i*3,b=X?X[i*3+1]:i*3+1,c=X?X[i*3+2]:i*3+2,q=dab(a,b,c);if(q)D.set((q[0]*8192|0)+'_'+(q[1]*8192|0),q);if(q||i%step)continue;p(a,A);p(b,B2).sub(A);p(c,C).sub(A);
     const x1=B2.length();if(!x1)continue;const x2=B2.dot(C)/x1,y2=Math.sqrt(Math.max(0,C.lengthSq()-x2*x2)),area=x1*y2/2;if(!(area>0))continue;
     const u1=U.getX(b)-U.getX(a),v1=U.getY(b)-U.getY(a),u2=U.getX(c)-U.getX(a),v2=U.getY(c)-U.getY(a),ux=u1/x1,vx=v1/x1,uy=(u2-ux*x2)/y2,vy=(v2-vx*x2)/y2;
     L.push([Math.sqrt((ux*ux+vx*vx+uy*uy+vy*vy)/2),area]);all+=area}

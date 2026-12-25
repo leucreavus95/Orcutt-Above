@@ -6,14 +6,14 @@
    about each one is in its own file (realm-mazegale.js, realm-mazeforge.js, realm-mazetide.js, realm-mazevault.js, realm-mazenight.js, realm-mazefrost.js, realm-mazewing.js). What is open, beaten or found is
    kept in realm-story.js; this file shows it and reports back.
    ================================================================ */
-import {makeFire,wicks} from './realm-fire.js?v=202612252054';
-import {GALE} from './realm-mazegale.js?v=202612252054';
-import {FORGE} from './realm-mazeforge.js?v=202612252054';
-import {GROTTO} from './realm-mazetide.js?v=202612252054';
-import {VAULT} from './realm-mazevault.js?v=202612252054';
-import {NIGHT} from './realm-mazenight.js?v=202612252054';
-import {GLACIER} from './realm-mazefrost.js?v=202612252054';
-import {WING} from './realm-mazewing.js?v=202612252054';
+import {makeFire,wicks} from './realm-fire.js?v=202612252137';
+import {GALE} from './realm-mazegale.js?v=202612252137';
+import {FORGE} from './realm-mazeforge.js?v=202612252137';
+import {GROTTO} from './realm-mazetide.js?v=202612252137';
+import {VAULT} from './realm-mazevault.js?v=202612252137';
+import {NIGHT} from './realm-mazenight.js?v=202612252137';
+import {GLACIER} from './realm-mazefrost.js?v=202612252137';
+import {WING} from './realm-mazewing.js?v=202612252137';
 const T=2,N=8,WALL=2.75;   // tile size, tiles in a room's plan, wall height
 
 /* One labyrinth. DEF (realm-mazegale.js, realm-mazeforge.js) says where it stands (X0), its rooms, how it looks and what is
@@ -229,7 +229,7 @@ function oneMaze(world,makePack,DEF){
 
   /* ---------- on the screen: the team's health and a way out ---------- */
   const box=document.createElement('div');box.className='mz';document.getElementById('stick').after(box);   // above the walking zone, or its buttons don't get the taps
-  if(!document.getElementById('mzcss')){const css=document.createElement('style');css.id='mzcss';css.textContent='.mz{position:fixed;pointer-events:none;left:12px;top:56px;display:none;flex-direction:column;gap:6px;font:700 12px system-ui,sans-serif;text-shadow:0 1px 3px #000}.mz.on{display:flex}.mz div{width:150px}.mz u{display:block;height:9px;margin-top:2px;border-radius:5px;background:rgba(10,16,30,.75);border:1px solid rgba(255,255,255,.4);overflow:hidden;text-decoration:none}.mz u i{display:block;height:100%;background:#6fd36a}.mz u i.low{background:#e0604c}.mz p{margin:0;max-width:210px;font-weight:600;line-height:1.35}.mz p.v{background:rgba(12,16,28,.78);border-radius:8px;padding:6px 9px;max-width:200px}@media(max-height:480px){.mz{gap:3px}.mz div{white-space:nowrap}}@media(max-width:480px){.mz div{width:96px}.mz p.v{max-width:150px;font-size:11px}}.mz button{pointer-events:auto;align-self:flex-start;font:700 13px system-ui,sans-serif;color:#fff;background:rgba(12,16,28,.8);border:1px solid rgba(255,255,255,.4);border-radius:10px;padding:8px 12px;cursor:pointer}.mz section{display:flex;flex-direction:column;gap:6px}@media(max-height:460px){.mz{top:46px}.mz div{width:110px}}@media(max-height:480px) and (orientation:landscape){.mz.see,.mz.open{top:54px}.mz>button:first-of-type{order:1}.mz>.note{order:2;margin:-37px 0 0 70px}.mz>p,.mz>section{order:3}.mz.see>div,.mz.see>p:not(.v),.mz.open>div,.mz.open>p{display:none}.mz section{position:static;gap:3px;width:min(260px,calc(50vw - 50px))}.mz section p.v{max-width:none}}@media(orientation:portrait){.mz.see{flex-direction:row;align-items:center}.mz.see>*{display:none}.mz.see>button:first-of-type,.mz.see>p.v:first-of-type{display:block}.mz.see>p.v{max-width:none}}';document.head.appendChild(css)}
+  if(!document.getElementById('mzcss')){const css=document.createElement('style');css.id='mzcss';css.textContent='.mz{position:fixed;pointer-events:none;left:12px;top:56px;display:none;flex-direction:column;gap:6px;font:700 12px system-ui,sans-serif;text-shadow:0 1px 3px #000}.mz.on{display:flex}.mz div{width:150px}.mz u{display:block;height:9px;margin-top:2px;border-radius:5px;background:rgba(10,16,30,.75);border:1px solid rgba(255,255,255,.4);overflow:hidden;text-decoration:none}.mz u i{display:block;height:100%;background:#6fd36a}.mz u i.low{background:#e0604c}.mz p{margin:0;max-width:210px;font-weight:600;line-height:1.35;background:rgba(12,16,28,.78);border-radius:8px;padding:3px 9px}.mz p.v{background:rgba(12,16,28,.78);border-radius:8px;padding:6px 9px;max-width:200px}@media(max-height:480px){.mz{gap:3px}.mz div{white-space:nowrap}}@media(max-width:480px){.mz div{width:96px}.mz p{max-width:150px;font-size:11px}}.mz button{pointer-events:auto;align-self:flex-start;font:700 13px system-ui,sans-serif;color:#fff;background:rgba(12,16,28,.8);border:1px solid rgba(255,255,255,.4);border-radius:10px;padding:8px 12px;cursor:pointer}.mz section{display:flex;flex-direction:column;gap:6px}@media(max-height:460px){.mz{top:46px}.mz div{width:110px}}@media(max-height:480px) and (orientation:landscape){.mz.see,.mz.open{top:54px}.mz>button:first-of-type{order:1}.mz>.note{order:2;margin:-37px 0 0 70px}.mz>p,.mz>section{order:3}.mz.see>div,.mz.see>p:not(.v),.mz.open>div,.mz.open>p{display:none}.mz section{position:static;gap:3px;width:min(260px,calc(50vw - 50px))}.mz section p.v{max-width:none}}@media(orientation:portrait){.mz.see{flex-direction:row;align-items:center}.mz.see>*{display:none}.mz.see>button:first-of-type,.mz.see>p.v:first-of-type{display:block}.mz.see>p.v{max-width:none}}';document.head.appendChild(css)}
   // H.board(room, state): true while the student is at a puzzle that has to be seen whole. On an upright phone only Leave and the goal stay then, on a sideways one the notes' button, too.
   // Sideways that button (note) stands beside Leave, off the walking circle, and the opened notes (open) take the place of the team's bars, clear of the student in the middle
   function hud(){box.innerHTML='';box.classList.remove('open');if(H.board)box.classList.toggle('see',!!H.board(Z.room,Z.M.st));for(const[n,v]of Z.M.hp){const d=document.createElement('div'),u=document.createElement('u'),i=document.createElement('i');d.textContent=n;i.style.width=Math.round(v*100)+'%';if(v<.35)i.className='low';u.appendChild(i);d.appendChild(u);box.appendChild(d)}
@@ -278,7 +278,7 @@ function oneMaze(world,makePack,DEF){
     for(const[a,b,k]of Z.M.links){const A1=s.seen[a],B1=s.seen[b];if(!(A1||B1)||(k==='crack'&&!s.crack)||(b===SECRET.roof&&!s.seen[b]))continue;const[u,v]=mid(R[a]),L=Z.paths[a+b]||[[u,v],mid(R[b])],n=Math.ceil(L.length/2),P=A1&&B1?L:A1?L.slice(0,n+1):L.slice(n-1);x.beginPath();P.forEach(([c,d],i)=>i?x.lineTo(px(c),py(d)):x.moveTo(px(c),py(d)));x.stroke()}
     for(const k in R)if(s.seen[k]){const[a,b]=mid(R[k]),[,,kind,w,h]=LAY[k];x.fillStyle=Z.M.packs[k]&&!s.k[k]?'#c2553e':k==='fire'?'#ffb04a':'#9fb8ae';x.beginPath();if((DEF.box||{})[k]){const[l,r,t]=DEF.box[k];x.rect(px(a)-l*T*q,py(b)-t*T*q,(l+r)*T*q,2*t*T*q)}else if(kind==='soft')x.rect(px(a)-w*T*q,py(b)-h*T*q,2*w*T*q,2*h*T*q);else x.ellipse(px(a),py(b),(w||4)*T*q,(h||w||4)*T*q,0,0,7);x.fill()}
     x.fillStyle='#fff';x.strokeStyle='#000';x.lineWidth=3;x.beginPath();x.arc(px(me.x),py(me.z),8,0,7);x.stroke();x.fill()}
-  return{Z,enter,leave,free,step,walk,clear:(x,z)=>floorAt(x,z)<0,mini,update(){if(Z.g)sync()},get on(){return!!Z.on},high:(x,z)=>H.high?H.high(x,z):0,get top(){return!!Z.on&&(DEF.above||[]).includes(Z.room)},get far(){return Z.on&&H.far?H.far():0},   // far: how many metres the camera rises above that
+  return{Z,enter,leave,free,step,walk,clear:(x,z)=>floorAt(x,z)<0,mini,update(){if(Z.g)sync()},get on(){return!!Z.on},high:(x,z)=>H.high?H.high(x,z):0,get top(){return!!Z.on&&(DEF.above||[]).includes(Z.room)},get far(){return!Z.on?0:(H.far?H.far():0)+(this.aim?Math.max(0,Math.min(18,13.7*innerHeight/innerWidth-14.7)):0)},get aim(){return Z.on&&H.aim?H.aim():null},   // far: how many metres the camera rises above that. aim: the spot it looks at instead of the student, for a puzzle that fills an upright phone, and then it rises until about 14 m of floor fit from side to side
     mid,roomAt}}
 
 /* all labyrinths behind one door: whatever is asked goes to the one the student is in */
@@ -287,4 +287,4 @@ export function makeMaze(A,makePack){A.want=A.want||{x:0,z:0};const all={},defs=
   return{has:id=>!!all[id],   // is it built?
     enter(id,at){if(cur&&cur!==all[id]){cur.leave();for(const k in all)if(k!==id){all[k].free();delete all[k]}}cur=get(id);cur.enter(id,at)},leave(){if(cur)cur.leave()},step(...a){if(cur)cur.step(...a)},update(){for(const k in all)all[k].update()},
     walk:(x,z)=>!!cur&&cur.walk(x,z),clear:(x,z)=>!cur||cur.clear(x,z),   // no wall or pillar there. Lava and water are clear
-    high:(x,z)=>cur?cur.high(x,z):0,mini:(...a)=>cur&&cur.mini(...a),mid:r=>cur.mid(r),roomAt:(x,z)=>cur.roomAt(x,z),get Z(){return cur&&cur.Z},get on(){return!!cur&&cur.on},get top(){return!!cur&&cur.top},get far(){return cur?cur.far:0}}}
+    high:(x,z)=>cur?cur.high(x,z):0,mini:(...a)=>cur&&cur.mini(...a),mid:r=>cur.mid(r),roomAt:(x,z)=>cur.roomAt(x,z),get Z(){return cur&&cur.Z},get on(){return!!cur&&cur.on},get top(){return!!cur&&cur.top},get far(){return cur?cur.far:0},get aim(){return cur?cur.aim:null}}}
