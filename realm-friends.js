@@ -11,8 +11,8 @@
    held    names of the doors and gates classmates here keep open
    step(dt,now,me,up,mine) mine: those this student keeps open. Once per frame, after the student has moved. now in seconds.
    ================================================================ */
-import {makeEmoter} from './realm-emotes.js?v=202612250931';
-import {makeCrowd,nameTag} from './realm-crowd.js?v=202612250931';
+import {makeEmoter} from './realm-emotes.js?v=202612251001';
+import {makeCrowd,nameTag} from './realm-crowd.js?v=202612251001';
 const COME=75,GO=100,MOST=24,GAP=.4;
 export function makeFriends({scene,camera,heightAt,live,place,look,room}){
   const crowd=makeCrowd({scene,camera,heightAt,late:.65,step:GAP,close:5}),off=new Map(),held=new Set();crowd.free=room||null;let slow=0,here='',mine='';
@@ -49,6 +49,8 @@ export function makeFriends({scene,camera,heightAt,live,place,look,room}){
       // clear: is a place away from those before them in the list, and free to stand on (X, Z: a little farther out, as whoever works stands close to the pot)? At a tree, a fire or a pot they are drawn on another place beside it (realm-matework.js), and the next ones keep away from that one
       const n=L.length;o.clear=o.aside&&o.work?(x,z,X=x,Z=z,more=0)=>L.every((p,i)=>i>=n||Math.hypot(p[0]-x,p[1]-z)>gap(r,p[2])+more)&&room(X,Z):null;
       const at=o.aside&&o.work&&o.work.round?o.work.goal:null;L.push(at?[at.x,at.z,r]:o.aside?[o.x+o.aside[0],o.z+o.aside[1],r]:[o.x,o.z,r])}}
+  // how far it is to whoever stands in front of somebody, as all are drawn here (front in realm-emotes.js)
+  function ahead(x,z,yaw,not,me){let m=1/0;const see=(a,b)=>{const d=Math.hypot(a-x,b-z);if(d<m&&d>.05&&Math.cos(Math.atan2(a-x,b-z)-yaw)>.7)m=d};if(me)see(me.x,me.z);for(const q of crowd.all.values())if(q!==not&&q.placed&&!q.off)see(q.x+(q.ax||0),q.z+(q.az||0));return m}
   // the classmate the student stands next to, and their card (realm-mate.js), which closes when the student walks away
   // of two, the one in front of the student counts as nearer than the one behind them. Measured to where they are drawn
   const far=(o,me)=>Math.hypot(o.x+(o.ax||0)-me.x,o.z+(o.az||0)-me.z),to=(o,me)=>Math.atan2(o.x+(o.ax||0)-me.x,o.z+(o.az||0)-me.z),behind=(o,me)=>.9*(1-Math.cos(to(o,me)-(me.yaw||0)));
@@ -62,10 +64,10 @@ export function makeFriends({scene,camera,heightAt,live,place,look,room}){
   const card=o=>{if(shown===o.id){shown=null;live.card(null)}else{shown=o.id;live.card(o.id,()=>{shown=null})}};
   // gone(id): somebody who isn't drawn here cut this down
   // racing(): the classmates in a race, also those too far away to be drawn. rang(name): somebody here rang that quest bell
-  const api={gone:null,rang:null,racing:()=>live.all().filter(o=>o.at&&o.at[1]===here).map(o=>({id:o.id,name:o.n,x:o.at[2],z:o.at[3],...raceOf(o.at)})).filter(o=>o.reg),crowd,held,stop,near,face,card,pose:(o,e)=>{if(e==='floor'&&o.emo)o.emo.drop();(o.emo??=makeEmoter(o.turn)).play(e,o.spd>.8)},get shown(){return shown},emote:(e,me)=>live.me(here||place(),me.x,me.z,high,e,me.yaw,said()),step(dt,now,me,up=0,open='',inside=false,work=false){mine=open;if(eyes&&(work||Math.hypot(me.vx||0,me.vz||0)>.5))eyes='';const p=place();high=up;if(shown!=null){const o=crowd.all.get(shown);if(!o||Math.hypot(o.x-me.x,o.z-me.z)>REACH+3){shown=null;live.card(null)}}if(p!==here){here=p;for(const id of[...crowd.all.keys()])drop(id);slow=0}
+  const api={ahead:1/0,gone:null,rang:null,racing:()=>live.all().filter(o=>o.at&&o.at[1]===here).map(o=>({id:o.id,name:o.n,x:o.at[2],z:o.at[3],...raceOf(o.at)})).filter(o=>o.reg),crowd,held,stop,near,face,card,pose:(o,e)=>{if(e==='floor'&&o.emo)o.emo.drop();(o.emo??=makeEmoter(o.turn)).play(e,o.spd>.8)},get shown(){return shown},emote:(e,me)=>live.me(here||place(),me.x,me.z,high,e,me.yaw,said()),step(dt,now,me,up=0,open='',inside=false,work=false){mine=open;if(eyes&&(work||Math.hypot(me.vx||0,me.vz||0)>.5))eyes='';const p=place();high=up;if(shown!=null){const o=crowd.all.get(shown);if(!o||Math.hypot(o.x-me.x,o.z-me.z)>REACH+3){shown=null;live.card(null)}}if(p!==here){here=p;for(const id of[...crowd.all.keys()])drop(id);slow=0}
       live.me(p,me.x,me.z,up,undefined,me.yaw,said());held.clear();for(const o of live.all())if(o.at&&o.at[1]===here)for(const k of words(o.at)){if(k>='a')held.add(k);else if(k[0]==='D'&&api.gone&&!crowd.all.has(o.id))api.gone(k.slice(1));else if(k[0]==='B'&&api.rang&&rung.get(o.id)!==k){rung.set(o.id,k);api.rang(k.slice(1))}}for(const id of rung.keys()){const o=live.all().find(o=>o.id===id);if(!o||!o.at||!words(o.at).includes(rung.get(id)))rung.delete(id)}if((slow-=dt)<=0){slow=.5;choose(me)}
       if(room)part(me,work,work?.62:.8,.62);   // in a narrow room they stand a little closer, if they must
-      gaze(me);
+      gaze(me);api.ahead=ahead(me.x,me.z,me.yaw||0);for(const o of crowd.all.values())if(o.emo&&o.emo.on)o.emo.front=ahead(o.x+(o.ax||0),o.z+(o.az||0),o.yaw,o,me);
       crowd.names=!work;crowd.step(dt,now,me);
       // sw: the crossed swords already float over them and their monster (swords() in realm3d.html), so the name stays short
       for(const o of crowd.all.values())if(o.ready&&(!o.said||o.sw!==o.swSaid)){o.said=true;o.swSaid=o.sw;const t=nameTag(o.name+note(o));t.position.copy(o.tag.position);o.g.remove(o.tag);o.tag.material.map.dispose();o.tag.material.dispose();o.g.add(o.tag=t)}}};
