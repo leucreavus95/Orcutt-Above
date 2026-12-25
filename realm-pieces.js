@@ -43,19 +43,28 @@ export const DRESS={
 export const MARKS={'g':[-135.5,136,-0.61],'e':[109.05,92.13,-0.61],'t':[-161.41,10,2.76],'l':[147.5,7,-.53],'d':[-169.69,-133.14,2.51],'s':[7.72,-142.14,-3.08],'a':[63.46,-16.63,0.37]};
 // how deep a landmark stands in the ground, where its foot isn't flat: the ship's keel, the lantern tree's roots, the corners of the leaning books
 const SUNK={t:1.1,d:.34,a:.55};
-/* The lair of each land's boss: a half ring behind it, open where the roads come in. Only camp and maze models are used.
-   way: the direction of its back, in degrees (0 is +z), chosen so that no piece stands on a road.
+/* The shrine of each land's boss, at the end of a short path that leaves the roads: a paved court, a gate at its front, fires or lamps along the way in,
+   and a half ring behind the boss. Only camp and maze models are used.
+   way: the direction of its back, in degrees (0 is +z), straight away from where the roads meet.
    parts: [piece, x, z, turn, size, more], seen from the boss, which looks along +z. solid: a box, or the two posts of an arch */
 export const LAIRS={
-  g:{way:158,parts:[['camp-fallenlog',0,-4.7,.06,1.4],['camp-fallenlog',-5,-3.1,.85,1.25],['camp-fallenlog',5.1,-3,-.9,1.25],['camp-stump',-3.7,-.7,.4,2],['camp-stump',3.9,-.6,2.1,1.7],['camp-nest',1.2,-6.6,.1,.9]]},
-  e:{way:84,parts:[['camp-forgegate',0,-3.9,0,1.18,{arch:2.75,glow:.35}],['camp-basalt',-4.9,-1.9,.95,1.2],['camp-basalt',4.9,-1.9,-.95,1.2],['camp-firestand',-5.6,1.3,0,1.35,{fire:1}],['camp-firestand',5.6,1.3,0,1.35,{fire:1}]]},
-  t:{way:240,parts:[['camp-coral',0,-4.9,0,1.15],['camp-coral',-4.5,-3.1,.75,1],['camp-coral',4.5,-3.1,-.75,1],['maze-t-coral',-5.4,-.4,2.2,1.7],['maze-t-coral',-4.4,-1.1,4,1.2],['maze-t-coral',4.7,-1.3,1,1.6]]},
-  l:{way:156,parts:[['camp-wings',0,-3.9,0,1.35],['camp-colonnade',-4.6,-2.5,.8,1.05],['camp-colonnade',4.6,-2.5,-.8,1.05],['camp-watchlamp',-5.7,.2,0,1.25,{glow:.3}],['camp-watchlamp',5.7,.2,0,1.25,{glow:.3}]]},
-  d:{way:232,parts:[['camp-huskgate',0,-3.6,0,1.15,{arch:2.6,glow:.15}],['camp-husks',-4.8,-2.1,.9,1],['camp-husks',4.8,-2.1,-.9,1],['camp-grave',-4.7,1.1,.5,1.1],['camp-grave',5,.9,-.45,1.2],['camp-grave',-3.9,2.7,.3,.9]]},
-  s:{way:172,parts:[['camp-icefall',0,-5.2,0,1.3],['camp-icespike',-3.9,-3.6,.5,4.2],['camp-icespike',4,-3.7,2,4.6],['camp-icespike',-5.3,-1.9,1.3,3],['camp-icespike',5.5,-2,2.7,3.1],['camp-iceblocks',-5.4,.2,1.2,1.1],['camp-iceblocks',5.5,.1,-1.1,1.1]]},
-  a:{way:165,parts:[['camp-openbookgate',0,-3.9,0,1.15,{arch:3.1,deep:2.5}],['camp-shelves',-5.4,-1.7,1.05,.95],['camp-shelves',5.4,-1.7,-1.05,.95],['camp-bookheap',-4.6,1.4,.6,1],['camp-bookheap',4.7,1.5,-.5,1.1]]}};
-const LAIR_BOX={'camp-fallenlog':[4.4,1.1],'camp-stump':[.7,.7],'camp-nest':[3.8,2.4],'camp-basalt':[4.4,1.1],'camp-firestand':[1,1],'camp-coral':[4.4,1.1],'maze-t-coral':[.8,.8],'camp-wings':[4.2,1.2],'camp-colonnade':[4.4,.9],
-  'camp-watchlamp':[1,1],'camp-husks':[4.4,.8],'camp-grave':[1.3,.8],'camp-icefall':[4.4,1.4],'camp-icespike':[.6,.6],'camp-iceblocks':[1.5,1],'camp-shelves':[4.4,1.1],'camp-bookheap':[1.1,1.4]};
+  g:{way:192,parts:[['shrine',0,-6.3,0,5.4],['root-living',-4.1,-5.2,.5,5.6],['root-living',4.1,-5.2,2.4,5.2],['camp-stone',-6.9,-1.6,1.25,1],['camp-stone',6.9,-1.6,-1.25,1],['maze-tablet',-5.9,3.2,.9,1.25],['maze-tablet',5.9,3.2,-.9,1.25],
+    ['maze-s-firebowl',-3.7,5.6,0,1,{fire:1.12}],['maze-s-firebowl',3.7,5.6,0,1,{fire:1.12}],['root-living',-3.6,8.9,.2,5.2],['root-living',3.6,8.9,3,5.6]]},
+  e:{way:168,parts:[['camp-forgegate',0,-4.6,0,1.35,{arch:2.75,glow:.35,sink:.15}],['camp-basalt',-6,-2.9,.95,1.25],['camp-basalt',6,-2.9,-.95,1.25,{sink:.16}],['camp-dragonskull',-6.3,1.7,.75,.9,{sink:.35}],['camp-dragonskull',6.3,1.7,-.75,.9,{sink:.35}],
+    ['maze-s-firebowl',-3.8,5.2,0,1.05,{fire:1.18}],['maze-s-firebowl',3.8,5.2,0,1.05,{fire:1.18}],['camp-dragonegg',-4.4,8.3,.4,2.3],['camp-dragonegg',4.4,8.3,2.1,2.3]]},
+  t:{way:126,parts:[['camp-shellgate',0,-5.6,0,1.4,{arch:3.2}],['camp-coral',-5.9,-3.1,.85,1.1],['camp-coral',5.9,-3.1,-.85,1.1],['maze-t-coral',-6.6,.6,2.2,1.9],['maze-t-coral',6.6,.4,1,1.8],
+    ['maze-t-shellcup',-4.2,4.6,0,1.35],['maze-t-shellcup',4.2,4.6,0,1.35],['maze-t-coral',-3.7,8.8,.6,2.9],['maze-t-coral',3.7,8.8,3.4,2.9]]},
+  l:{way:198,parts:[['camp-wings',0,-4.9,0,1.5],['side-spire',-4.7,-4.3,0,.95],['side-spire',4.7,-4.3,0,.95],['camp-colonnade',-6.7,-.6,1.3,1.05],['camp-colonnade',6.7,-.6,-1.3,1.05],
+    ['maze-l-lamp',-4.1,4.9,0,.95,{glow:.25}],['maze-l-lamp',4.1,4.9,0,.95,{glow:.25}],['side-spire',-3.9,8.8,0,.8],['side-spire',3.9,8.8,0,.8]]},
+  d:{way:216,parts:[['maze-d-throne',0,-4.7,0,1.75],['camp-tombs',-5,-4,.6,1.1],['camp-tombs',5,-4,-.6,1.1],['camp-hush',-6.5,.2,1.3,1.35],['camp-hush',6.5,.2,-1.3,1.35],['camp-husks',-7.3,3.6,1.4,.8],['camp-husks',7.3,3.6,-1.4,.8],
+    ['maze-d-bowl',-3.7,5.2,0,1.35,{fire:1.36}],['maze-d-bowl',3.7,5.2,0,1.35,{fire:1.36}],['side-lamppost',-3.6,8.6,0,1.5,{glow:.2}],['side-lamppost',3.6,8.6,0,1.5,{glow:.2}]]},
+  s:{way:354,parts:[['maze-s-maw',0,-6.9,0,2.1],['camp-icespike',-4.6,-5,.5,4.4],['camp-icespike',4.7,-5.1,2,4.8],['camp-icespike',-6.3,-2.9,1.3,3.2],['camp-icespike',6.5,-3,2.7,3.3],['camp-monument',-6.6,1,1.2,.95],['camp-monument',6.6,1,-1.2,.95],
+    ['maze-s-firebowl',-3.9,5.2,0,1.05,{fire:1.18}],['maze-s-firebowl',3.9,5.2,0,1.05,{fire:1.18}],['camp-icespike',-3.8,8.9,.4,5,{sink:.15}],['camp-icespike',3.8,8.9,2.2,5.3,{sink:.25}]]},
+  a:{way:96,parts:[['camp-openbookgate',0,-5,0,1.35,{arch:3.1,deep:2.5}],['camp-shelves',-7.2,-2,1,1.05],['camp-shelves',7.2,-2,-1,1.05],['camp-globe',-6.4,1.7,.5,1.05],
+    ['maze-l-candles',-3.9,5.3,.4,1.1],['maze-l-candles',3.9,5.3,1.9,1.1],['camp-spinegate',0,8.6,0,1.55,{arch:2.5}]]}};
+const LAIR_BOX={'camp-basalt':[4.4,1.1],'camp-coral':[4.4,1.1],'maze-t-coral':[.8,.8],'camp-wings':[4.2,1.2],'camp-colonnade':[4.4,.9],'camp-husks':[4.4,.8],'camp-icespike':[.6,.6],'camp-shelves':[4.4,1.1],'camp-bookheap':[1.1,1.4],
+  shrine:[.75,.75],'root-living':[.34,.34],'camp-stone':[4.4,1.1],'maze-tablet':[1,.8],'maze-s-firebowl':[1.1,1.1],'camp-dragonskull':[2.4,2.6],'camp-dragonegg':[.8,.8],'maze-t-shellcup':[.8,.8],'side-spire':[2.2,2.2],'maze-l-lamp':[.9,.9],
+  'side-lamppost':[.45,.45],'maze-d-throne':[2.5,1.8],'camp-tombs':[4.4,1.1],'camp-hush':[.9,.9],'maze-d-bowl':[.5,.5],'maze-s-maw':[3.2,3],'camp-monument':[2.2,2.1],'camp-globe':[1.1,1.1],'maze-l-candles':[.8,.8]};
 // where a dock leaves the shore: [x, z, the way out to sea]
 export const DOCKS=[[-198.15,51.07,5.89],[-203.23,162.13,5.89],[214.04,-7.66,1.37]];
 /* The deck of a dock is walked on: a point on it has a height of its own, although there is water under it. */
@@ -91,8 +100,10 @@ export function makePieces(A){
     lair(g,reg,x,z){const L=LAIRS[reg],rot=(L.way-180)*Math.PI/180,c=Math.cos(rot),s=Math.sin(rot);
       for(const[k,px,pz,r,size,o={}]of L.parts){const lz=pz-2.2,wx=px*c+lz*s,wz=lz*c-px*s,a=rot+r,B=LAIR_BOX[k],box=(u,w,d)=>solidB(x+wx+u*Math.cos(a),z+wz-u*Math.sin(a),w,d,a),q=new THREE.Group();
         if(o.arch)for(const e of[-1,1])box(e*o.arch*size,1.1*size,(o.deep||1.4)*size);else box(0,B[0]*size,B[1]*size);
-        let y=1e9;const R=(B?Math.max(...B)/2:3)*size;for(let i=0;i<6;i++)y=Math.min(y,heightAt(x+wx+Math.sin(i*1.05)*R*.8,z+wz+Math.cos(i*1.05)*R*.8));
-        q.position.set(wx,Math.max(y,heightAt(x+wx,z+wz)-.5)-g.position.y-.05,wz);q.rotation.y=a;q.scale.setScalar(size);g.add(q);later(x,z,()=>{if(k==='camp-watchlamp'){const t=bit('camp-watchlamptop',{glow:.5});t.position.y=2;q.add(t)}q.add(bit(k,{tint:TINT[reg]===undefined||reg==='d'||reg==='e'?null:TINT[reg],glow:o.glow||0}));if(o.fire){const f=A.makeFire(.42,1.2);f.position.y=1;q.add(f)}})}
+        // a gate goes down until the outer edge of the lower pillar stands on the ground too, anything else at most half a metre
+        let y=1e9;const R=(B?Math.max(...B)/2:3)*size,W=(o.arch+.55)*size,D=(o.deep||1.4)*size/2;if(o.arch)for(const u of[-W,W])for(const v of[-D,D])y=Math.min(y,heightAt(x+wx+u*Math.cos(a)+v*Math.sin(a),z+wz-u*Math.sin(a)+v*Math.cos(a)));
+        else for(let i=0;i<6;i++)y=Math.min(y,heightAt(x+wx+Math.sin(i*1.05)*R*.8,z+wz+Math.cos(i*1.05)*R*.8));
+        q.position.set(wx,Math.max(y,heightAt(x+wx,z+wz)-(o.arch?1:.5))-g.position.y-.05-(o.sink||0),wz);q.rotation.y=a;q.scale.setScalar(size);g.add(q);later(x,z,()=>{if(k==='camp-watchlamp'){const t=bit('camp-watchlamptop',{glow:.5});t.position.y=2;q.add(t)}q.add(bit(k,{tint:TINT[reg]===undefined||reg==='d'||reg==='e'?null:TINT[reg],glow:o.glow||0}));if(o.fire){const f=A.makeFire(.42,1.2);f.position.y=o.fire/size;q.add(f)}})}
       return rot},
     // two banners in the color of the land's element, one on each side of a stronghold's gate
     banners(c,color){const ux=Math.sin(c.rot),uz=Math.cos(c.rot),gx=c.x+ux*c.r,gz=c.z+uz*c.r;

@@ -28,7 +28,7 @@ const MAX_HERE = 150, MAX_MSG = 6000, MAX_LOOK = 1400;
 // what the browsers know is in realm-emotes.js. HOLD: these go on until the student walks, so whoever comes later sees them too
 const HOLD = ['dance', 'disco', 'sit'], EMOTES = ['wave', 'cheer', 'clap', 'laugh', 'bow', 'flex', ...HOLD, 'leap', 'spin', 'salute', 'shrug', 'facepalm', 'jump'], FLUSH = 100;
 const MAX_CARD = 1500, ASK = 8000;
-const MON = /^[a-z][0-8]$/, FIGHT = 15 * 60e3, REST = 2 * 60e3;   // the nine roaming monsters of each land; how long a fight holds one, and how long a beaten one is away
+const MON = /^[a-z](?:[0-8]|r[0-3])$/, AWAY = k => k[1] === 'r' ? 3e3 : REST, FIGHT = 15 * 60e3, REST = 2 * 60e3;   // the nine monsters at home in each land and those that walk through all of it (r0 to r3: the next one is there at once); how long a fight holds one, and how long a beaten one is away
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 const num = (v, m) => typeof v === 'number' && isFinite(v) && Math.abs(v) < m;
 
@@ -77,7 +77,7 @@ export class Crew extends DurableObject {
     this.roams = Object.fromEntries(Object.entries(ROAMERS).map(([r, boss]) => { const f = new Roam({ now: () => Date.now(), boss, out: t => { const v = visitAt(t, this.call); return v && v.r === r ? v : null; }, tell: (id, o) => { const w = of(id); if (w) return this.say(w, o); if (o.e === 's' || o.e === 'hit') for (const v of this.watching(id)) this.say(v, o); }, where: id => { const w = of(id), a = w && this.at(w); return a && a.p === 'w' ? a : null; } });
       f.hears = () => [...this.here().map(w => this.at(w).id), ...this.watching().map(w => this.at(w).watch)]; f.over = (won, back) => { this.ctx.storage.put(f.k, { back, past: f.past() }); if (this.wait) this.summon(this.wait, 15e3); }; return [r, f]; })); this.beat = 0;
     this.pvp = new Pvp((id, o) => { const w = of(id); if (w) this.say(w, o); }, id => { const w = of(id); return w && this.at(w).n; }, () => this.here().map(w => this.at(w).id), id => { const w = of(id); return w && this.at(w).sid; });
-    // the roaming monsters that are not simply walking about: key -> [how often it has come back, who is fighting it, where, until when].
+    // the roaming monsters that are not simply walking about: key -> [how often it has come back, who is fighting it, where, until when, for r0 to r3: where on its trail it began].
     // Kept in storage, because everything else here is forgotten when the room sleeps
     this.mon = {}; this.ctx.blockConcurrencyWhile(async () => { this.mon = await this.ctx.storage.get('mon') || {}; this.call = await this.ctx.storage.get('call') || null; for (const f of Object.values(this.roams)) { const o = await this.ctx.storage.get(f.k), t = o && (o.back || o); if (t > Date.now()) f.away(t, o.past); } });
   }
@@ -160,14 +160,14 @@ export class Crew extends DurableObject {
   // a roaming monster: a student starts to fight it ('on'), beats it ('won') or loses ('lost'). While it is fought nobody else can take it;
   // beaten, it is gone for a while and comes back somewhere else. The first to say 'on' has it
   monster(a, x, now) {
-    const [n = 0, by = '', , , end = 0] = this.mon[x.m] || [], busy = end > now;
-    if (x.s === 'on') { if (busy || !num(x.x, 5000) || !num(x.z, 5000)) return; this.mon[x.m] = [n, a.id, x.x, x.z, now + FIGHT]; }
-    else if (x.s === 'won' && (by === a.id || !busy)) this.mon[x.m] = [n + 1, '', 0, 0, now + REST];
-    else if (x.s === 'lost' && by === a.id) this.mon[x.m] = [n, '', 0, 0, 0];
+    const [n = 0, by = '', , , end = 0, was] = this.mon[x.m] || [], busy = end > now, b = x.m[1] === 'r' && num(x.b, 5000) ? x.b : was;
+    if (x.s === 'on') { if (busy || !num(x.x, 5000) || !num(x.z, 5000)) return; this.mon[x.m] = [n, a.id, x.x, x.z, now + FIGHT, was]; }
+    else if (x.s === 'won' && (by === a.id || !busy)) this.mon[x.m] = [n + 1, '', 0, 0, now + AWAY(x.m), b];
+    else if (x.s === 'lost' && by === a.id) this.mon[x.m] = [n, '', 0, 0, 0, b];
     else return;
     this.monTell([x.m]);
   }
-  monSpot(k) { const [n, by, x, z, end] = this.mon[k], left = Math.max(0, end - Date.now()); return [k, n, left ? by : '', x, z, left]; }   // time left, as every clock is a little different
+  monSpot(k) { const [n, by, x, z, end, base] = this.mon[k], left = Math.max(0, end - Date.now()); return [k, n, left ? by : '', x, z, left, base]; }   // time left, as every clock is a little different
   monTell(L) { this.ctx.storage.put('mon', this.mon); const s = JSON.stringify({ k: 'mon', l: L.map(k => this.monSpot(k)) }); for (const w of this.here()) this.say(w, s); }
   flush() {
     this.timer = 0; const by = {}; for (const m of this.news.values()) (by[m[1]] ??= []).push(m); this.news.clear();
@@ -179,5 +179,5 @@ export class Crew extends DurableObject {
   webSocketError(ws) { this.gone(ws); }
   gone(ws, left) { const a = this.at(ws); if (!a.id) return; this.coop[left ? 'leave' : 'away'](a.id); for (const f of Object.values(this.roams)) f.leave(a.id, !left); this.pvp[left ? 'leave' : 'away'](a.id); ws.serializeAttachment({ r: a.r, busy: 1 }); this.news.delete(a.id); this.rate.delete(a.id); const s = JSON.stringify({ k: 'out', id: a.id }); for (const w of this.here(ws)) this.say(w, s);
     // whoever leaves in the middle of a fight lets the monster go
-    const L = Object.keys(this.mon).filter(k => this.mon[k][1] === a.id); if (L.length) { for (const k of L) this.mon[k] = [this.mon[k][0], '', 0, 0, 0]; this.monTell(L); } }
+    const L = Object.keys(this.mon).filter(k => this.mon[k][1] === a.id); if (L.length) { for (const k of L) this.mon[k] = [this.mon[k][0], '', 0, 0, 0, this.mon[k][5]]; this.monTell(L); } }
 }

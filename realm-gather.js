@@ -2,21 +2,21 @@
    GATHERING IN THE 3D WORLD, used by realm3d.html.
    The student walks up to a tree, an ore rock or a plant, and
    chops, mines or picks it. Trees fall and leave a stump, rocks
-   break apart, plants are picked clean, and all of them grow
+   break into rubble, plants are picked clean, and all of them grow
    back after 30 minutes (5 where a villager took them), but only while they are out of view.
    What was gathered and what is cut down is saved by the site
    (window.__rlWorld: gather and gathered). Every town also gets
    a workbench here, which opens the crafting screen; the scene
    that plays there is in realm-forge.js.
    ============================================================ */
-import {inTurn} from './realm-light.js?v=202612252214';
+import {inTurn} from './realm-light.js?v=202612252247';
 import * as THREE from './three.module.min.js';
-import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612252214';
-import {makeForge} from './realm-forge.js?v=202612252214';
-import {signPost} from './realm-village.js?v=202612252214';
-import {readRooms} from './realm-rooms.js?v=202612252214';
-import {makeCook} from './realm-cook.js?v=202612252214';
-import {makeMateWork} from './realm-matework.js?v=202612252214';
+import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612252247';
+import {makeForge} from './realm-forge.js?v=202612252247';
+import {signPost} from './realm-village.js?v=202612252247';
+import {readRooms} from './realm-rooms.js?v=202612252247';
+import {makeCook} from './realm-cook.js?v=202612252247';
+import {makeMateWork} from './realm-matework.js?v=202612252247';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),UP=V(0,1,0);
 export const TALL=1.65;            // how tall the student stands
 const BACK=30*60*1000;             // how long things stay cut down
@@ -32,6 +32,8 @@ export const PLANT={
   a:{leaf:['#7a6a3e','#93814e','#645632','#a8975f'],long:1.2, fruit:'page', c:'#f6e9c6',glow:'#5a4d2c'}};
 // fresh wood where a tree is cut
 const WOODC={burnt:'#a4633a',palm:'#e8d3a0',twisted:'#a78fc6',mushroom:'#efe2f2',frost:'#cfe2ec',snowpine:'#e3c795',oldoak:'#c98d55'};
+// the colour of the rubble a mined ore leaves. The plain rocks keep their own tint
+const RUBBLE={copper:'#d8bca4',iron:'#d6c4ba',obsidian:'#7c7074',silver:'#ffffff',gold:'#f0cf98',cobalt:'#b4b8dc',platinum:'#dcecff',star:'#c8b0d4',crystal:'#d4f2ff'};
 
 /* ---------- cutting a model in two ---------- */
 // slices with a flat plane and closes both cut faces. Returns [part on the plane's front side, part behind it].
@@ -139,13 +141,21 @@ export function makeGather(A){
 
   /* ---------- stumps, falling trees and broken rocks ---------- */
   const stumps=new Map(),falling=[],cutMats={};
-  const matCut=(t,parts,base)=>{const c=t.job==='chop'?WOODC[t.kind]||'#e9bf7d':base&&t.kind!=='crystal'?'#77726c':t.o.cut,k=t.kind+c;return cutMats[k]||(cutMats[k]=cutMat(parts.map,KIND[t.kind].tint,c,KIND[t.kind].glow))};
+  const matCut=(t,parts)=>{const c=t.job==='chop'?WOODC[t.kind]||'#e9bf7d':t.o.cut,k=t.kind+c;return cutMats[k]||(cutMats[k]=cutMat(parts.map,KIND[t.kind].tint,c,KIND[t.kind].glow))};
   const fileOf=t=>KIND[t.kind].file||t.kind;
-  const LOW=.38;   // a mined rock leaves this much of its foot, measured from where the model starts
-  function stumpOn(t,geo,parts){if(stumps.has(t.id))return;const m=shadow(new THREE.Mesh(geo,matCut(t,parts,true)));m.position.set(t.x,t.y,t.z);m.rotation.y=t.rot;m.scale.setScalar(t.s);scene.add(m);stumps.set(t.id,m)}
-  function stumpOff(id){const m=stumps.get(id);if(!m)return;stumps.delete(id);if(m===1)return;scene.remove(m);m.geometry.dispose()}
+  const LOW=.38;   // a mined rock flies apart above this height, measured from where the model starts
+  // what a mined rock leaves: a low heap of broken stones, always the same for one rock. They are the plain rock as it is drawn from afar, so a heap costs less than the rock did.
+  // Four large stones lie in the middle, the others round them, each some way in the ground (Albert, Dec 25, 2026, about the flat grey lid that lay here before: "Not sure what this is")
+  const STONE='stone-far',HEAP=10,heapMats={};   // its own material: the one of the standing rocks turns see-through close to the camera
+  function heap(t){if(stumps.has(t.id))return;stumps.set(t.id,1);prop(STONE,parts=>{if(stumps.get(t.id)!==1)return;stumps.delete(t.id);if(!parts||!down.has(t.id))return;
+    const geo=partOf(parts),tint=RUBBLE[t.kind]||KIND[t.kind].tint||'#ffffff',m=shadow(new THREE.InstancedMesh(geo,heapMats[tint]||(heapMats[tint]=L(tint,{vertexColors:true,flatShading:true})),HEAP)),rnd=A.seed('heap-'+t.id),wide=Math.min(1.1,t.r),a0=rnd()*6.3;
+    for(let i=0;i<HEAP;i++){const big=i<4,a=a0+i*(big?1.57:1.05)+rnd()*.6,d=wide*(big?.3+rnd()*.2:.75+rnd()*.5),x=t.x+Math.sin(a)*d,z=t.z+Math.cos(a)*d,k=wide*(big?.8+rnd()*.35:.24+rnd()*.24);
+      m.setMatrixAt(i,m4.compose(v3.set(x,heightAt(x,z)+k*(big?.06:.12),z),q4.setFromEuler(new THREE.Euler((rnd()-.5)*.7,rnd()*6.3,(rnd()-.5)*.7)),sc.set(k,k*(.55+rnd()*.25),k)))}
+    m.computeBoundingSphere();scene.add(m);stumps.set(t.id,m)})}
+  function stumpOn(t,geo,parts){if(stumps.has(t.id))return;const m=shadow(new THREE.Mesh(geo,matCut(t,parts)));m.position.set(t.x,t.y,t.z);m.rotation.y=t.rot;m.scale.setScalar(t.s);scene.add(m);stumps.set(t.id,m)}
+  function stumpOff(id){const m=stumps.get(id);if(!m)return;stumps.delete(id);if(m===1)return;scene.remove(m);m.isInstancedMesh?m.dispose():m.geometry.dispose()}
   const footOf=t=>(t.job==='chop'?cutAt(t)+.08:LOW+deep(t))/t.s;
-  function stumpLoad(t){stumps.set(t.id,1);prop(fileOf(t),parts=>inTurn(()=>{if(stumps.get(t.id)!==1)return;stumps.delete(t.id);if(!parts||!down.has(t.id))return;stumpOn(t,cut(partOf(parts),UP,footOf(t),true)[1],parts)}))}
+  function stumpLoad(t){if(t.job==='mine'){heap(t);return}stumps.set(t.id,1);prop(fileOf(t),parts=>inTurn(()=>{if(stumps.get(t.id)!==1)return;stumps.delete(t.id);if(!parts||!down.has(t.id))return;stumpOn(t,cut(partOf(parts),UP,footOf(t),true)[1],parts)}))}
   function regrow(t){down.delete(t.id);t.hp=t.max;stumpOff(t.id);if(t.job==='pick'){const b=plants.get(t.id);if(b)for(let i=0;i<13;i++)fruitSet(b,i,true)}else setProp(t.id,true)}
   function fell(t,W,by=me){// the hinge is the far edge of the trunk; the tree stops where its crown meets the ground
     const[top,foot]=W.pieces,dir=V(t.x-by.x,0,t.z-by.z).normalize(),c=V(W.trunk.x,0,W.trunk.z).applyAxisAngle(UP,t.rot).multiplyScalar(t.s),cy=footOf(t)*t.s,piv=new THREE.Group(),m=shadow(new THREE.Mesh(top,matCut(t,W.parts)));
@@ -153,7 +163,7 @@ export function makeGather(A){
     const p=top.attributes.position,q=V(),pts=[];for(let i=0;i<p.count;i+=5){q.fromBufferAttribute(p,i).multiplyScalar(t.s).applyAxisAngle(UP,t.rot).add(m.position);pts.push([q.dot(dir),q.y])}
     const ground=heightAt(t.x+dir.x*t.s*.7,t.z+dir.z*t.s*.7)-piv.position.y;let end=1.62;for(let a=.6;a<1.62;a+=.02){let lo=9;for(const[u,y]of pts)lo=Math.min(lo,y*Math.cos(a)-u*Math.sin(a));if(lo<ground-.12){end=a;break}}
     falling.push({t,piv,m,ax:V(dir.z,0,-dir.x),dir,end,a:.02,v:.12,at:0,st:0})}
-  function shatter(t,W){const foot=W.pieces.foot,mat=matCut(t,W.parts),list=[];stumpOn(t,foot,W.parts);
+  function shatter(t,W){const mat=matCut(t,W.parts),list=[];heap(t);
     for(const g of W.pieces.list){g.computeBoundingBox();const c=g.boundingBox.getCenter(V());g.translate(-c.x,-c.y,-c.z);const m=shadow(new THREE.Mesh(g,mat)),h=g.boundingBox.getSize(V()).y*t.s;m.scale.setScalar(t.s);m.rotation.y=t.rot;m.position.copy(c).multiplyScalar(t.s).applyAxisAngle(UP,t.rot).add(V(t.x,t.y,t.z));scene.add(m);
       const o=m.position.clone().sub(V(t.x,0,t.z)).setY(0);if(o.length()<.05)o.set(Math.random()-.5,0,Math.random()-.5);list.push({m,h,v:o.normalize().multiplyScalar(1.3+Math.random()).setY(1.8+Math.random()*1.4),spin:V(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(8)})}
     falling.push({t,rock:list,at:0})}
@@ -249,7 +259,7 @@ export function makeGather(A){
   function go(t,W,sp){work={t,W,sp,side:sideOf(t,sp),st:'go',at:0,s:0,hit:0,good:false,shut:-1};W.todo=t.job==='pick'?null:slices(t,W)}
   // cuts the model up while the student is still swinging, one slice a frame, so nothing stutters when it breaks
   function*slices(t,W){if(t.job==='chop'){W.pieces=cut(W.geo,UP,footOf(t));return}
-    let[up,foot]=cut(W.geo,UP,footOf(t)),list=[up];yield;for(const[n,d]of[[V(1,.25,.3),.02],[V(-.25,.2,1),0],[V(.2,1,.1),.55]]){n.normalize();const next=[];for(const g of list){next.push(...cut(g,n,d));yield}list=next.filter(g=>g.attributes.position.count>8)}W.pieces={foot,list}}
+    prop(STONE,()=>{});let list=[cut(W.geo,UP,footOf(t))[0]];yield;for(const[n,d]of[[V(1,.25,.3),.02],[V(-.25,.2,1),0],[V(.2,1,.1),.55]]){n.normalize();const next=[];for(const g of list){next.push(...cut(g,n,d));yield}list=next.filter(g=>g.attributes.position.count>8)}W.pieces={list}}
   function finish(){if(work.W.todo){for(const _ of work.W.todo);work.W.todo=null}}
   function stop(keep){if(!work)return;const{t,W}=work;linger=keep&&t.job!=='pick'?{sp:work.sp,side:work.side,t:1.9}:null;if(W.whole){scene.remove(W.whole);W.hit.geometry.dispose();if(!keep)setProp(t.id,true)}
     if(t.job==='pick'){const b=plants.get(t.id);if(b)b.tug=0}ring.className='';if(!keep&&t.hp<t.max)B.gathered();work=null}
@@ -302,7 +312,7 @@ export function makeGather(A){
   // Those more than a level above the team are too strong: while an easier one was just beaten, the marker waits for that one, and otherwise the weakest comes first and its level is named
   // Answers [x, z, ms until it is back, level if it is too strong]. When all were just beaten: the place where the first of them comes back
   function guide(want){const[go,reg='g',ore]=want.split(':');
-    if(go==='fight'){const lv=(A.data().story||{}).lv||99;let w=null,d=1e9,soon=null,left=1e9,hard=q=>q.lv>lv+1;for(const q of A.wild){if(q.r!==reg||q.off||ore&&!ore.split(',').includes(q.m.id))continue;const M=A.monAt(q.key);if(M.rest){if(!soon||hard(q)<hard(soon)||hard(q)===hard(soon)&&M.back<left){left=M.back;soon=q}continue}const l=Math.hypot(q.x-me.x,q.z-me.z)+(A.bossBy(q.x,q.z)?1e4:0)+Math.max(0,q.lv-lv-1)*1e3;if(l<d){d=l;w=q}}if(w&&!(hard(w)&&soon&&!hard(soon)))return[w.x,w.z,0,hard(w)?w.lv:0];return soon?[soon.hx,soon.hz,left,hard(soon)?soon.lv:0]:null}
+    if(go==='fight'){const lv=(A.data().story||{}).lv||99;let w=null,d=1e9,soon=null,left=1e9,hard=q=>q.lv>lv+1;for(const q of A.wild){if(q.r!==reg||q.off||ore&&!ore.split(',').includes(q.m.id))continue;const M=A.monAt(q.key);if(M.rest){if(q.tr)continue;if(!soon||hard(q)<hard(soon)||hard(q)===hard(soon)&&M.back<left){left=M.back;soon=q}continue}const l=Math.hypot(q.x-me.x,q.z-me.z)+(q.tr?25:0)+(A.bossBy(q.x,q.z)?1e4:0)+Math.max(0,q.lv-lv-1)*1e3;if(l<d){d=l;w=q}}if(w&&!(hard(w)&&soon&&!hard(soon)))return[w.x,w.z,0,hard(w)?w.lv:0];return soon?[soon.hx,soon.hz,left,hard(soon)?soon.lv:0]:null}
     if(go==='bench'||go==='fire'){const L=go==='bench'?benches:cook.fires,b=L.find(b=>b.node[0]===reg)||(want==='fire'?L[0]:null);return!b?null:within(b)?[b.x,b.z]:[b.q.dx,b.q.dz]}   // to the door first, then to the place in the room
     if(go==='stand'){const far=b=>Math.hypot(b.q.dx-me.x,b.q.dz-me.z),b=stands.filter(b=>b.q&&b.node[0]===reg).sort((a,b)=>far(a)-far(b))[0];return!b?null:within(b)?[b.x,b.z]:[b.q.dx,b.q.dz]}   // the nearest one of the land, in the same way
     let best=null,bd=1e9;for(const t of things)if(t.job===go&&t.reg===reg&&(!ore||matOf(t)===ore)&&!down.has(t.id)){const d=Math.hypot(t.x-me.x,t.z-me.z)+(t.o.plain?25:0);if(d<bd){bd=d;best=t}}

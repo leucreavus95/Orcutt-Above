@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Dino Dash. What lies where and what counts is decided in dino-rules.js; this draws it.
    The dinosaur runs along +x: what is s meters along the way lies at x = s, y = 0 is the ground. Everything is made in code. */
-import {kit,failed,THREE,K,PI,TAU,V,clamp,mix,ease,J,near,noise,turnTo,LOOK,HOST,part,rod,ring,box,orb,bar,slab,flat,star,shift,solid,shiny,soft,mesh,texture,repeat} from './arcade-kit.js?v=202612252214';
-import {newGame,PLACES,PLACE,POWERS,NEST} from './dino-rules.js?v=202612252214';
+import {kit,failed,THREE,K,PI,TAU,V,clamp,mix,ease,J,near,noise,turnTo,LOOK,HOST,part,rod,ring,box,orb,bar,slab,flat,star,shift,solid,shiny,soft,mesh,texture,repeat} from './arcade-kit.js?v=202612252247';
+import {newGame,PLACES,PLACE,POWERS,NEST} from './dino-rules.js?v=202612252247';
 const col=c=>new THREE.Color(c),SIZE=1.32,SEE=64;
 
 /* ---------- pictures for the bar on top and the buttons ---------- */
@@ -26,11 +26,13 @@ T=T_;view.camera=T.camera;Object.assign(view,{trail:[],hatch:[]});const {many,ha
 /* ---------- the T. rex: looks along +x, hips at the origin of each part ---------- */
 const SK='#ff8f3a',SK2='#ffb35c',BEL='#ffe9b8',DK='#d9601c',TOOTH='#ffffff';
 const cone=(c,x,y,z,r,h,rx=0,rz=0,n=8)=>part(new THREE.ConeGeometry(r,h,n),c,[x,y,z],[rx,0,rz]);
+// the strap follows the round belly, a little outside it, so it never sinks in
+const girth=()=>new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({length:32},(_,i)=>{const a=i/32*TAU;return new THREE.Vector3(0,Math.cos(a)*.59,Math.sin(a)*.5)}),true),64,.05,8,true).scale(1.5,1,1).translate(-.08,.02,0);
 const torso=mesh([orb(SK,-.1,.02,0,.68,.56,.47),orb(SK,.45,.24,0,.58,.52,.43),orb(BEL,.36,.02,0,.55,.45,.37),orb(SK,.86,.56,0,.36,.42,.31),orb(BEL,1.04,.5,0,.27,.32,.22),
   // stripes, small arms
-  ...[-.45,-.1,.95].map((x,i)=>part(ring([.5,.55,.33][i],.05,20,PI*.75),DK,[x,[.04,.08,.62][i],0],[0,PI/2,0],[1,1,1.6]).rotateX(0)),...[-1,1].flatMap(s=>[bar(SK,[.86,.24,s*.32],[1.14,.06,s*.38],.075),bar(SK,[1.14,.06,s*.38],[1.3,.16,s*.34],.06),orb(TOOTH,1.35,.2,s*.34,.05,.035,.035)]),
+  ...[-.45,.95].map((x,i)=>part(ring([.5,.33][i],.05,20,PI*.75),DK,[x,[.04,.62][i],0],[0,PI/2,0],[1,1,1.6]).rotateX(0)),...[-1,1].flatMap(s=>[bar(SK,[.86,.24,s*.32],[1.14,.06,s*.38],.075),bar(SK,[1.14,.06,s*.38],[1.3,.16,s*.34],.06),orb(TOOTH,1.35,.2,s*.34,.05,.035,.035)]),
   // the saddle
-  part(slab(.72,.6,.12,.18,.05),'#3f7ae0',[-.05,.6,0],[-PI/2,0,0],[1,.95,1]),orb('#2a56b0',-.4,.7,0,.12,.14,.3),bar('#2a56b0',[.3,.6,0],[.2,.92,0],.045),bar('#ffd23a',[.2,.93,-.22],[.2,.93,.22],.032),orb('#ffd23a',.2,.93,.23,.05),orb('#ffd23a',.2,.93,-.23,.05),bar('#2a56b0',[-.05,.6,.24],[-.05,.46,.44],.05),bar('#2a56b0',[-.05,.46,.44],[-.02,-.42,.34],.05),bar('#2a56b0',[-.05,.6,-.24],[-.05,.46,-.44],.05),bar('#2a56b0',[-.05,.46,-.44],[-.02,-.42,-.34],.05)],soft),
+  part(slab(.72,.6,.24,.18,.05),'#3f7ae0',[-.05,.66,0],[-PI/2,0,0],[1,.95,1]),orb('#2a56b0',-.4,.78,0,.12,.14,.3),bar('#2a56b0',[.3,.66,0],[.2,.99,0],.045),bar('#ffd23a',[.2,1,-.22],[.2,1,.22],.032),orb('#ffd23a',.2,1,.23,.05),orb('#ffd23a',.2,1,-.23,.05),part(girth(),'#2a56b0')],soft),
   head=mesh([orb(SK,-.04,-.15,0,.29,.34,.27),orb(SK,.05,.16,0,.42,.36,.33),part(slab(.92,.36,.56,.13,.06),SK,[.55,.1,0]),orb(SK2,.9,.2,0,.2,.13,.25),orb(DK,.99,.27,.12,.045),orb(DK,.99,.27,-.12,.045),...[-1,1].flatMap(s=>[orb('#ffffff',.2,.33,s*.27,.15,.17,.1),orb('#1b2440',.25,.33,s*.345,.075,.1,.04),orb('#ffffff',.28,.38,s*.375,.028),bar(DK,[.05,.49,s*.27],[.34,.42,s*.31],.04),...[0,1,2,3].map(i=>cone(TOOTH,.42+i*.16,-.13,s*.22,.05,.15,PI))]),...[0,1,2].map(i=>cone('#58c86a',-.18-i*.13,.42-i*.17,0,.1,.24,0,.7+i*.2))],soft),
   jaw=mesh([part(slab(.8,.15,.46,.06,.04),BEL,[.44,-.05,0]),orb('#ff6f8a',.4,.03,0,.34,.06,.16),...[-1,1].flatMap(s=>[0,1,2].map(i=>cone(TOOTH,.4+i*.17,.07,s*.17,.04,.12)))],soft),
   tail=mesh([orb(SK,-.25,.02,0,.5,.4,.36),orb(SK,-.68,.06,0,.42,.29,.26),orb(SK,-1.08,.13,0,.36,.2,.19),orb(SK,-1.45,.23,0,.32,.13,.13),orb(SK2,-1.78,.34,0,.24,.08,.08),orb(BEL,-.4,-.12,0,.5,.26,.26),...[0,1,2,3].map(i=>cone('#58c86a',-.2-i*.36,.44-i*.09,0,.13-i*.018,.3-i*.03))],soft);
@@ -72,7 +74,7 @@ function drawMe(G,k,dt,t){const m=G.me,P=me.P,rate=r=>dt?1-Math.exp(-dt*r):1,out
   // the feet stay on the ground
   rex.updateMatrixWorld(true);if(!m.air&&!out){let low=9;for(const l of legs)low=Math.min(low,l.foot.getWorldPosition(SEAT).y);rex.position.y+=.13-low}
   const fly=G.power.wings>0&&!T.title;for(const[w,s]of[[wingL,1],[wingR,-1]]){w.visible=fly;w.rotation.set(s*(1.4+Math.sin(t*(m.air?26:9))*.35),0,.25)}
-  rex.updateMatrixWorld(true);torso.localToWorld(SEAT.set(-.05,.72,0));
+  rex.updateMatrixWorld(true);torso.localToWorld(SEAT.set(-.05,.79,0));
   ride(P,t,Math.sin(ph*2)*go);if(L>.01)K.blend(P,lean(me.A,t),L);const joy=T.title?1:Math.max(me.up*(m.vy>-6?1:.6),0);if(joy>.01)K.blend(P,yay(me.A,t),joy);if(me.oops>.01){T.POSE.flail(me.A,t);yay(me.B,t,4);K.blend(me.A,me.B,.6);K.blend(P,me.A,me.oops)}
   me.at.position.set(SEAT.x,SEAT.y-.2*SIZE+.09+(out?Math.sin(f*PI)*.45:0),SEAT.z);me.at.rotation.set(0,PI/2+body.rotation.y,0);me.tip.rotation.set(-(body.rotation.z+rex.rotation.z)*.7,0,0);me.pose(dt,1,18);const blink=!(m.safe>0&&!out&&!T.title&&G.phase==='play'&&!roar&&Math.sin(t*26)<-.35);me.at.visible=rex.visible=blink;me.at.updateMatrixWorld(true);
   view.x=x+back;view.up=y;bub.visible=!!G.power.bubble&&!out&&!T.title;if(bub.visible){const w=1+Math.sin(t*5)*.02;bub.position.set(x+.05,y+1.6-L*.35,0);bub.scale.set(2.25*w,2.05-L*.3,1.6)}

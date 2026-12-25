@@ -9,10 +9,12 @@
 // on: in a fight. In of, for each boss under its land's letter: ear: who shows it, live: the server keeps its fight, own: or this page does, on: the student is in it,
 // lost: the line broke in the middle of it, wait: the line is there again but a fight this page keeps goes on to its end first, late: the end of the class's fight that came meanwhile
 // call: the boss the teacher summoned last, as the server told it (visitAt). told: the visit this student has heard of
-const RLRB={call:null,told:0,on:false,due:0,of:{}},rlRbOf=r=>RLRB.of[r]||(RLRB.of[r]={r,k:r==='g'?'rb':'rb:'+r,ear:null,own:null,live:false,beat:0,made:0});
+const RLRB={call:null,told:0,on:false,due:0,end:0,of:{}},rlRbOf=r=>RLRB.of[r]||(RLRB.of[r]={r,k:r==='g'?'rb':'rb:'+r,ear:null,own:null,live:false,beat:0,made:0});
 // in a fight, or its scores are still to be read. due: until when the scores may take to come up, Infinity while they are up
 const rlRbBusy=()=>!!RL3.f&&(RLRB.on||RLRB.due>Date.now());
 // the Realm was closed during the fight: the notice comes once it is over. Not at once, because the world is in the middle of a step when it says so
+// a story window waits for the end of the fight, his fall (end: the scores come up within 8 s) and the scores
+const rlRbTold=()=>!RLRB.on&&RLRB.due!==Infinity&&RLRB.end<Date.now();
 const rlRbOver=()=>{if(rlPaused()&&!rlRbBusy())setTimeout(()=>{if(rlOut()&&ui.sTab==='realm')render()},0)};
 // the connection broke off in the middle of the fight. It mostly comes back within seconds, and then the student is put right back in (rlRbGot), so a closed Realm waits this long with the notice
 const rlRbHold=ms=>{RLRB.due=Date.now()+ms;setTimeout(rlRbOver,ms+100)},RLRB_BACK=30e3;
@@ -50,7 +52,7 @@ function rlRbLost(){for(const F of Object.values(RLRB.of))if(F.live){F.live=fals
 // the page's own fight is over and its scores were read: on to how it is for the class
 function rlRbFree(F){if(!F.wait||F.on||RLRB.due===Infinity)return;F.wait=false;rlLvSay({k:F.k,a:'look'})}
 function rlRbOwn(F,f){clearInterval(F.beat);F.beat=0;F.own=f;F.made++}
-async function rlRbAlone(F){const n=++F.made,sid=ui.sId,{Roam,ROAMERS,visitAt}=await import('./realm-roamrules.js?v=202612252214');if(n!==F.made||F.live)return;const p=RLS.cache[sid],mine=()=>F.own===f;
+async function rlRbAlone(F){const n=++F.made,sid=ui.sId,{Roam,ROAMERS,visitAt}=await import('./realm-roamrules.js?v=202612252247');if(n!==F.made||F.live)return;const p=RLS.cache[sid],mine=()=>F.own===f;
   const f=new Roam({now:()=>Date.now(),tell:(id,m)=>{if(mine())rlRbHear(F,m)},where:()=>RLLV.pos&&RLLV.pos[0]==='w'?{x:RLLV.pos[1],z:RLLV.pos[2]}:null,boss:ROAMERS[F.r],out:t=>{const v=visitAt(t,RLRB.call);return v&&v.r===F.r?v:null}});
   f.hears=()=>['me'];f.over=(won,back)=>{if(won&&p){rlRbSaved(p,F.r).back=back;rlSave(sid)}};const b=p&&rlRbSaved(p,F.r).back;if(b>Date.now())f.away(b);rlRbOwn(F,f);f.state()}
 function rlRbAsk(){const s=S(ui.sId),q=genQuestion((C(s.classId)||{level:2}).level);return{topic:q.topic,q:mathHTML(q.q),c:q.choices.map(c=>mathHTML(c)),a:q.choices.indexOf(q.answer),slow:q.slow}}
@@ -65,9 +67,9 @@ const rlRbDoor=r=>{const F=rlRbOf(r);return{me:()=>F.live?RLLV.me:'me',live:()=>
   sound(...a){if(typeof rlSfxRoam==='function')rlSfxRoam(r,...a)},   // its recordings (realm-battlesound.js)
   ask:()=>rlRbAsk(),
   told(ok){const p=RLS.cache[ui.sId];if(!p)return;p.math.tot++;if(ok){p.math.ok++;rlQ(p,'math',{})}rlSave(ui.sId)},
-  fight(on){RLRB.on=F.on=on;if(!on)setTimeout(rlRbFree,9000,F);if(on&&rlRoamTo){rlRoamTo=null;rl3dPush()}document.body.classList.toggle('rl-roam',on);if(!on)rlRbOver()},
+  fight(on){RLRB.on=F.on=on;RLRB.end=on?0:Date.now()+8000;if(!on)setTimeout(rlRbFree,9000,F);if(on&&rlRoamTo){rlRoamTo=null;rl3dPush()}document.body.classList.toggle('rl-roam',on);if(!on)rlRbOver()},
   // the scores are up: on a small screen nothing lies over them
-  card(on){document.body.classList.toggle('rl-rbend',on);RLRB.due=on?Infinity:0;if(!on){rlRbFree(F);rlRbOver()}}}};
+  card(on){document.body.classList.toggle('rl-rbend',on);RLRB.due=on?Infinity:0;if(!on){RLRB.end=0;rlRbFree(F);rlRbOver()}}}};
 rlRbDoor.call=()=>RLRB.call;
 // a fight goes on past the boss's time: the land it is in, or null
 rlRbDoor.hot=()=>{for(const F of Object.values(RLRB.of))if(F.live&&F.st==='fight')return F.r;return null};
@@ -76,6 +78,6 @@ const rlRbOut=()=>{try{return RL3.f.contentWindow.__rl3.roam.visit}catch(e){retu
 rlRbDoor.now=()=>Date.now()+(RLLV.me&&RLLV.skew||0);
 // a boss is out: each student hears of it once, if they can go there
 rlRbDoor.came=(v,name)=>{const p=RLS.cache[ui.sId];if(!p||RLRB.told===v.from||rlTut(p)||!rlRegOpen(p,v.r))return;RLRB.told=v.from;toast(`${name} is in ${RL_REG[v.r].n}! Fight it together.`,0,7000)};
-const _rlBridgeB=rl3dBridge;rl3dBridge=function(){for(const F of Object.values(RLRB.of)){F.ear=null;F.on=F.wait=false;F.late=null}RLRB.on=false;RLRB.due=0;document.body.classList.remove('rl-roam','rl-rbend');_rlBridgeB();window.__rlWorld.roam=rlRbDoor};
+const _rlBridgeB=rl3dBridge;rl3dBridge=function(){for(const F of Object.values(RLRB.of)){F.ear=null;F.on=F.wait=false;F.late=null}RLRB.on=false;RLRB.due=RLRB.end=0;document.body.classList.remove('rl-roam','rl-rbend');_rlBridgeB();window.__rlWorld.roam=rlRbDoor};
 // during the fight only the menu button stays, and on a computer the buttons at the right
 {const s=document.createElement('style');s.textContent='.rl-roam .rlm-hud{visibility:hidden}.rl-roam .rlm-main{visibility:visible}@media(min-width:761px){.rl-roam .rlm-tr{visibility:visible}}@media(max-width:760px),(max-height:480px){.rl-rbend .rlm-hud,.rl-rbend .rlm-tr{visibility:hidden}}';document.head.append(s)}
