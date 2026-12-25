@@ -43,6 +43,9 @@ function rlOrdersHTML(s,p){const had=p.ord&&p.ord.w,O=rlOrders(p,s.classId);if(h
       ${o.d?'<span class="good rlo-t">Thank you!</span>':`<button class="btn${can?' pri':''}" data-a="rlOrdGive" data-v="${i}" data-w="${esc(O.w)}" ${can?'':'disabled'} aria-label="Sell for ${rlNum(o.c)} gold">Sell for ${RL_ICON.gold} ${rlNum(o.c)}</button>`}</div>`}).join('')}</div>
   <p class="rlo-b${O.b?' good':''}">${O.b?'✓ ':''}Bonus for all three: <b>${RL_ICON.gold} ${rlNum(rlOrdBonus(O))}</b></p>`}
 // the time left, while the page is open; new orders show by themselves
+// a student still on the way with an order that is gone now is told so, once back in the world, and the marker lets go of it
+setInterval(()=>{const p=ui.mode==='student'&&ui.sTab==='realm'&&P_(),w=p&&p.st&&p.st.want;if(!w||!w.o||w.o===rlOrdSlot()||rlUI().v!=='world'||rlUI().b||rlUI().modal||rlMenuOn())return;
+  delete p.st.want;rlSave(ui.sId);rl3dPush();rl3dSay('The village orders have changed. New ones wait at the trading stand.')},5e3);
 setInterval(()=>{const e=document.getElementById('rlo-left');if(!e)return;const p=P_();if(p.ord&&p.ord.w!==rlOrdSlot())render();else e.textContent='New in '+rlOrdLeft()},5e3);
 Object.assign(REALM_ACTIONS,{
   rlOrdGive(d){const p=P_(),M=rlUI().modal,s=S(ui.sId),i=+d.v,O=rlOrders(p,s.classId),o=O.l[i];if(!o||!rlOrdCan(p,o))return render();
