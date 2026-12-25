@@ -106,6 +106,7 @@ import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,far
 import {makeRooms} from './realm-rooms.js?v=202612252214';
 import {makePieces,deckAt,DOCKS,MARKS,SIZE} from './realm-pieces.js?v=202612252214';
 import {makeFinds} from './realm-finds.js?v=202612252214';
+import {makeCampfolk} from './realm-campfolk.js?v=202612252214';
 import {ahead as wearAhead} from './student3d.js?v=202612252214';
 import {makeWarm} from './realm-warm.js?v=202612252214';
 import {campMats} from './realm-campart.js?v=202612252214';
@@ -572,6 +573,9 @@ const TRIPO={
   // Dot, from the story: she stands, walks and runs, and never fights. pace: 1 / (the speed of her steps over the ground at 1 tall x her 1.1)
   dot:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run'],ready:1,pace:[3.38,1.09]},
   papergolem:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','slam','shuffle','hit','down'],ready:1,pace:[1.73,.485]},
+  // the lantern people sit, tell stories and warm their hands at their fires
+  lamplighter:{yaw:-Math.PI/2,grow:[1],names:[],ready:1,pace:[2.57,.657]},
+  lampkeeper:{yaw:-Math.PI/2,grow:[1],names:[],ready:1,pace:[2.98,.789]},
   treant:{yaw:-Math.PI/2,grow:[1],names:['pose','walk','run','swat','timber','hit','down'],ready:1,pace:[2.38,.658]}};
 // the camp captains (realm-captains.js): [name in his camp, file, size, speed of his walk and his run over the ground when he is 1 tall (0: he floats)]
 const CAPTAINS={};
@@ -588,6 +592,8 @@ const ENEMY={cinderwing:{file:'cinderwing',size:1},reefback:{file:'reefback',siz
  drake:{file:'drake',size:1.1,walk:.8,chase:3.3},specter:{file:'specter',size:1.1,walk:1,chase:3.4},wisp:{file:'wisp',size:1.15,walk:1.1,chase:3.45},
  owl:{file:'owl',size:.95,walk:1.7,chase:3.6},imp:{file:'imp',size:1,walk:.6,chase:3.4},leviathan:{file:'leviathan',size:1.25,walk:.8,chase:3.2},frostfang:{file:'frostfang',size:1.38,walk:.6,chase:3},arbiter:{file:'arbiter',size:1.38,walk:.8,chase:3.1},wraith:{file:'wraith',size:1.38,walk:.8,chase:3.1},crab:{file:'crab',size:.75,walk:.6,chase:3},inkling:{file:'inkling',size:1,walk:.6,chase:3.1},papergolem:{file:'papergolem',size:1.2,walk:.75,chase:3.1},
  dot:{file:'dot',size:1},
+ // the lantern people (realm-campfolk.js)
+ lamplighter:{file:'lamplighter',size:1.12},lampkeeper:{file:'lampkeeper',size:.9},
  // the treant only lives in Greenhollow (Thornback the Elder is one too), so he keeps the bark and moss in his file
  treant:{file:'treant',size:1.3,walk:.5,chase:2.4}};
 for(const n in CAPTAINS)ENEMY[CAPTAINS[n].id]={file:CAPTAINS[n].id,size:CAPTAINS[n].size};
@@ -880,7 +886,7 @@ function buildDecor(){
       const[x,z]=W2(mx,my);if(roadDist(x,z)<3.4||PADS.some(P=>Math.hypot(P.x-x,P.z-z)<padR(P,14,9))||camps.clear(x,z)||inVillage(x,z)||bossWay(x,z)||spots.some(p=>Math.hypot(p[0]-x,p[1]-z)<2.9))continue;
       const y=heightAt(x,z),id=r+Math.round(mx)+'_'+Math.round(my)+'x';if(GATHER.has(id))continue;n++;
       const oak=kind==='oldoak',k=oak?'oldoak':r==='g'?'bush':'plant-'+r,h=oak?TREES.oldoak.s*s:1.2*s,t=add(k,[x,y,z,s,rot]);GATHER.set(id,{k,t,x,y,z,h});(oak?WOODS:BUSHES).push({id,kind:oak?k:'bush',reg:r,x,y,z,s:h,rot})}}
-  pieces.build();finds.build();untangle(P);
+  pieces.build();finds.build();lamps.reserve();untangle(P);
   // wide, stiff roots would hang in the air on the low side of a slope, so these trees stand as deep as their lowest root needs.
   // SPREAD: how far the roots reach, for a tree of height 1. sunk: how much deeper; the student's axe still hits at its own height
   const SPREAD={frost:.38,burnt:.34},sink=(o,d)=>{const q=GATHER.get(o.id);o.sunk=d;o.y-=d;q.y-=d;q.t[1]-=d};
@@ -1241,7 +1247,7 @@ function regionLv(r,x,z){let best=null,bd=1e9;for(const n of D.nodes){if(n.reg!=
 const atGate=(x,z)=>camps.camps.some(c=>{const[gx,gz]=camps.at(c,0,c.k.poly[0][1]+4.6);return Math.hypot(gx-x,gz-z)<14});
 function spawnPoint(r,rnd){const poly=D.regs[r].poly,xs=poly.map(q=>q[0]),ys=poly.map(q=>q[1]);
   for(let t=0;t<200;t++){const mx=Math.min(...xs)+rnd()*(Math.max(...xs)-Math.min(...xs)),my=Math.min(...ys)+rnd()*(Math.max(...ys)-Math.min(...ys));
-    if(!inPoly(mx,my,poly)||regAt(mx,my)!==r||sampleLand(mx,my)<.75)continue;const[x,z]=W2(mx,my);if(PADS.some(P=>Math.hypot(P.x-x,P.z-z)<padR(P,9,9))||camps.inside(x,z,3)||atGate(x,z)||settled(x,z,8)||bossWay(x,z)||finds.at(x,z,6)||[0,1,2,3,4,5,6,7].some(i=>{const q=M2(x+Math.sin(i*.785)*5,z+Math.cos(i*.785)*5);return regAt(...q)!==r||sampleLand(...q)<.5})||MEADOWS.some(m=>Math.hypot(m[0]-x,m[1]-z)<m[2]+6))continue;return[x,z]}
+    if(!inPoly(mx,my,poly)||regAt(mx,my)!==r||sampleLand(mx,my)<.75)continue;const[x,z]=W2(mx,my);if(PADS.some(P=>Math.hypot(P.x-x,P.z-z)<padR(P,9,9))||camps.inside(x,z,3)||atGate(x,z)||settled(x,z,8)||bossWay(x,z)||finds.at(x,z,6)||lamps.at(x,z,8)||[0,1,2,3,4,5,6,7].some(i=>{const q=M2(x+Math.sin(i*.785)*5,z+Math.cos(i*.785)*5);return regAt(...q)!==r||sampleLand(...q)<.5})||MEADOWS.some(m=>Math.hypot(m[0]-x,m[1]-z)<m[2]+6))continue;return[x,z]}
   return null}
 // crossed swords centered above a classmate and the monster they are fighting; larger with distance, so they can be read from far away
 const SWORDS=(()=>{const c=document.createElement('canvas'),x=c.getContext('2d');c.width=c.height=128;x.fillStyle='rgba(20,24,36,.82)';x.strokeStyle='#ff6b5e';x.lineWidth=7;x.beginPath();x.arc(64,64,57,0,7);x.fill();x.stroke();x.lineCap='round';
@@ -1382,6 +1388,9 @@ const warm=makeWarm({renderer,camera,scene,me,seeThrough,tiled,cutMat,campMats:c
 if(light)warm.start(12);
 // landmarks with a view, two puzzles, two small scenes and the footsteps to them, in the first two lands: realm-finds.js
 const finds=makeFinds({THREE,scene,camera,me,mat,prop,partOf,propMat,makeFire,heightAt,lean,solidB,solidC,chestModel,ROADS,W2,B,open:(x,z)=>sampleLand(...M2(x,z))>.55&&!inVillage(x,z)&&!camps.clear(x,z),shrine:(x,z)=>PADS.some(P=>P.n.t==='boss'&&Math.hypot(P.x-x,P.z-z)<13),data:()=>D,later:(x,z,go)=>farTowns.push({x,z,go}),room:(x,z,r)=>FOOT.push([x,z,r]),say:(t,ms)=>say(t,ms),hold:v=>{hold=v},hear:(k,n)=>sound.hit(k,true,n)});
+// the camps of the lantern people: realm-campfolk.js
+const lamps=makeCampfolk({THREE,scene,me,prop,propMat,makeFire,heightAt,lean,solidC,dropSolid,figure,enemyModel,modelAnim,modelTurn,seed,hidden,B,data:()=>D,now:()=>allClock(),lv:regionLv,room:(x,z,r)=>FOOT.push([x,z,r]),sit:yaw=>{sitAt=yaw;playEmote('sit')},
+  toRoad(x,z){let b=0,d=1e9;for(let i=0;i<24;i++){const a=i*Math.PI/12,l=roadDist(x+Math.sin(a)*6,z+Math.cos(a)*6);if(l<d){d=l;b=a}}return b}});
 buildTerrain();buildDecor();for(const c of CAMPS){const n=NODE[c.id];if(n.t==='elite')pieces.banners(c,D.el[D.regs[n.reg].el]||'#c2382e')}syncPlaces();loadTowns();buildLocks();buildHidden();
 // a save from before things were solid (or a new house) can leave the student inside something
 {const q=pushOut(me.x,me.z,BODY);if(q&&walkable(q[0],q[1])){me.x=q[0];me.z=q[1]}}
@@ -1439,7 +1448,7 @@ function treadOn(){if(maze.on)return'stone';if(indoors)return'wood';const i=Math
 const sound=worldSound({me,model:()=>me.g&&me.g.userData.model,place:()=>maze.on?'maze':me.reg,ground:treadOn,inside:()=>!!indoors,
   // how near the sea is: rings of spots around the student, 1 at the water's edge, 0 from 24 m inland
   water(){if(maze.on)return 0;for(let d=3;d<=24;d+=3)for(let a=0;a<6.28;a+=.785)if(sampleLand(...M2(me.x+Math.sin(a)*d,me.z+Math.cos(a)*d))<.4)return 1-(d-3)/24;return 0},
-  fires:()=>maze.on?[]:[...camps.camps.filter(c=>c.fireAt).map(c=>camps.at(c,...c.fireAt)),...gather.fires.filter(f=>indoors&&indoors.q===f.q).map(f=>[f.x,f.z]),...finds.fires()]});
+  fires:()=>maze.on?[]:[...camps.camps.filter(c=>c.fireAt).map(c=>camps.at(c,...c.fireAt)),...gather.fires.filter(f=>indoors&&indoors.q===f.q).map(f=>[f.x,f.z]),...finds.fires(),...lamps.fires()]});
 sound.set(B.sound?B.sound():0);window.__rlSound=v=>sound.set(v);
 // start the camera behind the student, facing into the land
 {let best=0,bx=0,bz=1;for(let a=0;a<6.28;a+=.4){let s=0;for(let d=4;d<40;d+=4)if(walkable(me.x+Math.sin(a)*d,me.z+Math.cos(a)*d))s++;if(s>best){best=s;bx=Math.sin(a);bz=Math.cos(a)}}camYaw=Math.atan2(bx,bz)+Math.PI;
@@ -1551,13 +1560,13 @@ function sprint(dt,want){const q=STAM;let run=want&&!q.tired&&q.v>0;
 let jumpT=0;const jump=()=>{jumpT=performance.now()+130};
 let air=null,airM=null,feet=null;const knees=makeKnees(),airOn=M=>{if(airM!==M){airM=M;air=makeAir(M.piv);feet=makeSteps(M.piv);M.piv.rotation.order='YXZ'}return air};
 /* emotes (realm-emotes.js), over everything else the body does. The student turns to the classmate beside them, or alone to the camera, to see their own face */
-let emo=null,emoM=null;const canEmote=()=>visible&&!map.on&&!still()&&!!me.lead;
+let emo=null,emoM=null,sitAt=null;const canEmote=()=>visible&&!map.on&&!still()&&!!me.lead;
 const picker=makePicker({at:document.body,cls:'inworld',may:canEmote,riding:()=>ride.up>.05&&ride.state!=='off',say:t=>say(t,3600),play:showEmote});
 // picked while they still climb down from their mount: it begins when they stand
 let nextEmote=null;function showEmote(e){if(ride.state==='off'&&!EMOTES[e].arms){nextEmote=e;return}nextEmote=null;const o=friends&&friends.face(me),to=o??camYaw;
   if(Math.hypot(me.vx,me.vz)>.5||me.jy>0||ride.up>.05||turnedTo(me,to)){faceTurn.stop();playEmote(e)}else faceTurn.start(to,e)}
 function playEmote(e){const M=me.g.userData.model;if(!M)return;if(emoM!==M){emoM=M;emo=makeEmoter(M.piv)}const moving=Math.hypot(me.vx,me.vz)>.5||me.jy>0||ride.up>.05,made=emo.play(e,moving);if(friends&&(made||!moving))friends.emote(e,me)}
-function emoStep(M,dt,moving){if(nextEmote&&ride.state!=='off'){const e=nextEmote;nextEmote=null;if(!moving&&canEmote())showEmote(e)}if(still())faceTurn.stop();const due=faceTurn.step(me,dt,moving);if(due)playEmote(due);if(emo&&emoM===M){if(still())emo.stop();if(roam&&roam.on&&!moving){const b=roam.at,w=Math.atan2(b.x-me.x,b.z-me.z)-(me.yaw||0);me.yaw=(me.yaw||0)+Math.atan2(Math.sin(w),Math.cos(w))*Math.min(1,dt*7)}const held=emo.held,gone=emo.gone;if(friends)emo.front=friends.ahead;emo.step(dt,moving);if(friends&&!gone&&(emo.gone||held&&!emo.on))friends.emote('stop',me)}}   // whoever ends a dance by a jump or in a menu hasn't walked, so the others have to be told
+function emoStep(M,dt,moving){if(nextEmote&&ride.state!=='off'){const e=nextEmote;nextEmote=null;if(!moving&&canEmote())showEmote(e)}if(still())faceTurn.stop();const due=faceTurn.step(me,dt,moving);if(due)playEmote(due);if(emo&&emoM===M){if(sitAt!=null){me.yaw=(me.yaw||0)+Math.atan2(Math.sin(sitAt-(me.yaw||0)),Math.cos(sitAt-(me.yaw||0)))*Math.min(1,dt*5);if(moving||!emo.on)sitAt=null}if(still()&&sitAt==null)emo.stop();if(roam&&roam.on&&!moving){const b=roam.at,w=Math.atan2(b.x-me.x,b.z-me.z)-(me.yaw||0);me.yaw=(me.yaw||0)+Math.atan2(Math.sin(w),Math.cos(w))*Math.min(1,dt*7)}const held=emo.held,gone=emo.gone;if(friends)emo.front=friends.ahead;emo.step(dt,moving);if(friends&&!gone&&(emo.gone||held&&!emo.on))friends.emote('stop',me)}}   // whoever ends a dance by a jump or in a menu hasn't walked, so the others have to be told
 /* the roaming bosses (realm-roam.js), where the page around this one has their fights to show */
 const roam=B.roam?makeRoams({API,lairs:PADS.filter(p=>p.n.t==='boss'),scene,camera,me,heightAt,walkable,friends,folk,helpers:r=>{const P=PADS.find(P=>P.n.t==='town'&&P.n.reg===r);return{looks:P&&(D.folk||{})[P.n.id]||[],home:P}},door:B.roam,ride:()=>ride,say:(t,ms)=>say(t,ms),turnCam(to,k){camYaw+=Math.atan2(Math.sin(to-camYaw),Math.cos(to-camYaw))*k},
   act(e){const M=me.g.userData.model;if(!M)return;if(emoM!==M){emoM=M;emo=makeEmoter(M.piv)}if(e==='floor')emo.drop();emo.play(e,e!=='floor'&&(Math.hypot(me.vx,me.vz)>.5||me.jy>0))}}):null;API.roam=roam;
@@ -1634,8 +1643,9 @@ function step(dt,now){
   stepTufts(now);
   let hc=null;for(const h of hidden)if(h.out&&h.g.visible&&Math.hypot(h.x-me.x,h.z-me.z)<2.1)hc=h;
   // a roaming boss offers its fight from far away, so a chest, a quest thing or a land's boss right in front of the student goes first
-  if(!maze.on){const u=(still()?null:roam&&roam.on?null:hc?['Open the chest',()=>openHidden(hc)]:shutGate()?null:doorUse(true)||!race.on&&camps.use(busy||hold?9:gather.mine)||!race.on&&finds.use()||!(near&&near.t==='boss')&&roam&&!camps.inside(me.x,me.z,1.5)&&roam.use(busy||hold?9:gather.reach)||fightUse()||(race.on?null:race.use(busy||hold?9:gather.reach))||doorUse())||(busy||hold||race.on||roam&&roam.on||shutGate()?null:gather.use());if(u)offer(...u);else offer('',null)}
+  if(!maze.on){const u=(still()?null:roam&&roam.on?null:hc?['Open the chest',()=>openHidden(hc)]:shutGate()?null:doorUse(true)||!race.on&&camps.use(busy||hold?9:gather.mine)||!race.on&&finds.use()||!race.on&&lamps.use()||!(near&&near.t==='boss')&&roam&&!camps.inside(me.x,me.z,1.5)&&roam.use(busy||hold?9:gather.reach)||fightUse()||(race.on?null:race.use(busy||hold?9:gather.reach))||doorUse())||(busy||hold||race.on||roam&&roam.on||shutGate()?null:gather.use());if(u)offer(...u);else offer('',null)}
   if(!maze.on)finds.step(dt,now,hidden,!indoors&&!race.on&&!still()&&!(roam&&roam.on));
+  if(!maze.on)lamps.step(dt,now);else lamps.hide();
   for(const c of chests)stepChest(c,dt);
   // wandering monsters
   let ending=false;for(const T of camps.things.values())if(T.s.kind==='lastline'&&Math.hypot(T.x-me.x,T.z-me.z)<6)ending=true;   // at the last line of the story
@@ -1651,7 +1661,7 @@ function step(dt,now){
     if(dm<Math.min(130,FOES,reach())&&w.model){w.model();w.model=null}
     w.g.visible=dm<90;if(!w.g.visible){w.far=true;continue}   // a dot in the mist: it costs nothing
     if(w.far){w.far=false;if(!held)wildBack(w,T)}
-    if((ending||gather.on||race.safe||finds.safe||roam&&roam.safe||near&&near.t==='boss')&&dm<16)w.cd=Math.max(w.cd,3);   // nobody attacks a student at the last line, at work, in a race, with a race keeper, beside the roaming boss or in front of a land's boss, or right after
+    if((ending||gather.on||race.safe||finds.safe||lamps.safe||roam&&roam.safe||near&&near.t==='boss')&&dm<16)w.cd=Math.max(w.cd,3);   // nobody attacks a student at the last line, at work, in a race, with a race keeper, beside the roaming boss or in front of a land's boss, or right after
     if(peace)w.wary=dm<7;else if(dm>7||dm<1.5&&toward(w.x,w.z))w.wary=false;if(peace||w.wary)w.cd=Math.max(w.cd,.1);
     w.waits=!held&&(peace>0||w.wary)&&dm<2.4;if(w.go){w.go=false;if(w.waits){w.waits=w.wary=false;w.cd=0;w.now=true}}
     if(!held&&w.st==='roam'&&dm<7&&!w.cd&&!safe&&myLand===w.r&&!still()&&!indoors&&!camps.inside(me.x,me.z,2)&&!camps.lit)w.st='chase';
@@ -1738,6 +1748,6 @@ function frame(now){const began=performance.now(),mark=window.__mark;   // mark:
 window.__speedTest=()=>import('./realm-speed.js?v=202612252214').then(m=>m.speedTest({renderer,scene,camera,resize,key:window.__rlKey,step:()=>pace.step}));
 if(light){renderer.compile(scene,camera);warm.start()}   // first what is about to be drawn, then the rest
 command(D.cmd);built=true;calmLine=()=>shown&&visible&&!arriving&&!parent.rlAheadBusy;requestAnimationFrame(frame);
-window.__w2=W2;window.__pace=pace;window.__inRoom=inRoom;window.__house=HOUSES;window.__doors=Object.fromEntries(Object.entries(HOUSES).map(([k,h])=>[k,h.door[0]]));window.__h=heightAt;window.__shape=shapeAt;window.__box=boxGap;window.__road=roadDist;window.__seg=segDist;window.__env={ROADS,W2,M2,sampleLand,PADS,CAMPS,roadDist,regAt};window.__ride=()=>ride;window.__rl3={data:()=>D,room:roomFor,waysMark,townUp,doors,walkers,workers,push:pushOut,solids:solidGrid,wild,spotAt,pieces,prop,race,folk,friends,roam,mood,life,animals,sound,treadOn,groves,homes,FOOT,footGap,hidden,chests,SEE,VILLAGE,get indoors(){return indoors},map,gather,camera,scene,renderer,ORES,TREES:WOODS,BUSHES,setProp,propSeen,get camps(){return camps},get maze(){return maze},moveTo,get hold(){return hold},CAMPS,say,probe:(x,z)=>{const[mx,my]=M2(x,z);return{land:+sampleLand(mx,my).toFixed(2),reg:regAt(mx,my),locked:lockedAt(x,z),walk:walkable(x,z)}},me,wild,hidden,STAM,pushOut,inSolid,solidGrid,BODY,places,get near(){return near},walkable,W2,M2,heightAt,teleport:(mx,my)=>{[me.x,me.z]=W2(mx,my)},get yaw(){return camYaw},set yaw(v){camYaw=v}};
+window.__w2=W2;window.__pace=pace;window.__inRoom=inRoom;window.__house=HOUSES;window.__doors=Object.fromEntries(Object.entries(HOUSES).map(([k,h])=>[k,h.door[0]]));window.__h=heightAt;window.__shape=shapeAt;window.__box=boxGap;window.__road=roadDist;window.__seg=segDist;window.__env={ROADS,W2,M2,sampleLand,PADS,CAMPS,roadDist,regAt};window.__ride=()=>ride;window.__rl3={data:()=>D,lamps,room:roomFor,waysMark,townUp,doors,walkers,workers,push:pushOut,solids:solidGrid,wild,spotAt,pieces,prop,race,folk,friends,roam,mood,life,animals,sound,treadOn,groves,homes,FOOT,footGap,hidden,chests,SEE,VILLAGE,get indoors(){return indoors},map,gather,camera,scene,renderer,ORES,TREES:WOODS,BUSHES,setProp,propSeen,get camps(){return camps},get maze(){return maze},moveTo,get hold(){return hold},CAMPS,say,probe:(x,z)=>{const[mx,my]=M2(x,z);return{land:+sampleLand(mx,my).toFixed(2),reg:regAt(mx,my),locked:lockedAt(x,z),walk:walkable(x,z)}},me,wild,hidden,STAM,pushOut,inSolid,solidGrid,BODY,places,get near(){return near},walkable,W2,M2,heightAt,teleport:(mx,my)=>{[me.x,me.z]=W2(mx,my)},get yaw(){return camYaw},set yaw(v){camYaw=v}};
 </script>
 </body></html>
