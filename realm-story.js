@@ -289,14 +289,14 @@ function rlMazeDo(id,act,arg){const p=P_(),z=rlMazeSt(p,id),done=m=>{rlSave(ui.s
   if(act==='verse'){const first=!z['v'+arg];z['v'+arg]=1;const t='“'+rlVerses(z.song)[arg]+'”';if(first){rlSave(ui.sId);rl3dPush()}return{ok:true,msg:t,ms:7000}}
   if(act==='turn'){if(z.free_black)return{ok:false};z.owl[arg]=(z.owl[arg]+1)%4;if(arg<3)z.owl[arg+1]=(z.owl[arg+1]+1)%4;z.turns=(z.turns||0)+1;
     if(z.owl.every(v=>!v)){z.free_black=1;return done('All four owls look at the feather. Its cage sinks into the floor.')}
-    rlSave(ui.sId);rl3dPush();return{ok:true,msg:z.turns===16?'Dot whispers: “When you turn one, the next one along the line turns too. Start with the first owl.”':z.turns===1?'The owl grinds round, and so does another. What are they meant to look at?':''}}
+    rlSave(ui.sId);rl3dPush();return{ok:true,msg:z.turns===16?rlDotSays('When you turn one, the next one along the line turns too. Start with the first owl.',1):z.turns===1?'The owl grinds round, and so does another. What are they meant to look at?':''}}
   if(act==='chime'){if(z.mill)return{ok:false};if(z.seq.includes(arg))return{ok:false,msg:'That one is already ringing.'};z.seq.push(arg);
     const got=[0,1,2].filter(i=>z['v'+i]).length;
     if(z.seq.length<4){rlSave(ui.sId);rl3dPush();return{ok:true}}
     if(z.seq.every((k,i)=>k===z.song[i])){z.mill=1;return done('The song is right! The windmill turns, the wind drops, and somewhere bars are pulled up.')}
     z.seq=[];z.miss=(z.miss||0)+1;for(const h of p.team)z.hp[h]=Math.max(.1,(z.hp[h]==null?1:z.hp[h])-.08);
-    return done('Wrong song. A cold gust hits your team, and the chimes fall silent. '+(got<3?`You have found ${got} of 3 verses. The tablets tell the order.`:z.miss>2?'Dot whispers: “Start with the verse about who came last.”':'Read your verses again.'))}
-  if(act==='stones'){z.back=(z.back||0)+1;return{ok:true,msg:z.back===2?'Dot whispers: “A stone in a corner is stuck there. Bring one up each side.”':'The stones slide back to where they were.'}}
+    return done('Wrong song. A cold gust hits your team, and the chimes fall silent. '+(got<3?`You have found ${got} of 3 verses. The tablets tell the order.`:z.miss>2?rlDotSays('Start with the verse about who came last.',1):'Read your verses again.'))}
+  if(act==='stones'){z.back=(z.back||0)+1;return{ok:true,msg:z.back===2?rlDotSays('A stone in a corner is stuck there. Bring one up each side.',1):'The stones slide back to where they were.'}}
   if(act==='free'){if(z['free_'+arg])return{ok:false};z['free_'+arg]=1;return done('Both plates click. The cage around the white feather sinks into the floor.')}
   if(act==='take'){if(z[arg]||!z['free_'+arg])return{ok:false};z[arg]=1;const both=z.white&&z.black;return done(`You found the ${arg} feather. `+(both?'You have both feathers now. They open the gate past the stone owls.':'The gate needs two feathers.'))}
   if(act==='crack'){if(z.crack)return{ok:false};z.crack=1;return done('The stones give way. A secret room!')}
