@@ -117,7 +117,7 @@ export function cast(F,k,foes,team,given,free){const M=mods[free?free[0]:F.ch];i
       if(fx.tick)fx.tick(dt)}};
   if(fx.onUse)fx.onUse(S.clip);casts.add(C);if(free){C.closed=1;fx[free[1]](...free[2])}return C}
 const free=(C,o)=>{C.g.remove(o);o.traverse(m=>{if(m.geometry&&!m.isSprite&&m.geometry.id>C.last)m.geometry.dispose()})};
-function close(C,scene){casts.delete(C);C.F.gone=false;C.F.dives=0;C.F.squash=null;for(const Q of C.foes)Q.lift=null;if(C.own)C.free();C.items.splice(0).forEach(f=>free(C,f.o));if(C.night)C.night.remove();scene.remove(C.g);C.over()}
+function close(C,scene){casts.delete(C);C.F.gone=false;C.F.squash=null;for(const Q of C.foes)Q.lift=null;if(C.own)C.free();C.items.splice(0).forEach(f=>free(C,f.o));if(C.night)C.night.remove();scene.remove(C.g);C.over()}
 /* A skill can throw hundreds of small pieces (petals, seeds, dirt, lights), and one drawing order for each would stop a Chromebook. So all pieces
    that share a shape and a material are drawn together, and so are all lights with the same picture. The pieces themselves are
    taken out of every layer, so only the packs are seen. */
