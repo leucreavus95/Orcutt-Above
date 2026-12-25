@@ -4,7 +4,7 @@ export const GLOW=0xffe9b8;
 // one line per skill: its clip and the moments when something happens, in seconds of the clip. at: it needs a target,
 // run: he goes there (reach: how close, go: the last bit during the blow, along path; mid: to the middle of all he strikes; own: from `out` on he makes his own way home)
 export const SKILLS=[{clip:'thrust',beats:[.30,.54],at:1,out:.70,run:{reach:1.46,go:.30,path:t=>sstep(t,.08,.29),own:1}},{clip:'haymaker',beats:[.35,.44],at:1,out:.86,run:{reach:1.40,go:.34,path:t=>sstep(t,.16,.42),mid:1,own:1}},{clip:'toss',beats:[.60,.88,1.41,2.52],at:1},{clip:'down',beats:[.72]}];
-const T_DUST=dot([[0,'rgba(196,186,164,.5)'],[.55,'rgba(176,166,144,.2)'],[1,'rgba(160,150,130,0)']]);
+const T_DUST=Object.assign(dot([[0,'rgba(196,186,164,.5)'],[.55,'rgba(176,166,144,.2)'],[1,'rgba(160,150,130,0)']]),{dust:1});
 // one stalk of straw, a little bent, 1 long
 const GSTRAW=(()=>{const c=new T.QuadraticBezierCurve3(V(-.5,0,0),V(.05,.12,.03),V(.5,.02,0));return new T.TubeGeometry(c,5,.036,5,false)})();
 const MSTRAW=[[0xd9b75a,0xc39a3c,0xe8cf86],[0xdcae44,0xc4922e,0xecc86c],[0xd6a336,0xb98425,0xf0cd6a]].map(l=>l.map(color=>new T.MeshStandardMaterial({color,roughness:.9})));

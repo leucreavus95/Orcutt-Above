@@ -16,7 +16,7 @@ const GSLAB=(()=>{const n=11,p=[],top=[],mid=[],low=[],ring=(r,y,j)=>Array.from(
   top.push(...ring(.46,0,0));mid.push(...ring(.53,-.34,1));low.push(...ring(.36,-1,2));const f=(...q)=>q.forEach(v=>p.push(...v));for(let i=0;i<n;i++){const j=(i+1)%n;f([0,.015,0],top[j],top[i]);f(top[i],top[j],mid[i]);f(top[j],mid[j],mid[i]);f(mid[i],mid[j],low[i]);f(mid[j],low[j],low[i])}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.computeVertexNormals();return g})();
 // ---- that was it
-const T_DUST=dot([[0,'rgba(196,172,138,.6)'],[.6,'rgba(170,146,112,.22)'],[1,'rgba(150,126,96,0)']]),T_SPARK=dot([[0,'rgba(255,250,225,1)'],[.3,'rgba(255,190,96,.85)'],[1,'rgba(230,110,20,0)']]);
+const T_DUST=Object.assign(dot([[0,'rgba(196,172,138,.6)'],[.6,'rgba(170,146,112,.22)'],[1,'rgba(150,126,96,0)']]),{dust:1}),T_SPARK=dot([[0,'rgba(255,250,225,1)'],[.3,'rgba(255,190,96,.85)'],[1,'rgba(230,110,20,0)']]);
 // cracks in the floor: jagged lines that run outward, dark with a last glow deep inside
 const MCRACK=onFloor(new T.MeshBasicMaterial({color:0x140c07})),MHOT=onFloor(new T.MeshBasicMaterial({color:0xff9a3c}));
 const jag=(a,b,n,amp)=>{const d=b.clone().sub(a),l=d.length()||1,w=V(-d.z/l,0,d.x/l),q=[];for(let i=0;i<=n;i++)q.push(a.clone().addScaledVector(d,i/n).addScaledVector(w,i&&i<n?rnd(amp):0));return q};

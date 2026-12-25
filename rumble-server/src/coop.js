@@ -100,10 +100,10 @@ export class Coop {
   }
   lobby(F) { if (!F.on) this.all(F, { s: 'lobby', b: F.b, P: F.P.map(p => p.id), asked: [...F.asked] }); }
   // invitations that nobody has answered yet, to a group that is gone or has begun
-  unask(F) { for (const id of F.asked) this.say(id, { k: 'co', s: 'un', id: F.id }); F.asked.clear(); }
+  unask(F, go) { for (const id of F.asked) this.say(id, { k: 'co', s: 'un', id: F.id, ...go ? { go: 1 } : {} }); F.asked.clear(); }
   shut(F) { this.unask(F); this.all(F, { s: 'shut' }); clearTimeout(F.timer); this.free(F); F.P = []; }
   wait(F, ms, f) { clearTimeout(F.timer); F.timer = setTimeout(() => { try { f(); } catch (e) { this.shut(F); } }, ms); }
-  start(F) { F.on = true; F.K = KINDS[F.b]; F.sh = F.K.shell || 0; F.two = !!(F.K.up || F.K.cold); if (F.two) this.tide(F, {}, F.K.up ? 'up' : 'cold'); this.unask(F); this.all(F, { s: 'go', b: F.b, P: F.P.map(p => ({ id: p.id, n: p.n, t: p.t })) }); this.rest(F); }
+  start(F) { F.on = true; F.K = KINDS[F.b]; F.sh = F.K.shell || 0; F.two = !!(F.K.up || F.K.cold); if (F.two) this.tide(F, {}, F.K.up ? 'up' : 'cold'); this.unask(F, true); this.all(F, { s: 'go', b: F.b, P: F.P.map(p => ({ id: p.id, n: p.n, t: p.t })) }); this.rest(F); }
   // everybody watches the round; the next one starts when all have seen it
   rest(F) { F.open = false; for (const p of F.P) p.rdy = false; this.wait(F, REST, () => this.go(F, true)); }
   go(F, late) {
@@ -184,12 +184,12 @@ export class Coop {
     if (!F.on) { F.P = F.P.filter(q => q !== p); if (F.P.length) this.lobby(F); else { this.unask(F); clearTimeout(F.timer); } return; }
     this.part(F, p);
   }
-  part(F, p) { const was = p.out; p.gone = true; if (!was) this.drop(F, p, 'gone'); }
+  part(F, p, why = 'gone') { const was = p.out; p.gone = true; if (!was) this.drop(F, p, why); }
   // a line broke. In a fight the place is kept for a while; a group that hasn't begun goes on without them
   away(id) {
     const F = this.of.get(id), p = F && F.P.find(q => q.at === id); if (!F || !F.on || p.key === undefined) return this.leave(id);
     this.of.delete(id); p.at = null; const old = this.lost.get(p.key), L = { F, p }; if (old) clearTimeout(old.timer); this.lost.set(p.key, L);
-    L.timer = setTimeout(() => { this.forget(p.key, L); if (!F.end) this.part(F, p); }, HOLD); if (!p.out) this.all(F, { s: 'gap', id: p.id, on: 1 });
+    L.timer = setTimeout(() => { this.forget(p.key, L); if (!F.end) this.part(F, p, 'lost'); }, HOLD); if (!p.out) this.all(F, { s: 'gap', id: p.id, on: 1 });
   }
   // the same student on a new line. x.id: who they are in the fight, x.nr: how much of it their page has heard
   back(id, x) {

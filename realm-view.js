@@ -16,7 +16,7 @@ const BH={wide:{pos:[0,16.5,34],at:[0,2.3,-4],fov:33,asp:16/9},tall:{pos:[0,25.5
   row:{a:6.2,e:-9.5,pa:8,pe:-8.5,pn:5.6},   // pn: the champions on an upright but nearly square screen (an open folding phone), clear of the skill buttons
   a:[[0],[-4.6,4.6],[-7.6,0,7.6],[-9.6,-3.2,3.2,9.6]],e:[[0],[-4.6,4.6],[-7.8,0,7.8],[-9.6,-3.2,3.2,9.6]],
   // on an upright phone the rows are shorter
-  pa:[[0],[-2.6,2.6],[-4.4,0,4.4],[-5.4,-1.8,1.8,5.4]],pe:[[0],[-3,3],[-4.8,0,4.8],[-6,-2,2,6]]};
+  pa:[[0],[-2.6,2.6],[-4.4,0,4.4],[-5,-1.7,1.7,5]],pe:[[0],[-3,3],[-4.8,0,4.8],[-6,-2,2,6]]};
 const BH_UPRIGHT=matchMedia('(max-aspect-ratio:1/1)'),bhTall=()=>BH_UPRIGHT.matches;
 // Asked right after something on the page was moved, the browser has to lay out the page again. So while one picture is made (bhOnce), it is measured only once
 let bhSize=null;
@@ -24,8 +24,8 @@ const bhStage=()=>{const s=document.getElementById('rlb-stage');if(!s)return{lef
   if(bhSize.of!==s){bhSize.of=s;bhSize.box=s.getBoundingClientRect()}return bhSize.box};
 function bhOnce(f){if(bhSize)return f();bhSize={};try{return f()}finally{bhSize=null}}
 // a place on the floor -> the spot on the stage, how many pixels one unit of height is there, and how steeply the camera looks down on it
-// Moves are always worked out with the camera in its resting place; live: where the place is seen right now (the camera, below)
-function bhSee(x,z,live){const C=bhTall()?BH.tall:BH.wide,S=bhStage(),E=live?BH_EYE:BH_REST;x-=E.x;const cy=C.pos[1]+E.y,cz=C.pos[2]+E.z,p=Math.atan2(cy-C.at[1],cz-C.at[2]-E.a),dy=BH.floor-cy,dz=cz-z,
+// Moves are always worked out with the camera in its resting place; live: 1 for where the place is seen right now (the camera, below), or a camera of its own
+function bhSee(x,z,live){const C=bhTall()?BH.tall:BH.wide,S=bhStage(),E=live===1?BH_EYE:live||BH_REST;x-=E.x;const cy=C.pos[1]+E.y,cz=C.pos[2]+E.z,p=Math.atan2(cy-C.at[1],cz-C.at[2]-E.a),dy=BH.floor-cy,dz=cz-z,
   depth=dz*Math.cos(p)-dy*Math.sin(p),up=dy*Math.cos(p)+dz*Math.sin(p),t=Math.tan(C.fov*Math.PI/360),H=Math.max(S.height*1.04,S.width*1.04/C.asp),k=H/2/t/depth;
   return{x:S.width/2+x*k,y:S.height/2-up*k,k,el:Math.atan2(-dy,Math.hypot(x,dz)),az:Math.atan2(-x,dz)}}
 // a boss stands in the middle of his row
@@ -140,7 +140,7 @@ function bhBack(uid){if(bhShot&&bhTall()&&(bhShot.uid==null||bhShot.uid==uid))bh
 const bhStill=()=>typeof STILL!=='undefined'&&STILL;
 function bhCamera(){const E=BH_EYE,now=performance.now(),dt=Math.min(.05,(now-E.t)/1000);if(dt<=0)return;E.t=now;const box=document.getElementById('rlb-units');if(!box)return;
   const S=bhShot&&now<bhShot.end?bhShot:null,t=now/1000,to={x:.3*Math.sin(t*.42),y:.18*Math.sin(t*.31+1),z:0,a:0,gx:0,gz:-2};
-  if(S){const k=S.k,far=!S.side||S.k<1;to.x+=S.q[0]*(far?.38:.28)*k;to.y-=(far?3:1.8)*k;to.z-=(far?5.4:2)*k;to.a-=(far?2:0)*k;const A=BH_AZ[S.uid];[to.gx,to.gz]=A&&A.way?bhWay(A.way,now):S.q}
+  if(S){const k=S.k,far=!S.side||S.k<1;to.x+=S.q[0]*(far?.38:.28)*k;to.y-=(far?3:1.8)*k;to.z-=(far?5.4:2)*k;to.a-=(far?2:0)*k;const A=BH_AZ[S.uid];[to.gx,to.gz]=A&&A.way?bhWay(A.way,now):S.q;if(bhTall()&&rlUI().b)bhKeep(to,rlUI().b.B)}
   // a spring without a bounce: it starts and stops softly
   const w=(S?3.4:2.8)*vSp();for(const c in to){if(bhStill()){E[c]=BH_REST[c]||0;continue}const n=Math.max(1,Math.ceil(dt*60)),h=dt/n,f=c[0]==='g'?w*3:w;for(let i=0;i<n;i++){E.v[c]+=(f*f*(to[c]-E[c])-2*f*E.v[c])*h;E[c]+=E.v[c]*h}}
   if(bhStill())return;
@@ -150,5 +150,8 @@ function bhCamera(){const E=BH_EYE,now=performance.now(),dt=Math.min(.05,(now-E.
   // the effects are flat pictures at the place of whoever runs, or else where the camera looks (E.gx, E.gz)
   const g=bhSee(E.gx,E.gz),l=bhSee(E.gx,E.gz,1),s=l.k/g.k,m=(E.m=[s,l.x-s*g.x,l.y-s*g.y])&&`matrix(${s.toFixed(4)},0,0,${s.toFixed(4)},${(l.x-s*g.x).toFixed(2)},${(l.y-s*g.y).toFixed(2)})`;
   for(const c of[document.getElementById('rlb-vfx'),typeof fxFloorCv!=='undefined'&&fxFloorCv,typeof fxHitCv!=='undefined'&&fxHitCv])if(c){c.style.transformOrigin='0 0';c.style.transform=m}}
+// an upright phone is narrow: the camera goes only so near and so far to the side that the outermost champion stays in the picture
+function bhKeep(to,B){const L=B.side[0].filter(u=>u.hp>0&&BH_AZ[u.uid]).map(u=>BH_AZ[u.uid]);if(!L.length)return;const X=Math.max(...L.map(A=>Math.abs(A.x)))+1.25,z=L[0].z,W=bhStage().width/2,room=()=>W/bhSee(0,z,to).k-X;
+  for(let i=0;i<8&&room()<.05;i++)for(const c of'yza')to[c]*=.8;const r=Math.max(0,room());to.x=Math.max(-r,Math.min(r,to.x))}
 // a box on the screen (from the stage's corner) that belongs to a fighter -> the same box for the resting camera
 function bhHere(uid,r){const A=BH_AZ[uid],C=A&&A.cam;if(!C||bhStill())return r;const[s,tx,ty,hx,hy]=C;return{x:hx+(r.x-hx-tx)/s,y:hy+(r.y-hy-ty)/s,w:r.w/s,h:r.h/s}}

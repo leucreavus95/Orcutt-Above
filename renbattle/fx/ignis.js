@@ -5,7 +5,7 @@ export const GLOW=0xffa050;
 // run: he goes there (reach: how close, go: the last bit during the blow, along path; mid: to the middle of all he strikes; loop: his own fire drives him,
 // fly: that fire begins with the run, own: from `out` on he makes his own way home, thrown by his last blast)
 export const SKILLS=[{clip:'bolt',beats:[.02,.22,.46],at:1,out:.70,run:{loop:'charge',fly:1,own:1,reach:1.75,go:1.3,path:t=>1-(1-Math.min(1,t/.34))**1.8}},{clip:'arc',beats:[.24,.50,.77],at:1},{clip:'burst',beats:[.13,.46,.66],at:1,out:.70,run:{loop:'charge',fly:1,own:1,mid:1,reach:1.85,go:1.6,path:t=>1-(1-Math.min(1,t/.46))**1.6}},{clip:'down',beats:[1.0]}];
-const T_DUST=dot([[0,'rgba(196,190,170,.5)'],[.55,'rgba(172,166,146,.2)'],[1,'rgba(150,146,130,0)']]);
+const T_DUST=Object.assign(dot([[0,'rgba(196,190,170,.5)'],[.55,'rgba(172,166,146,.2)'],[1,'rgba(150,146,130,0)']]),{dust:1});
 const T_SMK=dot([[0,'rgba(74,64,60,.42)'],[.55,'rgba(70,60,56,.18)'],[1,'rgba(60,52,50,0)']]);
 // a tongue of fire: round, narrow at its foot, full below, drawn out to a tip that curls over. 1 high along y. Four shapes, each with its own bend
 const GTON=[0,1,2,3].map(k=>{const P=[],U=[],X=[],M=9,N=12,b=k*1.7,bow=[.30,-.24,.36,-.32][k],n=(M+1);for(let y=0;y<=N;y++)for(let j=0;j<=M;j++){const v=y/N,g=j/M*6.2832,r=.175*(v<.26?.30+.70*Math.sin(v/.26*1.5708):(1-(v-.26)/.74)**1.2*(1+.55*(v-.26))),c=bow*(v*v*1.25-.5*v),e=.05*Math.sin(v*6.5+k);P.push(Math.cos(b)*c-Math.sin(b)*e+Math.cos(g)*r,v,Math.sin(b)*c+Math.cos(b)*e+Math.sin(g)*r);U.push(j/M,Math.min(.99,v));if(y<N&&j<M){const q=y*n+j;X.push(q,q+n,q+1,q+1,q+n,q+n+1)}}

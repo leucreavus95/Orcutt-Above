@@ -170,6 +170,8 @@ function rlbTags(){const box=document.getElementById('rlb-units'),st=document.ge
     // the last two: where his head begins, and that he is a boss
     // a classmate's name and what stands under it are wider than a bar: they stay on the screen while the camera moves, and go when the fighter is out of the picture
     if(el.classList.contains('co-pal')){const half=wide/2+4;tag.classList.toggle('away',x<S.left-20||x>S.right+20);x=Math.max(S.left+half,Math.min(S.right-half,x))}
+    // on an upright phone the bar of whoever stands at the edge slides inward, a little at most
+    else if(bhTall()){const half=wide/2+3,to=Math.max(S.left+half,Math.min(S.right-half,x));x+=Math.max(-30,Math.min(30,to-x))}
     // out of sight (under the floor): his bar fades where it was
     const gone=window.RlFig3d&&RlFig3d.away?+RlFig3d.away(el):0;if(gone!==1||!el.__bar)el.__bar=[(x-E.left)/k,(y-E.top)/k];
     todo.push([el,tag,...el.__bar,gone]);el.__pt=[x-S.left,y-S.top,high,wide,(o?S.top+o[1]:y)-S.top,boss]}
