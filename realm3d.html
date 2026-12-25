@@ -105,6 +105,7 @@ import {placeCamps,makeCamps} from './realm-camps.js?v=202612252239';
 import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,farDoor,toGround,makeDoors,inRoom,floorAt,freeView,STOREY,signModel} from './realm-village.js?v=202612252239';
 import {makeRooms} from './realm-rooms.js?v=202612252239';
 import {makePieces,deckAt,DOCKS,MARKS,SIZE} from './realm-pieces.js?v=202612252239';
+import {makeGlades} from './realm-glade.js?v=202612252239';
 import {makeFinds} from './realm-finds.js?v=202612252239';
 import {ahead as wearAhead} from './student3d.js?v=202612252239';
 import {makeWarm} from './realm-warm.js?v=202612252239';
@@ -131,6 +132,7 @@ import {makeFriends} from './realm-friends.js?v=202612252239';
 import {fires,makeFire} from './realm-fire.js?v=202612252239';
 import {makeWorkers} from './realm-workers.js?v=202612252239';
 import {makeRoams,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612252239';
+import {RB} from './realm-roamrules.js?v=202612252239';
 import {EMOTES,makeEmoter,makePicker,makeAir,makeSteps,makeKnees,CROUCH,LEAP,GRAV} from './realm-emotes.js?v=202612252239';
 
 /* ============================================================
@@ -771,14 +773,17 @@ const ORES=[],WOODS=[],BUSHES=[];
 /* One rock, tree or bush can be taken away and put back: setProp(id, shown). A hidden one isn't drawn and isn't solid.
    It works on things that are far away or not loaded yet. t is the thing's entry in the lists that draw it. */
 const GATHER=new Map(),drawn={};let propDirty=false;
-function setProp(id,shown){const p=GATHER.get(id);if(!p)return false;const t=p.t;if(!t.hid===!!shown)return true;
+function setProp(id,shown){const p=GATHER.get(id);if(!p)return false;p.t.cut=!shown;return showThing(p.t,p.k)}
+// cut: it was taken. away: it made room for a roaming boss (realm-glade.js). It shows when neither is so
+function showThing(t,k){const shown=!t.cut&&!t.away;if(!t.hid===shown)return true;
   t.hid=!shown;if(t.solid)shown?addSolid(t.solid):dropSolid(t.solid);
   if(t.sq){t.sq.key=null;propDirty=true}   // the next frame redraws its square of the map
-  for(const m of drawn[p.k]||[]){instSet(m,t.i);m.instanceMatrix.needsUpdate=true}
+  for(const m of drawn[k]||[]){instSet(m,t.i);m.instanceMatrix.needsUpdate=true}
   return true}
 // is it in the picture, and near enough to make out through the haze? (True for a hidden one too: its spot is in view.)
 const seenF=new THREE.Frustum(),seenM=new THREE.Matrix4(),seenS=new THREE.Sphere();
-function propSeen(id){const p=GATHER.get(id);if(!p||maze.on)return false;const h=p.h/2;
+function propSeen(id){const p=GATHER.get(id);return!!p&&inPicture(p)}
+function inPicture(p){if(maze.on)return false;const h=p.h/2;
   if(Math.hypot(p.x-camera.position.x,p.z-camera.position.z)>150)return false;
   camera.updateMatrixWorld();seenF.setFromProjectionMatrix(seenM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
   seenS.center.set(p.x,p.y+h,p.z);seenS.radius=h*1.4;return seenF.intersectsSphere(seenS)}
@@ -805,7 +810,7 @@ function grove(k,list,simple){const C={};for(const t of list){const i=Math.floor
   groves.push({k,n:list.length,sq:Object.values(C),simple})}
 /* Every rock, tree, bush and pillar with how wide it is, also while it is mined away, because it grows back.
    RULE: a chest never stands in or against any of them. Whatever is placed after the decor asks standsFree first. */
-const FOOT=[];
+const FOOT=[],GLADE=[];   // GLADE: what stands on a roaming boss's ground
 const footGap=(x,z)=>{let g=99;for(const[a,b,r]of FOOT){const d=Math.hypot(a-x,b-z)-r;if(d<g)g=d}return g};
 const standsFree=(x,z,gap)=>{for(const[a,b,r]of FOOT){const m=r+gap,u=a-x,v=b-z;if(u<m&&u>-m&&v<m&&v>-m&&Math.sqrt(u*u+v*v)-r<gap)return false}const p=pushOut(x,z,gap);return!!p&&Math.hypot(p[0]-x,p[1]-z)<.01};
 /* Nothing stands inside anything else. Whatever came to stand in an earlier thing moves to the nearest open ground
@@ -820,8 +825,8 @@ function untangle(P){
   // the way onto a dock stays open: 7 m of it, as wide as the deck and a step on each side
   const quay=f=>DOCKS.some(([x,z,a])=>{const u=f[0]-x,v=f[1]-z,s=Math.sin(a),c=Math.cos(a),d=-u*s-v*c;return d>-1&&d<7&&Math.abs(u*c-v*s)<1.6+f[2]});
   const metal=f=>{const T=TREES[f[3]];return!!T&&!!T.ore&&!T.plain};
-  // rocks to mine stay off the line of a race, with room for a mount
-  const onRace=(f,x,z)=>metal(f)&&Object.values(COURSES).some(C=>C.some((c,i)=>i&&segDist(x,z,...C[i-1],...c)<f[2]+1.2));
+  // rocks to mine, and what grows on a roaming boss's ground, stay off the line of a race, with room for a mount
+  const onRace=(f,x,z)=>(metal(f)||f.glade)&&Object.values(COURSES).some(C=>C.some((c,i)=>i&&segDist(x,z,...C[i-1],...c)<f[2]+1.2));
   // a lava pool is flat, so on a slope one side sinks into the ground and the other hangs over it: it needs level ground
   const level=(f,x,z)=>{if(f[3]!=='lava')return true;let a=1e9,b=-1e9;for(let i=0;i<8;i++){const h=heightAt(x+Math.sin(i*Math.PI/4)*f[2],z+Math.cos(i*Math.PI/4)*f[2]);a=Math.min(a,h);b=Math.max(b,h)}return b-a<.22};
   const open=(f,x,z,r,gap)=>{const[mx,my]=M2(x,z);return regAt(mx,my)===r&&sampleLand(mx,my)>=.7&&roadDist(x,z)>=3.2&&!PADS.some(p=>Math.hypot(p.x-x,p.z-z)<padR(p,13,8))
@@ -839,7 +844,9 @@ function buildDecor(){
   // how wide each kind is on the ground, for size 1 (bushes, lava and leaves can be walked through)
   const WIDE={lamp:.2};for(const k in TREES)WIDE[k]=TREES[k].w;
   const P={},spots=[];const add=(k,v)=>{const L=P[k]=P[k]||[];v.i=L.length;L.push(v);spots.push([v[0],v[2]]);FOOT.push(v.foot=[v[0],v[2],(WIDE[k]||(k==='lava'?1:.8))*v[3],k]);
-    const T=TREES[k];if(T&&T.wall)solidB(v[0],v[2],T.wall[0]*v[3],T.wall[1]*v[3],v[4]);else if(WIDE[k])v.solid=solidC(v[0],v[2],WIDE[k]*v[3]);return v};
+    const T=TREES[k];if(filling)v.glade=v.foot.glade=1;if(T&&T.wall)v.solid=solidB(v[0],v[2],T.wall[0]*v[3],T.wall[1]*v[3],v[4]);else if(WIDE[k])v.solid=solidC(v[0],v[2],WIDE[k]*v[3]);return v};
+  // what falls on a roaming boss's ground waits until everything else stands, so nothing else moves for it. It makes room when the boss comes (realm-glade.js)
+  let filling=false;const held=[],heldMore=[],racing=(x,z)=>Object.values(COURSES).some(C=>C.some((c,i)=>i&&segDist(x,z,...C[i-1],...c)<3));
   const late=[],moved=[];   // what a village took the place of: it gets a new spot in the same land once everything else stands
   for(const r of REGK){const rnd=seed('3d-decor-'+r),reg=D.regs[r],poly=reg.poly;
     const xs=poly.map(q=>q[0]),ys=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
@@ -852,7 +859,7 @@ function buildDecor(){
     for(let t=0;t<200;t++){const mx=x0+rnd()*(x1-x0),my=y0+rnd()*(y1-y0);if(!inPoly(mx,my,poly)||regAt(mx,my)!==r||sampleLand(mx,my)<.7)continue;const[x,z]=W2(mx,my);
       if(roadDist(x,z)<3.2||PADS.some(P=>Math.hypot(P.x-x,P.z-z)<padR(P,13,8))||camps.clear(x,z)||inVillage(x,z)||spots.some(p=>Math.hypot(p[0]-x,p[1]-z)<3.1))continue;
       grow(r,mx,my,x,z,s,rot,k);break}}
-  function grow(r,mx,my,x,z,s,rot,k){const y=heightAt(x,z)-.03;if(bossWay(x,z)||brookDist(x,z)<2.6)return;   // a roaming boss's meadow and the lane it walks stay open. Nothing else moves for it
+  function grow(r,mx,my,x,z,s,rot,k){const y=heightAt(x,z)-.03;if(brookDist(x,z)<2.6)return;if(!filling&&bossWay(x,z)){if(!racing(x,z))held.push([r,mx,my,x,z,s,rot,k]);return}
       if(ORES.some(o=>!o.plain&&Math.hypot(o.x-x,o.z-z)<3))return;   // room to stand around an ore rock and swing
       // keep: list a thing so it can be found by its id, taken away and put back. h: how tall it is
       const keep=(list,k,v,h,more)=>{let id=r+Math.round(mx)+'_'+Math.round(my);while(GATHER.has(id))id+='b';
@@ -872,15 +879,18 @@ function buildDecor(){
       else if(r==='s'){if(k<.45)wood('snowpine');else if(k<.63)wood('frost');else if(k<.72)rock('icestone',s*1.1);else if(k<.83)ore('platinum');else stand('crystal',s*.8,'shard')}
       else if(r==='d'){if(k<.45)wood('twisted',s*1.1);else if(k<.75)wood('mushroom');else if(k<.91)rock('bogstone',s);else ore('cobalt')}
       else{if(k<.45)stand('column',s*1.1);else if(k<.7)stand('shelf',s);else if(k<.86)add('lamp',[x,y,z,s,rot]);else ore('star')}}
-  for(const[n,v,at,mine]of late){spots.splice(spots.indexOf(at),1);if(spots.some(p=>Math.hypot(p[0]-v[0],p[1]-v[2])<2.3))continue;add(n,v);if(mine)mine(v)}
+  const lateIn=()=>{for(const[n,v,at,mine]of late.splice(0)){spots.splice(spots.indexOf(at),1);if(spots.some(p=>Math.hypot(p[0]-v[0],p[1]-v[2])<2.3))continue;add(n,v);if(mine)mine(v)}};lateIn();
   // the lands without bushes get a plant of their own, Greenhollow gets more bushes (a full Thornwood set needs 18), and the Archive gets old
   // oaks, so every region gives wood, ore and a plant.
   // They go in after everything else, so nothing that was already there moves.
   for(const[r,kind,want]of[['g','plant',13],['e','plant',28],['l','plant',28],['d','plant',28],['s','plant',28],['a','plant',28],['a','oldoak',46]]){if(!D.regs[r])continue;const rnd=seed('3d-extra-'+kind+r),poly=D.regs[r].poly,xs=poly.map(q=>q[0]),ys=poly.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
     for(let n=0,tries=0;n<want&&tries<want*60;tries++){const mx=x0+rnd()*(x1-x0),my=y0+rnd()*(y1-y0),s=.8+rnd()*.5,rot=rnd()*6.3;if(!inPoly(mx,my,poly)||regAt(mx,my)!==r||sampleLand(mx,my)<.7)continue;
-      const[x,z]=W2(mx,my);if(roadDist(x,z)<3.4||PADS.some(P=>Math.hypot(P.x-x,P.z-z)<padR(P,14,9))||camps.clear(x,z)||inVillage(x,z)||bossWay(x,z)||spots.some(p=>Math.hypot(p[0]-x,p[1]-z)<2.9))continue;
-      const y=heightAt(x,z),id=r+Math.round(mx)+'_'+Math.round(my)+'x';if(GATHER.has(id))continue;n++;
-      const oak=kind==='oldoak',k=oak?'oldoak':r==='g'?'bush':'plant-'+r,h=oak?TREES.oldoak.s*s:1.2*s,t=add(k,[x,y,z,s,rot]);GATHER.set(id,{k,t,x,y,z,h});(oak?WOODS:BUSHES).push({id,kind:oak?k:'bush',reg:r,x,y,z,s:h,rot})}}
+      const[x,z]=W2(mx,my);if(roadDist(x,z)<3.4||PADS.some(P=>Math.hypot(P.x-x,P.z-z)<padR(P,14,9))||camps.clear(x,z)||inVillage(x,z)||spots.some(p=>Math.hypot(p[0]-x,p[1]-z)<2.9))continue;
+      if(bossWay(x,z)){if(!racing(x,z)&&heldMore.filter(h=>h[0]===r&&h[1]===kind).length<5)heldMore.push([r,kind,mx,my,x,z,s,rot]);continue}
+      if(sow(r,kind,mx,my,x,z,s,rot))n++}}
+  function sow(r,kind,mx,my,x,z,s,rot){const y=heightAt(x,z),id=r+Math.round(mx)+'_'+Math.round(my)+'x';if(GATHER.has(id))return false;
+      const oak=kind==='oldoak',k=oak?'oldoak':r==='g'?'bush':'plant-'+r,h=oak?TREES.oldoak.s*s:1.2*s,t=add(k,[x,y,z,s,rot]);GATHER.set(id,{k,t,x,y,z,h});(oak?WOODS:BUSHES).push({id,kind:oak?k:'bush',reg:r,x,y,z,s:h,rot});return true}
+  filling=true;for(const h of held)grow(...h);lateIn();for(const h of heldMore)if(!spots.some(p=>Math.hypot(p[0]-h[4],p[1]-h[5])<2.9))sow(...h);filling=false;
   pieces.build();finds.build();untangle(P);
   // wide, stiff roots would hang in the air on the low side of a slope, so these trees stand as deep as their lowest root needs.
   // SPREAD: how far the roots reach, for a tree of height 1. sunk: how much deeper; the student's axe still hits at its own height
@@ -909,6 +919,7 @@ function buildDecor(){
     if(den(o.x,o.z,12.5)){let at=null;for(let d=1.5;d<12&&!at;d+=.5)for(let i=0;i<16&&!at;i++){const x=o.x+Math.sin(i*Math.PI/8)*d,z=o.z+Math.cos(i*Math.PI/8)*d;if(regAt(...M2(x,z))===o.reg&&sampleLand(...M2(x,z))>=.7&&roadDist(x,z)>=3.4&&!bossWay(x,z)&&!camps.clear(x,z)&&!inVillage(x,z)&&!den(x,z,13)&&standsFree(x,z,1.1)&&!BUSHES.some(b=>b!==o&&Math.hypot(b.x-x,b.z-z)<2.4))at=[x,z]}
       if(at){const q=GATHER.get(o.id),up=heightAt(...at)-heightAt(o.x,o.z);[o.x,o.z]=[q.x,q.z]=[q.t[0],q.t[2]]=at;o.y+=up;q.y+=up;q.t[1]+=up}}
     const d=clamp(o.y-.1-edge(o,.5),0,.45);if(d>.03)sink(o,d)}
+  GLADE.length=0;for(const k in P)for(const t of P[k])if(t.glade)GLADE.push({t,k,x:t[0],z:t[2],y:t[1],h:(TREES[k]?TREES[k].s:1)*t[3],reg:regAt(...M2(t[0],t[2]))});
   const G={
     trunk:[new THREE.CylinderGeometry(.18,.26,2.2,6).translate(0,1.1,0),mat('#6a4a2e'),1],
     canopy:[new THREE.IcosahedronGeometry(1.35,0),mat('#3f8a3a',{flatShading:true}),1],
@@ -1449,7 +1460,7 @@ map=makeMap({mates:matesHere,mateC:MATE_C,bossAt:roamWay,covers,THREE,camera,sce
 // the small map needs programs of its own, as it has no haze: asked for now, taken when the monsters stand. Then the ones of what stands here
 if(light){map.photo(MINI,true);renderer.compile(scene,camera)}
 buildMe();buildWild();buildMini();camps.update();
-gather=makeGather({...API,homes,inside:()=>indoors,camera,wild,monAt,bossBy:(x,z)=>!!API.roam&&API.roam.beside(x,z,2),setProp,propSeen,ORES,TREES:WOODS,BUSHES,KIND:TREES,prop,piece,partOf,propMat,walkable,roadDist,segDist,VILLAGE,places,busy:()=>busy||hold,held:()=>hold,useHeld:()=>!!keys.KeyF||useDown,maze:()=>maze.on,sound:(job,good,n)=>job==='made'?sound.made(n):sound.hit(job,good,n),dragging:()=>!!drag,get camYaw(){return camYaw},set camYaw(v){camYaw=v}});API.guide=go=>go.startsWith('roam:')?roamWay(go.slice(5)):gather.guide(go);camps.update();
+gather=makeGather({...API,homes,inside:()=>indoors,camera,wild,monAt,bossBy:(x,z)=>!!API.roam&&API.roam.beside(x,z,2),setProp,propSeen,gone:id=>!!GATHER.get(id).t.away,ORES,TREES:WOODS,BUSHES,KIND:TREES,prop,piece,partOf,propMat,walkable,roadDist,segDist,VILLAGE,places,busy:()=>busy||hold,held:()=>hold,useHeld:()=>!!keys.KeyF||useDown,maze:()=>maze.on,sound:(job,good,n)=>job==='made'?sound.made(n):sound.hit(job,good,n),dragging:()=>!!drag,get camYaw(){return camYaw},set camYaw(v){camYaw=v}});API.guide=go=>go.startsWith('roam:')?roamWay(go.slice(5)):gather.guide(go);camps.update();
 // villagers who work out in the land, and travelers (realm-workers.js)
 const workers=makeWorkers({scene,me,camera,folk,kit:gather.kit,prop,partOf,looks:D.folk||{},towns:PADS.filter(P=>P.n.t==='town').map(P=>({id:P.n.id,x:P.x,z:P.z})),ROADS,goods:()=>gather.goods,ground:heightAt,roadDist,solidC:soft,dropSolid,now:allClock,students,
   build:townUp,ways:waysOf,
@@ -1591,6 +1602,18 @@ function emoStep(M,dt,moving){if(nextEmote&&ride.state!=='off'){const e=nextEmot
 const roam=B.roam?makeRoams({API,lairs:PADS.filter(p=>p.n.t==='boss'),scene,camera,me,heightAt,walkable,friends,folk,helpers:r=>{const P=PADS.find(P=>P.n.t==='town'&&P.n.reg===r);return{looks:P&&(D.folk||{})[P.n.id]||[],home:P}},door:B.roam,ride:()=>ride,say:(t,ms)=>say(t,ms),turnCam(to,k){camYaw+=Math.atan2(Math.sin(to-camYaw),Math.cos(to-camYaw))*k},
   sound:(k,g)=>sound.hit(k,true,g),
   act(e){const M=me.g.userData.model;if(!M)return;if(emoM!==M){emoM=M;emo=makeEmoter(M.piv)}if(e==='up')return emo.stop();if(e==='floor'||e==='out')emo.drop();emo.play(e,e!=='floor'&&e!=='out'&&(Math.hypot(me.vx,me.vz)>.5||me.jy>0))}}):null;API.roam=roam;
+/* what stood on a roaming boss's ground sinks into it, with some earth flying. Only near the student: far off it is simply gone */
+const sinking=[];
+function sinkAway(L){const by={};for(const q of L)if(Math.hypot(q.x-me.x,q.z-me.z)<70&&TREES[q.k])(by[q.k]=by[q.k]||[]).push(q);
+  for(const k in by){const L=by[k],near=L.some(q=>Math.hypot(q.x-me.x,q.z-me.z)<NEAR),name=(TREES[k].file||k)+(near?'':'-far');
+    prop(name,m=>{if(!m)return;const g=treeMesh(k,m,L.length);g.castShadow=false;g.frustumCulled=false;sinking.push({g,L,at:0,k})})}
+  for(const q of L.filter(q=>Math.hypot(q.x-me.x,q.z-me.z)<45).slice(0,10))gather.kit.chips(new THREE.Vector3(q.x,heightAt(q.x,q.z)+.15,q.z),EARTH[q.reg],7,3.2,.09)}
+const EARTH={g:'#7a5a3a',e:'#4a2f2a',t:'#d8c08a',l:'#c9b27a',d:'#4a3f5e',s:'#eef5fb',a:'#a08a5e'};
+function stepSinking(dt){for(let i=sinking.length;i--;){const u=sinking[i],k=Math.min(1,(u.at+=dt)/SINKS),e=k*k*(3-2*k);
+  u.L.forEach((q,j)=>{const t=q.t,w=Math.sin(u.at*26+j)*.025*(1-k);treeO.position.set(t[0],t[1]-.08-e*q.h*1.05,t[2]);treeO.rotation.set(w,t[4],w);treeO.scale.setScalar(t[3]*TREES[u.k].s);treeO.updateMatrix();u.g.setMatrixAt(j,treeO.matrix)});u.g.instanceMatrix.needsUpdate=true;
+  if(k===1){u.g.removeFromParent();u.g.dispose();sinking.splice(i,1)}}}
+const SINKS=1.5;
+const glades=makeGlades({list:GLADE,bosses:roam?ROAMERS:{},rules:RB,roam:()=>roam,at:b=>roamAt(b,Date.now()),me,now:()=>Date.now(),seen:inPicture,show:q=>showThing(q.t,q.k),sink:sinkAway,seed});
 // the way to a land's roaming boss for the marker, and the ms until it is back when it was beaten or got away
 function roamWay(r){if(!roam||!ROAMERS[r])return null;const m=roam.all.get(r),p=m&&m.at||roamAt(ROAMERS[r],Date.now()),S=m&&m.state;return[p.x,p.z,S&&S.back>0?S.back:0]}
 function step(dt,now){
@@ -1757,7 +1780,7 @@ function frame(now){const began=performance.now(),mark=window.__mark;   // mark:
   const dt=Math.max(0,Math.min(.075,(now-last)/1000));last=now;if(arriving){if(__rlSettled())arriving.there=true;else if(!arriving.there)arriving.gaps.length=0;hopStep(now)}   // there: once all was there, one late picture doesn't start the count over. If it takes long, the count sees that by itself
   takeTurns();if(mark)mark('put up');
   if(map.on){if(!mapped){mapped=true;for(const id in places)places[id].userData.ring.visible=!!NODE[id].seen;for(const c of chests)c.children.forEach(q=>{q.visible=!c.userData.gone&&!c.userData.secret})}mood.plain();if(fitting())fitPictures(scene,camera,renderer,now);map.frame(dt,now,down);pace.rest(now);return}mapped=false;
-  stepRoom();fires(now);step(dt,now);{const f=camps.flame||nightFlame()&&maze.Z.hand;if(f&&me.cup>.02&&gather.rig)gather.rig.over(f,me.yaw||0)}if(mark)mark('world');stepStart();me.rides=ride.up>.05||ride.state==='come';if(friends)friends.step(dt,now/1000,me,me.fl,maze.on?nightFlame()?'Cn-100':'':[gather.telling,camps.telling,race.telling,heldOpen()].filter(Boolean).join(),!!indoors,gather.forge.on);if(roam){roam.step(dt,now,maze.on||!!(D.story&&D.story.calm),!!near&&near.t==='boss'||!!camps.inside(me.x,me.z,1.5));roam.shake(dt)}camps.shake(dt);if(maze.on){mood.plain();life.off();animals.off()}else{mood.step(dt,{indoors:!!indoors,weak:light});life.step(dt,{house:indoors,weak:light});animals.step(dt,{house:indoors,weak:light});pieces.step(now);if(finds.seen){scene.fog.near*=1+finds.seen*1.6;scene.fog.far*=1+finds.seen}}sound.frame(dt,Math.hypot(me.vx,me.vz),me.gait==='run'||me.gait==='sprint');
+  stepRoom();fires(now);step(dt,now);{const f=camps.flame||nightFlame()&&maze.Z.hand;if(f&&me.cup>.02&&gather.rig)gather.rig.over(f,me.yaw||0)}if(mark)mark('world');stepStart();me.rides=ride.up>.05||ride.state==='come';if(friends)friends.step(dt,now/1000,me,me.fl,maze.on?nightFlame()?'Cn-100':'':[gather.telling,camps.telling,race.telling,heldOpen()].filter(Boolean).join(),!!indoors,gather.forge.on);glades.step();stepSinking(dt);if(roam){roam.step(dt,now,maze.on||!!(D.story&&D.story.calm),!!near&&near.t==='boss'||!!camps.inside(me.x,me.z,1.5));roam.shake(dt)}camps.shake(dt);if(maze.on){mood.plain();life.off();animals.off()}else{mood.step(dt,{indoors:!!indoors,weak:light});life.step(dt,{house:indoors,weak:light});animals.step(dt,{house:indoors,weak:light});pieces.step(now);if(finds.seen){scene.fog.near*=1+finds.seen*1.6;scene.fog.far*=1+finds.seen}}sound.frame(dt,Math.hypot(me.vx,me.vz),me.gait==='run'||me.gait==='sprint');
   if(mark)mark('life');
   if(Math.abs(camera.far-scene.fog.far-4)>.5){camera.far=scene.fog.far+4;camera.updateProjectionMatrix()}   // past the haze everything has the color of the sky, so nothing there is drawn
   if(fitting())fitPictures(scene,camera,renderer,now);
