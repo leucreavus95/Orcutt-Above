@@ -18,7 +18,7 @@ export function makeFurnish(A){
   // a lamp that is on: its own colours shine
   const lits=new Map(),lit=m=>{if(!lits.has(m)){const c=m.clone();c.userData={key:m.userData.key};c.onBeforeCompile=m.onBeforeCompile;c.customProgramCacheKey=m.customProgramCacheKey;c.emissive.set('#ffcf8a');c.emissiveMap=c.map;c.emissiveIntensity=.75;lits.set(m,c)}return lits.get(m)};
   // the light lies on the floor, also under a lantern on a table
-  function piece(b,L,o){const F=P.FURN[o.k],g=new THREE.Group();g.userData.o=o;if(F.glow){const l=g.userData.light=glow();if(F.glow>1)l.position.z=F.d/2+.5;g.add(l)}pose(b,L,g,o);load(o.k).then(({geo,mat})=>{const m=new THREE.Mesh(geo,F.glow===1?lit(mat):mat);m.castShadow=m.receiveShadow=true;g.add(m)}).catch(e=>console.warn('Furniture',o.k,e));return g}
+  function piece(b,L,o){const F=P.FURN[o.k],g=new THREE.Group();g.userData.o=o;if(F.glow){const l=g.userData.light=glow();if(F.glow>1)l.position.z=F.d/2+.5;g.add(l)}pose(b,L,g,o);load(o.k).then(({geo,mat})=>{const m=new THREE.Mesh(geo,F.glow===1?lit(mat):mat);m.castShadow=!F.wall;m.receiveShadow=true;g.add(m)}).catch(e=>console.warn('Furniture',o.k,e));return g}
   function pose(b,L,g,o){const F=P.FURN[o.k],y=base(L,o);g.position.set(o.x,.05+y+(F.lift||0),o.z);g.rotation.y=o.r*PI/2;if(g.userData.light)g.userData.light.position.y=.06-y-(F.lift||0);
     if(F.wall){const[x,z]=atWall(b,o,F.d/2+.005);g.position.x=x;g.position.z=z}}
   /* small pieces stand on the table under them, and a picture hangs on its wall */
