@@ -96,7 +96,7 @@ RL_MAIN.push(
  {id:'storm',node:'t7',n:'What Was in His Boot',d:'Captain Ivo is held on Stormcaller Reef, on a rock the sea closes in. Free him and get the key.',rw:{xp:130,gems:70,tomes:2},flag:'key3',item:'Key to the Abyss Grotto',scene:'storm'},
  {id:'grotto',node:'t6',n:'Into the Abyss Grotto',d:'The deep bell hangs in the Abyss Grotto without its clapper and its rope. Make it ring, and the Leviathan has to listen.',rw:{xp:150,gems:80,core:['t',1],find:['t',7]},flag:'bell',item:'The Deep Hand Bell',scene:'grotto'},
  {id:'levi',node:'t8',n:'The Third Chapter',d:'The Leviathan has forgotten that he used to bring ships home. Save your strongest skills for when he comes up.',rw:{xp:160,gems:200,gold:8000,core:['t',2]},pick:'t3',flag:'ch3',item:'Lost chapter 3: The Leviathan Who Brought Them Home',scene:'levi'});
-RL_STORYITEMS.push(['key3','Key to the Abyss Grotto'],['bell','The Deep Hand Bell'],['ch3','Lost chapter 3 of 7']);
+RL_STORYITEMS.push(['key3','Key to the Abyss Grotto','Opens the labyrinth in the Abyss Grotto.'],['bell','The Deep Hand Bell','Calls the Leviathan up from the deep.'],['ch3','Lost chapter 3 of 7','A torn page from the missing book.']);
 Object.assign(RL_PICKS,{t1:{r:'rare',o:[[9,'cr','saltworn'],[7,'hp','saltworn'],[11,'spd','saltworn']]},t2:{r:'rare',o:[[1,'spd','saltworn'],[0,'cr','saltworn'],[5,'hpP','saltworn']]},t3:{r:'rare',o:[[10,'hpP','saltworn'],[6,'atk','saltworn'],[8,'def','saltworn']]},
   shell:{r:'rare',o:[[3,'cr','saltworn'],[3,'atkP','saltworn'],[3,'hpP','saltworn']]},bells:{r:'rare',o:[[11,'spd','saltworn'],[2,'res','saltworn'],[4,'acc','saltworn']]}});
 

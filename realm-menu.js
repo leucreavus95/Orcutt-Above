@@ -14,7 +14,7 @@
 const rlPlural=(n,w)=>`${rlNum(n)} ${w}${n===1?'':'s'}`;
 const RL_MENUS={
   heroes:{n:'Champions',k:'KeyC',i:'<circle cx="9" cy="8" r="3.4"/><path d="M2.8 20c.7-3.7 3.2-5.8 6.2-5.8s5.5 2.1 6.2 5.8M15.5 5.2a3.2 3.2 0 0 1 0 5.8M17.6 14.8c2 .8 3.2 2.6 3.6 5.2"/>',
-    view:(s,p)=>rlHeroes(s,p),sub:(s,p)=>`${Object.keys(p.heroes).length} of ${RL_HEROES.length} found`,dot:(s,p)=>p.team.some(id=>rlGearWaits(p,id))},
+    view:(s,p)=>rlHeroes(s,p),sub:(s,p)=>`${Object.keys(p.heroes).length} of ${RL_HEROES.length} found`,dot:(s,p)=>p.team.some(id=>rlGearWaits(p,id)||rlTomeWaits(p,id))},
   bag:{n:'Inventory',k:'KeyI',i:'<path d="M6 9a6 6 0 0 1 12 0v9.5a2.5 2.5 0 0 1-2.5 2.5h-7A2.5 2.5 0 0 1 6 18.5z"/><path d="M9.5 3.8V2.5h5v1.3M9 14h6v7M6 14h3M15 14h3"/>',
     view:(s,p)=>rlGearView(s,p),sub:(s,p)=>rlPlural(p.gear.length,'gear piece')},
   quests:{n:'Quests',k:'KeyJ',i:'<path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H19v17H7.5A2.5 2.5 0 0 0 5 21.5z"/><path d="M5 21.5A2.5 2.5 0 0 0 7.5 22H19M9 7h6M9 11h4"/>',
@@ -28,6 +28,10 @@ const RL_MENUS={
 };
 // a champion with an empty place that a spare piece would fit
 function rlGearWaits(p,id){const m=p.heroes[id];return!!m&&p.gear.some(g=>!rlOwner(p,g.i)&&RL_SLOTS.some((s,i)=>!m.g[i]&&s.fit.includes(g.s)))}
+// a team champion a tome waits for: a Skill Tome of the champion's own color, or an Experience Tome for the lowest level in the team
+const rlSktReady=(p,id)=>rlSktHave(p,Math.min(5,RL_H[id].r))>0&&p.heroes[id].sk.some((v,i)=>v<rlSkMax(id,i));
+function rlTomeWaits(p,id){if(!p.team.includes(id)||!p.heroes[id])return false;const L=p.team.filter(h=>p.heroes[h].lv<rlMaxLv(h));
+  return rlSktReady(p,id)||p.tomes>0&&L.length>0&&L.reduce((a,b)=>p.heroes[b].lv<p.heroes[a].lv?b:a)===id}
 const rlMenuIcon=d=>`<svg class="rlm-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const rlKeyName=k=>k.replace('Key','');
 const rlMenuOn=()=>{const v=rlUI().v;return v==='menu'||!!RL_MENUS[v]};
@@ -57,7 +61,7 @@ const rlSoundBtn=()=>{if(rlCfg().sound===false)return'';const on=RLSO.on&&RLSO.v
 // the connection is lost (body.noline, lineCheck in index.html): beside the pills in the world and the windows, and at the top of a fight
 const rlLineTag=()=>`<span class="rl-noline" role="img" aria-label="No internet connection" title="No internet connection. Keep this page open, and what you do is saved when it's back.">${rlMenuIcon('<path d="M4 4l16 16M8.8 12.6a5.5 5.5 0 0 1 1.7-1M15.6 13a5.5 5.5 0 0 0-1.3-1M5.4 9.4a10 10 0 0 1 2.6-1.8M18.6 9.4a10 10 0 0 0-6.9-2.5"/><circle cx="12" cy="17" r="1.1" fill="currentColor"/>')}<b>No internet</b></span>`;
 const rlPills=p=>`<div class="rl-res">${rlLineTag()}${rlCfg().energy?`<span class="rl-pill" title="Energy. 1 more every ${rlCfg().energyMin} min">${RL_ICON.energy}<b class="num">${p.energy}</b><span class="muted">/${rlCfg().energyMax}</span></span>`:''}<span class="rl-pill" title="Gold">${RL_ICON.gold}<b class="num">${rlNum(p.gold)}</b></span><span class="rl-pill" title="Gems">${RL_ICON.gems}<b class="num">${rlNum(p.gems)}</b></span><span class="rl-pill" title="Experience Tomes">${RL_ICON.tomes}<b class="num">${p.tomes}</b></span></div>`;
-const rlFace=(p,id)=>{const n=esc(crName(id,p.heroes[id].st)),w=rlGearWaits(p,id);return`<button class="rlm-face" data-a="rlHero" data-v="${id}" title="${n}${w?': gear to put on':''}" aria-label="${n}, level ${p.heroes[id].lv}${w?', gear to put on':''}"><div class="rl-pframe r${RL_H[id].r}">${rlHeroSVG(id,{motes:false})}</div><span class="num">${p.heroes[id].lv}</span>${w?'<i class="rlm-dot"></i>':''}</button>`};
+const rlFace=(p,id)=>{const n=esc(crName(id,p.heroes[id].st)),w=rlGearWaits(p,id)?': gear to put on':rlTomeWaits(p,id)?': a tome to use':'';return`<button class="rlm-face" data-a="rlHero" data-v="${id}" title="${n}${w}" aria-label="${n}, level ${p.heroes[id].lv}${w.replace(':',',')}"><div class="rl-pframe r${RL_H[id].r}">${rlHeroSVG(id,{motes:false})}</div><span class="num">${p.heroes[id].lv}</span>${w?'<i class="rlm-dot"></i>':''}</button>`};
 function rlHudHTML(s,p){
   const any=Object.values(RL_MENUS).some(M=>M.dot&&M.dot(s,p)),quick=id=>{const M=RL_MENUS[id];return`<button class="rlm-b" data-a="rlMenu" data-v="${id}" title="${M.n} (${rlKeyName(M.k)})" aria-label="${M.n}">${rlMenuIcon(M.i)}<kbd>${rlKeyName(M.k)}</kbd>${M.dot&&M.dot(s,p)?'<i class="rlm-dot"></i>':''}</button>`};
   const track=typeof rlTrackHTML==='function'&&!rlUI().node?rlTrackHTML(p):'';

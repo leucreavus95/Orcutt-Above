@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Tube Rush. What lies where and what counts is decided in tube-rules.js; this draws it.
    What is s meters along the tube lies at z = -s. The whole tube turns so that you stay at the bottom of the picture, and it bends away ahead of you. Everything is made in code. */
-import {kit,failed,THREE,K,PI,TAU,V,clamp,mix,ease,J,near,noise,turnTo,LOOK,HOST,part,rod,ring,box,orb,bar,flat,star,shift,paint,solid,shiny,soft,mesh,texture,repeat,FONT} from './arcade-kit.js?v=202612251600';
-import {newGame,R,SLOT,PLACES,POWERS,PLACE,angleAt} from './tube-rules.js?v=202612251600';
+import {kit,failed,THREE,K,PI,TAU,V,clamp,mix,ease,J,near,noise,turnTo,LOOK,HOST,part,rod,ring,box,orb,bar,flat,star,shift,paint,solid,shiny,soft,mesh,texture,repeat,FONT} from './arcade-kit.js?v=202612252033';
+import {newGame,R,SLOT,PLACES,POWERS,PLACE,angleAt} from './tube-rules.js?v=202612252033';
 const SEE=112,col=c=>new THREE.Color(c);
 
 /* ---------- pictures for the bar on top and the button ---------- */

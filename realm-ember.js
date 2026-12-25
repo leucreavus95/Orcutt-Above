@@ -107,7 +107,7 @@ RL_MAIN.push(
  {id:'roost',node:'e7',n:'The Roost',d:'Scorchwing sleeps on the key to the Magma Forge, up at Scorchwing Roost.',rw:{xp:140,gems:70,tomes:1},flag:'key2',item:'Key to the Magma Forge',scene:'roost'},
  {id:'forge',node:'e6',n:'Into the Magma Forge',d:'The first smiths left a hammer deep in the Magma Forge. It is the one thing that opens the Colossus’s shell.',rw:{xp:170,gems:80,core:['e',1],find:['e',7]},flag:'hammer',item:'The Shellbreaker',scene:'forge'},
  {id:'pyre',node:'e8',n:'The Second Chapter',d:'The Pyre Colossus has forgotten what he guards. Break his shell each time he raises it.',rw:{xp:180,gems:200,gold:8000,core:['e',2]},pick:'e3',flag:'ch2',item:'Lost chapter 2: The Mountain That Kept Its Promise',scene:'pyre'});
-RL_STORYITEMS.push(['key2','Key to the Magma Forge'],['hammer','The Shellbreaker'],['ch2','Lost chapter 2 of 7']);
+RL_STORYITEMS.push(['key2','Key to the Magma Forge','Opens the labyrinth in the Magma Forge.'],['hammer','The Shellbreaker','Cracks the Pyre Colossus’s shell.'],['ch2','Lost chapter 2 of 7','A torn page from the missing book.']);
 Object.assign(RL_PICKS,{e1:{r:'rare',o:[[9,'cr','cinderhide'],[7,'hp','cinderhide'],[11,'spd','cinderhide']]},e2:{r:'rare',o:[[1,'spd','cinderhide'],[3,'cr','cinderhide'],[5,'hpP','cinderhide']]},e3:{r:'rare',o:[[10,'hpP','cinderhide'],[11,'spd','cinderhide'],[8,'def','cinderhide']]},
   sword:{r:'rare',o:[[6,'atk','cinderhide'],[6,'spd','cinderhide'],[6,'cr','cinderhide']]}});
 

@@ -1,6 +1,6 @@
 /* The look and the controls of Recess Pinball. The table, the balls and the points are in pinball-rules.js; puzzle-kit.js has what all small puzzle games share. */
-import {THREE,P,V,clamp,mix,ease,TAU,J,any,CALM,seeded,part,join,ball,cube,rod,slab,flatSlab,canvas,texture,solid,star,starGeo,tone,hiss,notes,step5,FONT,PAPER,makeKit} from './puzzle-kit.js?v=202612251600';
-import {newGame,WALLS,HINGE,BUMP,LOCK,LAMP,CUP,JOBS,R,W,H,LANE,FL,REST} from './pinball-rules.js?v=202612251600';
+import {THREE,P,V,clamp,mix,ease,TAU,J,any,CALM,seeded,part,join,ball,cube,rod,slab,flatSlab,canvas,texture,solid,star,starGeo,tone,hiss,notes,step5,FONT,PAPER,makeKit} from './puzzle-kit.js?v=202612252033';
+import {newGame,WALLS,HINGE,BUMP,LOCK,LAMP,CUP,JOBS,R,W,H,LANE,FL,REST} from './pinball-rules.js?v=202612252033';
 const O='stroke="#1b2440" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"',dot=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" ${O}/>`,POW={
   save:{n:'Longer rescue',d:'A lost ball comes back for 25 seconds after every shot',i:`<path d="M24 5l16 6v12c0 10-7 17-16 20C15 40 8 33 8 23V11z" fill="#37c97a" ${O}/>${dot(24,23,7,'#fff')}`},
   long:{n:'Longer pencils',d:'Both flippers grow, so the gap gets smaller',i:`<path d="M5 31l26-14 5 9-26 14z" fill="#ffc62e" ${O}/><path d="M31 17l11-1-6 10z" fill="#f3d7ae" ${O}/>`},

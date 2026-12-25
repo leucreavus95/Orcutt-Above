@@ -361,7 +361,7 @@ html:has(#rlb){overflow:hidden}
 .rlb-fx.new{animation:rlFxIn .5s cubic-bezier(.2,1.6,.4,1)}@keyframes rlFxIn{0%{transform:scale(2.2);opacity:0}45%{transform:scale(1.5);opacity:1}}
 .rlb-u.rlboss .rlb-tag{width:clamp(110px,62%,240px)}.rlb-u.rlboss .rlb-hp{height:14px}
 .rlb-u.wait{visibility:hidden}.rlb-u.wait .rlb-spr{animation:none!important}
-.rlb-u.enter.a .rlb-spr{animation:rlEnterL .7s cubic-bezier(.2,.8,.3,1) both}.rlb-u.enter.e .rlb-spr{animation:rlEnterR .7s cubic-bezier(.2,.8,.3,1) both}
+.rlb-u.enter.a .rlb-spr{animation:rlEnterL .7s cubic-bezier(.2,.8,.3,1) backwards}.rlb-u.enter.e .rlb-spr{animation:rlEnterR .7s cubic-bezier(.2,.8,.3,1) backwards}
 @keyframes rlEnterL{from{transform:translateX(-160%);opacity:0}}@keyframes rlEnterR{from{transform:translateX(160%);opacity:0}}
 .rlb-spr.dash{transform:translate(var(--dx),var(--dy)) scale(1.08)!important;animation:none!important;z-index:300}
 .rlb-spr.cast{animation:rlCast .5s ease-out!important}@keyframes rlCast{30%{transform:translateY(-8%) scale(1.05);filter:brightness(1.4) drop-shadow(0 0 14px #fff)}}
