@@ -77,42 +77,42 @@
 <script>try{if(parent!==window&&parent.rlLineOn)parent.rlLineOn(window)}catch(e){}</script>   <!-- realm-line.js: files that a lost connection cost are asked for again -->
 <script type="module">
 window.__up=1;   // the code is all here (rlFrame in realm-line.js)
-import('./realm-press.js?v=202612250217').catch(()=>{});   // buttons that go down and light up
+import('./realm-press.js?v=202612250237').catch(()=>{});   // buttons that go down and light up
 try{if(parent!==window&&parent.steadyOn)parent.steadyOn(window)}catch(e){}   // steady.js: a steady 30 pictures a second on a slow computer
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {MeshoptDecoder} from './three-meshopt.js';
 import {clone as skelClone} from './three-skel.js';
-import {kindOf,depth,BROOK} from './realm-campart.js?v=202612250217';
-import {placeCamps,makeCamps} from './realm-camps.js?v=202612250217';
-import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,farDoor,toGround,makeDoors,inRoom,floorAt,freeView,STOREY,signModel} from './realm-village.js?v=202612250217';
-import {makeRooms} from './realm-rooms.js?v=202612250217';
-import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612250217';
-import {ahead as wearAhead} from './student3d.js?v=202612250217';
-import {makeWarm} from './realm-warm.js?v=202612250217';
-import {campMats} from './realm-campart.js?v=202612250217';
-import {makeRounds} from './realm-rounds.js?v=202612250217';
-import {numbered,fours,coarse,roundHaze,drawNear,sendAhead,sendingAhead,keepPlaces,lightShadows,thinFoes,stepFoes,napFar,restPictures,packPictures,unpacking,want,fitPictures,makePace,makeNap,easyShadows,nearFirst,softStart,inTurn,inTurnWhile,takeTurns,waitingTurns} from './realm-light.js?v=202612250217';
-import {foeSkin} from './realm-foeskin.js?v=202612250217';
-import {makeMaze} from './realm-maze.js?v=202612250217';
-import {makeMap} from './realm-map.js?v=202612250217';
-import {makeLife,lightWindows} from './realm-life.js?v=202612250217';
-import {makeAnimals} from './realm-animals.js?v=202612250217';
-import {makeMood} from './realm-mood.js?v=202612250217';
-import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612250217';
-import {makeGather,cutMat,PLANT,TALL} from './realm-gather.js?v=202612250217';
-import {makeRide} from './realm-ride.js?v=202612250217';
-import {gaitOf,gaitRate,gaitTo,gaitClip,turnTo,leanTo,facing,makeFaceTurn,turnedTo,TURN,RIDE} from './student-gait.js?v=202612250217';
-import {makeRace} from './realm-racing.js?v=202612250217';
-import {fetchPeople} from './realm-bodies.js?v=202612250217';
-import {makeFolk} from './realm-folk.js?v=202612250217';
-import {makeWalkers} from './realm-walkers.js?v=202612250217';
-import {WAYS} from './realm-ways.js?v=202612250217';
-import {makeFriends} from './realm-friends.js?v=202612250217';
-import {fires,makeFire} from './realm-fire.js?v=202612250217';
-import {makeWorkers} from './realm-workers.js?v=202612250217';
-import {makeRoams,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612250217';
-import {EMOTES,makeEmoter,makePicker,makeAir,makeSteps,makeKnees,CROUCH,LEAP,GRAV} from './realm-emotes.js?v=202612250217';
+import {kindOf,depth,BROOK} from './realm-campart.js?v=202612250237';
+import {placeCamps,makeCamps} from './realm-camps.js?v=202612250237';
+import {HOUSES,placeVillages,SQUARE,boxGap,houseSolids,shapeSolids,buildRoom,farFloor,farDoor,toGround,makeDoors,inRoom,floorAt,freeView,STOREY,signModel} from './realm-village.js?v=202612250237';
+import {makeRooms} from './realm-rooms.js?v=202612250237';
+import {makePieces,deckAt,MARKS,SIZE} from './realm-pieces.js?v=202612250237';
+import {ahead as wearAhead} from './student3d.js?v=202612250237';
+import {makeWarm} from './realm-warm.js?v=202612250237';
+import {campMats} from './realm-campart.js?v=202612250237';
+import {makeRounds} from './realm-rounds.js?v=202612250237';
+import {numbered,fours,coarse,roundHaze,drawNear,sendAhead,sendingAhead,keepPlaces,lightShadows,thinFoes,stepFoes,napFar,restPictures,packPictures,unpacking,want,fitPictures,makePace,makeNap,easyShadows,nearFirst,softStart,inTurn,inTurnWhile,takeTurns,waitingTurns} from './realm-light.js?v=202612250237';
+import {foeSkin} from './realm-foeskin.js?v=202612250237';
+import {makeMaze} from './realm-maze.js?v=202612250237';
+import {makeMap} from './realm-map.js?v=202612250237';
+import {makeLife,lightWindows} from './realm-life.js?v=202612250237';
+import {makeAnimals} from './realm-animals.js?v=202612250237';
+import {makeMood} from './realm-mood.js?v=202612250237';
+import {worldSound,GROUND as TREAD} from './realm-sound.js?v=202612250237';
+import {makeGather,cutMat,PLANT,TALL} from './realm-gather.js?v=202612250237';
+import {makeRide} from './realm-ride.js?v=202612250237';
+import {gaitOf,gaitRate,gaitTo,gaitClip,turnTo,leanTo,facing,makeFaceTurn,turnedTo,TURN,RIDE} from './student-gait.js?v=202612250237';
+import {makeRace} from './realm-racing.js?v=202612250237';
+import {fetchPeople} from './realm-bodies.js?v=202612250237';
+import {makeFolk} from './realm-folk.js?v=202612250237';
+import {makeWalkers} from './realm-walkers.js?v=202612250237';
+import {WAYS} from './realm-ways.js?v=202612250237';
+import {makeFriends} from './realm-friends.js?v=202612250237';
+import {fires,makeFire} from './realm-fire.js?v=202612250237';
+import {makeWorkers} from './realm-workers.js?v=202612250237';
+import {makeRoams,ROAMERS,roamAt,LANE,lanes} from './realm-roam.js?v=202612250237';
+import {EMOTES,makeEmoter,makePicker,makeAir,makeSteps,makeKnees,CROUCH,LEAP,GRAV} from './realm-emotes.js?v=202612250237';
 
 /* ============================================================
    THE REALM IN 3D. The world is built from the same data as the
@@ -608,7 +608,7 @@ function attachModel(g,k,height,dress){
     modelAnim(g.userData.model,'pose',1)})}
 // Dresses the bare body as the student: their own hair, face and clothes from the Locker (student3d.js).
 function dressMe(o,done){o.visible=false;   // nobody sees the bare body while the clothes load
-  import('./student3d.js?v=202612250217').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true;done()})}
+  import('./student3d.js?v=202612250237').then(m=>m.dress(o)).then(d=>d.set(D.me.look)).catch(e=>console.warn('Student look',e)).then(()=>{o.visible=true;done()})}
 // put an enemy's model on its spot, recoloured for the region it lives in
 // see: he turns see-through while he stands between the camera and the student
 const foesDue=new Map();   // monsters whose model is still on its way
@@ -1299,9 +1299,14 @@ buildTerrain();buildDecor();for(const c of CAMPS){const n=NODE[c.id];if(n.t==='e
 {const q=pushOut(me.x,me.z,BODY);if(q&&walkable(q[0],q[1])){me.x=q[0];me.z=q[1]}}
 const mood=makeMood({THREE,scene,camera,hemi,sun,me,heightAt,regionAt:(x,z)=>regAt(...M2(x,z)),range:()=>light?.34:fitting()?.5:.75,least:()=>light?64:80});   // a shorter view for everyone, half on a slow computer (Albert, Dec 23)
 // smoke, birds and butterflies (realm-life.js). free: nothing solid within r, dry ground, and no monsters' camp
+const CROWN=/^(tree|pine|birch|blossom|burnt|palm|golden|twisted|mushroom|snowpine|frost)$/;
 const life=makeLife({THREE,scene,camera,me,homes,heightAt,roadDist,regionAt:(x,z)=>regAt(...M2(x,z)),
   free:(x,z,r)=>walkable(x,z)&&sampleLand(...M2(x,z))>.55&&(q=>q&&q[0]===x&&q[1]===z)(pushOut(x,z,r))&&!homes.some(o=>Math.hypot(o.q.x-x,o.q.z-z)<5.5)&&!CAMPS.some(c=>Math.hypot(c.x-x,c.z-z)<13),
-  village:(x,z)=>PADS.some(p=>p.n.t==='town'&&Math.hypot(p.x-x,p.z-z)<24)?1:0});
+  village:(x,z)=>PADS.some(p=>p.n.t==='town'&&Math.hypot(p.x-x,p.z-z)<24)?1:0,
+  // the trees within r of the way from (x0, z0) to (x1, z1): where, half as wide as the crown, where the crown begins, its top
+  trees:(x0,z0,x1,z1,r)=>{const a=Math.min(x0,x1)-r,b=Math.max(x0,x1)+r,c=Math.min(z0,z1)-r,d=Math.max(z0,z1)+r,o=[];
+    for(const g of groves){const T=TREES[g.k];if(!CROWN.test(g.k))continue;for(const q of g.sq)if(q.x+Q/2>a&&q.x-Q/2<b&&q.z+Q/2>c&&q.z-Q/2<d)for(const t of q.list)if(!t.hid&&t[0]>a&&t[0]<b&&t[2]>c&&t[2]<d){const s=T.s*t[3];o.push([t[0],t[2],s*.42,t[1]+s*.3,t[1]+s])}}
+    return o}});
 const animals=makeAnimals({THREE,scene,me,prop,partOf,ground:heightAt,regionAt:(x,z)=>regAt(...M2(x,z)),shore:(x,z)=>sampleLand(...M2(x,z)),
   free:(x,z,r)=>walkable(x,z)&&sampleLand(...M2(x,z))>.55&&Math.max(...[[.8,0],[-.8,0],[0,.8],[0,-.8]].map(d=>Math.abs(heightAt(x+d[0],z+d[1])-heightAt(x,z))))<.3&&!bossWay(x,z)&&(q=>q&&q[0]===x&&q[1]===z)(pushOut(x,z,r))&&!homes.some(o=>Math.hypot(o.q.x-x,o.q.z-z)<7)&&!CAMPS.some(c=>Math.hypot(c.x-x,c.z-z)<c.r+3)});
 // the villagers who stroll about: on the paths, clear of whoever stands still
@@ -1633,7 +1638,7 @@ function frame(now){const began=performance.now();
   if(window.__took)window.__took(performance.now()-began);   // only while the speed test runs
 }
 // the test accounts start it with a click on the FPS line (game-fps.js)
-window.__speedTest=()=>import('./realm-speed.js?v=202612250217').then(m=>m.speedTest({renderer,scene,camera,resize,key:window.__rlKey,step:()=>pace.step}));
+window.__speedTest=()=>import('./realm-speed.js?v=202612250237').then(m=>m.speedTest({renderer,scene,camera,resize,key:window.__rlKey,step:()=>pace.step}));
 if(light){renderer.compile(scene,camera);warm.start()}   // first what is about to be drawn, then the rest
 command(D.cmd);built=true;calmLine=()=>shown&&visible&&!arriving&&!parent.rlAheadBusy;requestAnimationFrame(frame);
 window.__w2=W2;window.__pace=pace;window.__inRoom=inRoom;window.__house=HOUSES;window.__doors=Object.fromEntries(Object.entries(HOUSES).map(([k,h])=>[k,h.door[0]]));window.__h=heightAt;window.__shape=shapeAt;window.__box=boxGap;window.__road=roadDist;window.__seg=segDist;window.__env={ROADS,W2,M2,sampleLand,PADS,CAMPS,roadDist,regAt};window.__ride=()=>ride;window.__rl3={data:()=>D,room:roomFor,waysMark,townUp,doors,walkers,workers,push:pushOut,solids:solidGrid,wild,spotAt,pieces,prop,race,folk,friends,roam,mood,life,animals,sound,treadOn,groves,homes,FOOT,footGap,hidden,chests,SEE,VILLAGE,get indoors(){return indoors},map,gather,camera,scene,renderer,ORES,TREES:WOODS,BUSHES,setProp,propSeen,get camps(){return camps},get maze(){return maze},moveTo,get hold(){return hold},CAMPS,say,probe:(x,z)=>{const[mx,my]=M2(x,z);return{land:+sampleLand(mx,my).toFixed(2),reg:regAt(mx,my),locked:lockedAt(x,z),walk:walkable(x,z)}},me,wild,hidden,STAM,pushOut,inSolid,solidGrid,BODY,places,get near(){return near},walkable,W2,M2,heightAt,teleport:(mx,my)=>{[me.x,me.z]=W2(mx,my)},get yaw(){return camYaw},set yaw(v){camYaw=v}};
