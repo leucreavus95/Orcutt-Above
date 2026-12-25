@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Hallway Bowling. What happens in the game is decided in pins-rules.js; this draws it. */
-import * as P from './play-kit.js?v=202612251725';
-import * as Y from './play-yard.js?v=202612251725';
-import {newGame,LEN,LANE,BACK,HEARTS,START,RUN,BR,POWERS,ROUNDS,bot,SKILL} from './pins-rules.js?v=202612251725';
+import * as P from './play-kit.js?v=202612251738';
+import * as Y from './play-yard.js?v=202612251738';
+import {newGame,LEN,LANE,BACK,HEARTS,START,RUN,BR,POWERS,ROUNDS,bot,SKILL} from './pins-rules.js?v=202612251738';
 const {THREE,V,clamp,mix,ease,PI,TAU,J,SIZE,noise,scene,part,box,bar,rod,slab,mesh,paint,solid,shiny,mark,puff,burst,sound,tone,hiss,say,pop,teach,men,kid,wear,run,I,$}=P;
 
 /* ---------- the school hallway ---------- */

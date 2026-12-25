@@ -142,7 +142,7 @@ const FX3={blade:[192,192,8,8,-1,-1,1,1],
 const fx3Src=n=>'art/fx3-'+n+'.webp';
 // pictures that take the color of the land they are seen in: the owl's whirlwind, and in Hollowmere the dust and torn-up soil, which are bog and not sand.
 // Light and dark stay as painted; deep: how much of the color also darkens them
-const FX3_LAND={l:{whirl:['#f0cf6a',.2]},s:{whirl:['#a9d8f6',0]},d:{whirl:['#b98aff',.35],'puff-earth':['#8a7bb4',.55],'wave-dust':['#8a7bb4',.45],'crack-cold':['#8a7bb4',.45]}};
+const FX3_LAND={l:{whirl:['#f0cf6a',.2]},s:{whirl:['#a9d8f6',0]},d:{whirl:['#b98aff',.35],'puff-earth':['#8a7bb4',.55],'wave-dust':['#8a7bb4',.45],'crack-cold':['#8a7bb4',.45],'aura-dust':['#8a7bb4',.45]}};
 const fx3Dye=n=>{const L=typeof rlFoeReg==='function'&&FX3_LAND[rlFoeReg('water')];return L&&L[n]||null};
 function fx3Tint(x,im,sx,sy,w,h,[col,deep]){x.globalCompositeOperation='copy';x.drawImage(im,sx,sy,w,h,0,0,w,h);x.fillStyle=col;x.globalCompositeOperation='color';x.fillRect(0,0,w,h);
   if(deep){x.globalCompositeOperation='multiply';x.globalAlpha=deep;x.fillRect(0,0,w,h);x.globalAlpha=1}x.globalCompositeOperation='destination-in';x.drawImage(im,sx,sy,w,h,0,0,w,h);x.globalCompositeOperation='source-over'}
