@@ -115,7 +115,7 @@ const rlMatFrom=k=>{if(RL_ANY[k])return RL_ANY[k].from;const M=RL_MAT[k];if(M.t=
 
 /* ---------- the piece in 3D on the crafting screen ---------- */
 // <rl-piece o="...">: shows its flat picture until the 3D one is ready, and keeps it where there is no 3D
-customElements.define('rl-piece',class extends HTMLElement{connectedCallback(){import('./realm-bench3d.js?v=202612250931').then(m=>this.isConnected&&m.showPiece(this,JSON.parse(this.getAttribute('o')))).catch(()=>{})}});
+customElements.define('rl-piece',class extends HTMLElement{connectedCallback(){import('./realm-bench3d.js?v=202612251002').then(m=>this.isConnected&&m.showPiece(this,JSON.parse(this.getAttribute('o')))).catch(()=>{})}});
 
 /* ---------- the workbench ---------- */
 const rlSt1=(k,v)=>`${RL_STAT[k].n} +${v}${RL_STAT[k].p?'%':''}`;
@@ -370,6 +370,9 @@ rl-piece{position:absolute;left:18%;right:18%;top:4%;bottom:4%;display:grid;plac
 .rl-oldh{margin-bottom:8px}.rl-oldh .muted{flex:1;min-width:180px}.rl-oldl{max-height:min(54vh,480px);overflow:auto;padding:2px}.rl-oldg{display:flex;flex-direction:column;gap:4px}.rl-oldg span{display:flex;align-items:center;gap:8px}
 .rl-gi .gm{fill:color-mix(in srgb,var(--sc) 30%,#fff);stroke:#17121f;stroke-width:1.2;paint-order:stroke}.rl-gi .gm .k{fill:#17121f;stroke:none}
 .rl-sub{display:flex;justify-content:space-between;align-items:center;gap:8px}
+/* an upright phone: the picked piece and its buttons stay at the lower edge, and the list moves above them */
+@media(max-width:700px) and (min-height:501px){.rl-raise>.rl-bdet{position:sticky;bottom:-20px;z-index:2;gap:7px;border-radius:14px 14px 0 0;padding:12px 14px;margin-bottom:-20px;background:#1d1a2b;box-shadow:0 -14px 18px -6px #12101e}.rl-raise .rl-bdet p{margin:0;line-height:1.25}.rl-raise .rl-bdet .rl-lns>*{min-height:32px;padding:3px 10px 5px}.rl-raise .rl-bdet h3{font-size:19px}.rl-raise .rl-oldl{max-height:none;overflow:visible}
+.rl-raise .rl-oldg{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;max-height:104px;overflow:auto;font-size:14px}.rl-raise .rl-sub{min-height:40px}.rl-raise .rl-sub .btn{min-height:38px}}
 @media(max-width:900px){.rl-sim{grid-template-columns:minmax(0,1fr);gap:12px}.rl-bpieces{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}.rl-sim .rl-bpiece{padding:5px 2px;font-size:11px}.rl-sim .rl-btile{width:min(44px,90%)}.rl-plate{height:280px}.rl-go{position:sticky;bottom:0}}
 /* an upright screen: Track and Craft stay at the lower edge, and nothing shows through or below them */
 @media(max-width:900px) and (min-height:501px){.rl-go{bottom:-20px;z-index:2;padding:8px 0 20px;background:#13111f}}

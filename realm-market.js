@@ -219,7 +219,7 @@ const _rlDataK=rl3dData;rl3dData=function(){const d=_rlDataK(),s=S(ui.sId);if(s)
 .rlk-note{position:sticky;top:0;z-index:2;padding:6px 10px;border-radius:8px;background:#221d2e}}
 /* an upright phone: what is sold and its price are one row each, so Sell never lies over the price */
 @media(max-width:600px){
-.rlk-grid{height:clamp(124px,calc(100dvh - 520px),200px)}.rlk-set{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px}.rlk-set>*{grid-column:1/-1}.rlk-set>.rlk-l{grid-column:1}.rlk-set>.rlk-n{grid-column:2;gap:5px}
+.rlk-grid{height:max(124px,calc(100dvh - 520px))}.rlk-set{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px}.rlk-set>*{grid-column:1/-1}.rlk-set>.rlk-l{grid-column:1}.rlk-set>.rlk-n{grid-column:2;gap:5px}
 .rlk-set>.rlk-n input{flex:1;width:0;min-width:44px;padding-left:4px;padding-right:4px}.rlk-set>.rlk-n>b{white-space:nowrap}.rlk-set>.rlk-n:has(#rlk-want)>b{font-size:0}}
 /* the same on a sideways phone */
 @media(max-height:500px) and (min-width:601px){
