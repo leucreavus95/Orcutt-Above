@@ -21,7 +21,7 @@ const rlTestAccount=id=>{const s=id&&S(id);return!!s&&/^mr\.? a\.? test account$
 /* ElevenLabs sounds and voices: who may hear them? Its rules want a written yes for a site for people under 18 (asked Dec 24, 2026).
    'off' = nobody, 'test' = only Albert's test accounts, 'all' = everyone, once that yes is there. All others hear the free ones.
    Ask rlAiSounds() when a sound is about to play: the student on the screen can change without a reload. */
-const RL_AI_SOUNDS='off';   // Albert, Dec 24, 2026: away from ElevenLabs for now, so a student can test the sounds
+const RL_AI_SOUNDS='off';
 const rlAiSounds=()=>RL_AI_SOUNDS==='all'||RL_AI_SOUNDS==='test'&&rlTestAccount(ui.sId);
 // the sound effects that have such a file, in audio/sfx/ai under the same name. Nobody else's page ever asks for one
 const RL_AI_SFX=new Set(['nyx-dark','nyx-blade','nyx-cut','golem-arm','golem-fist','ui-skill','ui-target']);
