@@ -247,5 +247,5 @@ const CAP_FX={puddle:[capFlop,capBucket],mossback:[capSwing,capSpores],briar:[ca
 for(const k in CAP_FX)RL_ARENA['m:cap_'+k]=[...CAP_FX[k],capCata];
 // the pictures they need besides those of their kind and element
 for(const k in CAP_CATA){const f=CAP_CATA[k];FX3_FOR['m:cap_'+k]=[...(f.fx?[f.fx]:[]),...({mossback:['spore'],cinderpaw:['heatwave','rip-fire','flame'],slagtooth:['flame'],
-  scorchwing:['meteor','blast-soot','blast-fire','flame'],pinchworth:['dome','bead','crown'],tangle:['bead'],ness:['wave','wave-volt'],shrill:['note','note-two'],
+  scorchwing:['meteor','blast-soot','blast-fire','flame'],pinchworth:['dome','bead','crown-wide'],tangle:['bead'],ness:['wave','wave-volt'],shrill:['note','note-two'],
   nil:['letter','puff','slash'],hollow:['puff','slash','wave-dusk'],longtooth:['slash-ice','rip-ice','blast-frost'],sleet:['blast-frost'],howler:['blast-frost','wave-frost'],overdue:['stamp','page'],bookworm:['page']}[k]||[])]}

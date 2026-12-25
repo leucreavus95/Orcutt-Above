@@ -242,13 +242,13 @@ function rl3dSync(){
   if(!slot){if(RL3.wrap){rl3dPlace();try{const W=RL3.f.contentWindow,b=rlUI().b;W.__rlVisible(false);if(b&&!b.res&&RL3.nap!==b){RL3.nap=b;W.__rlRest(true)}}catch(e){}rlMusicStep()}return}
   if(!RL3.wrap){
     rl3dBridge();const w=document.createElement('div');w.className='rl3d-wrap';
-    const comic=RlComic.open('world',{label:'The Realm'}),files=setInterval(()=>{let n=0;try{n=f.contentWindow.performance.getEntriesByType('resource').length}catch(e){}comic.set(Math.min(.3,.03+n*.007));if(comic.p>=.3)clearInterval(files)},150);   // the page's own files, about 40 of them; from there realm3d.html tells the rest
-    const f=document.createElement('iframe');f.className='rl3d-frame';f.src='realm3d.html?v='+(typeof siteV==='function'?siteV():'');f.title='The Realm in 3D';f.allow='fullscreen';
-    const pn=document.createElement('div');pn.className='rl3d-panel';w.append(f,pn);document.body.appendChild(w);RL3.wrap=w;RL3.f=f;RL3.panel=pn;RL3.panelKey='';
+    const comic=()=>RlComic.open('world',{label:'The Realm'}),files=setInterval(()=>{let n=0;try{n=f.contentWindow.performance.getEntriesByType('resource').length}catch(e){}const c=RlComic.get('world');if(!c)return;c.set(Math.min(.3,.03+n*.007));if(c.p>=.3)clearInterval(files)},150);   // the page's own files, about 40 of them; from there realm3d.html tells the rest
+    const f=document.createElement('iframe');f.className='rl3d-frame';f.title='The Realm in 3D';f.allow='fullscreen';
+    const pn=document.createElement('div');pn.className='rl3d-panel';w.append(f,pn);document.body.appendChild(w);rlFrame(f,'realm3d.html?v='+(typeof siteV==='function'?siteV():''),{id:'world',name:'The Realm',open:comic});RL3.wrap=w;RL3.f=f;RL3.panel=pn;RL3.panelKey='';
     const tick=setInterval(()=>{rl3dPlace();rlHudSync();rlMusicStep()},400);
     addEventListener('keydown',rl3dKey,true);addEventListener('keyup',rl3dKey,true);
     setTimeout(()=>{try{f.focus()}catch(e){}},400);
-    RL3.stop=()=>{clearInterval(tick);clearInterval(files);comic.drop();removeEventListener('keydown',rl3dKey,true);removeEventListener('keyup',rl3dKey,true);w.remove();RL3.wrap=RL3.f=RL3.panel=RL3.stop=null;window.__rlWorld=null;rlMusicStep()};
+    RL3.stop=()=>{clearInterval(tick);clearInterval(files);{const c=RlComic.get('world');if(c)c.drop()}removeEventListener('keydown',rl3dKey,true);removeEventListener('keyup',rl3dKey,true);w.remove();RL3.wrap=RL3.f=RL3.panel=RL3.stop=null;window.__rlWorld=null;rlMusicStep()};
   }else{try{RL3.f.contentWindow.__rlVisible(!rlMenuPauses()&&!rlModalPauses());RL3.f.contentWindow.__rlSound(rlSoundNow())}catch(e){}rl3dPush()}
   try{const m=rlUI().v==='map';if(RL3.f.contentWindow.__rlMap&&!RL3.f.contentWindow.__rlMap(m)&&m)setTimeout(()=>{if(rlUI().v==='map'){toast('There is no map inside the labyrinth');rlMenuClose()}},0)}catch(e){}
   rl3dPlace();rl3dPanel();
@@ -385,13 +385,16 @@ function rlArenaView(s,p){
 
 /* ---------- quests ---------- */
 function rlRwText(rw,sep){return Object.entries(rw).map(([k,v])=>k==='gems'?`${RL_ICON.gems}${v}`:k==='gold'?`${RL_ICON.gold}${rlNum(v)}`:k==='tomes'?`${RL_ICON.tomes}${v}`:k==='energy'?`${RL_ICON.energy}${v}`:rlSktK(k)?`<span title="${rlGotName(k,v)}">${RL_ICON[k]}${v}</span>`:k==='gear'?`${v} gear`:k==='find'?esc(rlPieceName(rlFindSet(v[0]),v[1])):k==='core'?`${v[1]} ${esc(RL_MAT['core_'+v[0]].n)}`:'').join(sep||' ')}
-function rlQuestView(s,p){
-  const dl=rlDailies(p),act=RL_QUESTS.filter(q=>p.q[q.id]),locked=RL_QUESTS.filter(q=>!p.q[q.id]);
-  const row=(Q,st,daily)=>{const n=Q.goal.n,v=Math.min(n,st.p),ready=v>=n&&!st.c;return`<div class="rl-quest${st.c?' done':ready?' ready':''}"><div class="stack" style="gap:4px"><b>${esc(Q.n)}</b>${Q.d?`<span class="muted">${esc(Q.d)}</span>`:''}<div class="bar"><i style="width:${v/n*100}%"></i></div><span class="rl-rws num">${rlRwText(Q.rw)}</span></div>${st.c?'<span class="good">✓</span>':ready?`<button class="btn pri" data-a="${daily?'rlClaimD':'rlClaim'}" data-v="${Q.id}">Claim</button>`:`<b class="num">${v}/${n}</b>`}</div>`};
+// the row of a quest that is claimed by hand, and the day's three
+const rlQuestRow=(Q,st,daily)=>{const n=Q.goal.n,v=Math.min(n,st.p),ready=v>=n&&!st.c;return`<div class="rl-quest${st.c?' done':ready?' ready':''}"><div class="stack" style="gap:4px"><b>${esc(Q.n)}</b>${Q.d?`<span class="muted">${esc(Q.d)}</span>`:''}<div class="bar"><i style="width:${v/n*100}%"></i></div><span class="rl-rws num">${rlRwText(Q.rw)}</span></div>${st.c?'<span class="good">✓</span>':ready?`<button class="btn pri" data-a="${daily?'rlClaimD':'rlClaim'}" data-v="${Q.id}">Claim</button>`:`<b class="num">${v}/${n}</b>`}</div>`};
+const rlDailyHTML=p=>`<div class="panel stack"><h3>Daily quests</h3>${rlDailies(p).list.map(st=>rlQuestRow(RL_DAILY.find(x=>x.id===st.id),st,true)).join('')}</div>`;
+// up: the daily quests already stand further up
+function rlQuestView(s,p,up){
+  const act=RL_QUESTS.filter(q=>p.q[q.id]),locked=RL_QUESTS.filter(q=>!p.q[q.id]);
   const visd=Object.keys(p.vis).length,chests=Object.keys(p.chests).length,shr=Object.keys(p.shr).length;
-  return`<div class="rl-qs"><div class="stack"><div class="panel stack"><h3>Daily quests</h3>${dl.list.map(st=>row(RL_DAILY.find(x=>x.id===st.id),st,true)).join('')}</div>
+  return`<div class="rl-qs"><div class="stack">${up?'':rlDailyHTML(p)}
    <div class="panel stack"><h3>Your records</h3><div class="rl-stats">${[['Places explored',`${visd}/${RL_NODES.length}`],['Treasure chests',`${chests}/${RL_NODES.filter(n=>n.t==='chest').length}`],['Shrines blessed',`${shr}/${RL_NODES.filter(n=>n.t==='shrine').length}`],['Bosses defeated',`${RL_NODES.filter(n=>n.t==='boss'&&p.clr[n.id]).length}/${RL_NODES.filter(n=>n.t==='boss').length}`],['Champions found',`${Object.keys(p.heroes).length}/${RL_HEROES.length}`],['Tower record',`Floor ${p.tower}`],['Skill questions',`${p.math.ok}/${p.math.tot} correct`],['Monsters defeated',Object.values(p.kills).reduce((a,b)=>a+b,0)]].map(r=>`<div class="rl-srow"><span>${r[0]}</span><b class="num">${r[1]}</b><span></span></div>`).join('')}</div></div></div>
-  <div class="panel stack"><h3>Story quests</h3>${act.map(Q=>row(Q,p.q[Q.id])).join('')}${locked.length?`<p class="muted">${locked.length} more in other villages</p>`:''}</div></div>`;
+  <div class="panel stack"><h3>Story quests</h3>${act.map(Q=>rlQuestRow(Q,p.q[Q.id])).join('')}${locked.length?`<p class="muted">${locked.length} more in other villages</p>`:''}</div></div>`;
 }
 
 /* ---------- battle ---------- */
@@ -413,9 +416,9 @@ setInterval(()=>{const o=document.getElementById('rlb-mathov');if(o&&(!document.
 const rlQSecs=q=>Math.max(5,Math.round(rlCfg().mathTime*(q.slow?1.5:1)));
 // the teacher previewing a student, and the test student, get full strength on auto so fights can be tested quickly
 const rlFullAuto=()=>(typeof isTeach==='function'&&isTeach())||(!!rlCfg().tester&&rlCfg().tester===ui.sId);
-// choosing one of their own on an upright phone: the skill's text stands above the team's names and health, not over them
-function rlbAllyTip(){const el=document.getElementById('rlb-panel'),k=el&&el.querySelector('.rlb-sk.on');if(!k||innerWidth>700||innerHeight<=500)return;
-  const T=[...document.querySelectorAll('.rlb-u.targetable :is(.rlb-tag,.rlb-nm,.rlb-hp,.rlb-fx)')].map(e=>e.getBoundingClientRect()).filter(r=>r.height).map(r=>r.top);if(T.length)el.style.setProperty('--lift',Math.max(88,Math.round(k.getBoundingClientRect().top-Math.min(...T)+8))+'px')}
+// choosing one of their own: the skill's text stands above the team's names and health it would cover, as far as the screen allows
+function rlbAllyTip(){const el=document.getElementById('rlb-panel'),k=el&&el.querySelector('.rlb-sk.on'),t=k&&k.querySelector('.tip');if(!t)return;const low=innerWidth>700||innerHeight<=500?10:88,y=k.getBoundingClientRect().top,w=t.getBoundingClientRect();
+  const T=[...document.querySelectorAll('.rlb-u.targetable :is(.rlb-tag,.rlb-nm,.rlb-hp,.rlb-fx)')].map(e=>e.getBoundingClientRect()).filter(r=>r.height&&r.right>w.left-4&&r.left<w.right+4).map(r=>r.top);if(T.length)el.style.setProperty('--lift',Math.max(low,Math.min(Math.round(y-Math.min(...T)+8),Math.floor(y-t.offsetHeight-6)))+'px')}
 function rlbPanel(){const R=rlUI(),b=R.b,el=document.getElementById('rlb-panel');if(!el||!b)return;const B=b.B;
   const stage=document.getElementById('rlb-stage');let ov=document.getElementById('rlb-mathov');
   if(!b.math&&ov)ov.remove();
@@ -504,7 +507,7 @@ const REALM_ACTIONS={
   rlTier(d){rlUI().tier=+d.v;render()},
   rlChest(d){const p=P_(),n=RL_N[d.v];if(p.chests[d.v])return;p.chests[d.v]=1;const got=rlReward(p,n.loot);rlSave(ui.sId);rlUI().flash='Found: '+got.map(g=>g.k==='gear'?`${g.g.r} ${rlGearName(g.g)}`:`${rlNum(g.v)} ${g.k}`).join(', ');render()},
   rlShrine(d){const p=P_(),n=RL_N[d.v];if(p.shr[d.v])return;p.shr[d.v]=1;rlSave(ui.sId);rlUI().flash=`Blessing received: +${n.buff[1]}${RL_STAT[n.buff[0]].p?'%':''} ${RL_STAT[n.buff[0]].n} for every champion.`;render()},
-  rlBuy(d){const p=P_(),c={tome:2500,energy:1500,crate:7000}[d.v];if(p.gold<c||d.v==='tome'&&rlShopTomes(p)>=RL_SHOPTOMES)return;p.gold-=c;let msg='';if(d.v==='tome'){p.tomes++;p.shop={d:rlDay(),b:rlShopDone(p),t:rlShopTomes(p)+1};msg='You bought an Experience Tome!'}else if(d.v==='energy'){p.energy+=20;msg='You bought trail rations: +20 energy'}else{const g=rlGearNew(p,{r:rlDropRarity(20,25)});msg=`In the crate: ${g.r==='epic'?'an':'a'} ${g.r} ${rlGearName(g)}!`}rlSave(ui.sId);const M=rlUI().modal;if(M&&M.t==='market')Object.assign(M,{note:msg,bad:false});else rlUI().flash=msg;render()},   // the stand's window covers the note of the world
+  rlBuy(d){const p=P_(),c={tome:2500,energy:1500,crate:7000}[d.v];if(p.gold<c||d.v==='tome'&&rlShopTomes(p)>=RL_SHOPTOMES)return;const from=p.gold;let icon=RL_SHOPPIC[d.v],name='Experience Tome';p.gold-=c;let msg='';if(d.v==='tome'){p.tomes++;p.shop={d:rlDay(),b:rlShopDone(p),t:rlShopTomes(p)+1};msg='You bought an Experience Tome!'}else if(d.v==='energy'){p.energy+=20;name='Trail rations: +20 energy';icon=`<span class="rl-mi rlk-big">${RL_ICON.energy}</span>`;msg='You bought trail rations: +20 energy'}else{const g=rlGearNew(p,{r:rlDropRarity(20,25)});name=`${rlGearName(g)}, ${g.r}`;icon=rlGearTile(g);msg=`In the crate: ${g.r==='epic'?'an':'a'} ${g.r} ${rlGearName(g)}!`}rlSave(ui.sId);const M=rlUI().modal;if(M&&M.t==='market')Object.assign(M,{note:msg,bad:false});else rlUI().flash=msg;render();rlReceipt({word:'Bought!',icon,name,gold:-c,from})},   // the stand's window covers the note of the world
   rlHero(d){const R=rlUI();R.hero=d.v;R.v='heroes';render()},
   rlHeroBack(){rlUI().hero=null;render()},
   rlHf(d){rlUI().hf=d.v;render()},

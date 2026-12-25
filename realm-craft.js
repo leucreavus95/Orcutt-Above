@@ -115,7 +115,7 @@ const rlMatFrom=k=>{if(RL_ANY[k])return RL_ANY[k].from;const M=RL_MAT[k];if(M.t=
 
 /* ---------- the piece in 3D on the crafting screen ---------- */
 // <rl-piece o="...">: shows its flat picture until the 3D one is ready, and keeps it where there is no 3D
-customElements.define('rl-piece',class extends HTMLElement{connectedCallback(){import('./realm-bench3d.js?v=202612242049').then(m=>this.isConnected&&m.showPiece(this,JSON.parse(this.getAttribute('o')))).catch(()=>{})}});
+customElements.define('rl-piece',class extends HTMLElement{connectedCallback(){import('./realm-bench3d.js?v=202612250048').then(m=>this.isConnected&&m.showPiece(this,JSON.parse(this.getAttribute('o')))).catch(()=>{})}});
 
 /* ---------- the workbench ---------- */
 const rlSt1=(k,v)=>`${RL_STAT[k].n} +${v}${RL_STAT[k].p?'%':''}`;
@@ -280,7 +280,7 @@ Object.assign(REALM_ACTIONS,{
   rlOldAuto(){const M=rlUI().modal;M.old=rlOldPick(P_()).map(g=>g.i);M.note='';render()},
   rlOldNone(){rlUI().modal.old=[];render()},
   rlOldGo(d){const p=P_(),M=rlUI().modal,sell=d.v==='gold',L=rlSpare(p).filter(g=>(M.old||[]).includes(g.i));if(!L.length)return;const v=L.reduce((a,g)=>a+rlSellVal(g),0),out=rlOldSum(L);
-    const go=()=>{for(const g of L)if(sell)p.gear=p.gear.filter(x=>x!==g);else rlSalvage(p,g);if(sell)p.gold+=v;M.old=[];M.bad=false;if(M.give&&M.give.k==='gear'&&L.includes(M.give.g))M.give=null;M.note=sell?`Sold for ${rlNum(v)} gold.`:`You got ${rlCostText(out)}.`;rlUI().modal=M;rlSave(ui.sId);render()},good=L.filter(g=>!RL_SETS[g.set].find&&g.r!=='common'||g.lv>0).length;
+    const go=()=>{const from=p.gold;for(const g of L)if(sell)p.gear=p.gear.filter(x=>x!==g);else rlSalvage(p,g);if(sell)p.gold+=v;M.old=[];M.bad=false;if(M.give&&M.give.k==='gear'&&L.includes(M.give.g))M.give=null;M.note=sell?`Sold for ${rlNum(v)} gold.`:`You got ${rlCostText(out)}.`;rlUI().modal=M;rlSave(ui.sId);render();rlReceipt(sell?{word:'Sold!',icon:rlGearTile(L[0]),name:L.length===1?rlGearName(L[0]):`${L.length} pieces of gear`,gold:v,from}:{word:'Done!',name:M.note})},good=L.filter(g=>!RL_SETS[g.set].find&&g.r!=='common'||g.lv>0).length;
     good?confirmBox(`${sell?'Sell':'Break down'} ${L.length} piece${L.length===1?'':'s'}?`,`${good} of them ${good===1?'is':'are'} upgraded, or good crafted or labyrinth gear. ${L.length===1?'It is':'They are'} gone for good.`,sell?'Sell':'Break down',go):go()},
   rlReroll(d){const p=P_(),M=rlUI().modal,g=p.gear.find(x=>x.i===+d.v),i=+d.i,q=g&&g.sub[i];if(!q||!rlCanReroll(p,g))return;
     confirmBox(`Re-roll ${rlSt1(q[0],q[1])}?`,`It becomes a different, random bonus. This costs ${rlCostText(rlRerollCost(g))}.`,'Re-roll',()=>{rlUI().modal=M;if(rlReroll(p,g,i)){M.note=`New bonus: ${rlSt1(g.sub[i][0],g.sub[i][1])}`;rlSave(ui.sId)}render()})}

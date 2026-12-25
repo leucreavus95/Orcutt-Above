@@ -8,13 +8,13 @@ import {clone as skelClone} from '../three-skel.js';
 import {decoder} from './brontos3d.js';
 
 const BASE=new URL('..',import.meta.url).href;
-export const VER='?6',OWN={nyx:'?8',brontos:'?7'};   // raise it when a model file changes; OWN: for one champion only (the same value in NEW, realm-fig3d.js)
+export const VER='?6',OWN={nyx:'?9',brontos:'?7',crag:'?7',digby:'?7',arlo:'?7',kai:'?7',milo:'?7',brenna:'?7',thorne:'?7',fern:'?7',vexis:'?7'};   // raise it when a model file changes; OWN: for one champion only (the same value in NEW, realm-fig3d.js)
 // clips: skill 1, 2, 3 -> [clip, the moment it strikes, where it is over], in seconds. K: how large he is, in metres of the arena pages (one number, or one for each stage)
 // a fourth entry slows him down between two blows: [from, until, how slow in the middle (1: not at all)], in seconds of the clip
 // more: clips that a skill plays one after another, and how long they are
 // grip, for each stage, seen from the right hand: tip and butt of the weapon and its direction (palm: the open hand, seen from the left hand; side: Kai's three prongs, the middle of Origa's pinwheel)
 const HERO={
-  kai:{K:1.42,clips:[['thrust',.58,1.5],['wave',2.12,3],['ward',.6,1.95]],down:2.4,grip:[
+  kai:{K:1.42,clips:[['thrust',.58,1.5],['wave',2.12,3],['ward',.6,1.95]],more:{ride:2.4},down:2.4,grip:[
     {tip:[.057,.56,-.006],butt:[.036,-.436,.009],dir:[.0211,.9997,-.0151],side:[[.0352,.4989,-.0678],[.057,.56,-.006],[.1001,.5036,.0876]]},
     {tip:[.06,.56,.038],butt:[.06,-.436,.04],dir:[0,1,-.002],side:[[.0598,.501,-.0362],[.06,.56,.038],[.0576,.5015,.1189]]},
     {tip:[.065,.54,.041],butt:[.065,-.456,.043],dir:[0,1,-.002],side:[[.0168,.4853,-.0295],[.065,.54,.041],[.0982,.485,.1132]]}]},
@@ -22,7 +22,8 @@ const HERO={
     {tip:[.085,.585,.064],butt:[.043,-.415,.04],dir:[.042,.9988,.024],palm:[.025,-.057,-.014]},
     {tip:[.077,.59,.084],butt:[.061,-.407,.03],dir:[.016,.9984,.0541],palm:[.03,-.057,-.008]},
     {tip:[.064,.527,.077],butt:[.046,-.425,.035],dir:[.0189,.9989,.0441],palm:[.019,-.07,-.007]}]},
-  crag:{K:1.5,clips:[['quake',.665,1.5],['crystal',.735,1.9],['wall',.7,2]],down:2.2,grip:[
+  // ride: his way home on a slab of rock
+  crag:{K:1.5,clips:[['quake',.665,1.5],['crystal',.735,1.9],['wall',.7,2]],more:{ride:2.2},down:2.2,grip:[
     {tip:[.0467,.179,.243],butt:[.057,-.23,-.377],dir:[-.0139,.5506,.8347],palm:[.0557,-.081,.066]},
     {tip:[.038,.1391,.136],butt:[.108,-.2583,-.4277],dir:[-.101,.5732,.8131],palm:[.0161,-.0407,.0911]},
     {tip:[.0515,.0944,.1122],butt:[.1025,-.2474,-.4616],dir:[-.0761,.5103,.8566],palm:[.0354,-.0595,.0537]}]},
@@ -30,11 +31,11 @@ const HERO={
     {tip:[.323,-.152,.262],butt:[-.074,-.015,-.043],dir:[.7649,-.2639,.5876],palm:[.005,-.057,-.005]},
     {tip:[.222,-.155,.284],butt:[-.053,-.015,-.036],dir:[.6186,-.3149,.7198],palm:[.012,-.05,0]},
     {tip:[.202,-.217,.345],butt:[-.028,-.03,-.04],dir:[.4734,-.3849,.7924],palm:[.017,-.05,.006]}]},
-  arlo:{K:1.5,clips:[['cleave',.34,1.65],['lances',.41,1.5,[[.42,.64,.15],[.66,.9,.17]]],['ward',.6,2.2]],down:2.2,grip:[
+  arlo:{K:1.5,clips:[['cleave',.34,1.65],['lances',.41,1.5,[[.42,.64,.15],[.66,.9,.17]]],['ward',.6,2.2]],more:{ride:2.2},down:2.2,grip:[
     {tip:[.378,-.301,.252],butt:[-.102,.002,-.052],dir:[.7454,-.4706,.4721],palm:[.007,-.065,-.01]},
     {tip:[.425,-.308,.252],butt:[-.095,-.003,-.058],dir:[.7671,-.4499,.4573],palm:[.015,-.05,0]},
     {tip:[.412,-.365,.285],butt:[-.078,.005,-.0725],dir:[.6897,-.5208,.5032],palm:[.015,-.05,.01]}]},
-  digby:{K:1.35,clips:[['jab',.42,1.3],['toss',.68,1.65],['burrow',.52,1.9]],down:2.2,grip:[
+  digby:{K:1.35,clips:[['jab',.42,1.3],['toss',.68,1.65],['burrow',.52,1.9]],more:{dive:.92,pop:1.35},down:2.2,grip:[
     {tip:[-.09,.38,.31],butt:[.088,-.194,-.366],dir:[-.1968,.6346,.7474],palm:[.038,-.048,.085]},
     {tip:[-.1205,.3497,.3248],butt:[.1355,-.2069,-.3418],dir:[-.2828,.6148,.7363],palm:[.0676,-.0542,.0658]},
     {tip:[-.1174,.3921,.359],butt:[.1326,-.2294,-.3511],dir:[-.2561,.6366,.7274],palm:[.0405,-.052,.0609]}]},
@@ -60,14 +61,14 @@ const HERO={
   // both hands always hold her teapot, on a bone of its own; her right hand stands in for it here
   sage:{K:[1.44,1.47,1.6],clips:[['splash',.88,1.38],['pour',1.8,2.12],['draught',1.41,2.02]],down:2.2,grip:[0,0,0].map(()=>({tip:[.05,-.045,0],butt:[-.03,-.045,0],dir:[1,0,0],palm:[.012,-.048,0]}))},
   // no weapon: his antlers strike, and his right hand stands in for them here. rush (a gait, so not in `more`) is his charge, turn: the hop with which he turns around
-  thorne:{K:[1.9,1.94,2],clips:[['gore',.27,.92],['totem',1.32,2],['tempest',1.44,2.05]],more:{turn:.5},down:2.6,grip:[0,0,0].map(()=>({tip:[.05,-.045,0],butt:[-.03,-.045,0],dir:[1,0,0],palm:[.012,-.048,0]}))},
+  thorne:{K:[1.9,1.94,2],clips:[['gore',.27,.92],['totem',1.32,2],['tempest',1.44,2.05]],more:{turn:.5,ride:1.9},down:2.6,grip:[0,0,0].map(()=>({tip:[.05,-.045,0],butt:[-.03,-.045,0],dir:[1,0,0],palm:[.012,-.048,0]}))},
   // both hands hold his pitchfork: tip is the end of its middle tine. The hay bale on his back has a bone of its own
-  milo:{K:[1.5,1.54,1.6],clips:[['thrust',.30,1],['haymaker',.44,1.38],['toss',1.78,3]],down:2.4,grip:[
+  milo:{K:[1.5,1.54,1.6],clips:[['thrust',.30,1],['haymaker',.44,1.38],['toss',1.78,3]],more:{ride:1.9},down:2.4,grip:[
     {tip:[.1061,.2678,.3513],butt:[-.08528,-.3058,-.5315],dir:[.1789,.5361,.825],palm:[.02197,-.06022,.00615]},
     {tip:[.1178,.273,.3602],butt:[-.0963,-.3007,-.5415],dir:[.1964,.5264,.8273],palm:[.01189,-.06031,.004618]},
     {tip:[.1171,.3172,.338],butt:[-.08718,-.3313,-.5393],dir:[.184,.5843,.7904],palm:[.02722,-.05687,.01051]}]},
   // both hands hold the pole of her lantern: tip is the knob on top of it. At stage 3 each wing has a bone of its own
-  brenna:{K:[1.5,1.53,1.73],clips:[['swing',.45,1.4],['rally',1.21,2.16],['dawn',1.22,2.44]],down:2.4,grip:[
+  brenna:{K:[1.5,1.53,1.73],clips:[['swing',.45,1.4],['rally',1.21,2.16],['dawn',1.22,2.44]],more:{ride:2},down:2.4,grip:[
     {tip:[-.007508,.3248,.4354],butt:[.04401,-.2563,-.5066],dir:[-.0465,.5244,.8502],palm:[.04143,-.04826,-.003498]},
     {tip:[.0226,.3233,.399],butt:[.02019,-.2556,-.4733],dir:[.0023,.553,.8332],palm:[.03062,-.05167,-.0006682]},
     {tip:[.09259,.2345,.4133],butt:[.02004,-.2144,-.5164],dir:[.0701,.4337,.8983],palm:[.04274,-.05023,.008797]}]},
