@@ -88,6 +88,9 @@ export function makeSound(ctx,rand=Math.random){
     alarm(t,g){for(const[f,d]of[[147,0],[196,.42]])for(const[k,v]of[[1,.2],[2,.09],[3,.05]])tone(steps,'sawtooth',f*k*.98,f*k,t+d,d?1:.4,v*g*.5,.05)},
     chop(t,g){tone(steps,'triangle',R(205,235),120,t,.12,.24*g,.002);puff(steps,0,'bandpass',1500,1,t,.05,.16*g,.001);tone(steps,'sine',R(480,520),400,t,.05,.08*g,.002)},
     mine(t,g){const f=R(1750,2050);tone(steps,'sine',f,f,t,.32,.05*g,.001);tone(steps,'sine',f*1.47,f*1.47,t,.2,.03*g,.001);puff(steps,0,'bandpass',3000,1,t,.03,.16*g,.001);tone(steps,'triangle',180,90,t,.07,.16*g,.002)},
+    // a wind chime (n: 0 to 3, 5 for the whole song), and what a student hears close to a hidden chest (n: how close, 0 to 1)
+    chime(t,g,n){const N=[587.33,739.99,880,1174.66];if(n>3){N.forEach((f,i)=>bell(steps,f,t+.5+i*.16,1.8,.045));return}bell(steps,N[n],t,2.2,.07);bell(steps,N[n]*2.76,t,.7,.012)},
+    hum(t,g,n){const v=.006+.016*n;for(const f of[293.66,440])tone(steps,'sine',f,f,t,1.7,v,.5);bell(steps,1174.66,t+.55,1.1,v*.5)},
     pick(t,g){for(let i=0;i<3;i++)puff(steps,0,'bandpass',R(2600,4200),.8,t+i*.05,.06,.045*g,.015)},
   };
 

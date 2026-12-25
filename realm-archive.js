@@ -107,7 +107,7 @@ RL_MAZE.a9={n:'The Unwritten Wing',todo:z=>z.open?'Find the first page':!z.page?
 
 /* ---------- the main quest ---------- */
 const RL_SCRIPT={thea:[1156,672],jory:[1154,728]};   // where they stand in the Scriptorium
-const RL_MITTEN=()=>rlOff('a9',[-1,6]),RL_LASTLINE=()=>rlOff('a8',[6.4,2.9]);   // the scroll beside the Blank: in front of it, it would stand between the camera and the student
+const RL_MITTEN=()=>rlOff('a9',[-1,6]),RL_LASTLINE=()=>rlOff('a8',[-.6,4.8]);   // the scroll at the side of the Blank's court: in front of it, it would stand between the camera and the student
 RL_MAIN.push(
  {id:'archsteps',node:'a0',n:'Seven Books, One House',d:'The Grand Archive is open, and Jory went in alone. The doorkeeper is held on the Archive Steps. The shelves in there move, so wait for a gap.',rw:{xp:130,gold:11500,gems:60},pick:'a1',scene:'archsteps'},
  {id:'thea',talk:'thea',at:'a2',xy:RL_SCRIPT.thea,n:'Everybody Who Comes In',d:'Thea in the Scriptorium writes down everybody who comes in. Ask her about Jory.',rw:{xp:70,gems:50,tomes:5},scene:'thea'},
