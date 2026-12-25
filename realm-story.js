@@ -79,7 +79,7 @@ const RL_PRINTS=[[318,1034],[299,1026],[298,1043],[305,1059],[296,1074]];   // f
 const RL_TALK={
  start:[['odette','There you are. Quick, look at this page before it goes.'],['odette','See? The words are fading. Something called the Blank is wiping our stories away, one line at a time.'],['odette','When a story is wiped, everyone in it is gone too. The champions fell out first.'],['odette','You can still read them. That makes you a Keeper, and I think you are the last one.'],['odette','Three names are left on this page. Read one out loud. Who do you call?']],
  pick2:[['odette','It worked! They walked right off the page.'],['odette','A slime has followed the smell of ink into the village. Try a fight. Tap your attack, then tap the slime.']],
- slime2:[['odette','Well done. A bigger one is coming.'],['odette','Your champion also has a strong skill. When you run out of points, a question appears. A right answer gives you five points, and every move costs one. So take your time.']],
+ slime2:[['odette','Well done. A bigger one is coming.'],['odette','Your champion also has a strong skill. When you run out of points, a question appears. A right answer gives you five points, and every move costs one.']],
  void:[['odette','The road! It was here this morning. The Blank has wiped it away.'],['dot','Um. Hello. Please don’t step on me.'],['odette','An inkling! Those are made of the Blank’s own ink. Stay back.'],['dot','I’m Dot. I’m only one sentence long. I don’t want to erase anything. I can draw. Look!'],['dot','There. One road. I can help you read, too. There are two more names on that page.']],
  back:[['odette','Three champions: one to attack, one to defend, one to heal. That is a real team.'],['odette','Now hurry. Monsters took the miller to a camp on the Meadow Path.'],['dot','Tip! If a pack isn’t looking at you, walk up behind it. Your team gets to go first.']],
  miller:[['miller','You broke in for me? Thank you, Keeper. They wanted my windmill.'],['miller','Take this weapon. I carved it myself. Give it to whoever needs it most.']],
@@ -181,7 +181,7 @@ CR_CACHE.root={box:[62,42,178,228],top:[120,44],art:'<g class="rl-root"><image c
 const RL_ENDS={},RL_TOUCH={},RL_SAYS={},RL_SPOTS=[],RL_HINTS={};   // later regions add their own endings, meetings, places and boss hints here
 function rlStoryEnd(s,p,b,won,left){const c=b.ctx,st=rlSt(p);
   if(!won&&!left&&c.cost){p.energy+=c.cost;b.ctx.loseNote='Your energy is back.'+(c.node==='g8'?' Thornback heals while his roots live, so cut both roots first.':'')}
-  if(c.tut){if(won){st.tut=c.tut+1;if(c.tut===2)rlScene('slime2')}else RL3.cmd={k:'back'}}
+  if(c.tut){if(won){st.tut=c.tut+1;if(c.tut===2){rlScene('slime2');rlScene({card:1,t:'Questions',s:'Watch the clock',d:'A wrong or late answer gives only 1 point.'})}}else RL3.cmd={k:'back'}}
   else if(c.camp){const C=rlCampSt(p,c.camp);if(won){c.packs.forEach(i=>{C.k[i]=1});C.horn=0;rlGoalWon(p,c.camp,c.packs);if(C.wild&&!rlPackLeft(p,c.camp).length)rlCampWon(c.camp)}   // nobody sits in the cage of a camp that filled up again
     else{C.horn=0;rlGoalLost(p,c.camp);RL3.cmd={k:'gate',id:c.camp}}}
   else if(c.maze){const z=rlMazeSt(p,c.maze);

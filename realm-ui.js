@@ -39,7 +39,7 @@ function rlSkillText(h,s,lvl,st){
   if(s.ring)parts.push('Stuns Dazed enemies');
   if(s.again)parts.push('Acts again after a defeat');
   const burns=s.fx.filter(f=>f[0]==='burn');
-  s.fx.forEach(f=>{const own=f[0]==='self',team=f[0]==='team'||!own&&s.tg==='aA',a=own||f[0]==='team'?f.slice(1):f,k=a[0],F=RL_FX[k],who=own||s.tg==='self'?h.n:team?'the team':s.tg==='a1'?'an ally':it,Who=who==='the team'?'Team':who==='an ally'?'Ally':who,ch=a[2]<100?a[2]+'% ':'';
+  s.fx.forEach(f=>{const own=f[0]==='self',team=f[0]==='team'||!own&&s.tg==='aA',a=own||f[0]==='team'?f.slice(1):f,k=a[0],F=RL_FX[k],who=own||s.tg==='self'?h.n:team?'the team':s.tg==='a1'?'an ally':it,Who=who==='the team'?'Team':who==='an ally'?'Ally':who,ch=a[2]<100?a[2]+'% chance: ':'';
     if(k==='heal'||k==='healT')parts.push(`Heals ${who} for ${hp(a[1])} HP`);
     else if(k==='cleanse')parts.push('Removes debuffs');
     else if(k==='strip')parts.push(a[1]===1?'Removes 1 buff':'Removes buffs');
@@ -56,10 +56,10 @@ function rlSkillText(h,s,lvl,st){
     else if(k==='rime')parts.push(`Attackers get Chill, ${turns(a[1])}`);
     else if(k==='immune')parts.push(`Blocks debuffs, ${turns(a[1])}`);
     else if(k==='veil')parts.push(`${Who} can't be targeted, ${turns(a[1])}`);
-    else if(k==='burn'&&burns.length>1){if(burns[0]===f)parts.push(`${burns.map(x=>x[2]+'%').join(' + ')} Burn, ${turns(a[1])}`)}
+    else if(k==='burn'&&burns.length>1){if(burns[0]===f)parts.push(`${burns.map((x,i)=>x[2]+'% chance: '+(i?'a second Burn':'Burn')).join('. ')}, ${turns(a[1])}`)}
     else if(k==='poison')parts.push(`${ch}Poison${a[3]>1?' ×'+a[3]:''}, ${turns(a[1])}`);
     else if(k==='sigil')parts.push(`${ch}Sigil`);
-    else if(k==='chill')parts.push(`${ch}Chill, 3 freeze`);
+    else if(k==='chill')parts.push(`${ch}Chill. 3 Chills freeze an enemy`);
     else if(k==='seed')parts.push(`${ch}Seed, ${turns(a[1])}: drains HP for your team`);
     else if(F&&F.buff)parts.push(`${Who==='Team'?'Team ':''}${F.n}, ${turns(a[1])}`);
     else if(F)parts.push(`${ch}${RL_FXV[k]||F.n}, ${turns(a[1])}`)});
