@@ -1,5 +1,5 @@
 // Who has a ready-made body in models/people: the mark of their look, the file, and their place in it. Written by tools/people/bake.js, not by hand
-export const STAMP='a3e0d59d',FROM='9a2810c323';
+export const STAMP='9543bed8',FROM='78e96eb206';
 export const BODIES={"16befry":["a",0],
 "o5tugo":["a",1],
 "fap0iz":["a",2],

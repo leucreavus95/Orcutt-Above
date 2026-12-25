@@ -36,7 +36,7 @@ export const pause=()=>covered()?breath():new Promise(ok=>{let on=false;const go
    read() needs the figure as it is dressed; what it gives back does the rest, and by then the figure may wear something else. */
 const UP=new THREE.Color();
 // what lies flat on other cloth (stripes, checks, seams, chains) is lifted a little, or the thinner cloth below it would come through in places
-const LIFT={'top-trim':.0025,'top-under':.002,'top-plaid':.0004,'top-seam':.0012,'bottom-plaid':.0006,'bottom-trim':.0014,'bottom-seam':.001,'extra-main':.0008,'extra-trim':.0012,'extra-gem':.0012};
+const LIFT={'top-trim':.0025,'top-under':.002,'top-plaid':.0004,'top-seam':.0012,'bottom-plaid':.0006,'bottom-trim':.0014,'bottom-seam':.001,'extra-main':.0008,'extra-flap':.005,'extra-trim':.0012,'extra-gem':.0012};
 // checks are made of thousands of thin lines: whoever wears them needs more triangles
 const BUSY={flannel:21000,plaid:17000};
 // a string of beads: from close by every bead stays whole (thinned out they turn into splinters), from far away this many triangles are left for all of them
