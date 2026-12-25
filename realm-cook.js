@@ -6,7 +6,7 @@
    the meal out, and the site says what it does (B.served).
    It has the same shape as the crafting scene in realm-forge.js.
    ============================================================ */
-import {makeFire} from './realm-fire.js?v=202612250713';
+import {makeFire} from './realm-fire.js?v=202612250756';
 import * as THREE from './three.module.min.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),soft=(a,b,v)=>ease(clamp((v-a)/(b-a),0,1));
 const FIRST=1.1,LOOP=1.5,GOOD=[-.26,.14],LEAD=.85,LAY=1.35,LIFT=1.5,NEED=3;   // one stir is one turn around the pot
@@ -104,7 +104,7 @@ export function makeCook(A,K){
         U.glow.material.opacity=.42+.08*Math.sin(now*9);if(d<20&&Math.random()<dt*1.6)puff(V(b.x,b.g.position.y+POT+.05,b.z),1,'#ffffff',.26)}
       for(let i=puffs.length;i--;){const p=puffs[i];p.t+=dt;const u=p.t/p.l;p.q.position.y+=dt*.42;p.q.position.x+=dt*p.x;p.q.scale.setScalar(p.s*(.5+u));p.q.material.opacity=.42*Math.sin(Math.min(1,u)*Math.PI);if(u>=1){scene.remove(p.q);p.q.material.dispose();puffs.splice(i,1)}}
       if(!F)return;const f=F,U=f.b.g.userData;focus.set(lerp(me.x,f.at.x,.5),me.g.position.y+.95,lerp(me.z,f.at.z,.5));
-      for(let i=drops.length;i--;){const d=drops[i];d.t+=dt;const u=d.t/.5;if(u<0)continue;d.q.visible=true;d.q.position.lerpVectors(d.a,d.b,Math.min(1,u));d.q.position.y+=Math.sin(Math.min(1,u)*Math.PI)*.5;d.q.rotation.x+=dt*7;if(u>=1){if(!d.stick){chips(d.b,d.c,3,.8,.025);f.mix=Math.min(.3,f.mix+.05)}else puff(d.b,1,'#ffb060',.3);scene.remove(d.q);drops.splice(i,1)}}
+      for(let i=drops.length;i--;){const d=drops[i];d.t+=dt;const u=d.t/.5;if(u<0)continue;if(!d.q.visible&&me.hands)d.a.copy(me.hands()).y+=.05;d.q.visible=true;d.q.position.lerpVectors(d.a,d.b,Math.min(1,u));d.q.position.y+=Math.sin(Math.min(1,u)*Math.PI)*.5;d.q.rotation.x+=dt*7;if(u>=1){if(!d.stick){chips(d.b,d.c,3,.8,.025);f.mix=Math.min(.3,f.mix+.05)}else puff(d.b,1,'#ffb060',.3);scene.remove(d.q);drops.splice(i,1)}}
       U.soup.material.color.copy(U.base).lerp(new THREE.Color(f.o.c).multiplyScalar(.85),f.mix);U.soup.position.y=POT+Math.sin(now*6)*.003;
       const stirs=(f.st==='work'||f.st==='ask')&&w>.5;ladle.visible=stirs;
       if(stirs){const h=r.fist('Right'),a=f.a||0,fw=V(Math.sin(f.spot.yaw),0,Math.cos(f.spot.yaw)),rt=V(-fw.z,0,fw.x),tip=f.at.clone().addScaledVector(rt,Math.sin(a)*.1).addScaledVector(fw,Math.cos(a)*.09).add(V(0,-.035,0)),d=h.clone().sub(tip),l=d.length();

@@ -7,11 +7,11 @@
    same skeleton: `near` and `far`.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {makeStudent} from './student3d.js?v=202612250713';
-import {MeshoptSimplifier as Simplify} from './three-simplify.js?v=202612250713';
-import {EMOTES,makeEmoter,makeAir,makeSteps,makeKnees,CROUCH,LEAP,GRAV} from './realm-emotes.js?v=202612250713';
-import {gaitOf,gaitRate,gaitTo,gaitClip,turnTo,leanTo,TURN,RIDE} from './student-gait.js?v=202612250713';
-import {MOUNTS,makeRide} from './realm-ride.js?v=202612250713';
+import {makeStudent} from './student3d.js?v=202612250756';
+import {MeshoptSimplifier as Simplify} from './three-simplify.js?v=202612250756';
+import {EMOTES,makeEmoter,makeAir,makeSteps,makeKnees,CROUCH,LEAP,GRAV} from './realm-emotes.js?v=202612250756';
+import {gaitOf,gaitRate,gaitTo,gaitClip,turnTo,leanTo,TURN,RIDE} from './student-gait.js?v=202612250756';
+import {MOUNTS,makeRide} from './realm-ride.js?v=202612250756';
 const SKYWARD=new THREE.Vector3(0,1,0),NEAR=14,FAR=75,TALL=1.65,TAGFAR=5.5;   // TAGFAR: closer than this to the camera, a name keeps its size on the screen
 const v=new THREE.Vector3(),q=new THREE.Quaternion(),qw=new THREE.Quaternion(),col=new THREE.Color();
 
@@ -148,7 +148,7 @@ export function makeCrowd({scene,heightAt,camera,late=.33,step:usual=.2,close=99
       const dx=x-o.x,dz=z-o.z,d=Math.hypot(dx,dz),sp=d>5?0:d/Math.max(dt,.001);o.x=x;o.z=z;if(dt)o.spd+=(sp-o.spd)*Math.min(1,dt*12);
       const way=face!=null?face:o.spd>.5&&d>.001?Math.atan2(dx,dz):null,was=o.pace||0;turnTo(o,way,dt,(o.saddle?.up>.3?RIDE:TURN)*1.15);leanTo(o,o.spd,dt);
       if(dt){o.mx0=dx/dt;o.mz0=dz/dt;o.pace=was+(o.spd-was)*Math.min(1,dt*6)}const brakes=o.spd<o.pace-.5&&o.spd<4||o.spd<.45;   // pace: how fast they were a moment ago
-      const A=o.aside,sl=Math.min(1,dt*(A?9:5));o.ax=(o.ax||0)+((A?A[0]:0)-(o.ax||0))*sl;o.az=(o.az||0)+((A?A[1]:0)-(o.az||0))*sl;const gx=o.x+o.ax,gz=o.z+o.az;   // aside: how far beside their real place they are drawn (realm-friends.js), on the ground that is there
+      const A=o.aside,sl=Math.min(1,dt*(A?9:5));const ux=((A?A[0]:0)-(o.ax||0))*sl,uz=((A?A[1]:0)-(o.az||0))*sl,cut=Math.min(1,dt*3.5/(Math.hypot(ux,uz)||1));o.ax=(o.ax||0)+ux*cut;o.az=(o.az||0)+uz*cut;const gx=o.x+o.ax,gz=o.z+o.az;   // aside: how far beside their real place they are drawn (realm-friends.js), on the ground that is there
       if(o.jy>0){o.jv-=GRAV*dt;o.jy=Math.max(0,o.jy+o.jv*dt);if(!o.jy)o.knees.land()}else if(o.dip>0&&(o.dip-=dt)<=0){o.jv=LEAP;o.jy=.001}if(!o.ready)continue;
       while(o.words.length&&t>=o.words[0].t-.001){const{k}=o.words.shift();if(k&&!o.work&&api.work)o.work=api.work(o);if(o.work)o.work.told(k)}
       if(o.off){hide(o,dt);stats.hidden++;continue}const dm=Math.hypot(o.x-camera.position.x,o.z-camera.position.z),y=heightAt(gx,gz)+(o.up||0)+o.jy;
@@ -156,7 +156,7 @@ export function makeCrowd({scene,heightAt,camera,late=.33,step:usual=.2,close=99
       ball.center.set(o.x,y+.9,o.z);ball.radius=1.5;const seen=dm<FAR+30&&frustum.intersectsSphere(ball);
       o.skip+=dt;if(!seen){hide(o,dt);stats.hidden++;if(o.emo&&o.emo.on&&!EMOTES[o.emo.on].hold)o.emo.drop();continue}
       o.g.visible=true;o.g.position.set(gx,y,gz);const near=dm<edge+(o.near.visible&&edge===NEAR?1.5:0);o.blob.position.y=.04-o.jy;o.near.visible=near;o.face.visible=dm<42;o.far.visible=!near;o.blob.visible=!near||api.round;if(o.blob.visible)lay(o);near?stats.near++:stats.far++;
-      o.turn.rotation.set(o.jy>0||o.saddle?.up>.05?0:o.tip,o.yaw,o.bank);if(o.work)o.work.place();o.tag.visible=dm<32&&api.names;if(o.tag.visible){o.tag.material.opacity=Math.min(1,(32-dm)/6);const k=Math.min(1,Math.max(.06,camera.position.distanceTo(v.copy(o.g.position).setY(y+o.tag.position.y))/TAGFAR));o.tag.scale.set(1.7*k,.425*k,1)}   // the camera comes close at a workbench: the name doesn't grow with it
+      o.turn.rotation.set(o.jy>0||o.saddle?.up>.05?0:o.tip,o.yaw,o.bank);if(o.work)o.work.place(dt);o.tag.visible=dm<32&&api.names;if(o.tag.visible){o.tag.material.opacity=Math.min(1,(32-dm)/6);const k=Math.min(1,Math.max(.06,camera.position.distanceTo(v.copy(o.g.position).setY(y+o.tag.position.y))/TAGFAR));o.tag.scale.set(1.7*k,.425*k,1)}   // the camera comes close at a workbench: the name doesn't grow with it
       // far away, the body moves in fewer steps
       const every=dm<20?0:dm<40?.032:.065;if(o.skip<every)continue;const run=o.skip;o.skip=0;if(o.work)o.work.before();if(o.emo)o.emo.before();if(o.saddle)o.saddle.before();if(o.feet)o.feet.off();if(o.air)o.air.off();
       const g=o.saddle?.up>.3?'idle':gaitOf(o.gait,o.spd,o.clips);if(g!==o.gait&&!(o.gaitT>now)){o.gaitT=now+.25;o.gait=g;o.cur=gaitTo(o.cur,o.clips[g],.22)}

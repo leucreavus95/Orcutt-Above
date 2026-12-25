@@ -13,11 +13,12 @@
    from it. What a classmate cut down is gone here too, and grows back as after a villager.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {makeForge} from './realm-forge.js?v=202612250713';
-import {makeCook} from './realm-cook.js?v=202612250713';
+import {makeForge} from './realm-forge.js?v=202612250756';
+import {makeCook} from './realm-cook.js?v=202612250756';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,ease=x=>x*x*(3-2*x),UP=V(0,1,0),none=()=>{};
 // the steps at the bench and the pot in their order. Those of one number belong to different pieces
 const STEP={lay:0,heat:1,cut:1,fold:2,pour:2,work:3,bend:4,cool:4,set:4,tap:5,ask:6,lift:7,show:8},HOLD=/^(heat|cut|fold|pour|bend|set)$/,HELD=/^(lift|show)$/;
+const STEPS=.6,clamp=THREE.MathUtils.clamp;   // this long they take for the step round, in seconds
 const READY=.78,LETGO=.86;   // a step with the key held waits just short of its end until the classmate is through with it
 /* A: what realm3d.html gives to makeGather. K: kit, benches, fires, busy(bench): the student is at work there.
    Returns a maker: for a classmate o of realm-crowd.js, what plays their work */
@@ -68,12 +69,19 @@ export function makeMateWork(A,K){
       const a=o.yaw+round,k=p>3.4?Math.max(0,1-(p-3.4)/.5):1;sprig.visible=true;sprig.position.copy(R.fist(last.side?'Left':'Right'));sprig.scale.setScalar(.55+.45*k);sprig.quaternion.setFromUnitVectors(UP,V(Math.sin(a)*.8*(2*k-1),.9*k+.12,Math.cos(a)*.8*(2*k-1)).normalize())}
 
     // somebody else has their spot, so they are drawn beside it (realm-friends.js): as far round the tree, still facing it
-    // at the fire and the water the same, round what the tongs hold, and at the pot. k: how far they are on that way round
-    let round=0,k=0;const beside=()=>Math.hypot(o.ax||0,o.az||0)>.25,TONGS=/^(heat|cool)$/;
-    function place(){const W=cur&&cur.W,F=!W&&scene(),f=F&&F.state,P=f&&(f.P?TONGS:/^(lay|work|ask)$/).test(f.st)?f.real||f.at:null,c=W?W.mid:P;let to=0;
-      if(c){hub.copy(c);const dx=o.x-c.x,dz=o.z-c.z,r=Math.hypot(dx,dz)||1,s=((o.ax||0)*dz-(o.az||0)*dx)/r;to=Math.abs(s)>.25?s/r:0}
-      if(W){k=to?w:0;round=to*w}else if(P){k+=((to?1:0)-k)*.15;round+=(to-round)*.15}else if(!(tail>0&&round)){k*=.88;round*=.88}
-      if(Math.abs(round)<.02){round=k=0;return}const g=spot(),dx=o.x-hub.x,dz=o.z-hub.z,C=Math.cos(round),N=Math.sin(round);g.x=lerp(g.x,hub.x+dx*C+dz*N,k);g.z=lerp(g.z,hub.z-dx*N+dz*C,k);g.y=A.heightAt(g.x,g.z)+(o.up||0);o.turn.rotation.y+=round}
+    // at the fire and the water the same, round what the tongs hold, and at the pot
+    // way: how far round, on the side where nobody stands. round: how far they are turned now, k: how far they are on the way there, 0 to 1
+    let round=0,k=0,u=0,way=0,at=null;const goal={x:0,z:0},beside=()=>Math.hypot(o.ax||0,o.az||0)>.25,TONGS=/^(heat|cool)$/;
+    const put=a=>{const dx=o.x-hub.x,dz=o.z-hub.z,C=Math.cos(a),N=Math.sin(a);goal.x=hub.x+dx*C+dz*N;goal.z=hub.z-dx*N+dz*C;return goal};
+    const open=(a,more)=>{const p=put(a),x=p.x-hub.x,z=p.z-hub.z,m=1+.2/(Math.hypot(x,z)||1);return o.clear(p.x,p.z,hub.x+x*m,hub.z+z*m,more)};
+    // the nearest free place on the way round, on either side. They stay there while it is free. None: 0, straight beside their spot
+    function choose(){if(!o.aside||!o.clear)return 0;if(way&&open(way,0))return way;for(const more of[.15,0])for(let a=.2;a<2.1;a+=.15)for(const q of[a,-a])if(open(q,more))return q;return 0}
+    function place(dt){const W=cur&&cur.W,F=!W&&scene(),f=F&&F.state,P=f&&(f.P?TONGS:/^(lay|work|ask)$/).test(f.st)?f.real||f.at:null,c=W?W.mid:P;
+      if(c&&(at===c||u<=0)){if(at!==c){way=0;at=c}hub.copy(c);const a=choose();if(a){put(a);o.aside[0]=goal.x-o.x;o.aside[1]=goal.z-o.z;   // the step aside goes to that side from the start, and they stay there when the work is done
+          if(!way||u<.02)way=a;else way+=clamp(a-way,-dt*3,dt*3)}
+        u=clamp(u+(a?dt:-dt)/STEPS,0,1)}
+      else if(c||!(tail>0&&u)){u=Math.max(0,u-dt/STEPS)}
+      if(u<=0){round=k=way=0;at=c;return}k=u*u*(3-2*u);round=way*k;const g=spot(),x=g.x,z=g.z;put(round);g.x=lerp(x,goal.x,k);g.z=lerp(z,goal.z,k);g.y=A.heightAt(g.x,g.z)+(o.up||0);o.turn.rotation.y+=round;put(way)}
     const hub=V(),turned=p=>p.sub(hub).applyAxisAngle(UP,round).add(hub);
 
     /* ---------- crafting and cooking ---------- */
@@ -81,7 +89,7 @@ export function makeMateWork(A,K){
     function shut(){const F=scene(),b=api.bench;if(F)F.end();api.bench=null;if(b)hammer(b)}
     // plays the step they are at. Returns the pose, or null
     function indoors(dt){const q=now.make;if(!q&&!S)return null;if(q&&!S){S=pool.pop()||stage();S.mate=api}
-      const me=S.me;me.x=spot().x;me.z=spot().z;me.vx=o.mx0||0;me.vz=o.mz0||0;me.yaw=o.yaw+round;me.g=o.g;S.scene.visible=true;let F=scene();
+      const me=S.me;me.x=spot().x;me.z=spot().z;me.vx=o.mx0||0;me.vz=o.mz0||0;me.yaw=o.yaw+round;me.g=o.g;me.hands=()=>R.fist('Left').add(R.fist('Right')).multiplyScalar(.5);S.scene.visible=true;let F=scene();
       if(!q)run='';if(F&&(!q||q.key!==run)&&!HELD.test(F.st)){shut();F=null}
       if(q&&!F&&run!==q.key&&(again-=dt)<=0){again=.4;const opt=A.B.mateWork&&A.B.mateWork(q.key);if(opt){me.x=o.x;me.z=o.z;S.look();const f=opt.kind==='cook'?S.cook:S.smith;if(f.start({...opt,fast:false,resume:false})){F=f;run=q.key;late=0;api.bench=f.state.b.real;hammer(api.bench);if(HELD.test(q.st))f.jump('ask');else if(q.st!=='lay')f.jump(q.st)}me.x=spot().x;me.z=spot().z}}
       if(F){const f=F.state,mine=STEP[f.st==='go'?f.next||'lay':f.st],theirs=q&&q.key===run?STEP[q.st]:mine;
@@ -98,7 +106,7 @@ export function makeMateWork(A,K){
       // somebody else has the anvil, at work or watching, and this one is drawn beside it: the piece shows while they hold it, in the tongs or in their hands
       if(f&&f.P&&!/^(heat|cool|go|lift|show)$/.test(f.st)&&beside()){f.veil=f.P.g.visible;f.P.g.visible=false}}
 
-    const api={bench:null,get rig(){return R},get scene(){const F=scene();return F&&F.state},get on(){return w>.02||!!cur||!!scene()},told,place,
+    const api={bench:null,get rig(){return R},get scene(){const F=scene();return F&&F.state},get on(){return w>.02||!!cur||!!scene()},told,place,goal,get round(){return round},
       // before the body's own moves: what was put on top of them last time goes away
       before(){if(dirty){R.before();dirty=false}},
       step(dt){shown=true;if(!R&&(cur||now.make))R=kit.rig(o.turn,1);if(!R)return;   // 1: this body has its size already
