@@ -104,7 +104,7 @@ RL_MAZE.a9={n:'The Unwritten Wing',todo:z=>z.open?'Find the first page':!z.page?
 
 /* ---------- the main quest ---------- */
 const RL_SCRIPT={thea:[1156,672],jory:[1154,728]};   // where they stand in the Scriptorium
-const RL_MITTEN=()=>rlOff('a9',[-1,6]),RL_LASTLINE=()=>rlOff('a8',[0,5.6]);
+const RL_MITTEN=()=>rlOff('a9',[-1,6]),RL_LASTLINE=()=>rlOff('a8',[6.4,2.9]);   // the scroll beside the Blank: in front of it, it would stand between the camera and the student
 RL_MAIN.push(
  {id:'archsteps',node:'a0',n:'Seven Books, One House',d:'The Grand Archive is open, and Jory went in alone. The doorkeeper is held on the Archive Steps. The shelves in there move, so wait for a gap.',rw:{xp:130,gold:11500,gems:60},pick:'a1',scene:'archsteps'},
  {id:'thea',talk:'thea',at:'a2',xy:RL_SCRIPT.thea,n:'Everybody Who Comes In',d:'Thea in the Scriptorium writes down everybody who comes in. Ask her about Jory.',rw:{xp:70,gems:50,tomes:5},scene:'thea'},
@@ -122,13 +122,15 @@ Object.assign(RL_PICKS,{a1:{r:'rare',o:[[11,'spd','scribe'],[9,'cr','scribe'],[7
 
 /* Remembering Jory: four things that happened on the way here. Each right one brings a bit of her back; a wrong one only makes Dot unsure, and the same
    question comes again. */
+// the last entry: the side quest that tells the answer. A student who hasn't done it isn't asked
 const RL_JORYQ=[
   ['It’s purple wool. Somebody lost it … in a camp? Who was in the cage at Bramble Thicket, and was cross about it?',['A girl who said the key was hers','A shepherd who counted sheep','A captain with a horn'],0,'Yes! “I’m a Keeper, too. A faster one.” Who SAYS that?'],
-  ['She owed us something. What did she do in Smolder Camp to settle it?',['She mended the forge','She fought us, three against three','She gave us forty-two coals'],1,'And she lost, and she said it was a draw. I can almost see her face.'],
+  ['She owed us something. What did she do in Smolder Camp to settle it?',['She mended the forge','She fought us, three against three','She gave us forty-two coals'],1,'And she lost, and she said it was a draw. I can almost see her face.','duel'],
   ['She had two chapters of her own, and there was something wrong with both of them.',['They were upside down','They were written in crab','They stopped one line too early'],2,'Just like the Blank. That is why she went.'],
-  ['And there was a woman at the north door in Hearthfrost. What did she say to the empty road?',['“Keep warm”','“Knock three times, and then once more”','“Never come back”'],1,'Knock, knock, knock … and once more. Listen! Somebody is knocking back!']];
+  ['And there was a woman at the north door in Hearthfrost. What did she say to the empty road?',['“Keep warm”','“Knock three times, and then once more”','“Never come back”'],1,'Knock, knock, knock … and once more. Listen! Somebody is knocking back!','words']];
 RL_TOUCH.mitten=(p,st)=>{const M=rlMainNow(st);if(!M||M.talk!=='mitten')return{ok:false};
-  const ask=i=>{if(i>=RL_JORYQ.length){st.flags.met_mitten=1;rlStoryTick(p);rlSave(ui.sId);rl3dPush();rlSceneShow();return}
+  const ask=i=>{while(i<RL_JORYQ.length&&RL_JORYQ[i][4]&&!(st.side[RL_JORYQ[i][4]]||{}).done)i++;
+    if(i>=RL_JORYQ.length){st.flags.met_mitten=1;rlStoryTick(p);rlSave(ui.sId);rl3dPush();rlSceneShow();return}
     const[q,o,a,yes]=RL_JORYQ[i],r=rlSeed('jory'+i+(ui.sId||'')+(st.jq||0)),L=o.map((t,k)=>[r(),k]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
     rlScene({talk:[['dot',q]],opts:L.map(k=>[o[k],()=>{if(k===a){rlScene({talk:[['dot',yes]],end:()=>ask(i+1)})}else{st.jq=(st.jq||0)+1;rlScene({talk:[['dot','No … that doesn’t feel right. The mitten got a bit paler. Let me think again.']],end:()=>ask(i)})}rlSceneShow()}])})};
   ask(0);rlSceneShow();return{ok:true}};
@@ -141,6 +143,10 @@ function rlEnding(p,k){const st=rlSt(p),E=RL_ENDINGS[k],s=S(ui.sId);st.flags.end
   rlSave(ui.sId);rl3dPush();rlSceneShow()}
 RL_TOUCH.lastline=(p,st)=>{const M=rlMainNow(st);if(!M||M.talk!=='lastline'){if(!st.flags.end)return{ok:false};rlScene({talk:[['dot','It says: “'+RL_ENDINGS[st.flags.end].line+'” I read it every time we come past.']]});rlSceneShow();return{ok:true}}
   rlScene({talk:[['dot','All our lines are here. It even kept the crossed-out ones. And then there is this gap at the bottom.'],['dot','What do we write, Keeper? There is only room for one line.']],opts:Object.keys(RL_ENDINGS).map(k=>[RL_ENDINGS[k].b,()=>rlEnding(p,k)])});rlSceneShow();return{ok:true}};
+
+// the boss's window stays shut while the story waits for its last line
+const _rlNodePanelA=rlNodePanel;
+rlNodePanel=function(s,p,n){const M=n.id==='a8'&&p.pos==='a8'&&rlMainNow(rlSt(p));return M&&M.talk==='lastline'?'':_rlNodePanelA(s,p,n)};
 
 /* ---------- side quests ----------
    Overdue Books: six books without titles, one for each earlier land. The student knows from the way here which line belongs where.
@@ -163,13 +169,15 @@ Object.assign(RL_SIDE,{
 const RL_PAGECLUE=['“Look where the Archive gives you something once, and never asks for it back.”','“Where hurt feet go, and tired hearts.”','“It goes up and up, and has no last step.”','“The first thing you walk on, and the last thing you look back at.”'];
 // the clue so far, in the journal and in the corner
 const _rlTideCluesA=rlTideClues;
-rlTideClues=function(p){_rlTideCluesA(p);const G=rlSt(p).side.page;if(G&&G.s&&G.n<4)RL_SIDE.page.d[1]=`Find Jory’s four pages in the Archive. Page ${G.n+1}: ${RL_PAGECLUE[G.n]}`};
+rlTideClues=function(p){_rlTideCluesA(p);const G=rlSt(p).side.page;
+  const D=RL_SIDE.duel,at=rlJoryAt(p,rlSt(p))||'e2';D.at=at;D.d[0]=`Jory is waiting in ${at==='a2'?'the Scriptorium':'Smolder Camp'} to settle a debt. Three champions against three, all equally strong.`;
+  if(G&&G.s&&G.n<4)RL_SIDE.page.d[1]=`Find Jory’s four pages in the Archive. Page ${G.n+1}: ${RL_PAGECLUE[G.n]}`};
 const RL_SIDEXY_A={books:(p,st)=>{const B=st.side.books||{},i=B.s?B.b.findIndex(v=>!v):-1;return i<0?RL_SCRIPT.thea:rlOff(RL_BOOKS[i].at,RL_BOOKS[i].xy)},page:(p,st)=>{const G=st.side.page||{};return G.s&&G.n<4?false:RL_SCRIPT.jory}};
 RL_SPOTS.push((p,st,add)=>{const N=k=>({who:rlFolk(k),label:RL_CAST[k].n}),B=st.side.books||{},G=st.side.page||{},M=rlMainNow(st);
   if(rlSideOpen(p,'books')&&B.s)RL_BOOKS.forEach((q,i)=>add('book'+i,rlOff(q.at,q.xy),'book',B.b[i]?{on:1}:{use:'Put a book on the stand'}));
   if(!rlRegOpen(p,'a'))return;
   add('thea',RL_SCRIPT.thea,'npc',{...N('thea'),mark:rlMark(M&&M.talk==='thea'||rlSideOpen(p,'books')&&B.s&&B.b.every(Boolean),rlSideOpen(p,'books')&&!B.s)});
-  if(st.flags.met_mitten)add('jory7',RL_SCRIPT.jory,'npc',{...N('jory'),mark:rlMark(rlSideOpen(p,'page')&&G.s&&G.n>3,rlSideOpen(p,'page')&&!G.s)});
+  if(st.flags.met_mitten)add('jory7',RL_SCRIPT.jory,'npc',{...N('jory'),mark:rlMark(rlSideOpen(p,'page')&&G.s&&G.n>3,rlSideOpen(p,'page')&&!G.s||rlSideOpen(p,'duel'))});
   if(M&&M.talk==='mitten')add('mitten',M.xy,'mitten',{use:'Pick up the mitten',hot:true});
   if(M&&M.talk==='lastline'||st.flags.end)add('lastline',RL_LASTLINE(),'lastline',M&&M.talk==='lastline'?{use:'Write the last line',hot:true}:{use:'Read the last line',el:RL_ENDINGS[st.flags.end].el});
   if(rlSideOpen(p,'page')&&G.s&&G.n<4)add('jpage'+G.n,RL_PAGESPOTS[G.n].at(),'sheet',{use:'Pick up the page'})});
@@ -188,8 +196,10 @@ RL_BOOKS.forEach((q,i)=>RL_TOUCH['book'+i]=(p,st)=>{const B=st.side.books;if(!B|
       else{B.m=(B.m||0)+1;w[i]=Date.now()+20000;rlScene({talk:[['dot','Ow! It threw it at me. That book is about somewhere else.']]})}rlSave(ui.sId);rl3dPush();rlSceneShow()}]),['Not now',()=>{}]]});rlSceneShow();return{ok:true}});
 RL_SAYS.jory7=(p,st)=>{const G=st.side.page||{};return rlSideOpen(p,'page')?'The last clue I have is: '+RL_PAGECLUE[G.n]:st.flags.end?'I went home on Sunday. I knocked three times, and then once more. … It was a good Sunday.':'I’m all right. Really. Go and read it a story.'};
 RL_TOUCH.jory7=(p,st)=>{const G=st.side.page||(st.side.page={});
-  if(rlSideOpen(p,'page')&&!G.s){G.s=1;G.n=0;rlScene('pagestart')}
+  if(st.follow==='duel'&&rlSideOpen(p,'duel'))rlDuelAsk(p);   // she has two quests: the one the student came for goes first
+  else if(rlSideOpen(p,'page')&&!G.s){G.s=1;G.n=0;rlScene('pagestart')}
   else if(rlSideOpen(p,'page')&&G.n>3){rlScene('pageall',{end:()=>rlJoryGift(p)})}
+  else if(rlSideOpen(p,'duel'))rlDuelAsk(p);
   else rlSays(p,'jory7','jory');
   rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}};
 RL_PAGESPOTS.forEach((q,i)=>RL_TOUCH['jpage'+i]=(p,st)=>{const G=st.side.page;if(!G||!G.s||G.n!==i)return{ok:false};G.n=i+1;rlScene({talk:[['dot','Found one! It says: '+q.say],...(i===3?[['dot','That is all four. She should open the last one herself.']]:[])]});rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}});
@@ -200,11 +210,11 @@ function rlJoryGift(p){const pay=()=>{rlSt(p).side.page.done=1;rlSidePay(p,'page
   rlScene({talk:[['jory','Who do you want to take with you?']],opts:L.map(h=>[crName(h,1)+', '+RL_ROLE[RL_H[h].role].toLowerCase(),()=>{rlAddHero(p,h);const q=p.heroes[h];q.lv=Math.min(rlMaxLv(h),Math.max(30,rlTeamLv(p)-4));q.xp=0;rlScene({card:1,t:'A champion joins you',s:'Jory’s old partner',heroes:[h]});pay()}])});rlSceneShow()}
 
 /* ---------- the Blank ----------
-   Three pages, each with a trick the student has met before. Page one: he wipes out strong skills, like the Eraser Wraith. Page two: his cold leaves ice on
-   the team, like Frostfang's. Page three: he turns over the Last Page, a blow against everybody that he shows a turn ahead, like the Colossus.
-   Every right answer undoes one of his marks and writes a line. Lines stay only with the first page in hand. Every fourth line makes him stop and
+   Three pages, each with a trick the student has met before. Page one: it wipes out strong skills, like the Eraser Wraith. Page two: its cold leaves ice on
+   the team, like Frostfang's. Page three: it turns over the Last Page, a blow against everybody that it shows a turn ahead, like the Colossus.
+   Every right answer undoes one of its marks and writes a line. Lines stay only with the first page in hand. Every fourth line makes it stop and
    read for a turn, and every line takes some force out of the Last Page. tale.co: the group fight (realm-coop.js), which has its own lines. */
-RL_FX.lines={n:'Lines',c:'#e8c88a',g:'✎',d:'His story is coming back. Every line makes the Last Page weaker, and every fourth one makes him stop and read'};
+RL_FX.lines={n:'Lines',c:'#e8c88a',g:'✎',d:'Its story is coming back. Every line makes the Last Page weaker, and every fourth one makes it stop and read'};
 if(typeof RL_FXG!=='undefined')RL_FXG.lines='<path d="M4 6h16M4 11h16M4 16h10"/>';
 const RL_BL_SK=[rlSk('White Out',{m:2.6}),rlSk('Forget',{cd:0,m:1.3}),rlSk('Cold Silence',{cd:0,tg:'eA',m:.85}),rlSk('The Last Page',{cd:0,tg:'eA',m:1.9})],RL_BL={hp:.6,atk:1.1,line:.06,least:.4,stop:4};
 const _rlEncA=rlEncounter;
@@ -231,6 +241,6 @@ rlAnswerFx=function(B,u,ok){const ev=_rlAnswerFxA(B,u,ok);if(ok!==true||!u||u.si
   for(const x of B.side[0])if(x.alive&&x!==f)rlIceOff(x,ev);
   if(!J.page)return ev;J.lines++;if(!rlHas(w,'lines')){w.fx.push({k:'lines',t:99});ev.push({k:'fx',u:w.uid,f:'lines'})}
   if(J.lines%RL_BL.stop===0&&!rlHas(w,'stun')){w.fx.push({k:'stun',t:1});ev.push({k:'fx',u:w.uid,f:'stun'})}return ev};
-RL_HINTS.a8=st=>st.flags.page1?'Right answers undo his marks and write his story.':'Get the first page from the Unwritten Wing.';
+RL_HINTS.a8=st=>st.flags.page1?'Right answers undo its marks and write its story.':'Get the first page from the Unwritten Wing.';
 RL_HINTS.fight_a8=B=>{const u=B.side[1].find(x=>x.tale&&x.alive);if(!u)return'';const J=u.tale,E=rlErased(B),I=rlIcy(B),n=J.lines,L=J.page?(n?'Lines written: '+n+'. ':''):'';
   return rlHas(u,'windup')?L+'The Last Page comes next!'+(J.page?' Every line makes it weaker, so answer right.':' Get ready to heal.'):rlHas(u,'stun')?L+'It has stopped to read. Hit it now!':I.length?L+I.map(x=>x.name).join(' and ')+(I.length>1?' are':' is')+' frozen. A right answer thaws one out.':E.length?L+'Forgotten: '+E.map(({u,f})=>u.name+'’s '+u.sk[f.i].n).join(' and ')+'. A right answer writes one back.':J.page&&n?L+(4-n%4===1?'One more and it stops to read.':(4-n%4)+' more and it stops to read.'):''};

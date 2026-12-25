@@ -10,7 +10,8 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {clone} from './three-skel.js';
-const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),Q=()=>new THREE.Quaternion(),clamp=THREE.MathUtils.clamp;
+const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),Q=()=>new THREE.Quaternion(),clamp=THREE.MathUtils.clamp,ease=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
+const BESIDE=.8,CLIMB=.75,across=w=>ease((w-.4)/.6);   // how far beside the animal a student gets on and off, in metres, how long it takes, and how much of the way over to the back is done at w
 // size: how much larger than the file. seat: where the rider sits, from the spine bone, in the file's own size (x is ahead). gaits: the clips it moves with, slowest first:
 // [clip, metres a second it covers at its own speed, where it takes over from the one before]. A clip plays faster or slower to match, so a paw stays where it lands. coat: brighter and colder than any wolf enemy's
 // fur: another coat on the same model, [the paws, the body, the top of the back and mane, glow]. The fur keeps its own light and dark, and goes from the paws' color up to the back's. Eyes and mouth stay as they are
@@ -66,42 +67,55 @@ export function makeMount(k,gltf){const M=MOUNTS[k],g=new THREE.Group(),o=clone(
    Lengths are in the student's heights. */
 const SIT={knee:[.62,.35],foot:[.135,-.235,-.03],hand:[.052,.1,.2],lean:.2};
 export function makeRider(group){
-  const B={};group.traverse(o=>{if(o.isBone)B[o.name]=o});const all=Object.values(B),kept=all.map(b=>[b,b.quaternion.clone(),b.position.clone()]),p=b=>b.getWorldPosition(V());
+  const B={};group.traverse(o=>{if(o.isBone)B[o.name]=o});const kept=Object.values(B).map(b=>[b,b.quaternion.clone(),b.position.clone()]),p=b=>b.getWorldPosition(V());
   const turnTo=(bone,child,want)=>{const o=p(bone),q=Q().setFromUnitVectors(p(child).sub(o).normalize(),want.clone().sub(o).normalize()),w=bone.getWorldQuaternion(Q()).premultiply(q);bone.quaternion.copy(bone.parent.getWorldQuaternion(Q()).invert().multiply(w));bone.updateWorldMatrix(false,true)};
   const limb=(a,b,c,target,pole)=>{const s=p(a),l1=s.distanceTo(p(b)),l2=p(b).distanceTo(p(c)),d=target.clone().sub(s),L=Math.min(d.length(),(l1+l2)*.985),u=d.normalize(),x=(l1*l1-l2*l2+L*L)/(2*L),h=Math.sqrt(Math.max(0,l1*l1-x*x)),n=pole.clone().addScaledVector(u,-pole.dot(u)).normalize();
     turnTo(a,b,s.clone().addScaledVector(u,x).addScaledVector(n,h));turnTo(b,c,s.clone().addScaledVector(u,L))};
   const spin=(bone,ax,an)=>{const w=bone.getWorldQuaternion(Q()).premultiply(Q().setFromAxisAngle(ax,an));bone.quaternion.copy(bone.parent.getWorldQuaternion(Q()).invert().multiply(w));bone.updateWorldMatrix(false,true)};
   return{bones:B,before(){for(const[b,q,o]of kept){b.quaternion.copy(q);b.position.copy(o)}},after(){for(const k of kept){k[1].copy(k[0].quaternion);k[2].copy(k[0].position)}},
-    // at: the seat in the world. tall: the student's height. w: how much of the pose. gallop 0 to 1: leans into it. sway: the back's own rise, so the body gives with it
-    sit(at,tall,w,gallop=0,sway=0){if(w<=0)return;group.updateWorldMatrix(true,true);const gq=group.getWorldQuaternion(Q()),right=V(1,0,0).applyQuaternion(gq),up=V(0,1,0),fwd=V(0,0,1).applyQuaternion(gq),to=(x,y,z)=>at.clone().addScaledVector(right,x*tall).addScaledVector(up,y*tall).addScaledVector(fwd,z*tall);
-      const was=w<1?all.map(b=>b.quaternion.clone()):null,hip=p(B.Hips).lerp(at,w);B.Hips.position.copy(B.Hips.parent.worldToLocal(hip));B.Hips.updateWorldMatrix(false,true);
-      const lean=SIT.lean+gallop*.3;spin(B.Hips,right,lean*.35);for(const b of['Spine','Spine01','Spine02'])spin(B[b],right,lean*.3+sway*.1);spin(B.Head,right,-lean*1.1-sway*.2);
-      for(const[k,s]of[['Left',1],['Right',-1]]){const f=SIT.foot,q=B[k+'Foot'].getWorldQuaternion(Q());limb(B[k+'UpLeg'],B[k+'Leg'],B[k+'Foot'],to(f[0]*s,f[1],f[2]),fwd.clone().multiplyScalar(SIT.knee[0]).addScaledVector(right,s*SIT.knee[1]).addScaledVector(up,.2));
-        q.premultiply(Q().setFromAxisAngle(up,s*.2)).premultiply(Q().setFromAxisAngle(right,-.12));B[k+'Foot'].quaternion.copy(B[k+'Leg'].getWorldQuaternion(Q()).invert().multiply(q));B[k+'Foot'].updateWorldMatrix(false,true);
-        const h=SIT.hand;limb(B[k+'Arm'],B[k+'ForeArm'],B[k+'Hand'],to(h[0]*s,h[1]-gallop*.015,h[2]+gallop*.03),right.clone().multiplyScalar(s*.9).addScaledVector(up,-.7).addScaledVector(fwd,-.2))}
-      if(was)all.forEach((b,i)=>b.quaternion.copy(was[i].slerp(b.quaternion,w)))}}}
-/* The student's own mount. A: {scene, me, heightAt(x,z), body(): the student's group, tall, may(): can they ride now, never(): a place no mount goes, say(text), told(k): it was called or sent away}
+    // at: the seat in the world. tall: the student's height. w: how much of the pose. gallop 0 to 1: leans into it. s0: the side they get on, 1 left or -1 right. free: they come from beside the animal
+    sit(at,tall,w,gallop=0,s0=1,free=true){if(w<=0)return;group.updateWorldMatrix(true,true);const gq=group.getWorldQuaternion(Q()),right=V(1,0,0).applyQuaternion(gq),up=V(0,1,0),fwd=V(0,0,1).applyQuaternion(gq),to=(x,y,z)=>at.clone().addScaledVector(right,x*tall).addScaledVector(up,y*tall).addScaledVector(fwd,z*tall);
+      // up: down in the knees, hands on the animal's back, a push, the legs pulled up. Down is the same the other way: the hands hold on until the feet are down, and the knees give
+      const over=across(w),high=ease((w-.14)/.56),legs=ease((w-.22)/.42),dip=Math.sin(clamp(w/.38,0,1)*Math.PI),hold=ease(w/.32)*(1-ease((w-.7)/.3)),near=free?hold:0,mix=(a,b,h=high)=>V(a.x+(b.x-a.x)*over,a.y+(b.y-a.y)*h,a.z+(b.z-a.z)*over),stand={};for(const n of['LeftFoot','RightFoot','LeftHand','RightHand'])stand[n]=p(B[n]);const bow={};for(const k of['Left','Right'])bow[k]=p(B[k+'ForeArm']).sub(p(B[k+'Arm']).lerp(p(B[k+'Hand']),.5)).addScaledVector(fwd,-.01*tall).normalize();   // where the elbows point now
+      const hip=mix(p(B.Hips),at),arc=Math.sin(w*Math.PI);hip.y+=(arc*.08*over-dip*.1)*tall;if(!free)hip.addScaledVector(right,s0*arc*.4*tall);B.Hips.position.copy(B.Hips.parent.worldToLocal(hip));B.Hips.updateWorldMatrix(false,true);
+      const lean=(SIT.lean+gallop*.3)*high+dip*.3;spin(B.Hips,right,lean*.35);for(const b of['Spine','Spine01','Spine02'])spin(B[b],right,lean*.3);for(const b of['Spine','Spine01','Spine02']){spin(B[b],up,-s0*near*.2);spin(B[b],fwd,s0*near*.08)}spin(B.Head,right,-lean*1.1);
+      for(const[k,s]of[['Left',1],['Right',-1]]){const f=SIT.foot,q=B[k+'Foot'].getWorldQuaternion(Q()),q0=q.clone(),foot=mix(stand[k+'Foot'],to(f[0]*s,f[1],f[2]),legs);
+        // the leg on the far side swings over the animal's back
+        const o=s!==s0?Math.sin(over*Math.PI):0;if(o){foot.y+=o*.2*tall;foot.addScaledVector(fwd,-o*.42*tall)}
+        limb(B[k+'UpLeg'],B[k+'Leg'],B[k+'Foot'],foot,fwd.clone().multiplyScalar(SIT.knee[0]).addScaledVector(right,s*(SIT.knee[1]*over+o*.9)).addScaledVector(up,.2));
+        q.premultiply(Q().setFromAxisAngle(up,s*.2)).premultiply(Q().setFromAxisAngle(right,-.12));q0.slerp(q,over);q.copy(q0);B[k+'Foot'].quaternion.copy(B[k+'Leg'].getWorldQuaternion(Q()).invert().multiply(q));B[k+'Foot'].updateWorldMatrix(false,true);
+        const h=SIT.hand,hand=stand[k+'Hand'].lerp(to(s0*.11,.0,s===s0?.2:.06),free?ease(w/.32):0),end=to(h[0]*s,h[1]-gallop*.015,h[2]+gallop*.03);limb(B[k+'Arm'],B[k+'ForeArm'],B[k+'Hand'],free?hand.lerp(end,ease((w-.7)/.3)):mix(hand,end),bow[k].lerp(right.clone().multiplyScalar(s*.5).addScaledVector(up,-.3).addScaledVector(fwd,-1),free?ease(w/.32):0).lerp(right.clone().multiplyScalar(s*.9).addScaledVector(up,-.7).addScaledVector(fwd,-.2).normalize(),free?ease((w-.7)/.3):over))}}}}
+/* The student's own mount. A: {scene, me, heightAt(x,z), body(): the student's group, tall, may(): can they ride now, never(): a place no mount goes, say(text), told(k): it was called or sent away.
+   If the page has them: room(x,z): can the student stand there, shift(dx,dz): moves the student, to and from the animal's side}
    me has x, z, vx, vz, yaw and up(): how high the student's feet are above the ground. air(), if the page has it: how high they jump right now. Pages call step(dt) after the student's own animation. */
 // metres a second. A mount with its own pace has it in MOUNTS
 const PACE={trot:7,gallop:9.5};
 export function makeRide(A){
-  const me=A.me;let k=null,st='',w=0,t=0,M=null,R=null,Rg=null,gal=0,x=0,z=0,yaw=0,busy=false,low=0,tilt=0,from=0;
+  const me=A.me;let k=null,st='',w=0,t=0,M=null,R=null,Rg=null,gal=0,x=0,z=0,yaw=0,busy=false,low=0,tilt=0,from=0,side=1,free=true,ox=0,oz=0,out=0;
   const gone=()=>{if(M){A.scene.remove(M.g);M.dispose();M=null}st='';w=0};
-  const off=now=>{if(!st)return;const was=st;if(now||was==='come'){gone()}else if(was==='on')st='off';if(was==='come'||was==='on')A.told(null)};
+  const off=now=>{if(!st)return;const was=st;if(now||was==='come'){gone()}else if(was==='on'){st='off';[ox,oz]=out>.02?[ox,oz]:beside()}if(was==='come'||was==='on')A.told(null)};
   // here: a classmate who already rode when they came into sight, so nothing comes running
+  // the side to get on and off: the student's left, or the right where there is no room. (ox, oz): from the student to the animal while they stand beside it, out: how much of that is left
+  const beside=()=>{const y=me.yaw||0,a=Math.cos(y)*BESIDE,b=-Math.sin(y)*BESIDE;free=true;for(side of[1,-1])if(!A.room||A.room(me.x+a*side,me.z+b*side)){return[-a*side,-b*side]}side=1;free=false;return[0,0]};
+  let lx=me.x,lz=me.z;const busyNow=()=>st==='off'||st==='on'&&w<1;
+  const shift=to=>{if(A.shift)A.shift(-ox*(out-to),-oz*(out-to));out=to};
   async function call(here){if(!k||st||busy||!A.may())return;busy=true;const f=await loadMount(k);busy=false;if(!f){A.say('Your mount can’t come right now. Check your connection.');return}if(st||!k||!A.may())return;
     // it comes running from behind the student
-    M=makeMount(k,f);A.scene.add(M.g);const a=(me.yaw||0)+Math.PI+.5;x=me.x+Math.sin(a)*7;z=me.z+Math.cos(a)*7;yaw=a+Math.PI;st='come';t=0;w=0;if(here===true){st='on';w=1;x=me.x;z=me.z;yaw=me.yaw||0}A.told(k)}
-  return{own(v){const n=v&&Object.hasOwn(MOUNTS,v)?v:null;if(n===k)return;k=n;off(true)},toggle(){st==='on'||st==='come'?off():call()},call,off,get has(){return k},get pace(){return MOUNTS[k]?.pace||PACE},get on(){return st==='on'},get up(){return w},get state(){return st},get mount(){return M},
+    M=makeMount(k,f);A.scene.add(M.g);const a=(me.yaw||0)+Math.PI+.5;x=me.x+Math.sin(a)*7;z=me.z+Math.cos(a)*7;yaw=a+Math.PI;st='come';t=0;w=0;if(here===true){st='on';w=1;out=0;t=9;x=me.x;z=me.z;yaw=me.yaw||0}else{const a=(me.yaw||0);free=true;side=1;ox=-Math.cos(a)*BESIDE;oz=Math.sin(a)*BESIDE;if(A.room&&!A.room(me.x+ox,me.z+oz)){if(A.room(me.x-ox,me.z-oz)){side=-1;ox=-ox;oz=-oz}else{free=false;ox=oz=0}}}A.told(k)}
+  return{own(v){const n=v&&Object.hasOwn(MOUNTS,v)?v:null;if(n===k)return;k=n;off(true)},toggle(){st==='on'||st==='come'?off():call()},call,off,get has(){return k},get pace(){return MOUNTS[k]?.pace||PACE},get on(){return st==='on'},get up(){return w},
+    // they are getting on or off: the pages let them walk slowly then
+    get busy(){return busyNow()},get state(){return st},get mount(){return M},
     // undoes the seat, so the page's own animation starts from its own pose. Call before it
     before(){if(R&&R.used){R.before();R.used=false}},
     step(dt){if(!st)return;const spd=Math.hypot(me.vx,me.vz);if(A.never())return off(true);if(!A.may())off();if(!st)return;t+=dt;let v=spd,s=1;
-      if(st==='come'){const dx=me.x-x,dz=me.z-z,d=Math.hypot(dx,dz),go=Math.max(11,spd+7);v=go;s=Math.min(1,t/.35);if(d<go*dt+.4||t>2.5){st='on';t=0}else{x+=dx/d*go*dt;z+=dz/d*go*dt;yaw=Math.atan2(dx,dz)}}
-      if(st==='on'){w=Math.min(1,w+dt/.4);x=me.x;z=me.z;const d=(me.yaw||0)-yaw;yaw+=Math.atan2(Math.sin(d),Math.cos(d))*Math.min(1,dt*12)}
-      if(st==='off'){w=Math.max(0,w-dt/.3);x=me.x;z=me.z;if(!w){st='away';t=0;from=yaw}}
-      if(st==='away'){v=8;const e=Math.min(1,t/.35);yaw=from+.7*e*e*(3-2*e);x+=Math.sin(yaw)*v*dt;z+=Math.cos(yaw)*v*dt;s=1-clamp((t-.3)/.9,0,1);if(t>1.2)return gone()}
+      // carried off to another place (a map, a gate) while getting on or off: that is over then
+      if(busyNow()&&Math.hypot(me.x-lx,me.z-lz)>3+spd*dt*2){out=0;if(st==='on')w=1;else return gone()}lx=me.x;lz=me.z;
+      if(st==='come'){const dx=me.x+ox-x,dz=me.z+oz-z,d=Math.hypot(dx,dz),go=Math.max(11,spd+7)*Math.min(1,.3+d/3);v=go;s=Math.min(1,t/.35);if(d<go*dt+.12||t>2.5){st='on';t=0;out=1;if(d<2){ox=x-me.x;oz=z-me.z}}else{x+=dx/d*go*dt;z+=dz/d*go*dt;const to=d<1.4?me.yaw||0:Math.atan2(dx,dz);yaw+=Math.atan2(Math.sin(to-yaw),Math.cos(to-yaw))*Math.min(1,dt*12)}}
+      if(st==='on'){w=Math.min(1,w+dt/CLIMB);shift(1-across(w));x=me.x+ox*out;z=me.z+oz*out;const d=(me.yaw||0)-yaw;yaw+=Math.atan2(Math.sin(d),Math.cos(d))*Math.min(1,dt*(12+t*40))}   // once they sit, both turn as one
+      if(st==='off'){w=Math.max(0,w-dt/CLIMB);shift(1-across(w));x=me.x+ox*out;z=me.z+oz*out;if(!w){st='away';t=0;from=yaw}}
+      if(st==='away'){v=8;const e=Math.min(1,t/.35);yaw=from-side*.7*e*e*(3-2*e);x+=Math.sin(yaw)*v*dt;z+=Math.cos(yaw)*v*dt;s=1-clamp((t-.3)/.9,0,1);if(t>1.2)return gone()}
       // on a slope it leans with the ground, so all four paws reach it, and over a crest it stands as low as its paws do
       const nx=Math.sin(yaw)*.75,nz=Math.cos(yaw)*.75,front=A.heightAt(x+nx,z+nz),rear=A.heightAt(x-nx,z-nz),y=Math.min(A.heightAt(x,z),(front+rear)/2),up=st==='on'||st==='off'?me.up():0,ground=(st==='on'||st==='off')&&t>.3?low+(y-low)*Math.min(1,dt*14):y;low=ground;
-      M.g.position.set(x,ground+up,z);M.g.rotation.order='YXZ';M.g.rotation.y=yaw;
+      M.g.position.set(x,ground+up,z);M.g.rotation.order='YXZ';M.g.rotation.y=yaw;M.g.rotation.z=(me.bank||0)*w;
       const lean=clamp(Math.atan2(rear-front,1.5),-.4,.4);tilt+=((up>.05?0:lean)-tilt)*Math.min(1,dt*10);M.g.rotation.x=tilt;M.fade(s);M.step(dt,v,A.air?clamp(A.air()*1.6,0,1):0);gal+=((v>8?1:v>4?.45:0)-gal)*Math.min(1,dt*6);
-      if(w>0){const g=A.body();if(!g)return;if(g!==Rg){Rg=g;R=makeRider(g)}R.after();R.used=true;const e=w*w*(3-2*w),at=M.g.localToWorld(M.seat.clone());at.y+=Math.sin(w*Math.PI)*.3;R.sit(at,A.tall,e,gal)}}}}
+      if(w>0){const g=A.body();if(!g)return;if(g!==Rg){Rg=g;R=makeRider(g)}R.after();R.used=true;R.sit(M.g.localToWorld(M.seat.clone()),A.tall,w,gal,side,free)}}}}

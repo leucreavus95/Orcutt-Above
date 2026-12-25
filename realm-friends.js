@@ -7,11 +7,12 @@
      place() where this page is: 'w', 'i' or 'm:' and a labyrinth
      look    worn by a classmate whose own look is not known
    near(me) who stands next to the student    card(o) opens or closes their card    emote(e,me) tells the others
+   face(me) which way to turn to look at the nearest classmate, or null when nobody is close
    held    names of the doors and gates classmates here keep open
    step(dt,now,me,up,mine) mine: those this student keeps open. Once per frame, after the student has moved. now in seconds.
    ================================================================ */
-import {makeEmoter} from './realm-emotes.js?v=202612242049';
-import {makeCrowd,nameTag} from './realm-crowd.js?v=202612242049';
+import {makeEmoter} from './realm-emotes.js?v=202612250048';
+import {makeCrowd,nameTag} from './realm-crowd.js?v=202612250048';
 const COME=75,GO=100,MOST=24,GAP=.4;
 export function makeFriends({scene,camera,heightAt,live,place,look,room}){
   const crowd=makeCrowd({scene,camera,heightAt,late:.65,step:GAP,close:5}),off=new Map(),held=new Set();let slow=0,here='',mine='';
@@ -26,20 +27,23 @@ export function makeFriends({scene,camera,heightAt,live,place,look,room}){
   function choose(me){const L=[];for(const o of live.all()){const a=o.at;if(!a||a[1]!==here)continue;const d=Math.hypot(a[2]-me.x,a[3]-me.z);if(d<(crowd.all.has(o.id)?GO:COME))L.push([d,o])}
     L.sort((a,b)=>a[0]-b[0]);L.length=Math.min(L.length,MOST);const keep=new Set(L.map(q=>q[1].id));for(const id of[...crowd.all.keys()])if(!keep.has(id))drop(id);
     for(const[,o]of L)if(!crowd.all.has(o.id)){const[l,r]=split(o.look);crowd.join({id:o.id,name:o.n,look:l,key:JSON.stringify(l),ride:r});news(o.at)}}
-  // Two who use the same workbench or cooking pot stand on the same spot. This page draws the second one beside it, facing the same way: at work the student
-  // themselves keeps the spot, between others the one whose id comes first. room: is a place free to stand on? work: this student is at work
-  const APART=.62,SIDE=[[.85,0],[-.85,0],[.8,-.6],[-.8,-.6],[0,-.95],[1.25,-.3],[-1.25,-.3]];
-  function part(me,work){const L=work?[[me.x,me.z]]:[],free=(x,z)=>L.every(p=>Math.hypot(p[0]-x,p[1]-z)>APART),open=(x,z)=>free(x,z)&&Math.hypot(me.x-x,me.z-z)>APART;
+  // Two who use the same workbench or cooking pot stand on the same spot. This page draws the second one beside it, facing the same way: at work, and
+  // standing still (everyone who walks straight up to a counter, a cage or a boss ends on the same spot), the student themselves keeps the spot, between others the one whose id comes first. room: is a place free to stand on? work: this student is at work
+  const SIDE=[[.85,0],[-.85,0],[.8,-.6],[-.8,-.6],[0,-.95],[1.25,-.3],[-1.25,-.3]];
+  function part(me,work,APART){const L=work||Math.hypot(me.vx||0,me.vz||0)<.3?[[me.x,me.z]]:[],free=(x,z)=>L.every(p=>Math.hypot(p[0]-x,p[1]-z)>APART),open=(x,z)=>free(x,z)&&Math.hypot(me.x-x,me.z-z)>APART;
     for(const o of[...crowd.all.values()].sort((a,b)=>a.id<b.id?-1:1)){if(!o.placed||o.off||o.mount||o.spd>.8){o.aside=null;continue}
-      if(free(o.x,o.z))o.aside=null;else if(!o.aside||!open(o.x+o.aside[0],o.z+o.aside[1])){const s=Math.sin(o.yaw),c=Math.cos(o.yaw),at=SIDE.map(([a,b])=>[c*a+s*b,-s*a+c*b]);o.aside=at.find(([x,z])=>open(o.x+x,o.z+z)&&room(o.x+x,o.z+z)&&room(o.x+x/2,o.z+z/2))||null}   // halfway too: not on the other side of a wall
+      if(o.aside&&Math.hypot(o.x-o.aside.x,o.z-o.aside.z)>.5)o.aside=null;   // they have been to another place
+      if(o.aside&&free(o.x+o.aside[0],o.z+o.aside[1])){}   // whoever stands beside their place stays there until they walk on themselves, also when the place is free again
+      else if(free(o.x,o.z))o.aside=null;else{const s=Math.sin(o.yaw),c=Math.cos(o.yaw),at=SIDE.map(([a,b])=>[c*a+s*b,-s*a+c*b]);o.aside=at.find(([x,z])=>open(o.x+x,o.z+z)&&room(o.x+x,o.z+z)&&room(o.x+x/2,o.z+z/2))||null;if(o.aside){o.aside.x=o.x;o.aside.z=o.z}}   // halfway too: not on the other side of a wall
       L.push(o.aside?[o.x+o.aside[0],o.z+o.aside[1]]:[o.x,o.z])}}
   // the classmate the student stands next to, and their card (realm-mate.js), which closes when the student walks away
   const REACH=2.6;let shown=null,high=0;
   const near=me=>{let b=null,m=REACH;for(const o of crowd.all.values()){if(!o.ready||o.off||Math.abs((o.up||0)-high)>1.5)continue;const d=Math.hypot(o.x-me.x,o.z-me.z)-(shown===o.id?.4:0);if(d<m){m=d;b=o}}return b};
+  const face=me=>{let b=null,m=8;for(const o of crowd.all.values()){if(!o.ready||o.off||Math.abs((o.up||0)-high)>1.5)continue;const d=Math.hypot(o.x-me.x,o.z-me.z);if(d<m){m=d;b=o}}return b&&Math.atan2(b.x+(b.ax||0)-me.x,b.z+(b.az||0)-me.z)};
   const card=o=>{if(shown===o.id){shown=null;live.card(null)}else{shown=o.id;live.card(o.id,()=>{shown=null})}};
-  return{crowd,held,stop,near,card,pose:(o,e)=>{if(e==='floor'&&o.emo)o.emo.drop();(o.emo??=makeEmoter(o.turn)).play(e,o.spd>.8)},get shown(){return shown},emote:(e,me)=>live.me(here||place(),me.x,me.z,high,e,me.yaw,mine),step(dt,now,me,up=0,open='',inside=false,work=false){mine=open;const p=place();high=up;if(shown!=null){const o=crowd.all.get(shown);if(!o||Math.hypot(o.x-me.x,o.z-me.z)>REACH+3){shown=null;live.card(null)}}if(p!==here){here=p;for(const id of[...crowd.all.keys()])drop(id);slow=0}
+  return{crowd,held,stop,near,face,card,pose:(o,e)=>{if(e==='floor'&&o.emo)o.emo.drop();(o.emo??=makeEmoter(o.turn)).play(e,o.spd>.8)},get shown(){return shown},emote:(e,me)=>live.me(here||place(),me.x,me.z,high,e,me.yaw,mine),step(dt,now,me,up=0,open='',inside=false,work=false){mine=open;const p=place();high=up;if(shown!=null){const o=crowd.all.get(shown);if(!o||Math.hypot(o.x-me.x,o.z-me.z)>REACH+3){shown=null;live.card(null)}}if(p!==here){here=p;for(const id of[...crowd.all.keys()])drop(id);slow=0}
       live.me(p,me.x,me.z,up,undefined,me.yaw,mine);held.clear();for(const o of live.all())if(o.at&&o.at[1]===here&&o.at[9])for(const k of o.at[9].split(','))held.add(k);if((slow-=dt)<=0){slow=.5;choose(me)}
-      if(room&&(inside||work))part(me,work);else for(const o of crowd.all.values())o.aside=null;
+      if(room)part(me,work,inside||work?.62:.8);   // a room is narrow, outdoors there is space for a little more
       crowd.names=!work;crowd.step(dt,now,me);
       // sw: the crossed swords already float over them and their monster (swords() in realm3d.html), so the name stays short
       for(const o of crowd.all.values())if(o.ready&&(!o.said||o.sw!==o.swSaid)){o.said=true;o.swSaid=o.sw;const t=nameTag(o.f&&!o.sw?o.name+' (in battle)':o.name);t.position.copy(o.tag.position);o.g.remove(o.tag);o.tag.material.map.dispose();o.tag.material.dispose();o.g.add(o.tag=t)}}}}
