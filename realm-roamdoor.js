@@ -60,6 +60,7 @@ const rlRbDoor=r=>{const F=rlRbOf(r);return{me:()=>F.live?RLLV.me:'me',live:()=>
   say(m){const p=RLS.cache[ui.sId];if(m.a==='in'){m={...m,p:p?rlRbGear(p):0};
       if(F.live&&RLLV.pos){RLLV.last=null;rlLvMe(...RLLV.pos)}}   // the server has to know they are beside it
     if(F.live)return void rlLvSay({k:F.k,...m});const f=F.own,s=S(ui.sId);if(!f)return;if(m.a==='in')F.lost=false;f.say('me',{...m,n:s?s.name:'You'});if(f.on==='fight'&&!F.beat)F.beat=setInterval(()=>{f.tick();if(f.on!=='fight'){clearInterval(F.beat);F.beat=0}},200)},
+  sound(...a){if(typeof rlSfxRoam==='function')rlSfxRoam(r,...a)},   // its recordings (realm-battlesound.js)
   ask:()=>rlRbAsk(),
   told(ok){const p=RLS.cache[ui.sId];if(!p)return;p.math.tot++;if(ok){p.math.ok++;rlQ(p,'math',{})}rlSave(ui.sId)},
   fight(on){RLRB.on=F.on=on;if(!on)setTimeout(rlRbFree,9000,F);if(on&&rlRoamTo){rlRoamTo=null;rl3dPush()}document.body.classList.toggle('rl-roam',on);if(!on)rlRbOver()},
