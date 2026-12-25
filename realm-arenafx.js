@@ -620,7 +620,7 @@ const burlHome=(u,a,st)=>{const K=[1,1.05,1.1][st],r=BURL_LOG*K,H=2*r-.09,G=.26,
       fxAdd(2.15,G,(c,_,dt,t)=>{t+=G;const k=go(t),q=on(k),{r:tilt,w}=lie(k),rise=fxBack(Math.min(1,(t-G)/.2)),R=r*q.m,gone=Math.max(0,(t-2)/.4),i=((Math.floor(sgn*k*L/r/6.283*12)%12)+12)%12;
         // it comes up out of a line on the floor
         c.save();if(t<G+.2){c.beginPath();c.rect(q.x-q.m,q.y-2*q.m,2*q.m,2*q.m+R*.25);c.clip()}else{// its shadow: a wide soft one on the floor, and a dark one close under it, where it touches
-          c.save();c.translate(q.x,q.y);c.rotate(tilt);for(const[y,W,H,f]of[[.10,.86,1.15,.62],[-.02,.74,.46,1]]){c.globalAlpha=f*(1-gone);c.save();c.translate(0,y*R);c.scale(w*K*W/(R*H),1);fxPic(c,FX_DOT.under,0,0,2*R*H);c.restore()}c.restore()}
+          c.save();c.translate(q.x,q.y);c.rotate(tilt);for(const[y,W,H,f]of[[.10,.86,1.15,.85],[-.02,.74,.46,1]]){c.save();c.translate(0,y*R);c.scale(w*K*W/(R*H),1);fxPic(c,FX_DOT.under,0,0,2*R*H,{a:f*(1-gone)});c.restore()}c.restore()}
         fx3Draw(c,'log-'+(st+1)+'#'+i,0,{x:q.x,y:q.y-R*(2*rise-1)},w*K,{r:tilt,tall:q.m/w,a:1-gone});c.restore();
         tk+=dt;if(tk>.09&&t>.6&&t<1.7){tk=0;burlDust({x:q.x+vR(-.4,.4)*q.m,y:q.y},1,q.m,.24,.3);burlChips({x:q.x+vR(-.4,.4)*q.m,y:q.y},1,q.m,.8,q.y)}},null,true)},
     land(){rlSfxWay(u.uid,'log-off');burlDust(a,8,a.m,.3,.9);rlbShake(false)}})};
