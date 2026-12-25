@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Ping Pong Club. What happens in the game is decided in pingpong-rules.js; this draws it. */
-import * as P from './play-kit.js?v=202612252221';
-import * as Y from './play-yard.js?v=202612252221';
-import {newGame,HW,HL,TOP,STAND,HITZ,HEARTS,BR,POWERS,FOES,bot,SKILL} from './pingpong-rules.js?v=202612252221';
+import * as P from './play-kit.js?v=202612252223';
+import * as Y from './play-yard.js?v=202612252223';
+import {newGame,HW,HL,TOP,STAND,HITZ,HEARTS,BR,POWERS,FOES,bot,SKILL} from './pingpong-rules.js?v=202612252223';
 const {THREE,V,clamp,mix,ease,PI,TAU,J,SIZE,noise,scene,part,box,bar,rod,slab,mesh,paint,solid,shiny,mark,puff,burst,sound,tone,hiss,say,pop,teach,men,kid,wear,run,I,$}=P;
 
 /* ---------- the school gym on club day ---------- */

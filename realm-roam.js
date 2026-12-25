@@ -13,12 +13,12 @@
    Nothing here decides anything, except whether this student stood in the way.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {redCircles} from './realm-danger.js?v=202612252221';
-import {makeZones} from './realm-roamzones.js?v=202612252221';
-import {makeExit} from './realm-roamexit.js?v=202612252221';
-import {makeBolts} from './realm-bolt.js?v=202612252221';
-import {makeHelpers} from './realm-helpers.js?v=202612252221';
-import {RB,ROAMERS,roamAt,LANE,lanes} from './realm-roamrules.js?v=202612252221';
+import {redCircles} from './realm-danger.js?v=202612252223';
+import {makeZones} from './realm-roamzones.js?v=202612252223';
+import {makeExit} from './realm-roamexit.js?v=202612252223';
+import {makeBolts} from './realm-bolt.js?v=202612252223';
+import {makeHelpers} from './realm-helpers.js?v=202612252223';
+import {RB,ROAMERS,roamAt,LANE,lanes} from './realm-roamrules.js?v=202612252223';
 const {min,max,hypot,atan2,sin,cos,abs,PI,round,ceil,random}=Math,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),ease=x=>{x=min(1,max(0,x));return x*x*(3-2*x)};
 const GLOW=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,1,32,32,31);g.addColorStop(0,'#fff');g.addColorStop(.25,'rgba(255,255,255,.85)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})();
 const DUST=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');for(let i=0;i<14;i++){const a=i*2.4,r=i*1.1,g=x.createRadialGradient(32+cos(a)*r,32+sin(a)*r,1,32+cos(a)*r,32+sin(a)*r,15);g.addColorStop(0,'rgba(255,255,255,.3)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64)}return new THREE.CanvasTexture(c)})();
@@ -92,7 +92,7 @@ let styled=false;
 // ms before he sets off from a meadow: from then on his fight isn't offered, because the answer would reach the server too late
 const LEAVES=600;
 const STONE={on:'Stone skin! {n} more right answers to crack it',off:'It is open! Double damage for {s} s',hit:'Crack!',skin:['#5b6b88',.28]};
-export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:boss0,door,act,sound,ride,turnCam,say,folk,helpers,lairs=[]}){
+export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:boss0,door,act,sound:worldSound,ride,turnCam,say,folk,helpers,lairs=[]}){
   const name=boss0.n,test=boss0.test||STONE,tall=boss0.tall||TALL,own=boss0.clips,SLAM=own?[.9,1]:[1.2,.75],R_={...RB,...boss0.rb};let came=false,on=null,S=null,fight=false,boss=null,M=null,got=0,down=0,mode='',modeT=0,yaw=0,bx=0,bz=0,flash=0,left=0,weak=0,shake=0,Q=null,lock=0,cam=0,ended=null,off=null,after=0,out=false,life=null,taught=false;
   const el=document.createElement('div'),st=document.createElement('style');if(!styled){styled=true;st.textContent=CSS;document.head.append(st)}el.className='rb';
   el.innerHTML='<div class="rb-red"></div><div class="rb-list"></div><div class="rb-top"><span></span><b></b><div class="rb-hp" role="progressbar" aria-label="Boss health"><u></u><i></i><s style="left:66.7%"></s><s style="left:33.3%"></s><em></em></div><div class="rb-note" aria-live="polite"></div></div><div class="rb-warn" aria-live="assertive"></div><div class="rb-q"><div class="bar"><i></i></div><small><span></span><em class="rb-life" role="img"></em><span></span></small><p></p><div class="rb-a"></div></div><div class="rb-end" role="dialog" aria-label="How the fight went"></div>';document.body.append(el);
@@ -138,7 +138,7 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
   const wake=(ms,f)=>add(new THREE.Object3D(),max(.1,ms/1000-.6),()=>{},f);
   const isNpc=id=>/^npc\d$/.test(id);
   // light from a student's hand to the boss: the side of it that faces the student (realm-bolt.js)
-  const bolts=makeBolts({scene,camera,add,glow,sound});
+  const bolts=makeBolts({scene,camera,add,glow,sound:worldSound});
   const chest=(v,x,z)=>{const w=atan2(x-bx,z-bz);return v.set(bx+sin(w)*1.5,(boss?boss.position.y:heightAt(bx,bz))+tall*.52,bz+cos(w)*1.5)};
   function bolt(m){const b=bodyOf(m.id),c=color(m.id),mine=m.id===door.me(),npc=isNpc(m.id);if(npc&&(!b||!b.emo||b.down>0||b.speed>.8)||!b&&npc)return;if(!b||!boss)return land(m,c,chest(V(),me.x,me.z));
     if(mine)act('cast');else if(b.emo&&(b.ready||npc))b.emo.play('cast',b.spd>.8);else if(b.ready&&friends)friends.pose(b,'cast');
