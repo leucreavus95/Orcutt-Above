@@ -22,7 +22,7 @@ export function newGame(rnd=Math.random){
   const spot=(far=0,r=.6)=>{let b=null;for(let i=0;i<60;i++){const x=(rnd()*2-1)*(W-1.2),z=(rnd()*2-1)*(H-1.2);if(!free(x,z,r))continue;let d=99;for(const l of G.lines)if(!l.out){d=Math.min(d,Math.hypot(l.x-x,l.z-z));for(const q of l.men)d=Math.min(d,Math.hypot(q.x-x,q.z-z))}if(!b||d>b.d)b={x,z,d};if(d>=far)return b}return b};
   const dancer=(x,z,o={})=>({id:id++,look:Math.floor(rnd()*LOOKS),x,z,yaw:rnd()*TAU,gold:false,age:0,vx:0,vz:0,...o});
   const more=()=>{const p=spot(1.2);G.loose.push(dancer(p.x,p.z,{gold:rnd()<(G.left<FINAL?.4:.07)}))};
-  function place(l,n){const p=l.id||G.t?spot(6,.9):{x:0,z:0};Object.assign(l,{x:p.x,z:p.z,out:0,v:0,go:0,D:0,men:[],path:[],boost:false,safe:2.2,lose:0,think:0});
+  function place(l,n){const p=l.id||G.t?spot(6,.9):{x:0,z:0};Object.assign(l,{x:p.x,z:p.z,out:0,v:0,go:0,D:0,men:[],path:[],boost:false,safe:2.2,lose:0,think:0,wall:null,press:0});
     // starts toward the most open side, with the line standing behind
     let a=0,m=-1;for(let i=0;i<8;i++){const h=i*TAU/8;let d=0;while(d<6&&free(p.x+Math.sin(h)*d,p.z+Math.cos(h)*d,.5))d+=.4;if(d>m+.01){m=d;a=h}}l.yaw=l.want=a;
     // the first ones come up from behind, one after another
@@ -39,6 +39,16 @@ export function newGame(rnd=Math.random){
   function release(l,from,wild=2.6){const go=l.men.splice(from);for(const q of go){const a=rnd()*TAU,f=wild*(.4+rnd()*.6);G.loose.push({...q,vx:Math.sin(a)*f,vz:Math.cos(a)*f,age:0,wait:.7,join:1})}return go.length}
   function bust(l,by){const n=release(l,0);l.out=l.id?3.5+rnd()*2:2;l.boost=false;say('bust',{l,by,n});
     if(!l.id){G.falls++;G.lives--;for(const k in G.pow)G.pow[k]=0;if(G.lives<=0){G.phase='wait';G.wait=1.6}}else if(by&&!by.id){G.busts++;G.score+=100+n*5}}
+  // a wall never stops the student's line: the leader runs on beside it at full speed. Bumping into it knocks dancers off the end, and so does pushing on
+  const BUMP=3;
+  function along(l,ox,oz,nx,nz,far,I,dt){const n=Math.hypot(nx,nz)||1;nx/=n;nz/=n;const w=l.wall,old=w&&w.t>0,sx=Math.sin(l.yaw),sz=Math.cos(l.yaw),i=Math.hypot(I.x,I.z),into=i>.3?-(I.x*nx+I.z*nz)/i:0,head=-(sx*nx+sz*nz);let tx=-nz,tz=nx,k=old?w.tx*tx+w.tz*tz:0;
+    if(Math.abs(k)<.3)k=i>.3&&Math.abs(I.x*tx+I.z*tz)>.2?I.x*tx+I.z*tz:sx*tx+sz*tz;if(Math.abs(k)<.15)k=-(l.x*tx+l.z*tz)||1;if(k<0){tx=-tx;tz=-tz}
+    const go=()=>{l.x=ox+tx*far;l.z=oz+tz*far;push(l);return Math.hypot(l.x-ox,l.z-oz)>far*.5};if(!go()){
+      // a corner: on along the other wall, or back
+      const X=[[nx,nz],[-tx,-tz]];for(const[a,b]of X){tx=a;tz=b;if(go())break}}
+    if(!old&&head>.55){bump(l,BUMP);l.press=0}else if(into>.5){if((l.press=(l.press||0)+dt)>.5){l.press=0;bump(l,1)}}
+    l.wall={x:nx,z:nz,tx,tz,t:.25};const a=Math.atan2(tx,tz);if(i<.3)l.want=a;l.yaw+=clamp(turn(l.yaw,a),-dt*14,dt*14)}
+  const bump=(l,k)=>{const n=Math.min(k,l.men.length);if(n)release(l,l.men.length-n,1.4);say('bump',{x:l.x,z:l.z,n,hard:k>1})};
   // rivals look ahead in several directions and take the one that is open and has dancers. skill: how far they see and how seldom they slip
   function brain(l,k=l.skill){if(l.think>0)return;l.think=.11+(1-k)*.2;const see=2.6+k*3,near=[];for(const o of G.lines)if(o!==l&&!o.out)for(const q of[o,...o.men])if(Math.hypot(q.x-l.x,q.z-l.z)<see+1)near.push(q);
     let food=null,fd=1e9;if(!l.id||l.men.length<10+G.song*2)for(const q of G.loose){const d=Math.hypot(q.x-l.x,q.z-l.z),a=Math.abs(turn(l.yaw,Math.atan2(q.x-l.x,q.z-l.z))),c=d+a*1.3-(q.gold?3:0);if(c<fd&&d>.2){fd=c;food=q}}
@@ -57,9 +67,12 @@ export function newGame(rnd=Math.random){
     for(const l of G.lines){if(l.out>0){if((l.out-=dt)<=0){l.out=0;place(l,l.id?3+G.song*2:3);say('back',{l})}continue}
       l.safe=Math.max(0,l.safe-dt);l.think-=dt;const me=!l.id;if(me){if(Math.hypot(I.x,I.z)>.3)l.want=Math.atan2(I.x,I.z)}else brain(l);
       const skate=me&&G.pow.skates>0;l.boost=me&&(skate||I.boost&&l.men.length>2);if(l.boost&&!skate){if((l.lose+=dt)>.55){l.lose=0;release(l,l.men.length-1,1);say('lost')}}
-      const top=v0()*(me?1.06:.92+l.skill*.08)*(l.boost?1.55:1);l.v+=(top-l.v)*Math.min(1,dt*(l.go?6:3));l.go=1;l.yaw+=clamp(turn(l.yaw,l.want),-dt*5.2,dt*5.2);const ox=l.x,oz=l.z;l.x+=Math.sin(l.yaw)*l.v*dt;l.z+=Math.cos(l.yaw)*l.v*dt;const hit=push(l);const m=Math.hypot(l.x-ox,l.z-oz);l.D+=m;l.pace=m/dt;
+      const top=v0()*(me?1.06:.92+l.skill*.08)*(l.boost?1.55:1);l.v+=(top-l.v)*Math.min(1,dt*(l.go?6:3));l.go=1;let d=turn(l.yaw,l.want);const w=l.wall;
+      // who turns back beside a wall turns away from it
+      if(w&&w.t>0&&(w.t-=dt)>0&&Math.abs(d)>1.7){const o=turn(l.yaw,Math.atan2(w.x,w.z));if(o*d<0)d=o<0?-3:3}
+      l.yaw+=clamp(d,-dt*5.2,dt*5.2);const ox=l.x,oz=l.z;l.x+=Math.sin(l.yaw)*l.v*dt;l.z+=Math.cos(l.yaw)*l.v*dt;const wx=l.x,wz=l.z,hit=push(l);if(me&&hit)along(l,ox,oz,l.x-wx,l.z-wz,l.v*dt,I,dt);const m=Math.hypot(l.x-ox,l.z-oz);l.D+=m;l.pace=m/dt;
       // along a wall the leader turns the way they slide
-      if(hit&&m>dt*.6){const a=Math.atan2(l.x-ox,l.z-oz);if(!me||Math.hypot(I.x,I.z)<.3)l.want=a;l.yaw+=turn(l.yaw,a)*Math.min(1,dt*9)}else if(hit){l.want=l.yaw+(turn(l.yaw,Math.atan2(-l.x,-l.z))<0?-1.7:1.7)}
+      if(me){if(!hit)l.press=0}else if(hit&&m>dt*.6){const a=Math.atan2(l.x-ox,l.z-oz);l.want=a;l.yaw+=turn(l.yaw,a)*Math.min(1,dt*9)}else if(hit){l.want=l.yaw+(turn(l.yaw,Math.atan2(-l.x,-l.z))<0?-1.7:1.7)}
       const e=l.path[l.path.length-1];if(l.D-e.d>.14)l.path.push({x:l.x,z:l.z,d:l.D});follow(l,dt,l.pace);
       // somebody to take along: they step in right behind the leader, everybody else falls back one place
       for(let i=G.loose.length;i--;){const q=G.loose[i];if(q.wait>0||Math.hypot(q.x-l.x,q.z-l.z)>.85)continue;G.loose.splice(i,1);l.men.unshift({...q,jx:q.x,jz:q.z,join:0,s:GAP});if(me){G.got++;G.score+=q.gold?50:10;G.best=Math.max(G.best,l.men.length);say('join',{x:q.x,z:q.z,gold:q.gold,n:l.men.length})}}
