@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Last Chair. What happens in the game is decided in chair-rules.js; this draws it. Shared parts: party-kit.js.
    Metres. The record turns around 0,0 and the camera looks from +z. */
-import {party,THREE,V,K,clamp,mix,ease,PI,TAU,wrap,J,$,SIZE,noise,COLORS,part,join,rod,box,bar,ball,cube,paint,solid,canvas,texture,tone,hiss} from './party-kit.js?v=202612251620';
-import {newGame,RO,RI,TRACKS,POWERS,ROUNDS} from './chair-rules.js?v=202612251620';
+import {party,THREE,V,K,clamp,mix,ease,PI,TAU,wrap,J,$,SIZE,noise,COLORS,part,join,rod,box,bar,ball,cube,paint,solid,canvas,texture,tone,hiss} from './party-kit.js?v=202612251637';
+import {newGame,RO,RI,TRACKS,POWERS,ROUNDS} from './chair-rules.js?v=202612251637';
 let k;const NAMES=['You','Maya','Leo','Priya','Theo','Zoe'],HUE=COLORS.map((c,i)=>i?c:'#ffffff'),TINT=['#ff6f61','#ffc21f','#4db8f0','#7ed08a','#b592f0'];
 
 /* ---------- the school dance ---------- */
