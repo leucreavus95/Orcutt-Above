@@ -332,7 +332,7 @@ function rlSceneBack(){const p=rlSceneOk()&&P_();if(!p)return;const st=rlSt(p),w
 function rlScene(k,o){RLSC.q.push(Object.assign(typeof k==='string'?{talk:RL_TALK[k]}:k,o))}
 const rlSceneOk=()=>ui.mode==='student'&&ui.sTab==='realm'&&!rlUI().b&&!rlPaused();
 // a new scene waits while a piece or a meal is being finished: its question, the lift off the bench, and the window that says what it is and who gets it
-const rlSceneWaits=()=>{const M=rlUI().modal,F=rlForge();return!!M&&['ask','who','cookask','served'].includes(M.t)||!!F&&F.on&&F.st==='lift'};
+const rlSceneWaits=()=>{const M=rlUI().modal,F=rlForge();return!rlRbTold()||!!M&&['ask','who','cookask','served'].includes(M.t)||!!F&&F.on&&F.st==='lift'};
 // a loading picture covers everything: whoever has something to say waits until it is gone
 const rlSceneCovered=()=>!!document.querySelector('.cmx');
 setInterval(()=>{rlSceneBack();if((RLSC.q.length&&!RLSC.on||RLSC.el&&RLSC.el.style.display==='none')&&rlSceneOk()&&!rlSceneCovered()&&!rlUI().modal&&!rlMenuOn()&&!rlSceneWaits())rlSceneShow()},1000);   // and nothing stays waiting when the student walks off
