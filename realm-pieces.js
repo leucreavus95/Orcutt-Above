@@ -69,7 +69,7 @@ export function deckAt(x,z){for(const d of DOCKS){const dx=x-d[0],dz=z-d[1];if(d
 const TINT={e:'#c9a59a',d:'#b9a9d2',s:'#d9e4ee',l:'#fff0d8'};
 
 export function makePieces(A){
-  const{THREE,scene,prop,propMat,heightAt,solidB,roadDist,later}=A,all=[],rises=[];
+  const{THREE,scene,prop,propMat,seeThrough,heightAt,solidB,roadDist,later}=A,all=[],rises=[];
   // a model that is already in metres: a group that fills as soon as the file is there. cloth: the color of its cloth
   function bit(name,o={}){const g=new THREE.Group();prop(name,m=>{if(!m)return;for(const k in m){if(k==='map')continue;const q=new THREE.Mesh(m[k],propMat(name,m,k==='cloth'?o.cloth:o.tint,o.glow));q.castShadow=q.receiveShadow=true;g.add(q)}});return g}
   // the solid boxes of a piece that stands at x, z and is turned
@@ -85,7 +85,7 @@ export function makePieces(A){
     entrance(g,reg,x,z){const k='ent-'+reg,S={g:[4,7.4,7.5],e:[3.3,7.2,6],t:[4.2,8,8],l:[3.6,7.4,6.7],d:[3.2,8.4,5.8],s:[4.1,8,7.6],a:[3.3,7.4,6]}[reg],rot=turned(x,z,...S),q=new THREE.Group();q.rotation.y=rot;q.position.y=-.06;g.add(q);
       const c=Math.cos(rot),s=Math.sin(rot);solid(k,x-S[0]*s,z-S[0]*c,rot);if(RISE[reg])rises.push({x,z,s,c,reg});
       later(x,z,()=>{const m=bit(k,{glow:reg==='e'?.35:reg==='d'?.12:0});m.position.z=-S[0];q.add(m)});
-      if(reg==='d'){const dark=new THREE.Mesh(new THREE.PlaneGeometry(3.4,4.2),new THREE.MeshBasicMaterial({color:'#0b0612',side:THREE.DoubleSide}));dark.position.set(0,2.1,-S[0]-.4);q.add(dark)}},   // the hollow tree is open at the back
+      if(reg==='d'){const dark=new THREE.Mesh(new THREE.PlaneGeometry(3.4,4.2),seeThrough(new THREE.MeshLambertMaterial({color:'#000',emissive:'#0b0612',side:THREE.DoubleSide})));dark.position.set(0,2.1,-S[0]-.4);q.add(dark)}},   // the hollow tree is open at the back. It thins out like the tree, or it hides a student who stands on its other side
     tower(g,x,z){const rot=turned(x,z,4.2,6.6,6.6),q=new THREE.Group();q.rotation.y=rot;g.add(q);later(x,z,()=>{const m=bit('pc-tower',{glow:.18});m.position.set(0,-.05,-4.2);q.add(m)});A.solidC(x-4.2*Math.sin(rot),z-4.2*Math.cos(rot),3.2)},
     // what stands round a boss. Gives the way the boss looks
     lair(g,reg,x,z){const L=LAIRS[reg],rot=(L.way-180)*Math.PI/180,c=Math.cos(rot),s=Math.sin(rot);

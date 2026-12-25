@@ -9,14 +9,14 @@
    a workbench here, which opens the crafting screen; the scene
    that plays there is in realm-forge.js.
    ============================================================ */
-import {inTurn} from './realm-light.js?v=202612251400';
+import {inTurn} from './realm-light.js?v=202612251223';
 import * as THREE from './three.module.min.js';
-import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612251400';
-import {makeForge} from './realm-forge.js?v=202612251400';
-import {signPost} from './realm-village.js?v=202612251400';
-import {readRooms} from './realm-rooms.js?v=202612251400';
-import {makeCook} from './realm-cook.js?v=202612251400';
-import {makeMateWork} from './realm-matework.js?v=202612251400';
+import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612251223';
+import {makeForge} from './realm-forge.js?v=202612251223';
+import {signPost} from './realm-village.js?v=202612251223';
+import {readRooms} from './realm-rooms.js?v=202612251223';
+import {makeCook} from './realm-cook.js?v=202612251223';
+import {makeMateWork} from './realm-matework.js?v=202612251223';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),UP=V(0,1,0);
 export const TALL=1.65;            // how tall the student stands
 const BACK=30*60*1000;             // how long things stay cut down
@@ -101,7 +101,8 @@ export function makeGather(A){
   function chips(at,color,n,pow,size=.05){const m=chipM[color]||(chipM[color]=L(color,{flatShading:true}));for(let i=0;i<n&&bits.length<90;i++){const q=new THREE.Mesh(chipG,m);q.scale.setScalar(size*(.6+Math.random()*.8));q.position.copy(at);scene.add(q);bits.push({m:q,s:q.scale.x,y:heightAt(at.x,at.z)+.03,v:V((Math.random()-.5)*pow,Math.random()*pow*.9+.6,(Math.random()-.5)*pow),life:.9+Math.random()*.5,w:Math.random()*9})}}
   const hud=document.querySelector('.hud'),el=(tag,id)=>{const e=document.createElement(tag);e.id=id;hud.append(e);return e},ring=el('div','gring'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;ring.innerHTML='<i></i><b></b>';
   const onScreen=p=>{const q=p.clone().project(camera);return[(q.x+1)/2*innerWidth,(1-q.y)/2*innerHeight]};
-  function float(at,text,big){const e=document.createElement('div'),[x,y]=onScreen(at);e.className='gfly';e.textContent=text;if(big){e.style.color=big;e.style.fontSize='34px'}hud.append(e);   // big: a colour, for the name of a rarity
+  function float(at,text,big){const e=document.createElement('div'),[X,y]=onScreen(at);e.className='gfly';e.textContent=text;if(big){e.style.color=big;e.style.fontSize='34px'}hud.append(e);   // big: a colour, for the name of a rarity
+    const half=e.offsetWidth/2+8,x=clamp(X,half,Math.max(half,innerWidth-half));   // never past the edge of a phone
     e.animate([{transform:`translate(${x}px,${y}px) translate(-50%,0)`,opacity:1},...(big?[{opacity:1,offset:.65}]:[]),{transform:`translate(${x}px,${y-(still?0:64)}px) translate(-50%,0)`,opacity:0}],{duration:big?2100:1300,easing:'ease-out'}).onfinish=()=>e.remove()}
 
   /* ---------- plants ---------- */
@@ -303,6 +304,7 @@ export function makeGather(A){
   function guide(want){const[go,reg='g',ore]=want.split(':');
     if(go==='fight'){const lv=(A.data().story||{}).lv||99;let w=null,d=1e9,soon=null,left=1e9,hard=q=>q.lv>lv+1;for(const q of A.wild){if(q.r!==reg||q.off||ore&&!ore.split(',').includes(q.m.id))continue;const M=A.monAt(q.key);if(M.rest){if(!soon||hard(q)<hard(soon)||hard(q)===hard(soon)&&M.back<left){left=M.back;soon=q}continue}const l=Math.hypot(q.x-me.x,q.z-me.z)+(A.bossBy(q.x,q.z)?1e4:0)+Math.max(0,q.lv-lv-1)*1e3;if(l<d){d=l;w=q}}if(w&&!(hard(w)&&soon&&!hard(soon)))return[w.x,w.z,0,hard(w)?w.lv:0];return soon?[soon.hx,soon.hz,left,hard(soon)?soon.lv:0]:null}
     if(go==='bench'||go==='fire'){const L=go==='bench'?benches:cook.fires,b=L.find(b=>b.node[0]===reg)||(want==='fire'?L[0]:null);return!b?null:within(b)?[b.x,b.z]:[b.q.dx,b.q.dz]}   // to the door first, then to the place in the room
+    if(go==='stand'){const far=b=>Math.hypot(b.q.dx-me.x,b.q.dz-me.z),b=stands.filter(b=>b.q&&b.node[0]===reg).sort((a,b)=>far(a)-far(b))[0];return!b?null:within(b)?[b.x,b.z]:[b.q.dx,b.q.dz]}   // the nearest one of the land, in the same way
     let best=null,bd=1e9;for(const t of things)if(t.job===go&&t.reg===reg&&(!ore||matOf(t)===ore)&&!down.has(t.id)){const d=Math.hypot(t.x-me.x,t.z-me.z)+(t.o.plain?25:0);if(d<bd){bd=d;best=t}}
     if(led&&led.job===go&&led.reg===reg&&(!ore||matOf(led)===ore)&&!down.has(led.id)&&Math.hypot(led.x-me.x,led.z-me.z)<bd*1.4+2)best=led;led=best;return best?[best.x,best.z]:null}
   // what a villager needs to do the same work (realm-workers.js). They get no goods, and nothing of it is saved with a student
@@ -367,8 +369,9 @@ export function makeGather(A){
       if(job==='pick'&&w>.5&&lastPose&&lastPose.p>2.5&&lastPose.p<3.92){sprig=sprigOf(lastPose.reg);const a=me.yaw,p=lastPose.p,k=p>3.4?Math.max(0,1-(p-3.4)/.5):1;sprig.visible=true;sprig.position.copy(r.fist(pk.left?'Left':'Right'));sprig.scale.setScalar(.55+.45*k);sprig.quaternion.setFromUnitVectors(UP,V(Math.sin(a)*.8*(2*k-1),.9*k+.12,Math.cos(a)*.8*(2*k-1)).normalize())}
       for(const[id,b]of plants){if(b.grow<1){b.grow=Math.min(1,b.grow+dt*.8);b.g.scale.setScalar(b.s*b.grow);if(b.grow===1)setProp(id,false)}if(b.kick>0)b.kick=Math.max(0,b.kick-dt*2.2);const on=work&&work.t.id===id&&work.st==='work';if(!on&&!b.live&&!b.kick&&!b.tug)continue;const a=b.kick>0?.17*b.kick*b.kick*Math.cos((1-b.kick)*19):b.tug,ka=b.ka-b.g.rotation.y;b.in_.quaternion.setFromAxisAngle(V(Math.cos(ka),0,-Math.sin(ka)),-a);rustle(b,dt,on&&w>.5?['Left','Right'].map(k=>r.fist(k)):null)}},
     // after the student has moved: the button, the ring, the camera and everything that is falling
-    after(dt){life(dt);look();showStations();if(R)forge.after(dt,R.r);
+    after(dt){life(dt);look();showStations();document.body.classList.toggle('working',!!work);if(R)forge.after(dt,R.r);
       camK=lerp(camK,work?1:linger?.55:0,1-Math.exp(-dt*(work?2.6:3.4)));if(camK<.002)camK=0;
       if(work&&!A.dragging()){const c=A.camYaw;A.camYaw=c+wrap(work.sp.yaw+Math.PI+work.side-c)*Math.min(1,dt*2.5)}
-      if(work&&work.st==='work'){const b=beat(),t=work.t,k=clamp(-b.t/b.lead,0,1),[x,y]=onScreen(V(t.x,me.g.position.y+(t.job==='pick'?1.5:1.95),t.z)),on=b.t>=-b.lead;if(!on)ring.className='';else if(work.shut!==b.k)ring.className='on';ring.style.transform=`translate(${x}px,${y}px)`;ring.lastChild.style.transform=`scale(${(1+k*1.3).toFixed(3)})`}else if(ring.className&&!forge.on)ring.className=''}};
+      if(work&&work.st==='work'){const b=beat(),t=work.t,k=clamp(-b.t/b.lead,0,1),[x,y]=onScreen(V(t.x,me.g.position.y+(t.job==='pick'?1.5:1.95),t.z)),on=b.t>=-b.lead,narrow=innerWidth<=600;if(!on)ring.className='';else if(work.shut!==b.k)ring.className='on';ring.style.transform=`translate(${clamp(x,60,innerWidth-(narrow?130:60))}px,${Math.max(y,60)}px)`;ring.lastChild.style.transform=`scale(${(1+k*1.3).toFixed(3)})`}   // a wide rock's middle can lie past the edge of an upright phone. At the right the counter of what was gathered has its place
+      else if(ring.className&&!forge.on)ring.className=''}};
   return api}

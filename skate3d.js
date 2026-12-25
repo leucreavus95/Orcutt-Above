@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Half-Pipe Heroes. What happens in the game is decided in skate-rules.js; this draws it. */
-import * as P from './play-kit.js?v=202612251400';
-import * as Y from './play-yard.js?v=202612251400';
-import {newGame,pipe,FLAT,RAD,EDGE,LIP,MID,HEARTS,POWERS,FOES,TAU,bot,SKILL} from './skate-rules.js?v=202612251400';
+import * as P from './play-kit.js?v=202612251223';
+import * as Y from './play-yard.js?v=202612251223';
+import {newGame,pipe,FLAT,RAD,EDGE,LIP,MID,HEARTS,POWERS,FOES,TAU,bot,SKILL} from './skate-rules.js?v=202612251223';
 const {THREE,V,clamp,mix,ease,PI,noise,scene,part,box,rod,slab,mesh,solid,shiny,puff,burst,sound,tone,hiss,say,pop,teach,men,kid,wear,run,K,SIZE,$}=P;
 const DEEP=3.2,BACK=-DEEP;// the pipe goes from z 1.6 back to z -3.2, the skater rides at z 0
 
@@ -39,7 +39,8 @@ const UP=V(0,1,0),ZED=V(0,0,1),qa=new THREE.Quaternion(),qb=new THREE.Quaternion
 /* The skater stands sideways on the board and looks at us. The whole student is turned with the pipe (roll) and round his own middle (spin). */
 function rider(q,m,G,dt,t){const down=m.down>0,fall=down?ease(clamp((1.7-m.down)/.22))*ease(clamp(m.down/.4)):0;q.at.visible=true;q.at.scale.setScalar(1);
   const crouch=P.near(q,'low',P.title?.25:m.air?(m.hold?1:Math.abs(m.wt)>2||Math.abs(m.ws)>2?.62:.35):down?.4:Math.abs(m.s)>FLAT*.7&&m.v*m.s>0?.85:.4,m.air?13:9,dt);
-  const roll=m.air?m.up+m.turn:m.up,spin=m.air?m.spin:0;qa.setFromAxisAngle(ZED,roll);qb.setFromAxisAngle(UP,spin);
+  if(m.air){q.spun=m.spin;q.rolled=m.turn}else for(const k of['spun','rolled']){let a=q[k]||0;a=Math.atan2(Math.sin(a),Math.cos(a));q[k]=down?0:a-clamp(a,-dt*13,dt*13)}
+  const roll=m.up+(q.rolled||0),spin=q.spun||0;qa.setFromAxisAngle(ZED,roll);qb.setFromAxisAngle(UP,spin);
   // in the air everything turns round the middle of the body
   let x=m.x,y=m.y;if(m.air){const d=.12+.0*m.side;const c=.72;x=m.x-Math.sin(m.up)*c+Math.sin(roll)*c-m.side*d*Math.sin(Math.PI*clamp(m.at/m.T));y=m.y+Math.cos(m.up)*c-Math.cos(roll)*c}
   q.at.rotation.set(0,0,0);q.at.quaternion.copy(qa).multiply(qb);q.at.position.set(x,y,0);board.position.copy(q.at.position);board.quaternion.copy(q.at.quaternion);

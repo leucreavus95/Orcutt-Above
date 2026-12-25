@@ -248,7 +248,7 @@ const RL_ROSTER=[
      sk:[rlSk('Hooked Jab',{m:3.4,fx:[['atbDown',10,40]]}),
          rlSk('Snare Toss',{cd:3,m:1.8,fx:[['strip',1],['snare',3,85]]}),
          rlSk('Bog Sweep',{cd:4,tg:'eA',m:1.5,vsSnare:.6,fx:[['slow',2,55]]})]}},
-  // Corvin, the raven hex-scribe (chibi art). LEGENDARY. A curse-writer: Quillshot fires an inked quill
+  // Corvin, the raven hex-scribe. LEGENDARY. A curse-writer who swings a quill as tall as he is in both hands: Quillshot is one huge stroke of ink
   // that Marks, Binding Script wraps one enemy in runes that Seal their skills and sap their ATK, and
   // Blackwing Sigils hexes every enemy with feather-sigils that Mark them and break their DEF.
   {id:'raven',col:{c:'#7a3a5a',l:'#f3e2c8',d:'#1a0e14'},vp:['#fff3dc','#e8c99a','#b9875a','#3a1a2a'],
@@ -352,7 +352,7 @@ const RL_ROSTER=[
    old paintings are concept art, kept outside the repository. To bring one in,
    add its models (CHAMP in realm-fig3d.js, MODELS in realm3d.html), its card pictures (art/3d) and its id here; students
    who had it get it back by themselves (rlShelve). */
-const RL_CARD3D=new Set(['fox','turtle','ram','moth','tree','ice','mole','bell','thun','wick','beav','crab','lynx','glass','phx','crane','tort','bug','bas','shroom','herb','stag','lance','med','pan','sal']);
+const RL_CARD3D=new Set(['fox','turtle','ram','moth','tree','ice','mole','bell','thun','wick','beav','crab','lynx','glass','phx','crane','tort','bug','bas','shroom','herb','stag','lance','med','pan','sal','raven']);
 RL_EL.any={n:'Star',c:'#ffd96a',d:'#8a6a00',l:'#fff6c9',beats:null};
 (function(){
   for(const R of RL_ROSTER){
