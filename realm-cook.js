@@ -6,7 +6,7 @@
    the meal out, and the site says what it does (B.served).
    It has the same shape as the crafting scene in realm-forge.js.
    ============================================================ */
-import {makeFire} from './realm-fire.js?v=202612250521';
+import {makeFire} from './realm-fire.js?v=202612250635';
 import * as THREE from './three.module.min.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),soft=(a,b,v)=>ease(clamp((v-a)/(b-a),0,1));
 const FIRST=1.1,LOOP=1.5,GOOD=[-.26,.14],LEAD=.85,LAY=1.35,LIFT=1.5,NEED=3;   // one stir is one turn around the pot
@@ -74,12 +74,15 @@ export function makeCook(A,K){
   // n: how many meals came out
   function finish(n){if(!F||F.st==='lift'||F.st==='show')return;if(F.st==='go'){me.x=F.spot.x;me.z=F.spot.z}F.mix=1;F.st='lift';F.t=0;for(let i=0;i<Math.max(1,Math.min(2,n));i++){const d=DISH[F.o.meal](F.o.c);d.scale.setScalar(.01);scene.add(d);F.dish.push(d)}puff(F.at,9,'#fff1d8',.45)}
 
+  // straight on to step `to`, for a classmate's work that is seen from its middle on (realm-matework.js)
+  function jump(to){if(!F)return;drops.splice(0).forEach(d=>scene.remove(d.q));F.s=F.t=0;if(to==='work')F.st='work';else{F.hit=NEED;F.mix=1;F.st='ask'}}
+
   // stirring: the right hand circles over the pot, the left one rests near the belt. a: where in the turn
   const stir=(a,big=1)=>({left:V(.125,.43,.13),right:V(-.045+Math.sin(a)*.05*big,(F.at.y-me.g.position.y)/TALL+.145,.275+Math.cos(a)*.045*big),hips:Math.sin(a)*.03,chest:Math.sin(a)*.06-.05,lean:.13+Math.cos(a)*.03,dip:.015,shift:.01,head:.24});
   const reachOut=(q,y,wide=.1)=>({left:V(wide,lerp(.4,y,q),lerp(.12,.29,q)),right:V(-wide,lerp(.4,y,q),lerp(.12,.29,q)),hips:0,chest:0,lean:.16*q,dip:.02,shift:0,head:.2*q});
   const turnOf=s=>(s-FIRST)/LOOP*Math.PI*2;
 
-  return{fires,model,get on(){return!!F},get st(){return F&&F.st},get state(){return F},start,finish,press,end,DISH,get k(){return k},focus,get fading(){return w>.02},
+  return{fires,model,get on(){return!!F},get st(){return F&&F.st},get state(){return F},start,finish,press,end,jump,DISH,get k(){return k},focus,get fading(){return w>.02},
     get sp(){return F&&F.spot},get side(){return 1},
     drive(dt,il){if(!F)return null;const f=F;f.t+=dt;if(A.maze()){end();return null}
       if((f.st==='ask'||f.st==='show')&&il>.25){end();return null}   // left it in the pot: it is still there next time

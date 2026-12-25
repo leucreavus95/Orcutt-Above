@@ -19,7 +19,7 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {MeshoptDecoder} from './three-meshopt.js';
-import {sample,place} from './realm-moves.js?v=202612250521';
+import {sample,place} from './realm-moves.js?v=202612250635';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),soft=(a,b,v)=>ease(clamp((v-a)/(b-a),0,1));
 const RAR=['#e8e8ee','#4aa8ff','#b970ff','#ff8a1f'];
 const HEAD=.205,TIP=.2;   // how far up the handle the hammer's head sits. Longer, and the hands end so close to the chest at the blow that the arms come through the sleeves. TIP: how far the head leans forward on it, so the face comes down flatter
@@ -280,7 +280,14 @@ export function makeForge(A,K){
   function water(){const f=F,q=f.t-DIP,P=f.P;if(q>0&&!f.wet){f.wet=1;const g=f.good,top=V(f.at.x,f.b.tub.y+.62,f.at.z);if(g){f.extra++;K.float(top.clone().add(V(0,.75,0)),'Perfect!')}if(A.sound)A.sound('quench',g,0);steam(top,g?24:12);spark(top,g?16:8,1.5,glowOf('#8fdcff'))}
     if(f.wet&&q<1&&Math.random()<.35)steam(V(f.at.x,f.b.tub.y+.62,f.at.z),1);if(q>1.75)go('bench','tap')}
 
-  return{get on(){return!!F},get st(){return F&&F.st},get state(){return F},start,finish,press,end,get zoom(){return zoom},get k(){return k},focus,
+  // straight on to step `to`, for a classmate's work that is seen from its middle on (realm-matework.js)
+  function jump(to){const f=F;if(!f)return;const P=f.P,sew=f.o.sew,past=/bend|cool|set|tap/.test(to);drops.splice(0).forEach(d=>scene.remove(d.q));P.g.visible=true;P.heat=sew||past?0:.6;f.hit=past?f.need:0;f.tap=f.over=0;
+    if(P.scrap&&to!=='cut')P.scrap.t=9;if(to==='tap')f.wet=1;
+    if(to==='ask'||!f.way&&to!=='work'){P.show=P.want=1;f.st='ask';f.t=0;return}
+    P.show=P.want={fold:1/3,bend:1/3,cool:2/3,work:!f.way?0:sew?2/3:P.cast?1/3:0,set:sew?.85:.5,tap:sew?.85:2/3}[to]||0;
+    if(f.way)go(to==='heat'?'fire':to==='cool'?'tub':'bench',to);else{f.st='work';f.s=f.t=0;f.aim=1}}
+
+  return{get on(){return!!F},get st(){return F&&F.st},get state(){return F},start,finish,press,end,jump,get zoom(){return zoom},get k(){return k},focus,
     get sp(){return F&&F.spot},get side(){return 1},
     drive(dt,il){if(!F)return null;const f=F;f.t+=dt;if(A.maze()){end();return null}
       if((f.st==='ask'||f.st==='show')&&il>.25){end();return null}   // left it on the bench: it is still there next time
