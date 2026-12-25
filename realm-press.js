@@ -20,18 +20,20 @@ const css=document.createElement('style');css.textContent=`
 .rlx-l i{position:absolute;inset:0;background:radial-gradient(circle at var(--x) var(--y),rgba(255,255,255,.85),rgba(255,236,170,.45) 45%,rgba(255,226,122,.18));opacity:0}`;
 document.head.appendChild(css);
 /* ---------- the sounds: real recordings (sources: sounds/list.md in the project's folder) ----------
-   Only the site's page plays them, the worlds inside it ask it to. They follow the speaker button, the Sound slider and the teacher's switch. */
-const SND={click:['ui-click',.8],pay:['coin-out',1],get:['coin-in',1]},ver=site&&document.currentScript?new URL(document.currentScript.src).search:'';
-const raw={},buf={};let ctx=null,nap=0;
-if(site)for(const k in SND)raw[k]=fetch('audio/sfx/'+SND[k][0]+'.mp3'+ver).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
-async function ring(k,wait=0){const v=typeof rlSoundNow==='function'?rlSoundNow():0;if(!v||document.hidden)return;const t0=performance.now();
+   Only the site's page plays them, the worlds inside it ask it to. They follow the speaker button, the Sound slider and the teacher's switch.
+   In a battle a skill and a target have their own sounds, much quieter than the blows (Albert). realm-ui.js plays them, so the keys Q, W and E sound too. */
+const SND={click:['ui-click',.8],skill:['ui-skill',.3],target:['ui-target',.38],pay:['coin-out',1],get:['coin-in',1]},ver=((document.currentScript||{}).src||'').split('?')[1]||'';
+let raw={},buf={},ctx=null,nap=0,ai=null;
+const load=()=>{if(ai===rlAiSounds())return;ai=rlAiSounds();raw={};buf={};for(const k in SND)raw[k]=rlSfxBytes(SND[k][0],ver).catch(()=>null)};   // again when another student is looking
+if(site)load();
+async function ring(k,wait=0){const v=typeof rlSoundNow==='function'?rlSoundNow():0;if(!v||document.hidden)return;const t0=performance.now();load();
   try{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});clearTimeout(nap);nap=setTimeout(()=>ctx.suspend(),20000);   // the audio engine sleeps when nobody presses anything
     if(ctx.state!=='running')await ctx.resume();
-    if(!buf[k]){const a=await raw[k];if(!a)return;buf[k]=buf[k]||await ctx.decodeAudioData(a.slice(0))}
+    const B=buf;if(!B[k]){const a=await raw[k];if(!a)return;B[k]=B[k]||await ctx.decodeAudioData(a.slice(0))}
     if(performance.now()-t0>300)return;   // too late to belong to the press
-    const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=buf[k];s.playbackRate.value=.96+Math.random()*.08;g.gain.value=v*v*SND[k][1];s.connect(g);g.connect(ctx.destination);s.start(ctx.currentTime+wait)}catch(e){}}
-const tap=b=>{if(!site)try{parent.rlPressTap&&parent.rlPressTap()}catch(e){}else if(b.dataset.a==='rlSound')setTimeout(ring,0,'click');else ring('click')};   // the speaker button first turns the sound off or on
-if(site)window.rlPressTap=()=>{if(here())ring('click')};
+    const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=B[k];s.playbackRate.value=.96+Math.random()*.08;g.gain.value=v*v*SND[k][1];s.connect(g);g.connect(ctx.destination);s.start(ctx.currentTime+wait)}catch(e){}}
+const tap=b=>{if(!site)try{parent.rlPressTap&&parent.rlPressTap()}catch(e){}else if(b.dataset.a==='rlSound')setTimeout(ring,0,'click');else if(b.dataset.a!=='rlbSkill')ring('click')};   // the speaker button first turns the sound off or on
+if(site)window.rlPressTap=(k='click')=>{if(here())ring(k)};
 let down=null;
 const up=()=>{if(down){down.classList.remove('rlx-dn');down=null}};
 addEventListener('pointerdown',e=>{up();if(e.button||!here())return;const b=btn(e);if(!b)return;

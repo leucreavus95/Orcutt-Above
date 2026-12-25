@@ -432,6 +432,8 @@ html:has(#rlb){overflow:hidden}
 .rlb .rlb-chips{gap:3px 4px;max-width:calc(var(--c)*4 + 12px)}.rlb .rlb-chips.many{gap:3px;max-width:calc(var(--c)*5 + 12px)}.rlb .rlb-chips .rlb-fx i{font-size:9.5px;line-height:10px;min-width:10px;padding:0 1px;right:-4px}
 .rlb-mh .rl-kicker{letter-spacing:.04em}.rlb-mathov.sheet .q{padding:12px}.rlb-mathov .rlb-verdict{font-size:18px}.rlb .rlb-hint.wide{justify-content:center}.rlb-clock span{display:none}}
 @media(max-width:700px) and (min-height:501px){
+/* the four stand about 80px apart: three icons in a row, more go on top, so it stays clear whose they are */
+.rlb .rlb-chips{max-width:calc(var(--c)*3 + 8px)}.rlb .rlb-chips.many{--c:18px;max-width:calc(var(--c)*3 + 6px)}
 /* the description of a skill stands above the whole panel, not over the points */
 .rlb .rlb-sk .tip{bottom:calc(100% + 88px)}.rlb .rlb-sk.ic{padding:8px 4px 7px;min-height:78px}.rlb .rlb-sk b{font-size:13px}.rlb .rlb-sk .st{font-size:12px;align-self:center}.rlb .rlb-sk .rl-skfx{top:6px;right:5px;bottom:auto}
 .rlb .rlb-top .row{gap:6px}.rlb .rlb-order{top:92px}.rlb .tw-chips{top:140px}

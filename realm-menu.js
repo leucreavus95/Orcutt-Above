@@ -42,9 +42,9 @@ function rlMapCard(s,p){const N=rlNext(p),n=RL_N[rlUI().pick],K={town:'Village',
   return`<div class="rlm-place"><p class="rl-kicker">${vis?K[n.t]:'Not explored yet'}${!vis||!done?'':back?rlRetaken(p)===n.id?' · taken back':' · monsters are back':' · done'}</p><h3>${vis?esc(n.n):'Unknown place'}</h3><p class="muted">${esc(reg.n)}${lv?' · Level '+lv:''}</p>
    ${n.id===N.at&&!N.look?`<p>${esc(N.d)}</p>`:''}${way?`<button class="btn pri" data-a="rlGo" data-v="${n.id}">Travel here</button>`:`<p class="muted">${!open?`Sealed. First beat ${reg.req.map(id=>esc(RL_N[id].boss[2])).join(' and ')}.`:n.t==='town'&&(vis||p.seen[n.id])?'Walk here once to unlock travel.':'Walk here.'}</p>${near?`<button class="btn" data-a="rlGo" data-v="${near.id}">Travel to ${esc(near.n)}</button>`:''}`}</div>`}
 
-function rlMenuOpen(id){const R=rlUI();if(R.b||rlPaused()||id!=='menu'&&!RL_MENUS[id])return;if(id==='map'&&!rl3dOn())id='world';
+function rlMenuOpen(id){const R=rlUI();if(R.b||rlPaused()||id!=='menu'&&!RL_MENUS[id])return;R.upd=null;if(id==='map'&&!rl3dOn())id='world';
   Object.assign(R,{v:id,hero:null,modal:null});if(id==='map')R.pick=R.node=null;render()}
-function rlMenuClose(){const R=rlUI();Object.assign(R,{v:'world',hero:null,modal:null});render()}
+function rlMenuClose(){const R=rlUI();Object.assign(R,{v:'world',hero:null,modal:null,upd:null});render()}
 
 /* ---------- the world's sound: kept on this device. The teacher can turn it off for everyone ---------- */
 const RLSO=(()=>{let o={on:true,v:60,m:50,s:100};try{o={...o,...JSON.parse(localStorage.getItem('rl-sound')||'{}')}}catch(e){}return o})();
@@ -140,7 +140,7 @@ body:has(.rlb) .toast:not(:has(button)){top:64px;bottom:auto;pointer-events:none
 .rlm kbd,.rlm-hud kbd{font:700 11px/1 system-ui,sans-serif;color:#cfc6e6;border:1px solid rgba(255,255,255,.22);border-radius:5px;padding:3px 5px;background:rgba(255,255,255,.06)}
 .rlm-dot{position:absolute;top:-4px;right:-4px;width:12px;height:12px;border-radius:50%;background:#ff5a4f;border:2px solid #12101e;box-sizing:border-box}
 .rlm-hud .rl-pill{background:rgba(18,16,30,.86);height:40px;box-sizing:border-box}
-.rlm-track{position:absolute;right:12px;top:60px;max-width:min(270px,60vw)}
+.rlm-track{position:absolute;right:12px;top:60px;max-width:min(270px,60vw)}@media(max-height:460px){body.rl-clue .rlm-track{visibility:hidden}}
 .rlm-team{position:absolute;left:12px;bottom:12px;display:flex;gap:8px}
 .rlm-face{position:relative;width:54px;padding:0;border:0;background:none;color:#fff;cursor:pointer}.rlm-face .rl-pframe{border-radius:12px}.rlm-face:hover .rl-pframe{filter:brightness(1.15)}
 .rlm-face .num{position:absolute;right:-3px;bottom:-3px;min-width:18px;padding:3px 4px;border-radius:7px;background:#12101e;font:800 12px/1 system-ui,sans-serif;text-align:center;box-sizing:border-box}
@@ -163,7 +163,11 @@ body:has(.rlb) .toast:not(:has(button)){top:64px;bottom:auto;pointer-events:none
 .rlm-foot{margin-top:4px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .rlm-note{position:fixed;left:50%;top:62px;transform:translateX(-50%);z-index:46;max-width:min(560px,90vw);padding:10px 16px;border-radius:12px;background:#17352c;border:1px solid #38d39f;color:#fff;font-weight:700;box-shadow:0 10px 30px -8px #000;pointer-events:none;animation:rlmNote 5s forwards!important}@keyframes rlmNote{0%{opacity:0}6%,88%{opacity:1}100%{opacity:0;visibility:hidden}}
 @media(pointer:coarse){.rlm-hud kbd,.rlm kbd,.rlm-team{display:none}}
-@media(max-width:700px){.rlm{padding:0}.rlm-win,.rlm-win.m-menu{width:100%;height:100%;border-radius:0;border:0}.rlm-tiles{grid-template-columns:1fr 1fr}.rlm-h .rl-res,.rlm-main b,.rlm-hud kbd{display:none}.rlm-tl{gap:6px;left:8px}.rlm-tr{gap:6px;right:8px;top:58px;flex-direction:column}.rlm-tr.place{display:none}.rlm-hud .rl-res{flex-wrap:nowrap;gap:5px}.rlm-hud .rl-pill{padding:0 8px;font-size:13px;gap:4px}.rlm-hud .rl-pill .muted{display:none}.rlm-body{padding:14px 12px}.rlm-track{top:160px}.rlm-team{display:none}.rlm-place{right:10px;left:10px;top:auto;bottom:10px;width:auto}}
+@media(max-width:700px){.rlm{padding:0}.rlm-win,.rlm-win.m-menu{width:100%;height:100%;border-radius:0;border:0}.rlm-tiles{grid-template-columns:1fr 1fr}.rlm-h .rl-res,.rlm-main b,.rlm-hud kbd{display:none}.rlm-tl{gap:6px;left:8px}.rlm-tr{gap:6px;right:8px;top:58px;flex-direction:column}.rlm-tr.place{display:none}.rlm-hud .rl-res{flex-wrap:nowrap;gap:5px}.rlm-hud .rl-pill{padding:0 8px;font-size:13px;gap:4px}.rlm-hud .rl-pill .muted{display:none}.rlm-body{padding:14px 12px}.rlm-track{top:242px;right:8px;display:flex;flex-direction:column;align-items:flex-end}.rlm-tr:has(>:nth-child(5))~.rlm-track{top:288px}.rlm-team{display:none}.rlm-place{right:10px;left:10px;top:auto;bottom:10px;width:auto}}
+/* upright: the place's card under the goal box, and over a roaming boss's bar */
+@media(max-width:700px) and (min-height:481px){.rl3d-panel.rl3d-panel{top:152px;max-height:min(400px,calc(100% - 164px))}body .rl-npanel>.btn.pri:last-child{position:sticky;bottom:0;z-index:1;flex:none;box-shadow:0 12px 0 4px #191622,0 0 0 4px #191622}}
+/* held sideways: left of Jump and of the buttons */
+@media(max-height:480px) and (max-width:700px),(max-height:480px) and (pointer:coarse){.rlm-hud .rlm-tr~.rlm-track{top:60px;right:192px;display:flex;flex-direction:row;align-items:flex-start;gap:4px;max-width:none}body.rl-bossnear .rlm-hud .rlm-tr~.rlm-track{top:130px;right:210px}.rlm-track .rlt-food .rl-mi{width:24px;height:24px}.rlm-track .rlt-food span{font-size:12px}.rlm-track .rlt.rlt{width:auto;margin:0;padding:6px 9px}.rlm-track :is(.rlt-n,.rlt-h b,.rlt-h .rl-gtile,.rlt-f){display:none}.rlm-track .rlt-l{grid-template-columns:22px auto;gap:6px}.rlm-track .rlt-h{justify-content:flex-end;margin:0}.rlm-track .rlt-go{font-size:12px;max-width:120px}}
 @media(max-height:500px){.rlm{padding:6px}.rlm-h{padding:6px 10px}.rlm-h h2{font-size:20px}.rlm-tiles{grid-template-columns:repeat(3,1fr)}.rlm-tile{min-height:0;padding:10px;flex-direction:row;align-items:center}.rlm-body{padding:10px;gap:10px}.rlm-win.m-menu{height:auto}.rlm .rl-team{grid-template-columns:repeat(4,minmax(0,120px))}}
 /* A phone held sideways, for every window of the Realm: small headings, no empty edges, and the button that matters stays in sight.
    "body" in front, because the windows' own styles may come later. */

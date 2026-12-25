@@ -77,7 +77,7 @@ RL_MAZE.e6={n:'Magma Forge',todo:z=>z.open?'Find the great hammer':!z.lit?'Bring
     warden:{n:'The Forgemaster',lv:13,boss:1,m:[['drake','fire'],['wisp','fire'],['golem','fire']]}},
   act(p,z,act,arg,done){const hurt=v=>{for(const h of p.team)z.hp[h]=Math.max(.1,(z.hp[h]==null?1:z.hp[h])-v)},quiet=msg=>{rlSave(ui.sId);rl3dPush();return{ok:true,msg}};
     if(act==='verse'){z['v'+arg]=1;rlSave(ui.sId);rl3dPush();return{ok:true,msg:'“'+RL_MAZE.e6.notes(z)[arg]+'”',ms:7000}}
-    if(act==='burn'){hurt(.05);z.burnt=(z.burnt||0)+1;return quiet(z.burnt===1?'The fire throws you back and burns your team. Watch the vents before you move.':z.burnt===4?'Dot whispers: “Stop between two vents and wait. They never rest at the same time.”':'')}
+    if(act==='burn'){hurt(.05);z.burnt=(z.burnt||0)+1;return quiet(z.burnt===1?'The fire throws you back and burns your team. Watch the vents before you move.':z.burnt===4?rlDotSays('Stop between two vents and wait. They never rest at the same time.',1):'')}
     if(act==='pipe'){if(z.lit||!z.pipe.k[arg])return{ok:false};z.pipe.r[arg]=(z.pipe.r[arg]+1)%4;const F=rlPipeFlow(z.pipe);z.flow=F.on;z.turns=(z.turns||0)+1;
       if(F.out){z.lit=1;return done('Iron runs through the pipes. The gate lifts, and far away the wheels at the lake begin to hum.')}return quiet(z.turns===1?'The plate turns under your feet. Iron should come in on the left and leave on the right.':'')}
     if(act==='wheel'){if(!z.lit)return{ok:false,msg:'The wheel spins freely. Nothing runs through its pipe yet.'};const v=z.lava+RL_WHEEL[arg];if(v<0||v>2)return{ok:false,msg:v<0?'The lava is as low as it goes.':'The lava is as high as it goes.'};z.lava=v;
@@ -86,7 +86,7 @@ RL_MAZE.e6={n:'Magma Forge',todo:z=>z.open?'Find the great hammer':!z.lit?'Bring
     if(act==='jug'){const J=z.jug,s=z.sel;if(!z.k.cast)return{ok:false,msg:'Not with monsters this close.'};if(z.cast)return{ok:false};
       if(s==null){if(!J.v[arg])return{ok:false,msg:'It is empty.'};z.sel=arg;return quiet('Now walk to the vessel you want to pour into.')}
       z.sel=null;if(s===arg)return quiet('');const m=Math.min(J.v[s],J.size[arg]-J.v[arg]);if(!m)return quiet('That one is already full.');J.v[s]-=m;J.v[arg]+=m;z.pours=(z.pours||0)+1;
-      return quiet(z.pours===12?'Dot whispers: “Fill the small one from the middle one. What stays behind is a new number.”':'')}
+      return quiet(z.pours===12?rlDotSays('Fill the small one from the middle one. What stays behind is a new number.',1):'')}
     if(act==='fill'){const J=z.jug;if(!z.mould)return{ok:false,msg:'A bench with a hollow the size of a mould. Somebody has taken it out.'};if(z.cast)return{ok:false};
       if(J.v.includes(J.goal)){z.cast=1;z.sel=null;return done('Exactly '+J.goal+' measures. The iron sets, and you hold the forge key. It fits the gate at the far side of the lake.')}
       J.v=[J.size[0],0,0];z.sel=null;hurt(.08);return done('No vessel holds exactly '+J.goal+'. The iron spits and burns your team, and you melt it down again.')}
@@ -143,7 +143,7 @@ function rlDuel(p){const s=S(ui.sId),T=rlTeamUnits(p),lv=rlTeamLv(p),pick=['atk'
   const gain=k=>T.reduce((a,u)=>a+u.stats[k]/rlBaseStats(u.id,p.heroes[u.id].lv,p.heroes[u.id].st)[k],0)/T.length,G={hp:gain('hp'),atk:gain('atk'),def:gain('def')};
   const foes=pick.slice(0,Math.max(1,T.length)).map(h=>{const b=rlBaseStats(h.id,lv,1);return{...rlHeroUnit(null,h.id,{...b,hp:Math.round(b.hp*G.hp*.95),atk:rlR1(b.atk*G.atk*.9),def:rlR1(b.def*G.def)}),lv}});
   rlStartBattle(s,p,{lv,kind:'battle',side:'duel',reg:'e',xpx:.8,title:'Jory’s champions',el:'fire',...(rlJoryAt(p,rlSt(p))==='a2'?{stage:'archive'}:{}),loseNote:'Jory shrugs. “Come back when you like.”'},T,[foes])}
-RL_ENDS.duel=(p,st,won)=>{if(!won)return;(st.side.duel||(st.side.duel={})).done=1;rlScene('duelwin');rlSidePay(p,'duel')};
+RL_ENDS.duel=(p,st,won)=>{if(!won){rlVoiceSay('jory','Come back when you like.');return}(st.side.duel||(st.side.duel={})).done=1;rlScene('duelwin');rlSidePay(p,'duel')};
 
 /* ---------- the Pyre Colossus ----------
    He pulls up a molten shell. If it still stands two of his turns later he brings the mountain down on the whole team; if it is

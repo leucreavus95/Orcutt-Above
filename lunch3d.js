@@ -3,9 +3,10 @@
    The camera stands at one of the four stations. Only what that station shows is drawn, so classmates cost nothing while you cook. */
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
-import {makeStudent} from './student3d.js?v=202612250241';
-import * as K from './rumble-pose.js?v=202612250241';
-import {newGame,STATIONS,SAUCES,TOPS,SIDES,BAKES,BURNT,RAW,SPOTS,HEARTS,PERKS,EDGE,covered,letter} from './lunch-rules.js?v=202612250241';
+import {makeStudent} from './student3d.js?v=202612250430';
+import {early,programs,breath,fetchLooks,lighter,nextStep} from './arcade-fast.js?v=202612250430';
+import * as K from './rumble-pose.js?v=202612250430';
+import {newGame,STATIONS,SAUCES,TOPS,SIDES,BAKES,BURNT,RAW,SPOTS,HEARTS,PERKS,EDGE,covered,letter} from './lunch-rules.js?v=202612250430';
 
 const QS=new URLSearchParams(location.search),HOST=(()=>{try{return parent!==window&&parent.__horde||null}catch(e){return null}})();
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*(3-2*t)},TAU=Math.PI*2;
@@ -161,7 +162,7 @@ const SKIN=['#f3c9a5','#e2ad82','#c98d5f','#a87047','#85512f','#5f3a24'],HAIRC=[
 const TOPSET=['tee','hoodie','polo','varsity','jersey','sweater'],LOWSET=['jeans','joggers','shorts','cargos'],HAIRSET=['A','B','D','F','G','H','J','M'],FACES='ABCDEF';
 const somebody=()=>{const c=any(PAINT);return{skin:any(SKIN),hair:any(HAIRSET),hairc:any(HAIRC),eyes:any(FACES),eyec:any(['#5a3a22','#3f7a4a','#3a6ea8']),brows:any(FACES),nose:any('ABCDEFGH'),mouth:any('BDF'),hat:null,eyewear:Math.random()<.2?{m:'round',c:{}}:null,extra:null,top:{m:any(TOPSET),c:{main:c,trim:c==='#ffffff'?'#ff5a4d':'#ffffff'}},bottom:{m:any(LOWSET),c:{main:any(['#2f4f80','#2a2d38','#5c6b70','#7a5a3a'])}},shoes:{m:'sneakers',c:{main:any(PAINT),sole:'#ffffff',lace:'#22242c'}}}};
 const HEAD={skin:'#c98d5f',hair:'B',hairc:'#8f8f98',eyes:'A',eyec:'#5a3a22',brows:'A',nose:'E',mouth:'B',hat:null,eyewear:{m:'round',c:{}},extra:{m:'bowtie',c:{main:'#d6452f'}},top:{m:'cardigan',c:{main:'#35406b',trim:'#ffc62e'}},bottom:{m:'jeans',c:{main:'#2a2d38'}},shoes:{m:'sneakers',c:{main:'#2a2d38',sole:'#ffffff',lace:'#2a2d38'}}};
-async function person(look){const st=await makeStudent();await st.set(look);st.root.scale.setScalar(SIZE);st.root.visible=false;scene.add(st.root);const tray=new THREE.Group();mesh(trayG,shiny,tray);tray.visible=false;st.root.add(tray);tray.scale.setScalar(1/SIZE);tray.position.set(0,.49,.27);return{st,tray,P:K.newPose(),A:K.newPose(),ph:0,mix:0,free:true,ready:true}}
+async function person(look){const st=await makeStudent();await st.set(look,breath);st.root.scale.setScalar(SIZE);st.root.visible=false;scene.add(st.root);const tray=new THREE.Group();mesh(trayG,shiny,tray);tray.visible=false;st.root.add(tray);tray.scale.setScalar(1/SIZE);tray.position.set(0,.49,.27);return{st,tray,P:K.newPose(),A:K.newPose(),ph:0,mix:0,free:true,ready:true}}
 /* The chef's apron is the front of the student's own shirt, a little larger, cut out in the shape of an apron. So it fits every shirt and moves with it.
    The hat stands on a white beanie, which presses any hairstyle in. */
 const apronM=new THREE.MeshStandardMaterial({color:'#ffffff',roughness:.8,side:THREE.DoubleSide});apronM.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float arm;varying float sleeve;varying vec3 at;').replace('#include <begin_vertex>','at=position;sleeve=arm;\n#include <begin_vertex>').replace('#include <project_vertex>','#include <project_vertex>\ngl_Position.z-=.0009*gl_Position.w;');s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float sleeve;varying vec3 at;').replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nfloat w=at.y>.6?.06:mix(.125,.06,smoothstep(.53,.6,at.y));bool bib=at.z>.0&&at.y<.645&&abs(at.x)<w;bool tie=at.y>.468&&at.y<.488&&abs(at.x)<.13;if(!bib&&!tie||sleeve>.5)discard;')
@@ -327,7 +328,7 @@ function people(dt,t){const line=station==='line'&&!title;for(const c of[...crow
     else{P=wait(c.P,t,c.s,f.mood);if(f.state==='ask')K.blend(P,point(c.A),.5+.5*Math.sin(t*3+c.s));c.mix+=((f.mood<.3?1:0)-c.mix)*(1-Math.exp(-dt*6));if(c.mix>.01)K.blend(P,impatient(c.A,t),c.mix)}
     if(line){show(c,P,x,z,turn,0)}}
   // someone who has left changes clothes and comes back as somebody else
-  for(const c of crowd)if(!c.free&&!G.folk.some(f=>f.body===c)){c.free=true;c.ready=false;c.st.set(somebody()).catch(()=>{}).then(()=>{plain(c);c.ready=true})}if(!G.folk.some(f=>f.body===boss))boss.free=true;
+  for(const c of crowd)if(!c.free&&!G.folk.some(f=>f.body===c)){c.free=true;c.ready=false;c.st.set(somebody(),breath).catch(()=>{}).then(()=>{plain(c);return programs(R,scene,camera,c.st.root)}).then(()=>{c.ready=true})}if(!G.folk.some(f=>f.body===boss))boss.free=true;
   // the chef
   const wr=G.writing;if(title){work(cook,t,Math.sin(t*1.3)*.35,-.6,1,0,KZ-.9);return}
   if(line){const x=wr&&!G.perks.buddy?spotX(wr.f.spot)+(wr.f.spot>2?.5:-.5):-(wide?2.5:1.95);cook.x=mix(cook.x??0,x,1-Math.exp(-dt*9));cook.ph=(cook.ph+dt*2.2)%1;const mv=Math.abs(x-cook.x);let P=wait(cook.P,t,0,1);if(wr&&!G.perks.buddy)P=write(cook.P,t);if(mv>.12)P=K.run(cook.P,{v:1.4,ph:cook.ph,t});show(cook,P,cook.x,-.82,mv>.12?Math.sign(x-cook.x)*Math.PI/2:0)}
@@ -357,11 +358,12 @@ function draw(dt,t){shake=Math.max(0,shake-dt);slide=Math.max(0,slide-dt);aim();
 
 /* ---------- keeping up on slow computers: extra sharpness and shadows go first, but the picture never gets coarser than the screen's own size ---------- */
 const DPR=devicePixelRatio||1,TIER=[[Math.min(2,DPR),1024],[Math.min(1.5,DPR),512],[Math.min(1.25,DPR),512],[Math.min(1,DPR),512],[Math.min(1,DPR),0]];let tier=0,times=[],first=0,settled=false;
-function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.castShadow!==s>0;R.setPixelRatio(p);sun.castShadow=s>0;if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize();if(lit&&G)for(let i=0;i<2;i++)R.render(scene,camera)}   // without shadows everything needs other shaders, and the student is missing from the first picture made with them
+function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.castShadow!==s>0;R.setPixelRatio(p);sun.castShadow=s>0;if(lit)noShade.back();if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize();if(lit&&G)for(let i=0;i<2;i++)R.render(scene,camera)}   // without shadows everything needs other shaders, and the student is missing from the first picture made with them
 function resize(){R.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/Math.max(1,innerHeight);wide=camera.aspect>.8;puffM.uniforms.h.value=innerHeight*R.getPixelRatio()/2/Math.tan(20*Math.PI/180);if(G)layBins(G.period?G.menu():{sauces:['red','green'],tops:['pep','mush','pepper'],sides:['milk','apple','cookie']})}
 addEventListener('resize',resize);
 // the middle one of 80 frames counts, so a short hitch changes nothing. If less detail does not make it faster (a 30 Hz screen, a battery saver), the sharp picture comes back
-function pace(ms){if(settled||title||paused||ms>200)return;times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];if(mid<=23){first=0;return}first||=mid;if(tier<TIER.length-1)return quality(tier+1);settled=true;if(mid>first*.85)quality(0)}
+const noShade=lighter(R,scene,camera,sun);
+function pace(ms){if(settled||title||paused||ms>200)return;noShade.step();times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];if(mid<=23){first=0;return}first||=mid;if(tier<TIER.length-1){noShade.ask();const to=nextStep(TIER,tier);return to<TIER.length-1||noShade.done?quality(to):0}settled=true;if(mid>first*.85)quality(0)}
 
 /* ---------- running ---------- */
 let was=0,left=0,clock=0,hold=false,auto=null;
@@ -372,12 +374,12 @@ function frame(n){requestAnimationFrame(frame);if(hold||!G||!cook)return;const m
 function pose(){const g=newGame();g.build=null;const t={id:0,num:0,order:{},f:{}};g.build={ticket:t,sauce:[1],cheese:[1],tops:[],cuts:[],sides:[],bake:4};return g}
 function begin(){title=false;audio();if(AC&&AC.state==='suspended')AC.resume();$('start').hidden=true;document.body.classList.add('live');for(const p of[...views.keys()])dropView(p);for(const c of crowd)c.free=true;if(boss)boss.free=true;puffs.length=crumbs.length=0;G=newGame();ovens.forEach((o,i)=>o.visible=i<3);cannon.visible=radio.visible=false;keepers.forEach(k=>k.visible=false);station='line';tool=null;press=null;orderAt=2;beat=0;lastGrade=0;$('grade').classList.remove('on');try{best=HOST?HOST.best||0:+localStorage.lunchBest||0}catch(e){best=0}
   for(const k in shown)delete shown[k];G.start();paused=false;$('paused').hidden=true;focus();was=performance.now()}
-(async()=>{try{mute(muted);const bar=v=>$('bar').style.width=v*100+'%';await document.fonts.load('40px Anton').catch(()=>{});photos();quality(0);bar(.15);
+(async()=>{try{mute(muted);fetchLooks([HOST&&HOST.look||LOOK,HEAD]);const bar=v=>$('bar').style.width=v*100+'%';await document.fonts.load('40px Anton').catch(()=>{});photos();early(R,scene,camera);quality(0);bar(.15);
     for(const k in bins){const t=bins[k].g.children[1];if(t.material.map){const n=SAUCES[k]?SAUCES[k].n:k==='cheese'?'Cheese':(TOPS[k]||SIDES[k]).n,m=tag(n);t.material=m.material}}
     const mine=(HOST&&HOST.look)||LOOK;cook=await person({...mine,hat:{m:'beanie',c:{main:'#ffffff',trim:'#ffffff'}}});chef(cook);bar(.4);boss=plain(await person(HEAD));boss.st.root.scale.setScalar(SIZE*1.14);bar(.55);for(let i=0;i<SPOTS;i++){crowd.push(plain(await person(somebody())));bar(.55+.08*(i+1))}
     G=pose();const p=G.build;for(let i=0;i<70;i++){const a=i*2.4,d=Math.sqrt(i/70)*.86;smear(p,'red',Math.cos(a)*d,Math.sin(a)*d,.2);smear(p,'cheese',Math.cos(a)*d,Math.sin(a)*d,.2)}for(let i=0;i<9;i++){const a=i*2.4,d=Math.sqrt(i/9)*.72;p.tops.push({k:['pep','mush','olive'][i%3],x:Math.cos(a)*d,y:Math.sin(a)*d,r:a,t:-9})}station='build';resize();
     // everything is drawn once now, so nothing has to be prepared in the middle of a lunch
-    cafe.visible=kitchen.visible=true;for(const c of[...crowd,boss])c.st.root.visible=true;R.compile(scene,camera);bar(1);draw(.016,0);requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent='Open the kitchen';$('load').hidden=true;$('go').focus()}
+    cafe.visible=kitchen.visible=true;for(const c of[...crowd,boss])c.st.root.visible=true;await programs(R,scene,camera);bar(1);draw(.016,0);requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent='Open the kitchen';$('load').hidden=true;$('go').focus()}
   catch(e){console.error(e);$('load').hidden=true;$('go').textContent='Try again';$('go').disabled=false;$('go').onclick=()=>location.reload()}})();
 // for the tests in tools/lunch: stop the clock and step it by hand
 if(QS.has('test'))window.LUNCH={THREE,showOvens:()=>ovens.forEach(o=>o.visible=true),people:()=>[cook,boss,...crowd],pointer:(x,y)=>{ptr={x,y,on:true}},get views(){return views},get G(){return G},begin,advance,go,quality,R,scene,camera,bins,onScreen,AT,TOP,KZ,PR,OVEN,spotX,get station(){return station},get tool(){return tool},set tool(v){tool=v},smear,hold:v=>{hold=v},set auto(f){auto=f},get tier(){return tier}};

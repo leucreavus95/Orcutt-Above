@@ -172,7 +172,7 @@ rlEncounter=function(id,o){const enc=_rlEncounter(id,o);if(id!=='g8')return enc;
   const w=enc.waves[1],boss=w.find(u=>u.boss);boss.stats={...boss.stats,hp:Math.round(boss.stats.hp*1.15),atk:rlR1(boss.stats.atk*1.15)};boss.rootHeal=.05;boss.warns=1;
   const root=()=>{const u=rlMonUnit('root','wind',enc.lv);u.inert=1;if(!axe)u.stats.hp*=3;return u};
   enc.waves[1]=[boss,root(),root()];return rlHardBoss(id,enc)};
-RL_MON.root={n:'Thornback’s root',m:[1.5,.1,.9,50],sk:[rlSk('Grip',{m:0})]};
+RL_MON.root={n:'Root',m:[1.5,.1,.9,50],sk:[rlSk('Grip',{m:0})]};
 // pictures of the root's 3D model, whole and broken
 CR_CACHE.root={box:[62,42,178,228],top:[120,44],art:'<g class="rl-root"><image class="on" href="models/realm/root-living.webp" x="13.500" y="21" width="213" height="230"/><image class="off" href="models/realm/root-broken.webp" x="13.500" y="21" width="213" height="230"/></g>'};
 
@@ -236,7 +236,8 @@ function rlNext(p){const st=rlSt(p),t=rlTut(p);
 /* ---------- people ----------
    Nobody stops the student: F starts every talk (Albert, Dec 23, 2026). The sign over a head says why to go there: ! a quest to start, ? one to turn in,
    and a speech bubble for anything else that is new. RL_SAYS[id]: what somebody says when no quest of theirs starts or ends. The bubble goes once that was heard. */
-const rlSays=(p,id,who)=>rlScene({talk:[[who||id,RL_SAYS[id](p,rlSt(p))]]});
+const RL_ALLSAVED='You saved every chapter we know of. ';   // its own line in the scene, so that it can be heard
+const rlSays=(p,id,who)=>{const t=RL_SAYS[id](p,rlSt(p)),w=who||id;rlScene({talk:t.startsWith(RL_ALLSAVED)?[[w,RL_ALLSAVED.trim()],[w,t.slice(RL_ALLSAVED.length)]]:[[w,t]]})};
 const rlMark=(ends,starts)=>ends?'?':starts?'!':'';
 const rlSaysKey=(p,id)=>{let h=7;for(const c of RL_SAYS[id](p,rlSt(p)).replace(/\d+/g,''))h=(h*31+c.charCodeAt(0))|0;return h};   // a count that changed is nothing new
 const rlHeard=(p,id)=>{const st=rlSt(p),h=st.heard||(st.heard={});if(!RL_SAYS[id])return;const k=rlSaysKey(p,id);if(h[id]!==k){h[id]=k;rlSave(ui.sId);rl3dPush()}};
@@ -277,7 +278,7 @@ function rlTouchDo(id){const s=S(ui.sId),p=P_(),st=rlSt(p),t=rlTut(p);if(rlUI().
   if(RL_TOUCH[id])return RL_TOUCH[id](p,st,s);
   if(/^sheep/.test(id)){const n=+id.slice(5);rlScene({talk:[['farmer','Is that the one? Watch how it eats, and look at its tail.']],opts:[['Yes, that is the wolf',()=>rlFoldFight(n===rlFoldWolf())],['No, let me look again',()=>{}]]});rlSceneShow();return{ok:true}}
   return{ok:false}}
-function rlOdette(p){const N=rlNext(p),st=rlSt(p);return st.main>=RL_MAIN.length?'You saved every chapter we know of. '+N.d:N.d}
+function rlOdette(p){const N=rlNext(p),st=rlSt(p);return st.main>=RL_MAIN.length?RL_ALLSAVED+N.d:N.d}
 function rlFoldFight(right){const s=S(ui.sId),p=P_(),w=rlMonUnit('wolf','fire',5,{elite:true,name:'Wolf in wool'}),m=()=>rlMonUnit('wolf','wind',4);
   rlStartBattle(s,p,{lv:5,kind:'elite',fold:1,reg:'g',title:right?'You found the wolf':'Wrong sheep! The wolf jumps first',el:'wind',loseNote:'The wolf hides among the sheep again.'},rlTeamUnits(p),[rlHarden([w,m()],RL_HARD.fold)],{first:right?'a':'e'})}
 
@@ -288,14 +289,14 @@ function rlMazeDo(id,act,arg){const p=P_(),z=rlMazeSt(p,id),done=m=>{rlSave(ui.s
   if(act==='verse'){const first=!z['v'+arg];z['v'+arg]=1;const t='“'+rlVerses(z.song)[arg]+'”';if(first){rlSave(ui.sId);rl3dPush()}return{ok:true,msg:t,ms:7000}}
   if(act==='turn'){if(z.free_black)return{ok:false};z.owl[arg]=(z.owl[arg]+1)%4;if(arg<3)z.owl[arg+1]=(z.owl[arg+1]+1)%4;z.turns=(z.turns||0)+1;
     if(z.owl.every(v=>!v)){z.free_black=1;return done('All four owls look at the feather. Its cage sinks into the floor.')}
-    rlSave(ui.sId);rl3dPush();return{ok:true,msg:z.turns===16?'Dot whispers: “When you turn one, the next one along the line turns too. Start with the first owl.”':z.turns===1?'The owl grinds round, and so does another. What are they meant to look at?':''}}
+    rlSave(ui.sId);rl3dPush();return{ok:true,msg:z.turns===16?rlDotSays('When you turn one, the next one along the line turns too. Start with the first owl.',1):z.turns===1?'The owl grinds round, and so does another. What are they meant to look at?':''}}
   if(act==='chime'){if(z.mill)return{ok:false};if(z.seq.includes(arg))return{ok:false,msg:'That one is already ringing.'};z.seq.push(arg);
     const got=[0,1,2].filter(i=>z['v'+i]).length;
     if(z.seq.length<4){rlSave(ui.sId);rl3dPush();return{ok:true}}
     if(z.seq.every((k,i)=>k===z.song[i])){z.mill=1;return done('The song is right! The windmill turns, the wind drops, and somewhere bars are pulled up.')}
     z.seq=[];z.miss=(z.miss||0)+1;for(const h of p.team)z.hp[h]=Math.max(.1,(z.hp[h]==null?1:z.hp[h])-.08);
-    return done('Wrong song. A cold gust hits your team, and the chimes fall silent. '+(got<3?`You have found ${got} of 3 verses. The tablets tell the order.`:z.miss>2?'Dot whispers: “Start with the verse about who came last.”':'Read your verses again.'))}
-  if(act==='stones'){z.back=(z.back||0)+1;return{ok:true,msg:z.back===2?'Dot whispers: “A stone in a corner is stuck there. Bring one up each side.”':'The stones slide back to where they were.'}}
+    return done('Wrong song. A cold gust hits your team, and the chimes fall silent. '+(got<3?`You have found ${got} of 3 verses. The tablets tell the order.`:z.miss>2?rlDotSays('Start with the verse about who came last.',1):'Read your verses again.'))}
+  if(act==='stones'){z.back=(z.back||0)+1;return{ok:true,msg:z.back===2?rlDotSays('A stone in a corner is stuck there. Bring one up each side.',1):'The stones slide back to where they were.'}}
   if(act==='free'){if(z['free_'+arg])return{ok:false};z['free_'+arg]=1;return done('Both plates click. The cage around the white feather sinks into the floor.')}
   if(act==='take'){if(z[arg]||!z['free_'+arg])return{ok:false};z[arg]=1;const both=z.white&&z.black;return done(`You found the ${arg} feather. `+(both?'You have both feathers now. They open the gate past the stone owls.':'The gate needs two feathers.'))}
   if(act==='crack'){if(z.crack)return{ok:false};z.crack=1;return done('The stones give way. A secret room!')}
@@ -375,7 +376,9 @@ Object.assign(REALM_ACTIONS,{
     if(!z.paid){if(c.energy&&rlEnergy(p)<M.cost){toast(`Not enough energy. It refills 1 every ${c.energyMin} minutes.`);return}if(c.energy)p.energy-=M.cost;z.paid=1;if(p.clr[d.v])z.tier=rlFloor(p,d.v);rlSave(ui.sId)}
     if(rl3dOn()&&document.getElementById('rl3d')){R.node=null;RL3.cmd={k:'maze',id:d.v,at:rlMazeAt(d.v,z)};rl3dPush();rl3dPanel();try{RL3.f.focus()}catch(e){}}
     else{const nx=Object.keys(M.packs).find(k=>!z.k[k]);rlMazeFight(d.v,nx,'face')}},
-  rlTutGo(){const p=P_(),N=rlNext(p),t=rlTut(p);if(t&&t<5){rlTouch(N.at);return}if(rlUI().v==='map'){REALM_ACTIONS.rlMapShow({v:N.at});return}rlUI().v='world';rlUI().node=N.at;render()},
+  rlTutGo(){const p=P_(),N=rlNext(p),t=rlTut(p);if(t&&t<5){rlTouch(N.at);return}if(rlUI().v==='map'){REALM_ACTIONS.rlMapShow({v:N.at});return}rlUI().v='world';
+    // on a phone the place's card would lie over the goal box, which leads there anyway
+    if(innerWidth>700)rlUI().node=N.at;render()},
 });
 // A choice counts only once the student has seen it: the second half of a double click, or of a quick double tap, on the button that brought it does nothing
 addEventListener('click',e=>{const b=RLSC.el&&RLSC.el.contains(e.target)&&e.target.closest('[data-a="rlGive"],[data-a="rlPickR"],[data-a="rlScOpt"],[data-a="rlScAns"],[data-a="rlFirst"]');

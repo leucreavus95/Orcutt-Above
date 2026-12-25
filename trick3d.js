@@ -3,9 +3,10 @@
    A loose piece of the floor must look like all the rest, so both are made by boxes(). Everything is made in code. */
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
-import {makeStudent} from './student3d.js?v=202612250241';
-import * as K from './rumble-pose.js?v=202612250241';
-import {newGame,PLACES,POWERS,LEVELS,W,H,FL,CE,ME} from './trick-rules.js?v=202612250241';
+import {makeStudent} from './student3d.js?v=202612250430';
+import {early,programs,breath,fetchLooks,lighter,nextStep} from './arcade-fast.js?v=202612250430';
+import * as K from './rumble-pose.js?v=202612250430';
+import {newGame,PLACES,POWERS,LEVELS,W,H,FL,CE,ME} from './trick-rules.js?v=202612250430';
 
 const QS=new URLSearchParams(location.search),HOST=(()=>{try{return parent!==window&&parent.__horde||null}catch(e){return null}})();
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*(3-2*t)},PI=Math.PI,TAU=PI*2,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -144,7 +145,7 @@ function build(G){const Q=G.R,L=LOOKS[PLACES[Q.def.place].id];if(view)for(const 
 /* ---------- the student ---------- */
 const SIZE=1.5,ARMS=['Left','Right'].flatMap(s=>['Arm','ForeArm','Hand'].map(b=>s+b)),SIDES=['Left','Right'],FOOT=['x','y','z','pitch'];let me=null;
 const GLIDER=(()=>{const f=(l,c)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(l.flat(),3));g.computeVertexNormals();return part(g,c)},A=[0,.0,.62],B=[.95,.2,-.45],C=[-.95,.2,-.45],D=[0,-.02,-.32],two=(l,c,d)=>[f(l,c),f([...l].reverse(),d)];const m=mesh([...two([A,B,D],'#ffffff','#cfdcec'),...two([A,D,C],'#f3f7fd','#cfdcec'),bar('#3f86e0',A,B,.018),bar('#3f86e0',A,C,.018),...[-1,1].map(q=>bar('#c98f52',[q*.4,-.78,-.12],[q*.16,.03,.42],.02)),bar('#c98f52',[-.46,-.78,-.12],[.46,-.78,-.12],.026)],paint({side:THREE.DoubleSide}));m.visible=false;scene.add(m);return m})();
-async function student(l){const st=await makeStudent();await st.set(l);const at=new THREE.Group(),tip=new THREE.Group();at.add(tip);st.root.scale.setScalar(SIZE);st.root.position.y=-.43*SIZE;tip.position.y=.43*SIZE;tip.add(st.root);scene.add(at);
+async function student(l){const st=await makeStudent();await st.set(l,breath);const at=new THREE.Group(),tip=new THREE.Group();at.add(tip);st.root.scale.setScalar(SIZE);st.root.position.y=-.43*SIZE;tip.position.y=.43*SIZE;tip.add(st.root);scene.add(at);
   me={st,at,tip,P:K.newPose(),A:K.newPose(),B:K.newPose(),yaw:1.3,ph:0,v:0,air:0,land:0,dip:0,arc:0,idle:0,win:0,fall:0,glide:0,pop:0,x:null,arms:Object.assign(Object.fromEntries(ARMS.map(b=>[b,new THREE.Quaternion()])),{new:true}),shown:{},off:{Left:{x:0,y:0,z:0,pitch:0},Right:{x:0,y:0,z:0,pitch:0}},job:1,dead:null}}
 const B3=(q,o)=>K.build(q,{hip:[0,0,0],hips:[0,0,0],chest:[0,0,0],head:[0,0,0],armL:{u:[.35,-.9,.1],f:[.15,-.8,.5]},armR:{u:[-.35,-.9,.1],f:[-.15,-.8,.5]},legL:{at:[.13,.068,.02],knee:[.25,0,1],out:12},legR:{at:[-.13,.068,-.02],knee:[-.25,0,1],out:12},...o});
 const flail=(q,t)=>B3(q,{hips:[10,0,Math.sin(t*5)*5],chest:[-6,Math.sin(t*6)*10,0],head:[6,0,0],armL:{u:[.75,.62+Math.sin(t*13)*.4,.2+Math.cos(t*13)*.4],f:[.35,.85,.3+Math.cos(t*13-.7)*.4]},armR:{u:[-.75,.62-Math.sin(t*13)*.4,.2-Math.cos(t*13)*.4],f:[-.35,.85,.3-Math.cos(t*13-.7)*.4]},legL:{at:[.12,.16+Math.sin(t*11)*.07,.05+Math.cos(t*11)*.1],pitch:20},legR:{at:[-.12,.16-Math.sin(t*11)*.07,.05-Math.cos(t*11)*.1],pitch:20}});
@@ -288,11 +289,12 @@ function fit(L,dt){const w=innerWidth,h=innerHeight,T=Math.tan(camera.fov*PI/360
 
 /* ---------- keeping up on slow computers: extra sharpness and shadows go first, but the picture never gets coarser than the screen's own size ---------- */
 const DPR=devicePixelRatio||1,TIER=[[Math.min(2,DPR),2048],[Math.min(1.5,DPR),1024],[Math.min(1.25,DPR),1024],[Math.min(1,DPR),1024],[Math.min(1,DPR),0]];let tier=0,times=[],first=0,settled=false;
-function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.castShadow!==s>0;R.setPixelRatio(p);sun.castShadow=s>0;if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize();if(lit&&G)for(let i=0;i<2;i++)R.render(scene,camera)}   // without shadows everything needs other shaders, and the student is missing from the first picture made with them
+function quality(l){tier=clamp(l,0,TIER.length-1);const[p,s]=TIER[tier],lit=sun.castShadow!==s>0;R.setPixelRatio(p);sun.castShadow=s>0;if(lit)noShade.back();if(s&&sun.shadow.mapSize.x!==s){sun.shadow.mapSize.set(s,s);sun.shadow.map&&sun.shadow.map.dispose();sun.shadow.map=null}resize();if(lit&&G)for(let i=0;i<2;i++)R.render(scene,camera)}   // without shadows everything needs other shaders, and the student is missing from the first picture made with them
 function resize(){const w=innerWidth,h=Math.max(1,innerHeight),t=touchy();R.setSize(w,h,false);camera.aspect=w/h;box4.t=h<430?42:50;box4.s=t&&w/h>=1.7?Math.min(130,Math.max(0,(w-(h-box4.t)/(H-1.1)*(W-.3))/2)):0;box4.b=title?Math.min(230,h*.3):t&&w/h<1.7?120:0;box4.w=(w-box4.s*2)/(h-box4.t-box4.b)<1.05?12.5:W-.3}   // a tall screen: closer, and it follows
 addEventListener('resize',resize);
 // the middle one of 80 frames counts, so a short hitch changes nothing. If less detail does not make it faster (a 30 Hz screen, a battery saver), the sharp picture comes back
-function pace(ms){if(settled||title||paused||ms>200)return;times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];first||=mid;if(mid<=23){settled=tier>0;return}if(tier<TIER.length-1)return quality(tier+1);settled=true;if(mid>first*.85)quality(0)}
+const noShade=lighter(R,scene,camera,sun);
+function pace(ms){if(settled||title||paused||ms>200)return;noShade.step();times.push(ms);if(times.length<80)return;const mid=times.sort((a,b)=>a-b)[40];times=[];first||=mid;if(mid<=23){settled=tier>0;return}if(tier<TIER.length-1){noShade.ask();const to=nextStep(TIER,tier);return to<TIER.length-1||noShade.done?quality(to):0}settled=true;if(mid>first*.85)quality(0)}
 
 /* ---------- playing ---------- */
 let was=0,left=0,clock=0,hold=false,before=null;
@@ -306,9 +308,9 @@ function frame(n){requestAnimationFrame(frame);if(hold||!G||!me)return;const ms=
 function wipe(){bits.length=smoke.length=0;left=0;before=null;shake=0;talk=0;banner=0;$('talk').classList.remove('on');$('banner').classList.remove('on');for(const k in shown)delete shown[k];if(me)me.s=null}
 function begin(){try{best=HOST?HOST.best||0:+localStorage.trickBest||0;known=best>0||localStorage.trickTaught==='1'}catch(e){best=0}title=false;audio();if(AC&&AC.state==='suspended')AC.resume();$('start').hidden=$('pick').hidden=$('end').hidden=true;document.body.classList.add('live');wipe();G=newGame(Math.random);beaten=false;beat=0;
   G.start();for(const e of G.events.splice(0))happened(e,G);letGo();paused=false;$('paused').hidden=true;resize();focus();was=performance.now()}
-(async()=>{try{mute(muted);if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');const bar_=v=>$('bar').style.width=v*100+'%';bar_(.2);await student(HOST&&HOST.look||LOOK);bar_(.7);quality(0);
+(async()=>{try{mute(muted);fetchLooks([HOST&&HOST.look||LOOK]);early(R,scene,camera);if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');const bar_=v=>$('bar').style.width=v*100+'%';bar_(.2);await student(HOST&&HOST.look||LOOK);bar_(.7);quality(0);
     // every kind of thing is drawn once now, so nothing has to be prepared in the middle of a level
-    for(const[n,v]of[[0,0],[7,0],[13,0],[16,0],[15,0],[23,0],[24,0],[9,0]]){G=newGame(()=>.4,{n,v,flip:false,powers:['glasses']});G.start();G.events.length=0;build(G);G.s.th.forEach(q=>q.i=0);GLIDER.visible=true;for(const a of all){a.put(0,-300,0,0,0,0,.01);a.done()}worldG.traverse(o=>{o.frustumCulled=false});R.compile(scene,camera)}GLIDER.visible=false;
+    for(const[n,v]of[[0,0],[7,0],[13,0],[16,0],[15,0],[23,0],[24,0],[9,0]]){G=newGame(()=>.4,{n,v,flip:false,powers:['glasses']});G.start();G.events.length=0;build(G);G.s.th.forEach(q=>q.i=0);GLIDER.visible=true;for(const a of all){a.put(0,-300,0,0,0,0,.01);a.done()}worldG.traverse(o=>{o.frustumCulled=false});await programs(R,scene,camera)}GLIDER.visible=false;
     G=newGame(()=>.4,{n:1,v:0,flip:false});G.start();G.events.length=0;Object.assign(G.s.me,{x:6.9,y:FL});build(G);bar_(1);draw(G,.016,0,snap(G));requestAnimationFrame(frame);$('go').disabled=false;$('go').textContent='Start';$('load').hidden=true;$('go').focus()}
   catch(e){console.error(e);$('load').hidden=true;$('go').textContent='Try again';$('go').disabled=false;$('go').onclick=()=>location.reload()}})();
 // for the tests in tools/trick: stop the clock and step it by hand
