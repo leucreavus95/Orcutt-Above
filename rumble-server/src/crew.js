@@ -20,7 +20,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { Coop } from './coop.js';
 import { Pvp } from './pvp.js';
-import { Roam, ROAMERS, ofTag } from '../../realm-roamrules.js';   // the roaming bosses: the same rules the page uses
+import { Roam, ROAMERS, VISIT, visitAt, ofTag } from '../../realm-roamrules.js';   // the roaming bosses: the same rules the page uses
 
 const PROJECT = 'orcuttabove-88244';
 // the labyrinths lie far out beside the world, the last one at x 7050 (realm-maze.js), so a place may be up to 20,000 away
@@ -32,8 +32,8 @@ const MON = /^[a-z][0-8]$/, FIGHT = 15 * 60e3, REST = 2 * 60e3;   // the nine ro
 const ID = /^[A-Za-z0-9_-]{1,64}$/;
 const num = (v, m) => typeof v === 'number' && isFinite(v) && Math.abs(v) < m;
 
-// who does this sign-in belong to? {sid, name, room}, or null
-export async function whoIs(env, tok, as) {
+// reads the database with somebody's sign-in: {uid, get(path, ...fields)}, or null. The uid is only what the sign-in claims; it is proven once the database lets it read something of theirs
+function reader(env, tok) {
   if (typeof tok !== 'string' || tok.length > 4000) return null;
   let uid; try { const p = JSON.parse(atob(tok.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); uid = p.user_id || p.sub; } catch (e) { return null; }
   if (!ID.test(uid || '')) return null;
@@ -42,6 +42,17 @@ export async function whoIs(env, tok, as) {
     if (!r.ok) { await r.body?.cancel(); return null; }
     const f = (await r.json()).fields || {}; return Object.fromEntries(Object.keys(f).map(k => [k, f[k].stringValue]));
   };
+  return { uid, get };
+}
+// the teacher of a class, by their own sign-in: the room of that class, or null. A student can read the class record too, but is never its owner
+export async function teacherOf(env, tok, cid) {
+  const R = reader(env, tok); if (!R || !ID.test(cid)) return null;
+  const c = await R.get('classes/' + cid, 'owner', 'isle'); return c && c.owner === R.uid ? c.isle || cid : null;
+}
+// who does this sign-in belong to? {sid, name, room}, or null
+export async function whoIs(env, tok, as) {
+  const R = reader(env, tok); if (!R) return null;
+  const { uid, get } = R;
   let sid, cid;
   if (as != null) {   // the teacher, looking in as one of their students: only the owner can read this record
     if (!ID.test(as)) return null;
@@ -60,19 +71,28 @@ export class Crew extends DurableObject {
     const of = id => this.here().find(w => this.at(w).id === id);
     this.coop = new Coop((id, o) => { const w = of(id); if (w) this.say(w, o); }, id => { const w = of(id); return w && this.at(w).n; }, id => { const w = of(id); return w && this.at(w); }, id => { const w = of(id); return w && this.at(w).sid; });
     // the roaming bosses, one in each land, walk by the clock, so nothing has to run until a student fights it. When one comes back, and who did what in its last fight, is kept in storage: a student whose line was gone at the end is paid even after the room has slept.
-    // The Play page only hears about Greenhollow's
-    this.roams = Object.fromEntries(Object.entries(ROAMERS).map(([r, boss]) => { const g = r === 'g', f = new Roam({ now: () => Date.now(), boss, tell: (id, o) => { const w = of(id); if (w) return this.say(w, o); if (g && (o.e === 's' || o.e === 'hit')) for (const v of this.watching(id)) this.say(v, o); }, where: id => { const w = of(id), a = w && this.at(w); return a && a.p === 'w' ? a : null; } });
-      f.hears = () => [...this.here().map(w => this.at(w).id), ...g ? this.watching().map(w => this.at(w).watch) : []]; f.over = (won, back) => this.ctx.storage.put(f.k, { back, past: f.past() }); return [r, f]; })); this.beat = 0;
+    // At most one is out at a time (visitAt). call: the one the teacher summoned last, kept in storage. wait: one that was summoned in the middle of a fight, and comes when that is over
+    // The Play page and the teacher's page hear about whichever it is
+    this.call = null; this.wait = '';
+    this.roams = Object.fromEntries(Object.entries(ROAMERS).map(([r, boss]) => { const f = new Roam({ now: () => Date.now(), boss, out: t => { const v = visitAt(t, this.call); return v && v.r === r ? v : null; }, tell: (id, o) => { const w = of(id); if (w) return this.say(w, o); if (o.e === 's' || o.e === 'hit') for (const v of this.watching(id)) this.say(v, o); }, where: id => { const w = of(id), a = w && this.at(w); return a && a.p === 'w' ? a : null; } });
+      f.hears = () => [...this.here().map(w => this.at(w).id), ...this.watching().map(w => this.at(w).watch)]; f.over = (won, back) => { this.ctx.storage.put(f.k, { back, past: f.past() }); if (this.wait) this.summon(this.wait, 15e3); }; return [r, f]; })); this.beat = 0;
     this.pvp = new Pvp((id, o) => { const w = of(id); if (w) this.say(w, o); }, id => { const w = of(id); return w && this.at(w).n; }, () => this.here().map(w => this.at(w).id), id => { const w = of(id); return w && this.at(w).sid; });
     // the roaming monsters that are not simply walking about: key -> [how often it has come back, who is fighting it, where, until when].
     // Kept in storage, because everything else here is forgotten when the room sleeps
-    this.mon = {}; this.ctx.blockConcurrencyWhile(async () => { this.mon = await this.ctx.storage.get('mon') || {}; for (const f of Object.values(this.roams)) { const o = await this.ctx.storage.get(f.k), t = o && (o.back || o); if (t > Date.now()) f.away(t, o.past); } });
+    this.mon = {}; this.ctx.blockConcurrencyWhile(async () => { this.mon = await this.ctx.storage.get('mon') || {}; this.call = await this.ctx.storage.get('call') || null; for (const f of Object.values(this.roams)) { const o = await this.ctx.storage.get(f.k), t = o && (o.back || o); if (t > Date.now()) f.away(t, o.past); } });
   }
   // what is known of a student is kept on their connection, so it is still there after this has slept
   at(w) { return w.deserializeAttachment() || {}; }
   here(skip) { return this.ctx.getWebSockets().filter(w => w !== skip && w.readyState === 1 && this.at(w).id); }
   // the website's Play page shows the roaming boss's health. It only listens: it is nobody in the room, and what it sends is not read
   watching(id) { return this.ctx.getWebSockets().filter(w => { const v = this.at(w).watch; return v && w.readyState === 1 && (id == null || v === id); }); }
+  // the teacher summons a boss: it takes the place of whichever is out, except in the middle of a fight. later: how long until it is there, ms
+  summon(r, later = VISIT.lead) {
+    if (Object.values(this.roams).some(f => f.on === 'fight')) this.wait = r;
+    else { const from = Date.now() + later, f = this.roams[r]; this.wait = ''; this.ctx.storage.put('call', this.call = { r, from }); if (f.again(from)) this.ctx.storage.put(f.k, { back: from, past: f.past() }); }
+    const s = JSON.stringify(this.calls()); for (const w of [...this.here(), ...this.watching()]) this.say(w, s);
+  }
+  calls() { return { k: 'rbv', now: Date.now(), call: this.call, wait: this.wait }; }
   say(w, o) { try { w.send(typeof o === 'string' ? o : JSON.stringify(o)); } catch (e) {} }
   card(a) { return { id: a.id, n: a.n, look: a.look, at: this.spot(a) }; }
   spot(a) { const m = [a.id, a.p, a.x, a.z, a.t, a.up, a.f, a.e ? a.e[0] : 0, a.w || 0]; if (a.h) m.push(a.h); return m; }
@@ -89,12 +109,14 @@ export class Crew extends DurableObject {
     let x; try { x = JSON.parse(msg); } catch (e) { return; }
     const a = this.at(ws);
     if (!a.id) {
+      if (a.boss && x && x.k === 'rbv' && typeof x.r === 'string' && Object.hasOwn(ROAMERS, x.r)) { const now = Date.now(); if (now - (this.called || 0) > 1000) { this.called = now; this.summon(x.r); } return; }
       if (!x || x.k !== 'hi' || a.busy) return;
       ws.serializeAttachment({ ...a, busy: 1 });
-      const who = await whoIs(this.env, x.tok, x.as).catch(() => null);
+      // cls: a teacher's page. It only listens, like the Play page, and may summon a boss for that class (boss)
+      const own = typeof x.cls === 'string', who = own ? await teacherOf(this.env, x.tok, x.cls).then(room => room && { room }).catch(() => null) : await whoIs(this.env, x.tok, x.as).catch(() => null);
       if (ws.readyState !== 1) return;   // they closed the page in the meantime: nobody would ever take them away again
       if (!who || who.room !== a.r) { try { ws.close(4003, 'not yours'); } catch (e) {} return; }
-      if (x.watch) { const id = 'watch ' + crypto.randomUUID().slice(0, 8); ws.serializeAttachment({ r: a.r, busy: 1, watch: id }); this.roams.g.state(id); return; }
+      if (x.watch || own) { const id = 'watch ' + crypto.randomUUID().slice(0, 8); ws.serializeAttachment({ r: a.r, busy: 1, watch: id, ...(own ? { boss: 1 } : {}) }); this.say(ws, this.calls()); for (const f of Object.values(this.roams)) f.state(id); return; }
       // one place per student: a second tab takes over
       for (const w of this.here(ws)) if (this.at(w).sid === who.sid) { this.gone(w); try { w.close(4001, 'opened again'); } catch (e) {} }
       const me = { r: a.r, id: crypto.randomUUID().slice(0, 8), sid: who.sid, n: who.name, look: this.look(x.look), p: '', x: 0, z: 0, t: 0, up: 0, f: 0 };
@@ -102,6 +124,7 @@ export class Crew extends DurableObject {
       const all = this.here(ws);
       this.say(ws, { k: 'all', me: me.id, now: Date.now(), who: all.map(w => this.card(this.at(w))), mon: Object.keys(this.mon).map(k => this.monSpot(k)) });
       const s = JSON.stringify({ k: 'in', who: this.card(me) }); for (const w of all) this.say(w, s);
+      this.say(ws, this.calls());
       for (const f of Object.values(this.roams)) f.meet(me.id, me.sid);
       this.pvp.meet(me.id);
       return;

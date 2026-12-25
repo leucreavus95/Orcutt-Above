@@ -787,6 +787,7 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 <script src="comic.js?v=202612252214"></script>
 <script src="student.js?v=202612252214"></script>
 <script src="realm-load.js?v=202612252214"></script>
+<script src="realm-call.js?v=202612252214"></script>
 <script src="realm-passes.js?v=202612252214"></script>
 <!-- the Realm's own files. They load when somebody opens it: realm-load.js -->
 <script src="realm-line.js?v=202612252214" type="text/realm"></script>
@@ -1349,7 +1350,7 @@ function render(){
     <div id="status" class="${statusCls()}">${statusText()}</div></header>
     <div class="proto">Prototype: both sides are open here so you can test them. A live version puts the teacher side behind your own login.</div>`;
   h+=stu?renderStudent():renderTeacher();
-  $app().innerHTML=h;renderModal();arcMount();if(RLUP.on)rlMount();tFit();annSync();
+  $app().innerHTML=h;renderModal();arcMount();if(RLUP.on)rlMount();rbSync();tFit();annSync();
 }
 
 /* ---------- the small version number under the name ----------
@@ -1439,7 +1440,7 @@ const FOLD_INFO={
   auction:()=>aucInfo(),
   shop:()=>`${state.settings.coinsPerPoint} coins per point`,
   drops:()=>`${state.settings.drops.cost} coins each`,
-  arena:()=>'On the Play page, fought in the Realm',
+  arena:()=>'Summon a roaming boss for a class',
   arcade:()=>`${state.settings.arcade.cost} coins a play${plays(state.settings.arcade.daily)}`,
   realm:()=>rlCfg().maint?'<span class="bad">Paused for updates</span>':`${rlCfg().gemsPerPoint} gems per point`,
   videos:()=>`${vdCfg().cost} coins a video${plays(vdCfg().daily)}`,
@@ -1569,7 +1570,7 @@ function tDrops(){
      <label class="f">Guarantee an epic or better within this many drops (0 turns it off)<input type="number" id="set-pity" data-c="set" data-k="drops.pity" data-t="int" value="${d.pity}" min="0" max="100"></label>`;
 }
 function tGames(){
-  return`<div class="stack">
+  return`<div class="stack">${rbTeach()}
    <div class="panel stack"><div class="row" style="justify-content:space-between"><h3>Preview a question</h3><div class="row">${Object.entries(LEVELS).map(([k,n])=>`<button class="btn sm" data-a="sample" data-v="${k}">${n.split(' · ')[0]}</button>`).join('')}</div></div>
     ${ui.sample?`<div class="q"><small>${esc(ui.sample.topic)}</small>${mathHTML(ui.sample.q)}</div><div class="choices">${ui.sample.choices.map(c=>`<div class="choice ${c===ui.sample.answer?'right':''}"><span>${mathHTML(esc(c))}</span></div>`).join('')}</div>`:'<p class="muted">Pick a level to see the kind of question students get. The right answer is highlighted.</p>'}<p class="muted">Each class has its own question level: open the class in Setup. About one question in five is review from the level below.</p></div></div>`;
 }
@@ -3457,7 +3458,7 @@ const CH={
 if(!document.querySelector('script[type="text/realm"]')){RLUP.on=true;realmBind()}   // a copy of the site that starts with the Realm's files already in it
 if(typeof VIDEO_ACTIONS!=='undefined')Object.assign(A,VIDEO_ACTIONS);
 if(typeof VOICE_ACTIONS!=='undefined')Object.assign(A,VOICE_ACTIONS);
-Object.assign(A,AUC_ACTIONS);Object.assign(CH,AUC_CHANGE);
+Object.assign(A,AUC_ACTIONS);Object.assign(CH,AUC_CHANGE);Object.assign(A,RB_ACTIONS);
 if(typeof BK_A!=='undefined'){Object.assign(A,BK_A);Object.assign(CH,BK_C)}
 if(typeof METER_ACTIONS!=='undefined'){Object.assign(A,METER_ACTIONS);Object.assign(CH,METER_CHANGE)}
 if(typeof VIDEO_CHANGE!=='undefined')Object.assign(CH,VIDEO_CHANGE);
@@ -3570,7 +3571,7 @@ function liveRender(){
   if(teacher&&typeof tpSync==='function'){TP.onChange=tpChanged;tpSync(state.classes.map(c=>c.id))}
   if(teacher&&!stu&&L.first&&!state.classes.length)h+=`<div class="proto">Welcome! Go to Setup to add your first class and your students. Each student gets a username and PIN to sign in with your class code.</div>`;
   h+=stu?renderStudent():renderTeacher();
-  $app().innerHTML=h;renderModal();arcMount();if(RLUP.on)rlMount();tFit();
+  $app().innerHTML=h;renderModal();arcMount();if(RLUP.on)rlMount();rbSync();tFit();
   if(!teacher){duelSetBusy(duelIsBusy());duelAt(ui.sTab)}
   annSync();
 }

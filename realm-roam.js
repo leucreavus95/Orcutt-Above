@@ -9,6 +9,7 @@
        live()     is it the live server that keeps the fight
        now()      the time by the clock of whoever keeps the fight: he walks by it
        told(ok)   the answer, for the student's own math count   fight(on)   they are in it or not, so the page can tidy its own things away
+   A.door.call()  what the teacher summoned last, for visitAt     A.door.came(v,name)  a boss is out, once a second     A.door.hot()  the land where the class is fighting one
    A.boss: a line of ROAMERS
    Nothing here decides anything, except whether this student stood in the way.
    ================================================================ */
@@ -17,7 +18,7 @@ import {redCircles} from './realm-danger.js?v=202612252214';
 import {makeZones} from './realm-roamzones.js?v=202612252214';
 import {makeExit} from './realm-roamexit.js?v=202612252214';
 import {makeHelpers} from './realm-helpers.js?v=202612252214';
-import {RB,ROAMERS,roamAt,LANE,lanes} from './realm-roamrules.js?v=202612252214';
+import {RB,ROAMERS,VISIT,visitAt,roamAt,LANE,lanes} from './realm-roamrules.js?v=202612252214';
 const {min,max,hypot,atan2,sin,cos,abs,PI,round,ceil,random}=Math,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),ease=x=>{x=min(1,max(0,x));return x*x*(3-2*x)};
 const GLOW=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,1,32,32,31);g.addColorStop(0,'#fff');g.addColorStop(.25,'rgba(255,255,255,.85)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})();
 const DUST=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');for(let i=0;i<14;i++){const a=i*2.4,r=i*1.1,g=x.createRadialGradient(32+cos(a)*r,32+sin(a)*r,1,32+cos(a)*r,32+sin(a)*r,15);g.addColorStop(0,'rgba(255,255,255,.3)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64)}return new THREE.CanvasTexture(c)})();
@@ -75,24 +76,31 @@ body.roam .msg{top:auto;bottom:190px}body.roam.touch .msg{bottom:auto;top:270px;
 body.roam .tide,body.roam .next,body.roam .mini,body.roam .keys,body.roam .emo-b,body.roam .jump.ride{visibility:hidden}`;
 export {ROAMERS,roamAt,LANE,lanes};
 /* All of them: one boss in each land, each made once the student comes within sight of it. Everything the world asks is asked of the
-   one the student is fighting, or else of the nearest. A.door: a land's letter in, that boss's door out */
+   one the student is fighting, or else of the nearest. A.door: a land's letter in, that boss's door out.
+   visit: which one is out, {r: its land, from, until}, by the server's clock, or null. From VISIT.lead before it comes, so that its meadow can make room;
+   as long as a fight goes on; and no longer once it is beaten */
 const SEEN=190,SIGHT=165;   // from here on he is there, where the haze still hides most of him, as with the camps
 // a boss's name and health are on the screen: the other bars make room, here and on the page around the world
 const mark=v=>{document.body.classList.toggle('bossnear',v);try{parent.document.body.classList.toggle('rl-bossnear',v)}catch(e){}};
-export function makeRoams(A){const made=new Map();let cur=null;const near=b=>{const p=roamAt(b,Date.now());return hypot(A.me.x-p.x,A.me.z-p.z)},to=r=>r.at?hypot(A.me.x-r.at.x,A.me.z-r.at.z):1e9;
-  return{all:made,get on(){return!!cur&&cur.on},get down(){return!!cur&&cur.down},get safe(){return!!cur&&cur.safe},get at(){return cur&&cur.at},get state(){return cur&&cur.state},helping:r=>{const m=made.get(r);return m&&m.help?m.help.all.length:0},get helpers(){return[...made.values()].flatMap(r=>r.help?r.help.all:[])},red:(x,z)=>!!cur&&cur.red(x,z),beside:(x,z,more)=>[...made.values()].some(r=>r.beside(x,z,more)),get places(){return[...made.values()].map(r=>r.at).filter(Boolean)},
+export function makeRoams(A){const made=new Map();let cur=null;const near=b=>{const p=roamAt(b,Date.now());return hypot(A.me.x-p.x,A.me.z-p.z)},time=()=>A.door.now(),call=()=>A.door.call();let seen=0;
+  const visit=()=>{for(const[r,m]of made)if(m.state&&m.state.on==='fight')return{r,from:0,until:time()+m.left};const v=visitAt(time()+VISIT.lead,call())||visitAt(time(),call()),m=v&&made.get(v.r),s=m&&m.state;return s&&s.on==='beaten'&&time()+s.back>=v.until-1000?null:v};
+  const to=r=>r.at?hypot(A.me.x-r.at.x,A.me.z-r.at.z):1e9;
+  return{all:made,get visit(){const h=A.door.hot();return h&&!made.has(h)?{r:h,from:0,until:time()}:visit()},get on(){return!!cur&&cur.on},get down(){return!!cur&&cur.down},get safe(){return!!cur&&cur.safe},get at(){return cur&&cur.at},get state(){return cur&&cur.state},helping:r=>{const m=made.get(r);return m&&m.help?m.help.all.length:0},get helpers(){return[...made.values()].flatMap(r=>r.help?r.help.all:[])},red:(x,z)=>!!cur&&cur.red(x,z),beside:(x,z,more)=>[...made.values()].some(r=>r.beside(x,z,more)),get places(){return[...made.values()].map(r=>r.at).filter(Boolean)},
     pick:i=>!!cur&&cur.pick(i),key:c=>!!cur&&cur.key(c),use:mine=>cur&&cur.use(mine),shake:dt=>{for(const r of made.values())r.shake(dt)},stop(){for(const r of made.values())r.stop();mark(false)},
     // card: the student stands at a land's boss and reads its card, or is in a camp, so this one doesn't put its name and health over it
-    step(dt,now,hide,card){for(const[k,b]of Object.entries(ROAMERS))if(!made.has(k)&&near(b)<SEEN)made.set(k,makeRoam({...A,boss:b,door:A.door(k)}));
+    step(dt,now,hide,card){const h=A.door.hot(),v=h?{r:h,from:0}:visitAt(time(),call()),b=v&&ROAMERS[v.r];if(b&&!made.has(v.r)&&near(b)<SEEN)made.set(v.r,makeRoam({...A,boss:b,door:A.door(v.r),call}));
+      if(b&&!hide&&now>seen){seen=now+1000;const w=visit();if(w&&w.from===v.from)A.door.came(v,b.n.split(',')[0])}
       const all=[...made.values()];cur=all.find(r=>r.on)||all.reduce((a,r)=>!a||to(r)<to(a)?r:a,null);for(const r of all)r.step(dt,now,hide,r!==cur||!!card&&!r.on);mark(all.some(r=>r.close))}}}
 let styled=false;
 // ms before he sets off from a meadow: from then on his fight isn't offered, because the answer would reach the server too late
 const LEAVES=600;
 const STONE={on:'Stone skin! {n} more right answers to crack it',off:'It is open! Double damage for {s} s',hit:'Crack!',skin:['#5b6b88',.28]};
-export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:boss0,door,act,ride,turnCam,say,folk,helpers,lairs=[]}){
+export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:boss0,door,call,act,ride,turnCam,say,folk,helpers,lairs=[]}){
   const name=boss0.n,test=boss0.test||STONE,tall=boss0.tall||TALL,own=boss0.clips,SLAM=own?[.9,1]:[1.2,.75];let came=false,on=null,S=null,fight=false,boss=null,M=null,got=0,down=0,mode='',modeT=0,yaw=0,bx=0,bz=0,flash=0,left=0,weak=0,shake=0,Q=null,lock=0,cam=0,ended=null,off=null;
   const el=document.createElement('div'),st=document.createElement('style');if(!styled){styled=true;st.textContent=CSS;document.head.append(st)}el.className='rb';
   el.innerHTML='<div class="rb-red"></div><div class="rb-list"></div><div class="rb-top"><span></span><b></b><div class="rb-hp" role="progressbar" aria-label="Boss health"><u></u><i></i><s style="left:66.7%"></s><s style="left:33.3%"></s><em></em></div><div class="rb-note" aria-live="polite"></div></div><div class="rb-warn" aria-live="assertive"></div><div class="rb-q"><div class="bar"><i></i></div><small><span></span><span></span></small><p></p><div class="rb-a"></div></div><div class="rb-end" role="dialog" aria-label="How the fight went"></div>';document.body.append(el);
+  // is he out on the map now, or that many ms from now?
+  const out=(more=0)=>{const v=visitAt(door.now()+more,call());return v&&v.r===boss0.reg?v:null};let coming=0;   // coming: he appears, since then
   const $=q=>el.querySelector(q),bodyOf=id=>id===door.me()?me:help&&help.body(id)||friends&&friends.crowd.all.get(id),color=id=>{let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))|0;return COLORS[Math.abs(h)%COLORS.length]};
   /* ---------- effects ---------- */
   const fx=[],add=(o,T,step,end)=>{scene.add(o);fx.push({o,T,t:0,step,end})};
@@ -139,7 +147,7 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
     const mine=m.id===door.me(),at=mine?-1:S.who.filter(w=>w.id!==door.me()).findIndex(w=>w.id===m.id),side=at<0?0:(at%2?1:-1)*(1+(at>>1))*74;if(m.stone){number(p,mine?test.hit:test.hit.toLowerCase().replace('!',''),'#d9dee8',mine,side);stones(p.x,p.y,p.z,3,.2,3)}else{number(p,m.d,mine?'#ffe27a':'#ffffff',mine&&(m.weak||m.boost),side);if(mode===''&&M&&!hold&&!aloft)play('hit',1.1)}}
   /* ---------- the boss ---------- */
   const exit=makeExit({scene,heightAt,add,glow,puff,stones,tall,reg:boss0.reg}),wings=()=>!!(M&&M.A.fly);let left0=null;   // left0: he is on his way out, with the way he looks
-  function make(){exit.reset();left0=null;const p=S.go?{x:S.go.b[0],z:S.go.b[1]}:roamAt(boss0,door.now());bx=p.x;bz=p.z;boss=new THREE.Group();scene.add(boss);API.enemyModel(boss,boss0,tall/boss0.size,boss0.reg);M=null}
+  function make(){exit.reset();left0=null;const p=S.go?{x:S.go.b[0],z:S.go.b[1]}:roamAt(boss0,door.now());bx=p.x;bz=p.z;boss=new THREE.Group();scene.add(boss);API.enemyModel(boss,boss0,tall/boss0.size,boss0.reg);M=null;const v=S.on==='roam'&&out();coming=v&&door.now()-v.from<4000?-1:0;if(coming)boss.visible=false}
   function away(){if(boss){scene.remove(boss);boss=null;M=null}for(const f of shards.values())scene.remove(f);shards.clear()}
   // n: a clip, ts: its speed, stay: it holds its last pose, go: it goes on while he is under way
   let hold=null,through=false,aloft=false;
@@ -184,13 +192,13 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
   let looked=0,low=150;const below=now=>{if(now<looked||innerWidth>760||innerHeight<=480)return;looked=now+400;const q=document.querySelector('.next'),b=q?ceil(q.getBoundingClientRect().bottom)+6:0,y=max(150,b);if(y!==low){low=y;document.body.style.setProperty('--rbtop',y+'px');try{parent.document.body.style.setProperty('--rbtop',y+'px')}catch(e){}}};
   // whoever walks up to a land's boss sees that one in front of them, so this one's name and its Fight button would only mislead until they are nearer to him. Once his fight is on, both are there
   const lairNear=far=>S.on==='roam'&&lairs.some(p=>hypot(me.x-p.x,me.z-p.z)<min(far,34));
-  const leaving=()=>S.on==='roam'&&!!on&&(on.meadow<0||on.left<LEAVES);
+  const leaving=()=>S.on==='roam'&&(!out(VISIT.lead+LEAVES)||!!on&&(on.meadow<0||on.left<LEAVES));
   function hud(now){const far=hypot(me.x-bx,me.z-bz),near=!hid&&!mut&&!me.noRide&&boss&&S&&/roam|fight/.test(S.on)&&far<34&&!lairNear(far);el.classList.toggle('on',!!(near||fight||ended));el.classList.toggle('fight',fight);close=!!near;if(!fight)below(now);if(fight!==told){told=fight;document.body.classList.toggle('roam',fight);door.fight(fight)}
     // the question is at the top of an upright phone and at the right of one held sideways, so the picture moves out from under it and the boss stays in view
     const W=innerWidth,H=innerHeight,side=!fight||!document.body.classList.contains('touch')?0:H>W?1:H<=480?2:0,v=side?side+' '+W+' '+H:'0';if(v!==view){view=v;if(side)camera.setViewOffset(W,H,side===2?round(W*.15):0,side===1?-round(H*.13):0,W,H);else camera.clearViewOffset()}if(!S)return;
     el.classList.toggle('stone',!!S.stone);el.classList.toggle('weak',weak>0);$('.rb-top').style.display=near||fight?'':'none';if(near||fight){{const b=$('.rb-top b'),t=small()?short:name;if(b.textContent!==t)b.textContent=t}const s=max(0,left/1000|0);$('.rb-top span').textContent=S.on==='fight'?(s/60|0)+':'+String(s%60).padStart(2,'0'):'';const k=max(0,S.hp/S.top);$('.rb-hp i').style.transform=$('.rb-hp u').style.transform=`scaleX(${k})`;$('.rb-hp').setAttribute('aria-valuenow',round(k*100));$('.rb-hp em').textContent=S.hp.toLocaleString('en-US')+' / '+S.top.toLocaleString('en-US')}
     const my=S.who.find(w=>w.id===door.me());
-    const note=line&&fight?'Connection lost. Getting you back in…':S.stone?test.on.replace('{n}',S.stone.need-S.stone.got):weak>0?test.off.replace('{s}',Math.ceil(weak)):!fight?(S.on==='fight'?far>RB.join?'A fight is on. Come closer to join in':'A fight is on. You can join in now':on&&on.meadow<0?`On the move. The next stop is in ${on.left>9e4?Math.round(on.left/6e4)+' minutes':round(on.left/1000)+' s'}`:far>RB.join?'A boss for the whole class. Come closer to fight it':leaving()?'It is about to move on':'A boss for the whole class. You can fight it now'):my&&my.streak>1?`${my.streak} right in a row: +${round(min(RB.most,my.streak*RB.streak)*100)}% damage`:'',noteB=$('.rb-note');if(noteB.textContent!==note)noteB.textContent=note;   // written only when it changes: writing makes the page lay itself out again
+    const note=line&&fight?'Connection lost. Getting you back in…':S.stone?test.on.replace('{n}',S.stone.need-S.stone.got):weak>0?test.off.replace('{s}',Math.ceil(weak)):!fight?(S.on==='fight'?far>RB.join?'A fight is on. Come closer to join in':'A fight is on. You can join in now':on&&on.meadow<0?`On the move. The next stop is in ${on.left>9e4?Math.round(on.left/6e4)+' minutes':round(on.left/1000)+' s'}`:!out(VISIT.lead+LEAVES)?'It is about to leave':far>RB.join?'A boss for the whole class. Come closer to fight it':leaving()?'It is about to move on':'A boss for the whole class. You can fight it now'):my&&my.streak>1?`${my.streak} right in a row: +${round(min(RB.most,my.streak*RB.streak)*100)}% damage`:'',noteB=$('.rb-note');if(noteB.textContent!==note)noteB.textContent=note;   // written only when it changes: writing makes the page lay itself out again
     const L=S.on==='fight'?[...S.who].sort((a,b)=>b.dmg-a.dmg):[],tiny=small(),show=tiny?L.filter((w,i)=>i<3&&(i<2||L.findIndex(w=>w.id===door.me())<3)||w.id===door.me()):L.slice(0,6),h=show.map(w=>`<div class="${w.id===door.me()?'me':''}${w.in&&!w.idle?'':' out'}"><i style="font-style:normal;opacity:.7">${L.indexOf(w)+1}</i><span></span><b>${w.dmg.toLocaleString('en-US')}</b></div>`).join('');const key=h+tiny+L.map(w=>w.n);if(key!==listed){listed=key;const l=$('.rb-list'),at=tiny?qb:el;if(l.parentNode!==at)at.append(l);l.innerHTML=h;l.style.display=!h?'none':tiny?'flex':'';l.querySelectorAll('span').forEach((s,i)=>{s.textContent=tiny?show[i].n.split(' ')[0]:show[i].n})}
     if(fight&&Q){const u=Q.pick==null?max(0,1-(now-Q.t0)/Q.T):0;qb.querySelector('.bar i').style.transform=`scaleX(${u})`;const i=qb.querySelectorAll('small span')[1],t=line?'Waiting for the connection':now<down?'Knocked down!':Q.pick!=null&&Q.pick!==Q.a?`Next question in ${max(1,Math.ceil((lock-now)/1000))} s`:Q.pick!=null?'Right!':u>0?'Quick answers hit harder':'Take your time';if(i.textContent!==t)i.textContent=t;qb.classList.toggle('lock',line||Q.pick!=null||now<down)}
     const inside=fight&&now>=down&&marks.some(m=>hypot(me.x-m.x,me.z-m.z)<m.r+.1),w=inside?'Move out of the circle!':fight&&zoned.say&&now>=down?zoned.say:fight&&jumpNow>0&&me.jy<=0&&now>=down?'Jump!':'';const we=$('.rb-warn');if(w)we.textContent=w;we.classList.toggle('on',!!w);$('.rb-red').classList.toggle('on',flash>0||inside)}
@@ -212,7 +220,7 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
     if(m.go)m.go.t0=now-m.go.gone;
       // the leap or run he is in goes on as it is, with how it looks; and once the fight is over he stays where he is seen
       if(m.go&&old&&old.go&&(/beaten|gone/.test(m.on)||hypot(m.go.b[0]-old.go.b[0],m.go.b[1]-old.go.b[1])<.1))m.go=old.go;left=m.left;weak=m.weak/1000;const mine=m.who.find(w=>w.id===door.me()),was=fight;fight=m.on==='fight'&&!!mine&&mine.in;if(m.on==='fight')sound('ready');if(old&&old.on==='fight'&&/beaten|gone/.test(m.on)){sound('stop');sound(m.on==='beaten'?'won':'gone')}
-      if(m.on==='roam'||m.on==='fight'){if(!boss||boss.userData.go){away();make()}if(mode==='down')mode=''}
+      if(m.on==='roam'&&!out())m.on='off';if(m.on==='roam'||m.on==='fight'){if(!boss||boss.userData.go){away();make()}if(mode==='down')mode=''}
       if(fight&&!was){if(ride().on)ride().toggle();miss=0;Q=null;ask();cam=0;say('Answer to attack. Walk to dodge!',3200)}
       if(cut&&was&&!fight&&m.on==='roam')say(door.live()?'The fight ended while your connection was gone.':'The connection is still gone. You can fight here alone until it is back.',5200);
       if(was&&!fight&&m.on==='fight')say('You walked away from the fight. Go back and join again: your damage still counts.',4200);
@@ -248,7 +256,7 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
   let later=[],leaps=[],short=name.split(',')[0],zoned={hit:false,say:''},after=0;
   if(door)off=door.hear(hear);
   const beside=(x,z,more=0)=>!!boss&&!hid&&hypot(x-bx,z-bz)<RB.join+8+more;   // so near to him that no wandering monster attacks
-  return{help,red,get on(){return fight},get close(){return close},get safe(){return fight||beside(me.x,me.z)},beside,get down(){return performance.now()<down},get state(){return S},get at(){return boss?{x:bx,z:bz}:null},hud:el,pick,stop(){if(off)off()},
+  return{help,red,get on(){return fight},get close(){return close},get safe(){return fight||beside(me.x,me.z)},beside,get down(){return performance.now()<down},get state(){return S},get left(){return max(0,left)},get at(){return boss?{x:bx,z:bz}:null},hud:el,pick,stop(){if(off)off()},
     key(code){const i=/^(?:Digit|Numpad)([1-9])$/.exec(code);return fight&&i?(pick(+i[1]-1),true):false},
     // mine: how far off the tree, rock or bush in reach is (9: none). The nearer one gets F, so a boss that passes by doesn't take it; a fight that is on always does
     use(mine=9){const far=hypot(me.x-bx,me.z-bz);if(hid||fight||!S||!boss||!M||!/roam|fight/.test(S.on)||leaving()||far>RB.join||lairNear(far)||S.on==='roam'&&mine<9&&mine<far)return null;return[S.on==='fight'?'Join the fight':'Fight '+short,()=>door.say({a:'in'})]},
@@ -259,8 +267,11 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
         if(n&&fight&&!came){came=true;say(n+' villagers are running over to help you!',3000)}if(!n)came=false}
       jumpNow=max(0,jumpNow-dt);flash=max(0,flash-dt);if(S&&S.on==='fight')left-=dt*1000;weak=max(0,weak-dt);
       if(S&&S.back&&!fight&&(S.back-=dt*1000)<=0){S.back=0;door.say({a:'look'})}   // it is time: is it there again?
+      // his time on the map begins and ends by the clock, without a word from the server
+      if(S&&S.on==='off'&&out()){S.on='roam';S.go=null;away();make()}else if(S&&S.on==='roam'&&!out())S.on='off';
       if(!boss&&pool.o)pool.step(0,dt);
-      if(boss){boss.visible=!hide&&hypot(me.x-bx,me.z-bz)<SIGHT;if(S)place(dt);if(S&&(S.on==='gone'||S.on==='beaten')&&!boss.userData.go){const beat=S.on==='beaten',late=beat&&!(S.back>RB.rest-9e3);boss.userData.go=now+(late?0:beat?own?3500:4700:wings()?5700:3300);if(late)return away()}
+      if(boss){boss.visible=!hide&&hypot(me.x-bx,me.z-bz)<SIGHT&&coming>=0;if(S)place(dt);if(coming&&M){if(coming<0)coming=now;const k=(now-coming)/1600;if(k>=1||S.on!=='roam'){coming=0;exit.reset()}else exit.come(max(.01,k),bx,bz,dt)}
+        if(S&&(S.on==='gone'||S.on==='beaten'||S.on==='off')&&!boss.userData.go){const beat=S.on==='beaten',late=beat&&S.ago>9e3;boss.userData.go=now+(late||S.on==='off'?0:beat?own?3500:4700:wings()?5700:3300);if(late)return away()}
         if(boss&&boss.userData.go&&now>boss.userData.go){const beat=S.on==='beaten',k=(now-boss.userData.go)/(beat?1900:1600);if(k>=1)away();else exit.step(boss,k,bx,bz,beat,dt)}
         // nobody walks through it, and whoever he lands on slides out from between his legs, toward the camera when he came down right on top
         const d=hypot(me.x-bx,me.z-bz);const L=S&&S.go,t=L&&L.up?performance.now()-L.t0-L.ms:0,far=t>60&&t<600?tall*.72:BODY;if(boss&&!hide&&d<far&&!me.jy){const w=d>.6?atan2(me.x-bx,me.z-bz):atan2(camera.position.x-bx,camera.position.z-bz),r=min(far,d+dt*14);for(const a of[0,.7,-.7,1.5,-1.5,PI]){const x=bx+sin(w+a)*r,z=bz+cos(w+a)*r;if(walkable(x,z)){me.x=x;me.z=z;break}}}
