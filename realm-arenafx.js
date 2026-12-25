@@ -107,6 +107,7 @@ const fxTeam=u=>rlUI().b.B.side[u.side].filter(x=>x.hp>0).map(x=>fxSpot(x.uid)).
 // swing starts; the swing starts `early` seconds before he is there, a tenth at most: his feet must not slide). reach: how far from the target he stops, in metres; own: in his
 // own metres only, for a move that leaps an exact way; mid: a list of targets, for a blow that hits them all: he goes to their middle (to one that is left alone he runs as always).
 // Whatever reach says, he stops where his body would touch somebody's (RlFig3d.room): a big boss takes more room than a wolf.
+// go: his blow carries him that many metres of his own on, along path(t), t seconds into it; flow: he does not slow down before it; sets(time): called as he sets out
 // live: a skill with its own 3D effects (fxLive): he runs on into the blow without slowing down, and goes home when his move is over
 // from which side he strikes the one at t, and how far away he stops: at `least`, further away when his body would touch somebody's,
 // and from another side when a fire or a bell stands where he would
@@ -114,12 +115,12 @@ function fxStop(u,k,t,least,face,to){const T=bhThings(u,to),F=RlFig3d,at=(f,g)=>
   for(const o of T.length?[0,.15,-.15,.3,-.3,.45,-.45,.6,-.6,...bhTall()?[]:[.8,-.8,1,-1]]:[0]){const f=face+o,room=F.room(u.uid,k,t,bhVec(f),to,own);
     // where it is tight he comes as close as his body allows
     for(const gap of T.length&&room&&room<least?[least,room]:[Math.max(least,room)]){const d=bhInto(T,at(f,gap))+Math.abs(o)*(bhTall()?.5:.1)+(gap<least?.1:0);if(d<low){low=d;best={face:f,gap}}}if(low<=Math.abs(o)*.1+.01)break}return best}
-// a boss (BOSS_HOME in realm-bossfx.js) and an ordinary monster (MON_HOME in realm-foefx.js) have their own way home. Nothing: he runs
-const fxOwnWay=u=>{const F=RlFig3d,b=u.boss&&typeof BOSS_HOME==='object'&&BOSS_HOME[u.name],m=u.kind!=='hero'&&!u.boss&&typeof MON_HOME==='object'&&MON_HOME[rlMonArt(u)];return b?F.wayHome(u.uid,b):m?F.wayHome(u.uid,m,rlFoeSkin(u)):null};
-async function fxRunIn(u,tgt,k,{reach,lead,early=0,run='run',after=.5,own=false,mid=null,live=null}){if(mid&&new Set(mid).size<2)mid=null;const F=RlFig3d,uid=u.uid,unit=document.getElementById('rlu-'+uid),A=BH_AZ[uid],a=fxSpot(uid),q=mid?bhMiddle(mid):fxSpot(tgt);if(!unit||!A||!a||!q)return null;
-  const d=fxDir(u),p=[A.x,A.z],t=bhFloor(q.x,q.y),kt=bhSee(...t).k,sc=kt/bhSee(...p).k,least=reach*(own?a.m*sc:a.m*sc*.7+q.m*.3)/kt,{face,gap}=fxStop(u,k,t,least,mid?bhHome(u.side):bhStrike(u,p,t),mid?null:q.uid),[hx,hz]=bhVec(face),far=live?live.run.go*M_:0,to=[t[0]-hx*gap,t[1]-hz*gap],from=[to[0]-hx*far,to[1]-hz*far],ring=unit.querySelector('.rlb-ring');
-  ring.style.visibility='hidden';fxClose(unit,q.uid,[to[0]+hx*gap*.4,to[1]+hz*gap*.4]);let L=live&&live.run.fly?live.start(true):null;const fly=!!L,R=bhRun(u,p,from,run,face,!!live,q.uid);if(fly)L.leg('in',R.time);fxDepth(unit,q.uid,R.time);bhAim(d,face,t);
-  await rlbDelay((R.time-Math.min(.1,early))*1000);if(live){A.want=face;if(fly){L.way=null;L.strike()}else L=live.start();if(L){bhStep(u,from,to,live.run.path,.75);await Promise.race([L.hit,rlbDelay(4000)])}}else{F.move(uid,k,lead);await rlbDelay(lead*1000)}A.way={p:to,q:to,t0:0,ms:1};A.want=face;
+// a boss (BOSS_HOME in realm-bossfx.js), an ordinary monster or a labyrinth's guardian, who has a monster's body (MON_HOME in realm-foefx.js), and a camp captain (CAP_WAY in realm-captains.js) have their own way home. Nothing: he runs
+const fxOwnWay=u=>{const F=RlFig3d,b=u.boss&&typeof BOSS_HOME==='object'&&BOSS_HOME[u.name],foe=u.kind!=='hero'&&!b,m=foe&&typeof MON_HOME==='object'&&MON_HOME[rlMonArt(u)],c=foe&&typeof CAP_WAY==='object'&&CAP_WAY[rlMonArt(u)];return b?F.wayHome(u.uid,'bosses',b):m?F.wayHome(u.uid,'monsters',m,rlFoeSkin(u)):c?F.wayHome(u.uid,'capways',c.home,rlFoeSkin(u)):null};
+async function fxRunIn(u,tgt,k,{reach,lead,early=0,run='run',after=.5,own=false,mid=null,live=null,go=0,path=null,flow=false,sets=null}){if(mid&&new Set(mid).size<2)mid=null;const F=RlFig3d,uid=u.uid,unit=document.getElementById('rlu-'+uid),A=BH_AZ[uid],a=fxSpot(uid),q=mid?bhMiddle(mid):fxSpot(tgt);if(!unit||!A||!a||!q)return null;
+  const d=fxDir(u),p=[A.x,A.z],t=bhFloor(q.x,q.y),kt=bhSee(...t).k,sc=kt/bhSee(...p).k,least=reach*(own?a.m*sc:a.m*sc*.7+q.m*.3)/kt,{face,gap}=fxStop(u,k,t,least,mid?bhHome(u.side):bhStrike(u,p,t),mid?null:q.uid),[hx,hz]=bhVec(face),far=live?live.run.go*M_:go*a.m/bhSee(...p).k,to=[t[0]-hx*gap,t[1]-hz*gap],from=[to[0]-hx*far,to[1]-hz*far],ring=unit.querySelector('.rlb-ring');
+  ring.style.visibility='hidden';fxClose(unit,q.uid,[to[0]+hx*gap*.4,to[1]+hz*gap*.4]);let L=live&&live.run.fly?live.start(true):null;const fly=!!L,R=bhRun(u,p,from,run,face,!!live||flow,q.uid);if(sets)sets(R.time);if(fly)L.leg('in',R.time);fxDepth(unit,q.uid,R.time);bhAim(d,face,t);
+  await rlbDelay((R.time-Math.min(.1,early))*1000);if(live){A.want=face;if(fly){L.way=null;L.strike()}else L=live.start();if(L){bhStep(u,from,to,live.run.path,.75);await Promise.race([L.hit,rlbDelay(4000)])}}else{F.move(uid,k,lead);if(go)bhStep(u,from,to,path,lead);await rlbDelay(lead*1000)}A.way={p:to,q:to,t0:0,ms:1};A.want=face;
   // run.own (or, for a boss or a monster, fxOwnWay): he has his own way home, and it ends when he is there (Garrow spins back in his shell)
   const back=L&&live.run.own,home=async()=>{if(back)fxLater(1.2,()=>fxClose(null));await(L?Promise.race([L.end,rlbDelay(back?9000:4000)]):rlbDelay(after*1000));const way=!live&&!F.down(uid)&&F.wayHome&&fxOwnWay(u);if(way){fxLater(.7,()=>fxClose(null));unit.style.zIndex='';await Promise.race([way.end,rlbDelay(6000)])}
     else if(!F.down(uid)&&!back){const b=bhRun(u,to,p);if(fly){L.leg('back',b.time);rlSfxWay(uid,'paper-home',b.time)}fxLater(b.time*.4,()=>fxClose(null));unit.style.transition=`z-index ${b.time/vSp()}s linear`;unit.style.zIndex='';await b.done}if(fly)L.home();
@@ -656,7 +657,7 @@ const treLeaves=(p,n,m,up=1)=>{for(let i=0;i<n;i++)vfxP({x:p.x+vR(-.4,.4)*m,y:p.
 // split earth, without the glow of Crag's cracks
 const treCrack=(p,size,life,delay=0)=>fxFlat('crack-cold',p,size*.35,size,{life,delay,grow:.08/life,fade:.6,r:vR(0,6.3)});
 // Branch Swat: he lumbers in, clubs the target sideways and tears back across it with the same hand
-async function treSwat(u,e){const R=await fxRunIn(u,e.t[0],0,{reach:.95,lead:.6,early:.1,after:1.15});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,0,.65);
+async function treSwat(u,e){const R=await fxRunIn(u,e.t[0],0,{reach:.95,lead:.6,early:.1,after:u.boss?.8:1.15});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,0,.65);
   const blow=v=>{fxCloud('crag-dust',{x:p.x,y:p.y+.15*m},.75*m,{life:.45,a:.8});treLeaves(p,10,m,v);rlbShake(false)};blow(1);fxLater(.33,()=>blow(.7));
   R.home();await rlbDelay(110);return true}
 // from which side he falls over the middle t of a team: straight, unless one of his roots (or a friend's champion) stands where he would. Then he comes a little from the side, where the team has more room
@@ -671,9 +672,10 @@ async function treTimber(u,e){const F=RlFig3d,uid=u.uid,unit=document.getElement
   cragRocks(at(.8),14,m);treLeaves(at(.8),26,m);fxRing(at(.7),3,.7,'#c9b48a',m);rlbShake(true);
   // the ones next to the trunk are thrown off to their own side
   const near=[...T].sort((g,h)=>Math.abs(g.x-c.x)-Math.abs(h.x-c.x)).slice(0,2);
-  for(const q of T)if(near.includes(q)&&Math.abs(q.x-c.x)<L*1.1){const s=q.x<c.x?-1:1;treThrow(q,s*.42*L,(s<0?-.12:.16)*L,sp)}else{treCrack(q,q.m,1.5,.08);fxCloud('crag-dust',q,.6*q.m,{life:.6,delay:.08,a:.8});cragRocks(q,4,q.m,{size:[.08,.15]})}
-  const home=(async()=>{await rlbDelay(1750);if(!F.down(uid)){const b=bhRun(u,to,p);unit.style.transition=`z-index ${b.time/sp}s linear`;unit.style.zIndex='';await b.done}bhRest(uid);if(!F.down(uid))F.idle(uid,.2);ring.style.visibility=unit.style.zIndex=unit.style.transition=''})();
+  for(const q of T)if(near.includes(q)&&Math.abs(q.x-c.x)<L*1.1){const s=q.x<c.x?-1:1;bhTall()?treThrow(q,s*.1*L,.3*L,sp):treThrow(q,s*.42*L,(s<0?-.12:.16)*L,sp)}else{treCrack(q,q.m,1.5,.08);fxCloud('crag-dust',q,.6*q.m,{life:.6,delay:.08,a:.8});cragRocks(q,4,q.m,{size:[.08,.15]})}
+  const home=(async()=>{await rlbDelay(u.boss?950:1750);const way=!F.down(uid)&&fxOwnWay(u);if(way){unit.style.zIndex='';await Promise.race([way.end,rlbDelay(6000)])}else if(!F.down(uid)){const b=bhRun(u,to,p);unit.style.transition=`z-index ${b.time/sp}s linear`;unit.style.zIndex='';await b.done}bhRest(uid);if(!F.down(uid))F.idle(uid,.2);ring.style.visibility=unit.style.zIndex=unit.style.transition=''})();
   rlArenaAway[uid]=home.then(()=>{delete rlArenaAway[uid]});await rlbDelay(110);return true}
+// on an upright phone they stand too close for that: there he is thrown out of the row, toward the viewer
 // thrown off his feet; then he turns to his own spot and runs back to it
 function treThrow(q,dx,dy,sp){const F=RlFig3d,el=document.getElementById('rlu-'+q.uid),A=BH_AZ[q.uid];if(!el||!A)return;const up=q.h*.2,N=['.rlb-spr','.rlb-shadow','.rlb-ring'].map(s=>el.querySelector(s)),run=[],p=[A.x,A.z],t=bhFloor(q.x+dx,q.y+dy),s=.5;
   F.knock(q.uid,true);N.forEach((n,i)=>run.push(n.animate([{translate:'0px 0px'},{translate:`${dx*.55}px ${dy*.55-(i?0:up)}px`,offset:.45,easing:'ease-in'},{translate:`${dx}px ${dy}px`}],{duration:430/sp,easing:'ease-out',fill:'forwards'})));
@@ -753,9 +755,9 @@ async function voltHome(u,a,p,to,st,ring){fxClose(null);const F=RlFig3d,uid=u.ui
     at=k=>{const o=bhSee(p[0]+(to[0]-p[0])*k,p[1]+(to[1]-p[1])*k);return{x:a.x+o.x-o0.x,y:a.y+o.y-o0.y,m:m*o.k/o0.k}},ease=k=>k*k*(3-2*k),seen=on=>{for(const x of body){x.style.transition=`opacity ${.07/sp}s`;x.style.opacity=on?'':'0'}},
     // a tangle of arcs as tall as he is
     tangle=(q,n,w=.05,life=.1)=>{for(let i=0;i<n;i++){const x=()=>q.x+vR(-.24,.24)*q.m;voltBolt({x:x(),y:q.y-vR(0,.25)*q.m},{x:x(),y:q.y-vR(1,1.4)*q.m},q.m,{w,life,amp:.13,forks:1})}},s=at(0);
-  A.want=bhAngle(p,to);F.idle(uid,.2);for(let t=.04;t<t0;t+=.05)fxLater(t,()=>{const r=vR(0,6.283),h=vR(.1,.35)+t*2.6;voltBolt({x:s.x+Math.cos(r)*.5*s.m,y:s.y+Math.sin(r)*.5*s.m*FX_FLAT},{x:s.x+vR(-.2,.2)*s.m,y:s.y-h*s.m},s.m,{w:.032,life:.12,amp:.13,forks:0})});
+  A.want=bhAngle(p,to);F.idle(uid,.2);rlSfxWay(uid,'bolt-up');for(let t=.04;t<t0;t+=.05)fxLater(t,()=>{const r=vR(0,6.283),h=vR(.1,.35)+t*2.6;voltBolt({x:s.x+Math.cos(r)*.5*s.m,y:s.y+Math.sin(r)*.5*s.m*FX_FLAT},{x:s.x+vR(-.2,.2)*s.m,y:s.y-h*s.m},s.m,{w:.032,life:.12,amp:.13,forks:0})});
   await rlbDelay(t0*1000);
-  if(unit.isConnected&&!F.down(uid)){seen(false);tangle(s,4,.06,.16);voltZap({x:s.x,y:s.y-.7*s.m},1.7*K,s.m,.2);fxRing(s,1.1*K,.4,'#7fd0ff',s.m);voltSparks({x:s.x,y:s.y-.6*s.m},16,s.m,3);
+  if(unit.isConnected&&!F.down(uid)){seen(false);rlSfxWay(uid,'bolt-go',D);tangle(s,4,.06,.16);voltZap({x:s.x,y:s.y-.7*s.m},1.7*K,s.m,.2);fxRing(s,1.1*K,.4,'#7fd0ff',s.m);voltSparks({x:s.x,y:s.y-.6*s.m},16,s.m,3);
     // unseen, he moves along with it, and so does his health bar
     const old=A.runs||[],Q=Array.from({length:13},(_,i)=>{const o=at(ease(i/12));return{transform:`translate(${(o.x-a.x).toFixed(1)}px,${(o.y-a.y).toFixed(1)}px) scale(${(o.m/m).toFixed(3)})`}});
     A.runs=body.map(x=>{x.style.transformOrigin=x.classList.contains('rlb-spr')?'50% 100%':'50% 50%';return x.animate(Q,{duration:D*1000/sp,fill:'both'})});old.forEach(r=>r.cancel());
@@ -763,7 +765,7 @@ async function voltHome(u,a,p,to,st,ring){fxClose(null);const F=RlFig3d,uid=u.ui
       const b=at(Math.max(0,e-.38));voltBolt({x:b.x,y:b.y-.62*b.m},{x:q.x,y:q.y-.62*q.m},q.m,{w:.11*K,life:.2,amp:.05,forks:3});voltBolt({x:b.x,y:b.y-.04*b.m},{x:q.x,y:q.y-.04*q.m},q.m,{w:.045,life:.32,amp:.07,forks:1,floor:true})});
     unit.style.transition=`z-index ${D/sp}s linear`;unit.style.zIndex='';await rlbDelay(D*1000)}
   bhRest(uid);bhFace(uid,bhHome(u.side),'now');A.hold=0;if(!F.down(uid))F.idle(uid,.05);seen(true);
-  if(unit.isConnected&&rlUI().b){tangle(a,5,.06,.2);voltZap({x:a.x,y:a.y-.7*m},2*K,m,.24);fxRing(a,1.3*K,.45,'#7fd0ff',m);voltCrackle(a,m,.8*K,6,.4);voltSparks({x:a.x,y:a.y-.5*m},18,m,3.2);for(let i=0;i<6;i++)fxLater(.1+i*.08,()=>tangle(a,1,.024,.13))}
+  if(unit.isConnected&&rlUI().b){rlSfxWay(uid,'bolt-in');tangle(a,5,.06,.2);voltZap({x:a.x,y:a.y-.7*m},2*K,m,.24);fxRing(a,1.3*K,.45,'#7fd0ff',m);voltCrackle(a,m,.8*K,6,.4);voltSparks({x:a.x,y:a.y-.5*m},18,m,3.2);for(let i=0;i<6;i++)fxLater(.1+i*.08,()=>tangle(a,1,.024,.13))}
   ring.style.visibility=unit.style.zIndex='';await rlbDelay(200);for(const x of body)x.style.transition='';unit.style.transition=''}
 // Thunderclap Fist: he runs in with his right gauntlet loading and drives it into the target, which stays charged with Static
 async function voltFist(u,e,st,after){const uid=u.uid,A=BH_AZ[uid],a=fxSpot(uid),p=A&&[A.x,A.z],ring=document.querySelector('#rlu-'+uid+' .rlb-ring');
@@ -975,8 +977,8 @@ function solHeal(s,K){const m=s.m;solRing(s,.85*K,m,.7);for(let i=0;i<24;i++){co
 
 const RL_ARENA={fox:[renSlash,renBolt,renWard],turtle:fxLives([kaiThrust,kaiWave,kaiCurrent]),ram:fxLives([cragSeismic,cragCrystal,cragBulwark]),moth:fxLives([nyxDash,nyxVolley,nyxNightfall]),tree:fxLives([fernSnare,fernSeeds,fernBloom]),
   ice:fxLives([arloCleave,arloLances,arloWard]),mole:fxLives([digJab,digToss,digBurrow]),bell:fxLives([chimeSound,chimeShards,chimeBurst]),thun:fxLives([brCleave,brVolley,brTempest]),wick:[wickGlob,wickSpit,wickFlick],beav:[burlWhack,burlToss,burlWall],crab:[brkGuard,brkSnap,brkLunge],lynx:[voltFist,voltChain,voltStorm],glass:[lysShard,lysSnare,lysFall],phx:[solArrow,solVolley,solRain],
-  // Origa, Garrow, Tink, Vexis, Pip, Sage, Thorne, Milo, Brenna and Kestran have only their 3D effects: without them the battle plays its usual version
-  crane:fxLives([0,0,0].map(()=>()=>false)),tort:fxLives([0,0,0].map(()=>()=>false)),bug:fxLives([0,0,0].map(()=>()=>false)),bas:fxLives([0,0,0].map(()=>()=>false)),shroom:fxLives([0,0,0].map(()=>()=>false)),herb:fxLives([0,0,0].map(()=>()=>false)),stag:fxLives([0,0,0].map(()=>()=>false)),lance:fxLives([0,0,0].map(()=>()=>false)),med:fxLives([0,0,0].map(()=>()=>false)),pan:fxLives([0,0,0].map(()=>()=>false)),
+  // Origa, Garrow, Tink, Vexis, Pip, Sage, Thorne, Milo, Brenna, Kestran and Ignis have only their 3D effects: without them the battle plays its usual version
+  crane:fxLives([0,0,0].map(()=>()=>false)),tort:fxLives([0,0,0].map(()=>()=>false)),bug:fxLives([0,0,0].map(()=>()=>false)),bas:fxLives([0,0,0].map(()=>()=>false)),shroom:fxLives([0,0,0].map(()=>()=>false)),herb:fxLives([0,0,0].map(()=>()=>false)),stag:fxLives([0,0,0].map(()=>()=>false)),lance:fxLives([0,0,0].map(()=>()=>false)),med:fxLives([0,0,0].map(()=>()=>false)),pan:fxLives([0,0,0].map(()=>()=>false)),sal:fxLives([0,0,0].map(()=>()=>false)),
   'm:treant':[treSwat,treTimber]};
 const rlArenaBack={};   // uid -> when she is back on her own spot
 const rlArenaAway={};   // the same for fighters that others have to wait for, too
