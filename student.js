@@ -421,10 +421,11 @@ function avImage(eq,sprite,box){const im=new Image(),k=avAsk(lookOf(eq),'bust'),
 
 /* ---------- the turning figure in the Locker and the shop: one figure, moved to whichever box is on the page ---------- */
 const FIG={box:null,it:null,want:null,making:false};
-function figHTML(look,frame,cls){return`<div class="fig3 ${cls||''}" data-fig="${esc(JSON.stringify({look,frame}))}"></div>`}
+// id: what is being shown. Another one starts from its best side, however the student had turned the figure before
+function figHTML(look,frame,cls,id){return`<div class="fig3 ${cls||''}" data-fig="${esc(JSON.stringify({look,frame,id:id||''}))}"></div>`}
 function figMount(){const all=[...document.querySelectorAll('.fig3')],host=all[all.length-1];if(!host){return}
   if(!FIG.box){FIG.box=document.createElement('div');FIG.box.className='fig3-in';FIG.box.innerHTML='<p class="muted">Getting your avatar ready…</p>'}
   if(FIG.box.parentNode!==host)host.append(FIG.box);FIG.want=JSON.parse(host.dataset.fig);figSync()}
 async function figSync(){if(FIG.making)return;const w=FIG.want;
   if(!FIG.it||FIG.it.dead()){FIG.making=true;try{FIG.it=await(await av3d()).stage(FIG.box,w.look);FIG.box.querySelector('p')?.remove()}catch(e){console.warn('Avatar figure',e);FIG.box.innerHTML=avatarSVG(S(ui.sId)?.equip,true,'body');return}finally{FIG.making=false}}
-  FIG.it.wake();FIG.it.frame(FIG.want.frame);await FIG.it.set(FIG.want.look)}
+  FIG.it.wake();FIG.it.frame(FIG.want.frame);if(FIG.id!==FIG.want.id){FIG.id=FIG.want.id;FIG.it.home()}await FIG.it.set(FIG.want.look)}
