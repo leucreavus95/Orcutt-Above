@@ -34,9 +34,9 @@ const rlShowOn=()=>{const b=rlUI().b;return b&&b.ctx.show?b:null};
 function rlShow(id,st,line){const s=S(ui.sId),p=P_(),me=rlSeeUnit(id,st),
     // a champion who helps others gets two friends beside him, from the student's own team
     pals=me.sk.some(k=>k.tg==='aA'||k.tg==='a1')?p.team.filter(q=>q!==id&&p.heroes[q]).slice(0,2).map(q=>rlSeeUnit(q,p.heroes[q].st)):[],
-    // the dummies ('dummy', built for the combat practice; stone golems until it is in the game) hold out against the hardest skill, and their bars still show who strikes hard
+    // the dummies (the ones of the combat practice) hold out against the hardest skill, and their bars still show who strikes hard
     hit=Math.max(...me.sk.map(k=>(k.m||0)*(k.h||k.bounce||1)*(k.sc==='def'?me.stats.def:k.sc==='hp'?me.stats.hp*2:me.stats.atk))),
-    foe=()=>{const u=rlMonUnit(RL_MON.dummy?'dummy':'golem','wind',me.lv,{name:'Training Dummy'});u.stats={...u.stats,hp:Math.round(Math.max(hit*5,me.stats.atk*18)),res:0};return u};
+    foe=()=>{const u=rlMonUnit('dummy','wind',me.lv,{name:'Training Dummy'});u.stats={...u.stats,hp:Math.round(Math.max(hit*5,me.stats.atk*18)),res:0};return u};
   const foes=[foe(),foe(),foe(),foe()],team=pals.length>1?[pals[0],me,pals[1]]:[me,...pals];
   rlStartBattle(s,p,{show:id,st,stage:'arena',title:me.name},team,[foes]);rlUI().b.speed=1;Object.assign(rlUI().b,{line,see:team.indexOf(me)});rlbPanel()}
 const rlShowMe=b=>b.B.side[0][b.see||0];
@@ -67,7 +67,7 @@ rlBattleShell=function(s,p){const h=_rlBattleShellSee(s,p),b=rlShowOn();if(!b)re
   return h.replace('class="rlb"','class="rlb show"').replace(/<div class="row">[\s\S]*?<\/div><\/div>\s*<div class="rlb-order"/,`<div class="row">${rlSeeStages(b.ctx.st,'rlShowSt')}${rlSoundBtn()}<button class="btn sm" data-a="rlbQuit">Back</button></div></div><div class="rlb-order"`)};
 const _rlbPanelSee=rlbPanel;
 rlbPanel=function(){const b=rlShowOn(),el=b&&document.getElementById('rlb-panel');if(!b)return _rlbPanelSee();if(!el)return;const{show:id,st}=b.ctx,H=RL_H[id],lv=RL_SEELV[st-1],i=b.now??b.last;if(b.now!=null)b.last=b.now;el.classList.add('skillbar');
-  el.innerHTML=`<div class="rlb-who"><div class="rl-pframe r${H.r}">${rlHeroSVG(id,{motes:false})}</div><div class="rlb-hint"><b>${esc(i==null?crName(id,st):H.sk[i].n)}</b><span id="rlb-hint">${esc(i==null?'Tap a skill to watch it.':rlSeeText(id,st,i))}</span></div></div>
+  el.innerHTML=`<div class="rlb-who"><div class="rl-pframe r${H.r}">${rlHeroSVG(id,{st,motes:false})}</div><div class="rlb-hint"><b>${esc(i==null?crName(id,st):H.sk[i].n)}</b><span id="rlb-hint">${esc(i==null?'Tap a skill to watch it.':rlSeeText(id,st,i))}</span></div></div>
    <div class="rlb-skills">${rlStageSk(id,st).map((k,n)=>`<button class="rlb-sk ic${b.now===n?' on':''}" data-a="rlbSkill" data-v="${n}" ${k.pas?'disabled':''} aria-label="Watch ${esc(k.n)}">${rlSkIcon(id,lv,n)}<kbd>${'QWE'[n]}</kbd><b>${esc(k.n)}</b><span class="st">${k.pas?'Passive':b.now===n?'Playing':(b.line||[])[0]===n?'Next':'Watch'}</span>${rlSkFx(k)}</button>`).join('')}</div>`};
 const _rlbSkillSee=REALM_ACTIONS.rlbSkill,_rlbQuitSee=REALM_ACTIONS.rlbQuit,_rlKeySee=rlKey;
 rlKey=function(ev){const n=rlShowOn()&&!ev.repeat?'qwe'.indexOf(ev.key.toLowerCase()):-1;if(n>=0&&ev.key.length===1){REALM_ACTIONS.rlbSkill({v:n});return true}return _rlKeySee(ev)};

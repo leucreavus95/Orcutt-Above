@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Box Car Bounce. What happens in the game is decided in boxcar-rules.js; this draws it. Shared parts: party-kit.js.
    Metres. The yard lies around 0,0 and the camera looks from +z. */
-import {party,THREE,V,clamp,mix,ease,PI,TAU,wrap,J,$,noise,part,rod,bar,ball,cube,paint,canvas,texture,tone,hiss} from './party-kit.js?v=202612252054';
-import {newGame,W,H,S,X,Z,POWERS,ROUNDS} from './boxcar-rules.js?v=202612252054';
+import {party,THREE,V,clamp,mix,ease,PI,TAU,wrap,J,$,noise,part,rod,bar,ball,cube,paint,canvas,texture,tone,hiss} from './party-kit.js?v=202612252120';
+import {newGame,W,H,S,X,Z,POWERS,ROUNDS} from './boxcar-rules.js?v=202612252120';
 let k;const TINT=['#2f8cff','#b07a43','#95a2b8','#17b8b0','#ffc021','#3fb655','#9a5cf0'],CARD='#d9ab6c',EDGE='#b98748',FOE='#ff5a3c';
 const EW=W*S/2,EH=H*S/2;
 

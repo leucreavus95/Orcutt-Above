@@ -78,7 +78,7 @@ RL_MAZE.l6={n:'Gleaming Vault',todo:z=>z.open?'Find the Judge’s Lens':!z.sun?'
     if(act==='crack'){if(z.crack)return{ok:false};z.crack=1;return done('Where the light leaks out there is no stone at all. A secret room!')}
     if(act==='loot'&&(arg==='nook'||arg==='under'||arg==='chest')){const k='loot_'+arg,t=z.tier||0,first=z.tier==null;if(z[k])return{ok:false};z[k]=1;
       const rw=arg==='chest'?{gold:3500*(t+1),find:['l',3]}:arg==='nook'?{gems:first?60:10,tomes:3}:{core:['l',1],gems:first?50:10};
-      rlScene({card:1,t:arg==='chest'?'Treasure room':arg==='nook'?'Behind the cutters':'Over the white bridge',s:arg==='nook'?'Etched into a broken mirror: “It asked me who it was. I did not know what to say.”':arg==='under'?'A child’s letter to the judge: “Please, can you ask the empty page what it wants?”':'',got:rlReward(p,rw)});rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}}
+      rlScene({card:1,t:arg==='chest'?'Treasure room':arg==='nook'?'Behind the cutters':'Over the white bridge',d:arg==='nook'?'Etched into a broken mirror: “It asked me who it was. I did not know what to say.”':arg==='under'?'A child’s letter to the judge: “Please, can you ask the empty page what it wants?”':'',got:rlReward(p,rw)});rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}}
     return null}};
 
 /* ---------- the main quest ---------- */
@@ -90,7 +90,7 @@ RL_MAIN.push(
  {id:'corin',node:'l4',n:'Case Four Thousand and Eleven',d:'The court’s clerk is held at the Choir of Glass. He knows who has the key to the Gleaming Vault.',rw:{xp:160,gold:9500,tomes:3},pick:'l2',scene:'corin'},
  {id:'maud',node:'l7',n:'The Lamps of the Watch',d:'Maud kept the lamps at Seraph’s Watch until somebody turned them round. Free her and get the key.',rw:{xp:180,gems:90,tomes:3},flag:'key4',item:'Key to the Gleaming Vault',scene:'maud'},
  {id:'vault',node:'l6',n:'Into the Gleaming Vault',d:'The Judge’s Lens lies in the Gleaming Vault. It shows the other side of things, and what the Arbiter does next.',rw:{xp:210,gems:100,core:['l',1],find:['l',7]},flag:'lens',item:'The Judge’s Lens',scene:'lens'},
- {id:'arbiter',node:'l8',n:'The Fourth Chapter',d:'The Gilded Arbiter punishes whoever repeats the skill that was just used. Take turns with your skills, and he has nothing to say.',rw:{xp:210,gems:250,gold:17500,core:['l',2]},pick:'l3',flag:'ch4',item:'Lost chapter 4: The Judge Who Listened',scene:'arbiter'});
+ {id:'arbiter',node:'l8',n:'The Fourth Chapter',d:'The Gilded Arbiter punishes a champion who uses the same skill as the one before. Take turns with your skills, and he has nothing to say.',rw:{xp:210,gems:250,gold:17500,core:['l',2]},pick:'l3',flag:'ch4',item:'Lost chapter 4: The Judge Who Listened',scene:'arbiter'});
 RL_STORYITEMS.push(['key4','Key to the Gleaming Vault','Opens the labyrinth in the Gleaming Vault.'],['lens','The Judge’s Lens','Shows what the Arbiter does next.'],['ch4','Lost chapter 4 of 7','A torn page from the missing book.']);
 Object.assign(RL_PICKS,{l1:{r:'rare',o:[[9,'cr','pilgrim'],[7,'hp','pilgrim'],[11,'spd','pilgrim']]},l2:{r:'rare',o:[[1,'spd','pilgrim'],[3,'cr','pilgrim'],[8,'def','pilgrim']]},l3:{r:'rare',o:[[10,'hpP','pilgrim'],[6,'atk','pilgrim'],[2,'res','pilgrim']]},
   tune:{r:'rare',o:[[0,'cr','pilgrim'],[5,'hpP','pilgrim'],[0,'atkP','pilgrim']]}});
@@ -126,7 +126,7 @@ RL_SAYS.fenn=(p,st)=>{const Q=st.side.mirror||{};return Q.done?'I put a cloth ov
 RL_TOUCH.fenn=(p,st)=>{const Q=st.side.mirror||(st.side.mirror={});
   if(rlSideOpen(p,'mirror')&&!Q.s){Q.s=1;rlScene('mirror')}
   else if(rlSideOpen(p,'mirror')&&Q.won){const who=p.team.filter(id=>rlSkNext(p,id)!=null),pay=()=>{Q.done=1;rlSidePay(p,'mirror');rlSave(ui.sId);rl3dPush()};
-    rlScene({talk:RL_TALK.mirrorwin,...(who.length?{opts:who.map(id=>[crName(id,p.heroes[id].st),()=>{const k=rlSkNext(p,id);p.heroes[id].sk[k]++;rlScene({card:1,t:'A lesson learned',s:`${crName(id,p.heroes[id].st)}’s ${RL_H[id].sk[k].n} is level ${p.heroes[id].sk[k]} now.`});pay();rlSceneShow()}])}:{end:()=>{p.tomes+=6;rlScene({card:1,t:'A lesson learned',s:'Your team knows every skill already, so Fenn gives you 6 tomes.'});pay()}})})}
+    rlScene({talk:RL_TALK.mirrorwin,...(who.length?{opts:who.map(id=>[crName(id,p.heroes[id].st),()=>{const k=rlSkNext(p,id);p.heroes[id].sk[k]++;rlScene({card:1,t:'A lesson learned',d:`${crName(id,p.heroes[id].st)}’s ${RL_H[id].sk[k].n} is level ${p.heroes[id].sk[k]} now.`});pay();rlSceneShow()}])}:{end:()=>{p.tomes+=6;rlScene({card:1,t:'A lesson learned',d:'Your team knows every skill already, so Fenn gives you 6 tomes.'});pay()}})})}
   else rlSays(p,'fenn','fenn');
   rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}};
 const rlSkNext=(p,id)=>{const h=p.heroes[id],k=h&&[1,2,0].find(k=>h.sk[k]<rlSkMax(id,k));return k==null?null:k};

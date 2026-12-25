@@ -79,7 +79,7 @@ const RL_PRINTS=[[318,1034],[299,1026],[298,1043],[305,1059],[296,1074]];   // f
 const RL_TALK={
  start:[['odette','There you are. Quick, look at this page before it goes.'],['odette','See? The words are fading. Something called the Blank is wiping our stories away, one line at a time.'],['odette','When a story is wiped, everyone in it is gone too. The champions fell out first.'],['odette','You can still read them. That makes you a Keeper, and I think you are the last one.'],['odette','Three names are left on this page. Read one out loud. Who do you call?']],
  pick2:[['odette','It worked! They walked right off the page.'],['odette','A slime has followed the smell of ink into the village. Try a fight. Tap your attack, then tap the slime.']],
- slime2:[['odette','Well done. A bigger one is coming.'],['odette','Your champion also has a strong skill. When you run out of points, a question appears. A right answer gives you five points, and every move costs one. So take your time.']],
+ slime2:[['odette','Well done. A bigger one is coming.'],['odette','Your champion also has a strong skill. When you run out of points, a question appears. A right answer gives you five points, and every move costs one.']],
  void:[['odette','The road! It was here this morning. The Blank has wiped it away.'],['dot','Um. Hello. Please don’t step on me.'],['odette','An inkling! Those are made of the Blank’s own ink. Stay back.'],['dot','I’m Dot. I’m only one sentence long. I don’t want to erase anything. I can draw. Look!'],['dot','There. One road. I can help you read, too. There are two more names on that page.']],
  back:[['odette','Three champions: one to attack, one to defend, one to heal. That is a real team.'],['odette','Now hurry. Monsters took the miller to a camp on the Meadow Path.'],['dot','Tip! If a pack isn’t looking at you, walk up behind it. Your team gets to go first.']],
  miller:[['miller','You broke in for me? Thank you, Keeper. They wanted my windmill.'],['miller','Take this weapon. I carved it myself. Give it to whoever needs it most.']],
@@ -181,7 +181,7 @@ CR_CACHE.root={box:[62,42,178,228],top:[120,44],art:'<g class="rl-root"><image c
 const RL_ENDS={},RL_TOUCH={},RL_SAYS={},RL_SPOTS=[],RL_HINTS={};   // later regions add their own endings, meetings, places and boss hints here
 function rlStoryEnd(s,p,b,won,left){const c=b.ctx,st=rlSt(p);
   if(!won&&!left&&c.cost){p.energy+=c.cost;b.ctx.loseNote='Your energy is back.'+(c.node==='g8'?' Thornback heals while his roots live, so cut both roots first.':'')}
-  if(c.tut){if(won){st.tut=c.tut+1;if(c.tut===2)rlScene('slime2')}else RL3.cmd={k:'back'}}
+  if(c.tut){if(won){st.tut=c.tut+1;if(c.tut===2){rlScene('slime2');rlScene({card:1,t:'Questions',s:'Watch the clock',d:'A wrong or late answer gives only 1 point.'})}}else RL3.cmd={k:'back'}}
   else if(c.camp){const C=rlCampSt(p,c.camp);if(won){c.packs.forEach(i=>{C.k[i]=1});C.horn=0;rlGoalWon(p,c.camp,c.packs);if(C.wild&&!rlPackLeft(p,c.camp).length)rlCampWon(c.camp)}   // nobody sits in the cage of a camp that filled up again
     else{C.horn=0;rlGoalLost(p,c.camp);RL3.cmd={k:'gate',id:c.camp}}}
   else if(c.maze){const z=rlMazeSt(p,c.maze);
@@ -307,7 +307,7 @@ function rlMazeDo(id,act,arg){const p=P_(),z=rlMazeSt(p,id),done=m=>{rlSave(ui.s
     const s=S(ui.sId),q=genQuestion((C(s.classId)||{level:2}).level);
     rlScene({q,end:ok=>{p.math.tot++;if(ok){p.math.ok++;rlQ(p,'math',{});z.door=1}else z.ask=1;rlSave(ui.sId);rl3dPush();rl3dSay(ok?'The stone door grinds open.':'Wrong. The door falls asleep until your next win.')}});rlSceneShow();return{ok:true}}
   if(act==='loot'){const k='loot_'+arg;if(z[k])return{ok:false};z[k]=1;const t=z.tier||0,rw=arg==='chest'?{gear:'rare',set:rlRand(RL_DUNGEON[id].sets),gold:800*(t+1)}:arg==='hidden'?{gems:z.tier==null?40:10,tomes:1,gold:1000*(t+1)}:arg==='loft'?{gear:z.tier==null?'epic':'rare',set:'thornwood',gems:z.tier==null?30:10}:{gold:250*(t+1)};
-    if(arg.startsWith('gold'))return done('Found '+250*(t+1)+' gold.');rlScene({card:1,t:arg==='hidden'?'The walled room':arg==='loft'?'The feather loft':'Treasure room',s:arg==='hidden'?'On the wall someone wrote: “The Blank was a story once. Nobody finished it.”':arg==='loft'?'A note under the chest: “I walked on air to hide this. The owls laughed at me.”':'',got:rlReward(p,rw)});rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}}
+    if(arg.startsWith('gold'))return done('Found '+250*(t+1)+' gold.');rlScene({card:1,t:arg==='hidden'?'The walled room':arg==='loft'?'The feather loft':'Treasure room',d:arg==='hidden'?'On the wall someone wrote: “The Blank was a story once. Nobody finished it.”':arg==='loft'?'A note under the chest: “I walked on air to hide this. The owls laughed at me.”':'',got:rlReward(p,rw)});rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}}
   return{ok:false}}
 const rl3dSay=t=>{try{RL3.f.contentWindow.__rlSay(t)}catch(e){toast(t)}};
 
