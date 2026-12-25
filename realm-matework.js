@@ -13,8 +13,8 @@
    from it. What a classmate cut down is gone here too, and grows back as after a villager.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {makeForge} from './realm-forge.js?v=202612250635';
-import {makeCook} from './realm-cook.js?v=202612250635';
+import {makeForge} from './realm-forge.js?v=202612250713';
+import {makeCook} from './realm-cook.js?v=202612250713';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,ease=x=>x*x*(3-2*x),UP=V(0,1,0),none=()=>{};
 // the steps at the bench and the pot in their order. Those of one number belong to different pieces
 const STEP={lay:0,heat:1,cut:1,fold:2,pour:2,work:3,bend:4,cool:4,set:4,tap:5,ask:6,lift:7,show:8},HOLD=/^(heat|cut|fold|pour|bend|set)$/,HELD=/^(lift|show)$/;
@@ -59,20 +59,29 @@ export function makeMateWork(A,K){
         if(b){b.ka=o.yaw;b.tug=q<0||c<.45?0:c<.75?.012*Math.sin(c*70):c<1?.17*Math.min(1,(p-2.4)/.22):0;if(c>.95&&n>=cur.n){cur.n=n+1;b.tug=0;b.kick=1;if(close&&R)kit.chips(R.fist(side?'Left':'Right'),kit.bit(t),5,1.6,.04)}
           const keep=Math.ceil(13*cur.hp/t.max);b.has.forEach((h,i)=>{if(h&&i>=keep)kit.fruitSet(b,i,false)})}}
       else{const[p,give]=kit.swing(t.job,s,sp.stop),n=Math.max(0,Math.floor((s-kit.WIND-kit.DROP)/kit.LOOP)+1);last={job:t.job,p,give,lift:cur.lift};
-        if(n>cur.n){cur.n=n;if(here&&close){kit.chips(sp.point?sp.point.clone():V(t.x,t.y+1,t.z),kit.bit(t),6,2);if(t.job==='chop')kit.chips(V(t.x,t.y+t.s*.65,t.z),'#8fae5a',4,1.6,.07)}}}}
+        if(n>cur.n){cur.n=n;if(here&&close){kit.chips(sp.point?turned(sp.point.clone()):V(t.x,t.y+1,t.z),kit.bit(t),6,2);if(t.job==='chop')kit.chips(V(t.x,t.y+t.s*.65,t.z),'#8fae5a',4,1.6,.07)}}}}
     // after the last hit: they look a moment, and the tool comes down
     function after(dt){if(tail<=0||!last)return;tail-=dt;last.give=0;if(last.job==='pick')last.p=Math.min(4,last.p+dt*(last.p<3?3.6:2.4));else if(tail<.55)last.p=Math.max(1.5,last.p-dt*1.1)}
     const pose=()=>last.job==='pick'?kit.reach(last.p,{berry:[-.06,.33,.27],left:last.side}):kit.pose({job:last.job,lift:last.lift},last.p);
     function tool(k){if(!tools[k]){tools[k]=kit.tools[k].clone();A.scene.add(tools[k])}return tools[k]}
     function bunch(){const p=last&&last.job==='pick'&&w>.5&&last.p;if(sprig)sprig.visible=false;if(!(p>2.5&&p<3.92))return;if(!sprig||sprig.userData.reg!==last.reg){if(sprig)A.scene.remove(sprig);sprig=kit.sprigOf(last.reg).clone();sprig.userData={reg:last.reg};A.scene.add(sprig)}
-      const a=o.yaw,k=p>3.4?Math.max(0,1-(p-3.4)/.5):1;sprig.visible=true;sprig.position.copy(R.fist(last.side?'Left':'Right'));sprig.scale.setScalar(.55+.45*k);sprig.quaternion.setFromUnitVectors(UP,V(Math.sin(a)*.8*(2*k-1),.9*k+.12,Math.cos(a)*.8*(2*k-1)).normalize())}
+      const a=o.yaw+round,k=p>3.4?Math.max(0,1-(p-3.4)/.5):1;sprig.visible=true;sprig.position.copy(R.fist(last.side?'Left':'Right'));sprig.scale.setScalar(.55+.45*k);sprig.quaternion.setFromUnitVectors(UP,V(Math.sin(a)*.8*(2*k-1),.9*k+.12,Math.cos(a)*.8*(2*k-1)).normalize())}
+
+    // somebody else has their spot, so they are drawn beside it (realm-friends.js): as far round the tree, still facing it
+    // at the fire and the water the same, round what the tongs hold, and at the pot. k: how far they are on that way round
+    let round=0,k=0;const beside=()=>Math.hypot(o.ax||0,o.az||0)>.25,TONGS=/^(heat|cool)$/;
+    function place(){const W=cur&&cur.W,F=!W&&scene(),f=F&&F.state,P=f&&(f.P?TONGS:/^(lay|work|ask)$/).test(f.st)?f.real||f.at:null,c=W?W.mid:P;let to=0;
+      if(c){hub.copy(c);const dx=o.x-c.x,dz=o.z-c.z,r=Math.hypot(dx,dz)||1,s=((o.ax||0)*dz-(o.az||0)*dx)/r;to=Math.abs(s)>.25?s/r:0}
+      if(W){k=to?w:0;round=to*w}else if(P){k+=((to?1:0)-k)*.15;round+=(to-round)*.15}else if(!(tail>0&&round)){k*=.88;round*=.88}
+      if(Math.abs(round)<.02){round=k=0;return}const g=spot(),dx=o.x-hub.x,dz=o.z-hub.z,C=Math.cos(round),N=Math.sin(round);g.x=lerp(g.x,hub.x+dx*C+dz*N,k);g.z=lerp(g.z,hub.z-dx*N+dz*C,k);g.y=A.heightAt(g.x,g.z)+(o.up||0);o.turn.rotation.y+=round}
+    const hub=V(),turned=p=>p.sub(hub).applyAxisAngle(UP,round).add(hub);
 
     /* ---------- crafting and cooking ---------- */
     const scene=()=>S&&(S.cook.on?S.cook:S.smith.on?S.smith:null);
     function shut(){const F=scene(),b=api.bench;if(F)F.end();api.bench=null;if(b)hammer(b)}
     // plays the step they are at. Returns the pose, or null
     function indoors(dt){const q=now.make;if(!q&&!S)return null;if(q&&!S){S=pool.pop()||stage();S.mate=api}
-      const me=S.me;me.x=spot().x;me.z=spot().z;me.vx=o.mx0||0;me.vz=o.mz0||0;me.yaw=o.yaw;me.g=o.g;S.scene.visible=true;let F=scene();
+      const me=S.me;me.x=spot().x;me.z=spot().z;me.vx=o.mx0||0;me.vz=o.mz0||0;me.yaw=o.yaw+round;me.g=o.g;S.scene.visible=true;let F=scene();
       if(!q)run='';if(F&&(!q||q.key!==run)&&!HELD.test(F.st)){shut();F=null}
       if(q&&!F&&run!==q.key&&(again-=dt)<=0){again=.4;const opt=A.B.mateWork&&A.B.mateWork(q.key);if(opt){me.x=o.x;me.z=o.z;S.look();const f=opt.kind==='cook'?S.cook:S.smith;if(f.start({...opt,fast:false,resume:false})){F=f;run=q.key;late=0;api.bench=f.state.b.real;hammer(api.bench);if(HELD.test(q.st))f.jump('ask');else if(q.st!=='lay')f.jump(q.st)}me.x=spot().x;me.z=spot().z}}
       if(F){const f=F.state,mine=STEP[f.st==='go'?f.next||'lay':f.st],theirs=q&&q.key===run?STEP[q.st]:mine;
@@ -81,14 +90,15 @@ export function makeMateWork(A,K){
         if(f.P&&HOLD.test(f.st)&&f.was&&theirs>mine&&o.spd>.6)f.h=Math.max(f.h,LETGO);   // they walk on already
         if(f.P){S.hold=HOLD.test(f.st)&&(f.free||f.st==='heat'||f.st==='cut')&&f.h<(theirs>mine?LETGO:READY);
           if(f.st==='tap'&&!f.over&&(left-=dt)<=0&&(theirs>mine||f.tap<.8)){left=.32;F.press()}else if(f.st==='cool'&&f.t>1.28&&f.shut!==9)F.press();
-          if(f.veil!=null){f.P.g.visible=f.veil;f.veil=null}}
+          if(f.veil!=null){f.P.g.visible=f.veil;f.veil=null}
+          if(f.at!==f.moved){f.real=f.at;f.at=f.moved=f.at.clone()}const n=TONGS.test(f.st)?0:1;f.at.set(f.real.x+(o.ax||0)*n,f.real.y,f.real.z+(o.az||0)*n)}   // drawn beside their spot: the finished piece comes along, the fire and the water stay
         F.drive(dt,0);F=scene();if(!F&&api.bench)shut()}
-      M.piv.position.copy(spot());M.piv.rotation.y=o.yaw;return[S.cook,S.smith].map(f=>f.body(M.piv,M,dt)).find(Boolean)||null}
+      M.piv.position.copy(spot());M.piv.rotation.y=o.yaw+round;return[S.cook,S.smith].map(f=>f.body(M.piv,M,dt)).find(Boolean)||null}
     function light(dt){if(!S)return;S.smith.after(dt,R);S.cook.after(dt,R);const F=scene(),f=F&&F.state;
-      // somebody else has the anvil and this one is drawn beside it: the piece shows once it is in their hands
-      if(f&&f.P&&!HELD.test(f.st)&&o.aside&&(K.busy(api.bench)||[...mates].some(m=>m!==api&&m.bench===api.bench))){f.veil=f.P.g.visible;f.P.g.visible=false}}
+      // somebody else has the anvil, at work or watching, and this one is drawn beside it: the piece shows while they hold it, in the tongs or in their hands
+      if(f&&f.P&&!/^(heat|cool|go|lift|show)$/.test(f.st)&&beside()){f.veil=f.P.g.visible;f.P.g.visible=false}}
 
-    const api={bench:null,get rig(){return R},get scene(){const F=scene();return F&&F.state},get on(){return w>.02||!!cur||!!scene()},told,
+    const api={bench:null,get rig(){return R},get scene(){const F=scene();return F&&F.state},get on(){return w>.02||!!cur||!!scene()},told,place,
       // before the body's own moves: what was put on top of them last time goes away
       before(){if(dirty){R.before();dirty=false}},
       step(dt){shown=true;if(!R&&(cur||now.make))R=kit.rig(o.turn,1);if(!R)return;   // 1: this body has its size already

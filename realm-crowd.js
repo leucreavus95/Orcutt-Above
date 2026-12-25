@@ -7,11 +7,11 @@
    same skeleton: `near` and `far`.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {makeStudent} from './student3d.js?v=202612250635';
-import {MeshoptSimplifier as Simplify} from './three-simplify.js?v=202612250635';
-import {EMOTES,makeEmoter,makeAir,makeSteps,makeKnees,CROUCH,LEAP,GRAV} from './realm-emotes.js?v=202612250635';
-import {gaitOf,gaitRate,gaitTo,gaitClip,turnTo,leanTo,TURN,RIDE} from './student-gait.js?v=202612250635';
-import {MOUNTS,makeRide} from './realm-ride.js?v=202612250635';
+import {makeStudent} from './student3d.js?v=202612250713';
+import {MeshoptSimplifier as Simplify} from './three-simplify.js?v=202612250713';
+import {EMOTES,makeEmoter,makeAir,makeSteps,makeKnees,CROUCH,LEAP,GRAV} from './realm-emotes.js?v=202612250713';
+import {gaitOf,gaitRate,gaitTo,gaitClip,turnTo,leanTo,TURN,RIDE} from './student-gait.js?v=202612250713';
+import {MOUNTS,makeRide} from './realm-ride.js?v=202612250713';
 const SKYWARD=new THREE.Vector3(0,1,0),NEAR=14,FAR=75,TALL=1.65,TAGFAR=5.5;   // TAGFAR: closer than this to the camera, a name keeps its size on the screen
 const v=new THREE.Vector3(),q=new THREE.Quaternion(),qw=new THREE.Quaternion(),col=new THREE.Color();
 
@@ -111,7 +111,8 @@ export function makeCrowd({scene,heightAt,camera,late=.33,step:usual=.2,close=99
     if((m.k||'')!==(o.heard||'')){o.heard=m.k||'';o.words.push({t:m.t,k:o.heard})}   // what they work on now
     const b=o.buf,l=b[b.length-1];if(l&&m.t<=l.t)return;
     if(l){const gap=m.t-l.t,far=Math.hypot(m.x-l.x,m.z-l.z);
-      if(gap>usual*2+.05){const from=Math.max(l.t,m.t-Math.max(usual,far/8));if(from>l.t+.05)b.push({t:from,x:l.x,z:l.z,u:l.u,w:l.w});if(o.play!==null)o.play=Math.min(o.play,from)}   // they stood still in between, and only now set off
+      if(gap>usual*2+.05){const p=b[b.length-2],stood=p?Math.hypot(l.x-p.x,l.z-p.z)<.05:o.spd<.3,from=Math.max(l.t,m.t-(stood&&far>12?usual:Math.max(usual,far/8)));   // whoever stood and is suddenly far off has traveled there: nothing to walk after
+        if(from>l.t+.05)b.push({t:from,x:l.x,z:l.z,u:l.u,w:l.w});if(o.play!==null)o.play=Math.min(o.play,from)}   // they stood still in between, and only now set off
       else{const wait=performance.now()/1000-l.t;if(wait<9)o.need=Math.max(o.need,Math.min(LONGEST,wait));if(o.play!==null&&o.play>l.t){o.play=l.t;o.rate=0}}}   // the walk goes on where it had to stop
     b.push(m);if(b.length>24)b.shift()}
   // each one's own clock: it runs evenly, a little faster or slower to get back to where it should be, and slows down before it runs out of messages
@@ -155,7 +156,7 @@ export function makeCrowd({scene,heightAt,camera,late=.33,step:usual=.2,close=99
       ball.center.set(o.x,y+.9,o.z);ball.radius=1.5;const seen=dm<FAR+30&&frustum.intersectsSphere(ball);
       o.skip+=dt;if(!seen){hide(o,dt);stats.hidden++;if(o.emo&&o.emo.on&&!EMOTES[o.emo.on].hold)o.emo.drop();continue}
       o.g.visible=true;o.g.position.set(gx,y,gz);const near=dm<edge+(o.near.visible&&edge===NEAR?1.5:0);o.blob.position.y=.04-o.jy;o.near.visible=near;o.face.visible=dm<42;o.far.visible=!near;o.blob.visible=!near||api.round;if(o.blob.visible)lay(o);near?stats.near++:stats.far++;
-      o.turn.rotation.set(o.jy>0||o.saddle?.up>.05?0:o.tip,o.yaw,o.bank);o.tag.visible=dm<32&&api.names;if(o.tag.visible){o.tag.material.opacity=Math.min(1,(32-dm)/6);const k=Math.min(1,Math.max(.06,camera.position.distanceTo(v.copy(o.g.position).setY(y+o.tag.position.y))/TAGFAR));o.tag.scale.set(1.7*k,.425*k,1)}   // the camera comes close at a workbench: the name doesn't grow with it
+      o.turn.rotation.set(o.jy>0||o.saddle?.up>.05?0:o.tip,o.yaw,o.bank);if(o.work)o.work.place();o.tag.visible=dm<32&&api.names;if(o.tag.visible){o.tag.material.opacity=Math.min(1,(32-dm)/6);const k=Math.min(1,Math.max(.06,camera.position.distanceTo(v.copy(o.g.position).setY(y+o.tag.position.y))/TAGFAR));o.tag.scale.set(1.7*k,.425*k,1)}   // the camera comes close at a workbench: the name doesn't grow with it
       // far away, the body moves in fewer steps
       const every=dm<20?0:dm<40?.032:.065;if(o.skip<every)continue;const run=o.skip;o.skip=0;if(o.work)o.work.before();if(o.emo)o.emo.before();if(o.saddle)o.saddle.before();if(o.feet)o.feet.off();if(o.air)o.air.off();
       const g=o.saddle?.up>.3?'idle':gaitOf(o.gait,o.spd,o.clips);if(g!==o.gait&&!(o.gaitT>now)){o.gaitT=now+.25;o.gait=g;o.cur=gaitTo(o.cur,o.clips[g],.22)}
