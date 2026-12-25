@@ -773,6 +773,31 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
   .dock{padding-top:6px;padding-bottom:6px;gap:2px}.dock button{padding:7px 4px;gap:3px}
   .crate{max-width:min(300px,calc(100dvh - 220px))}.crate::after{font-size:64px}.drop .panel{padding:10px 14px;gap:8px}
 }
+/* the Locker and the shop on a phone held upright */
+.modal.shopm{overflow:hidden auto}
+.locker .figbar:has([data-a=lookBack]){flex-wrap:wrap}
+@media(max-width:700px),(max-height:460px){
+  .shopv{gap:14px}.shopv-info>.row{position:sticky;bottom:-20px;z-index:2;align-self:stretch;justify-content:center;margin:0 -20px -20px;padding:10px 20px 16px;background:#1f1b28}
+  .shopv-info>.row .btn{min-height:44px}.shopv.bought .shopv-info>.row{order:1}.shopv .rar{font-size:13px}
+}
+@media(max-width:700px) and (min-height:461px){
+  .shopv-info{width:100%}
+  .shopv-card>.fig3{height:clamp(170px,calc(100dvh - 350px),300px);aspect-ratio:auto}.shopv-card>.frame{width:clamp(150px,calc((100dvh - 450px)*.9),240px);margin:0 auto}
+  .ledger{grid-template-columns:repeat(3,auto);grid-auto-flow:column;grid-template-rows:auto auto;gap:2px 20px;padding:9px 14px}.ledger span{font-size:14px}.ledger b{text-align:left}
+  .crate{max-width:clamp(140px,calc(100dvh - 450px),300px)}.shopm .spread .btn.sm{min-height:40px;padding:6px 14px;font-size:13px}.shopm .rates .rar{font-size:13px}.crate~.row .btn{min-height:44px}
+  /* the figure stands beside its buttons, never behind them */
+  .locker>.figcase .fig3-in{right:130px}.locker>.figcase .figbar{left:auto;top:0;bottom:0;width:120px;flex-flow:column nowrap;justify-content:center;align-items:stretch;gap:7px}
+  .locker .figbar .btn{min-height:40px;font-size:13px;padding:5px 6px;letter-spacing:.02em;justify-content:center}
+  .locker>.figcase::before,.locker>.showcase:not(.figcase)::before{content:"";position:absolute;z-index:-1;inset:-8px -8px 0;background:#100e15}
+  /* the open part's row of names stays in sight under the figure; the row of groups slides behind it */
+  .locker{--fh:min(32vh,260px)}.locker .ptabs{position:sticky;top:calc(4px + var(--fh));z-index:4;margin:0 -8px;padding:0 8px;background:#100e15}.pgroups button{min-height:44px}
+  /* the card lies on its side and stays in sight as well */
+  .locker>.showcase:not(.figcase){--fh:148px;position:sticky;top:56px;z-index:5;height:148px;padding:0;background:none;display:flex;align-items:center;gap:10px}.locker>.showcase:not(.figcase)::after{display:none}
+  .locker>.showcase:not(.figcase)+.stack .ptabs{top:152px}
+  .locker .showcase .float{flex:1;min-width:0;max-width:none;margin:0;animation:none}.locker .showcase:not(.figcase) .figbar{margin:0}.locker .showcase .frame:hover{transform:none}
+  .locker .showcase .pcard{display:grid;grid-template-columns:122px minmax(0,1fr);height:134px}.locker .showcase .pcard>svg{height:134px;width:122px}.locker .showcase .pcard .meta{border-top:0;justify-content:center;gap:8px;padding:8px 10px}.locker .showcase .pcard .meta .row{flex-wrap:wrap;gap:4px 8px}.locker .showcase .pcard h3{font-size:19px;overflow-wrap:anywhere}.locker .showcase .pcard .num{display:none}
+  .locker .item .rar{font-size:12px;letter-spacing:.04em}.lp span{font-size:13px}.look .swatches{gap:6px}.look .sw{width:36px;height:36px}
+}
 /* the version number under the name */
 .brand>span{display:flex;flex-direction:column;align-items:flex-start;gap:3px;line-height:1}
 .ver{font:600 11px/1.1 var(--body);letter-spacing:.03em;color:var(--muted);text-shadow:none;white-space:nowrap}.ver b{color:var(--good)}
@@ -784,84 +809,86 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 <div id="modal"></div>
 <div id="vdhost"></div>
 <div id="toast"></div>
-<script src="comic.js?v=202612252209"></script>
-<script src="student.js?v=202612252209"></script>
-<script src="realm-load.js?v=202612252209"></script>
-<script src="realm-passes.js?v=202612252209"></script>
+<script src="comic.js?v=202612252332"></script>
+<script src="student.js?v=202612252332"></script>
+<script src="realm-load.js?v=202612252332"></script>
+<script src="realm-passes.js?v=202612252332"></script>
 <!-- the Realm's own files. They load when somebody opens it: realm-load.js -->
-<script src="realm-line.js?v=202612252209" type="text/realm"></script>
-<script src="realm-data.js?v=202612252209" type="text/realm"></script>
-<script src="realm-art.js?v=202612252209" type="text/realm"></script>
-<script src="realm-core.js?v=202612252209" type="text/realm"></script>
-<script src="realm-combo.js?v=202612252209" type="text/realm"></script>
-<script src="realm-people.js?v=202612252209" type="text/realm"></script>
-<script src="realm-pad.js?v=202612252209" type="text/realm"></script>
-<script src="realm-ui.js?v=202612252209" type="text/realm"></script>
-<script src="realm-battle.js?v=202612252209" type="text/realm"></script>
-<script src="realm-creature.js?v=202612252209" type="text/realm"></script>
-<script src="realm-roster.js?v=202612252209" type="text/realm"></script>
-<script src="realm-images.js?v=202612252209" type="text/realm"></script>
-<script src="realm-view.js?v=202612252209" type="text/realm"></script>
-<script src="realm-fx3.js?v=202612252209" type="text/realm"></script>
-<script src="realm-arenafx.js?v=202612252209" type="text/realm"></script>
-<script src="realm-foefx.js?v=202612252209" type="text/realm"></script>
-<script src="realm-bossfx.js?v=202612252209" type="text/realm"></script>
-<script src="realm-elemfx.js?v=202612252209" type="text/realm"></script>
-<script src="realm-captains.js?v=202612252209" type="text/realm"></script>
-<script src="realm-worldart.js?v=202612252209" type="text/realm"></script>
-<script src="realm-icons.js?v=202612252209" type="text/realm"></script>
-<script src="realm-rise.js?v=202612252209" type="text/realm"></script>
-<script src="realm-summon.js?v=202612252209" type="text/realm"></script>
-<script src="realm-craft.js?v=202612252209" type="text/realm"></script>
-<script src="realm-story.js?v=202612252209" type="text/realm"></script>
-<script src="realm-goals.js?v=202612252209" type="text/realm"></script>
-<script src="realm-ember.js?v=202612252209" type="text/realm"></script>
-<script src="realm-tide.js?v=202612252209" type="text/realm"></script>
-<script src="realm-lumen.js?v=202612252209" type="text/realm"></script>
-<script src="realm-mere.js?v=202612252209" type="text/realm"></script>
-<script src="realm-frost.js?v=202612252209" type="text/realm"></script>
-<script src="realm-archive.js?v=202612252209" type="text/realm"></script>
-<script src="realm-menu.js?v=202612252209" type="text/realm"></script>
-<script src="realm-music.js?v=202612252209" type="text/realm"></script>
-<script src="realm-movesound.js?v=202612252209" type="text/realm"></script>
-<script src="realm-battlesound.js?v=202612252209" type="text/realm"></script>
-<script src="realm-bag.js?v=202612252209" type="text/realm"></script>
-<script src="realm-meals.js?v=202612252209" type="text/realm"></script>
-<script src="realm-market.js?v=202612252209" type="text/realm"></script>
-<script src="realm-mail.js?v=202612252209" type="text/realm"></script>
-<script src="realm-merchant.js?v=202612252209" type="text/realm"></script>
-<script src="realm-stock.js?v=202612252209" type="text/realm"></script>
-<script src="realm-orders.js?v=202612252209" type="text/realm"></script>
-<script src="realm-home.js?v=202612252209" type="text/realm"></script>
-<script src="realm-races.js?v=202612252209" type="text/realm"></script>
-<script src="realm-mate.js?v=202612252209" type="text/realm"></script>
-<script src="realm-live.js?v=202612252209" type="text/realm"></script>
-<script src="realm-coop.js?v=202612252209" type="text/realm"></script>
-<script src="realm-pvp.js?v=202612252209" type="text/realm"></script>
-<script src="realm-roamdoor.js?v=202612252209" type="text/realm"></script>
-<script src="realm-roamcard.js?v=202612252209" type="text/realm"></script>
-<script src="realm-lesson.js?v=202612252209" type="text/realm"></script>
-<script src="realm-door.js?v=202612252209" type="text/realm"></script>
-<script src="realm-voice.js?v=202612252209" type="text/realm"></script>
-<script src="realm-tower.js?v=202612252209" type="text/realm"></script>
-<script src="realm-tips.js?v=202612252209" type="text/realm"></script>
-<script src="realm-pass.js?v=202612252209" type="text/realm"></script>
-<script src="realm-press.js?v=202612252209" type="text/realm"></script>
-<script src="realm-guide.js?v=202612252209" type="text/realm"></script>
-<script src="realm-admin.js?v=202612252209" type="text/realm"></script>
-<script src="meter.js?v=202612252209"></script>
-<script src="steady.js?v=202612252209"></script>
-<script src="game-fps.js?v=202612252209"></script>
-<script src="voice.js?v=202612252209"></script>
-<script src="video.js?v=202612252209"></script>
-<script src="auction.js?v=202612252209"></script>
-<script src="backup.js?v=202612252209"></script>
+<script src="realm-line.js?v=202612252332" type="text/realm"></script>
+<script src="realm-data.js?v=202612252332" type="text/realm"></script>
+<script src="realm-art.js?v=202612252332" type="text/realm"></script>
+<script src="realm-core.js?v=202612252332" type="text/realm"></script>
+<script src="realm-combo.js?v=202612252332" type="text/realm"></script>
+<script src="realm-people.js?v=202612252332" type="text/realm"></script>
+<script src="realm-pad.js?v=202612252332" type="text/realm"></script>
+<script src="realm-ui.js?v=202612252332" type="text/realm"></script>
+<script src="realm-battle.js?v=202612252332" type="text/realm"></script>
+<script src="realm-creature.js?v=202612252332" type="text/realm"></script>
+<script src="realm-roster.js?v=202612252332" type="text/realm"></script>
+<script src="realm-images.js?v=202612252332" type="text/realm"></script>
+<script src="realm-view.js?v=202612252332" type="text/realm"></script>
+<script src="realm-fx3.js?v=202612252332" type="text/realm"></script>
+<script src="realm-arenafx.js?v=202612252332" type="text/realm"></script>
+<script src="realm-foefx.js?v=202612252332" type="text/realm"></script>
+<script src="realm-bossfx.js?v=202612252332" type="text/realm"></script>
+<script src="realm-elemfx.js?v=202612252332" type="text/realm"></script>
+<script src="realm-captains.js?v=202612252332" type="text/realm"></script>
+<script src="realm-worldart.js?v=202612252332" type="text/realm"></script>
+<script src="realm-icons.js?v=202612252332" type="text/realm"></script>
+<script src="realm-rise.js?v=202612252332" type="text/realm"></script>
+<script src="realm-summon.js?v=202612252332" type="text/realm"></script>
+<script src="realm-craft.js?v=202612252332" type="text/realm"></script>
+<script src="realm-story.js?v=202612252332" type="text/realm"></script>
+<script src="realm-goals.js?v=202612252332" type="text/realm"></script>
+<script src="realm-ember.js?v=202612252332" type="text/realm"></script>
+<script src="realm-tide.js?v=202612252332" type="text/realm"></script>
+<script src="realm-lumen.js?v=202612252332" type="text/realm"></script>
+<script src="realm-mere.js?v=202612252332" type="text/realm"></script>
+<script src="realm-frost.js?v=202612252332" type="text/realm"></script>
+<script src="realm-archive.js?v=202612252332" type="text/realm"></script>
+<script src="realm-menu.js?v=202612252332" type="text/realm"></script>
+<script src="realm-music.js?v=202612252332" type="text/realm"></script>
+<script src="realm-movesound.js?v=202612252332" type="text/realm"></script>
+<script src="realm-battlesound.js?v=202612252332" type="text/realm"></script>
+<script src="realm-bag.js?v=202612252332" type="text/realm"></script>
+<script src="realm-meals.js?v=202612252332" type="text/realm"></script>
+<script src="realm-market.js?v=202612252332" type="text/realm"></script>
+<script src="realm-mail.js?v=202612252332" type="text/realm"></script>
+<script src="realm-merchant.js?v=202612252332" type="text/realm"></script>
+<script src="realm-stock.js?v=202612252332" type="text/realm"></script>
+<script src="realm-orders.js?v=202612252332" type="text/realm"></script>
+<script src="realm-home.js?v=202612252332" type="text/realm"></script>
+<script src="realm-races.js?v=202612252332" type="text/realm"></script>
+<script src="realm-mate.js?v=202612252332" type="text/realm"></script>
+<script src="realm-live.js?v=202612252332" type="text/realm"></script>
+<script src="realm-coop.js?v=202612252332" type="text/realm"></script>
+<script src="realm-pvp.js?v=202612252332" type="text/realm"></script>
+<script src="realm-roamdoor.js?v=202612252332" type="text/realm"></script>
+<script src="realm-roamcard.js?v=202612252332" type="text/realm"></script>
+<script src="realm-lesson.js?v=202612252332" type="text/realm"></script>
+<script src="realm-door.js?v=202612252332" type="text/realm"></script>
+<script src="realm-voice.js?v=202612252332" type="text/realm"></script>
+<script src="realm-tower.js?v=202612252332" type="text/realm"></script>
+<script src="realm-tips.js?v=202612252332" type="text/realm"></script>
+<script src="realm-pass.js?v=202612252332" type="text/realm"></script>
+<script src="realm-preview.js?v=202612252332" type="text/realm"></script>
+<script src="realm-press.js?v=202612252332" type="text/realm"></script>
+<script src="realm-guide.js?v=202612252332" type="text/realm"></script>
+<script src="realm-drill.js?v=202612252332" type="text/realm"></script>
+<script src="realm-admin.js?v=202612252332" type="text/realm"></script>
+<script src="meter.js?v=202612252332"></script>
+<script src="steady.js?v=202612252332"></script>
+<script src="game-fps.js?v=202612252332"></script>
+<script src="voice.js?v=202612252332"></script>
+<script src="video.js?v=202612252332"></script>
+<script src="auction.js?v=202612252332"></script>
+<script src="backup.js?v=202612252332"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/12.17.1/firebase-database-compat.js"></script>
-<script src="abyss.js?v=202612252209"></script>
-<script src="live.js?v=202612252209"></script>
+<script src="abyss.js?v=202612252332"></script>
+<script src="live.js?v=202612252332"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -1642,7 +1669,7 @@ function itemThumb(s,i){
   return`<div class="thumb">${WORN.includes(i.slot)?avatarSVG({...s.equip,[i.slot]:i.id},true,itemView(i)):avatarSVG({...s.equip,[i.slot]:i.id})}</div>`;
 }
 const FIG_AT={hair:'head',skin:'head',eyes:'head',mouth:'head',top:'bust',bottom:'legs',shoes:'shoes',hat:'hat',eyewear:'head',extra:'extra'};   // how close the figure comes for each part
-const figFrame=(eq,slot)=>(ui.figAll?'body':FIG_AT[slot])+(slot==='extra'&&BACKWEAR.includes(wornOf(eq,'extra').d.m)?' back':'');
+const figFrame=(eq,slot,all=ui.figAll)=>(all?'body':FIG_AT[slot])+(slot==='extra'&&BACKWEAR.includes(wornOf(eq,'extra').d.m)?' back':'');
 // the Locker's tabs: a few groups on top, the parts of the open group under them
 const PART_GROUPS=[['look','Look',[['hair','Hair'],['skin','Skin'],['eyes','Eyes'],['mouth','Nose & mouth']]],
   ...[['clothes','Clothes',['top','bottom','shoes']],['acc','Accessories',['hat','eyewear','extra']],['card','Card',['banner','frame','title']]].map(([k,n,a])=>[k,n,a.map(x=>SLOTS.find(q=>q[0]===x).slice(0,2))])];
@@ -1650,6 +1677,8 @@ const groupOf=slot=>PART_GROUPS.find(g=>g[2].some(x=>x[0]===slot));
 function partTabs(groups,act,at,more){const g=groupOf(at);
   return`<div class="ptabs"><div class="pgroups" style="--n:${groups.length}">${groups.map(([k,n,a])=>`<button data-a="${act}" data-v="${k===g[0]?at:(ui.lastPart||{})[act+k]||a[0][0]}" aria-pressed="${k===g[0]}">${n}</button>`).join('')}</div><div class="pparts">${g[2].map(([k,n])=>`<button data-a="${act}" data-v="${k}" aria-pressed="${k===at}">${esc(n)}</button>`).join('')}${more||''}</div></div>`}
 const openPart=(act,v)=>{(ui.lastPart??={})[act+groupOf(v)[0]]=v};
+// another part opens at its start: where the row of parts stays in sight, a page scrolled far down goes back up to it
+function partTop(){const t=document.querySelector('.locker .ptabs'),c=t&&getComputedStyle(t);if(!c||c.position!=='sticky')return;const y=t.parentNode.getBoundingClientRect().top+scrollY-parseFloat(c.top);if(scrollY>y)scrollTo(0,y)}
 const rarSort=(list,up)=>[...list].sort((a,b)=>b.id.endsWith('-none')-a.id.endsWith('-none')||(RARS.indexOf(a.rarity)-RARS.indexOf(b.rarity))*(up?1:-1));   // "No hat" and the like always come first
 function sLocker(s){
   const a=lookA(s.equip);if(!groupOf(ui.slot))ui.slot='hair';let body;
@@ -1672,7 +1701,7 @@ function sLocker(s){
     body=(ui.shopHide?'':part('Yours',mine))+part('Shop',sale)+part('From drops',rare)||'<p class="muted">You own everything here.</p>';
   }
   const dr=state.settings.drops,drop=dr.on?`<button class="btn sm pri" data-a="dropWin">🎁 Drop <span class="coin num">${dr.cost}</span></button>`:'';
-  const left=FIG_AT[ui.slot]?`${figHTML(lookOf(s.equip),figFrame(s.equip,ui.slot))}<div class="row figbar"><button class="btn sm" data-a="figAll">${ui.figAll?'Closer':'Whole body'}</button><button class="btn sm" data-a="lookRand">🎲 Random</button>${drop}</div>`:`<div class="float">${playerCard(s)}</div>${drop?`<div class="row figbar">${drop}</div>`:''}`;
+  const left=FIG_AT[ui.slot]?`${figHTML(lookOf(s.equip),figFrame(s.equip,ui.slot))}<div class="row figbar"><button class="btn sm" data-a="figAll">${ui.figAll?'Closer':'Whole body'}</button><button class="btn sm" data-a="lookRand">🎲 Random</button>${ui.oldLook&&ui.oldLook.sid===s.id?'<button class="btn sm" data-a="lookBack">↶ My old look</button>':''}${drop}</div>`:`<div class="float">${playerCard(s)}</div>${drop?`<div class="row figbar">${drop}</div>`:''}`;
   return`<div class="home locker"><div class="showcase${FIG_AT[ui.slot]?' figcase':''}">${left}</div><div class="stack">${partTabs(PART_GROUPS,'slot',ui.slot,groupOf(ui.slot)[0]==='look'?'':`<button class="phide" data-a="shopHide" aria-pressed="${!!ui.shopHide}">${ui.shopHide?'✓ ':''}Hide owned</button>`)}${body}</div></div>`;
 }
 const SLOTHINT={top:'Drag to turn it around',bottom:'Drag to turn it around',shoes:'Drag to turn it around',hat:'Fits over every hairstyle. Drag to turn it around',eyewear:'Drag to turn it around',extra:'Drag to turn it around',banner:'The background of your card',frame:'The border around your card',title:'Shows above your name'};
@@ -1681,7 +1710,8 @@ function shopSheet(m){
   const s=S(ui.sId),i=ITEM[m.id];if(!s||!i)return'';
   const L=levelOf(s.xp).L,p=itemPrice(i.id),own=owns(s,i.id),on=s.equip[i.slot]===i.id,lock=!own&&i.lvl&&L<i.lvl,short=!own&&!lock&&s.coins<p;
   const slotName=(SLOTS.find(x=>x[0]===i.slot)||[,,'item'])[2];
-  const tryOn={...s.equip,[i.slot]:i.id},preview=WORN.includes(i.slot)?figHTML(lookOf(tryOn),BACKWEAR.includes(i.d.m)?'body back':'body'):playerCard({...s,equip:tryOn});
+  const tryOn={...s.equip,[i.slot]:i.id},near=['hat','eyewear','shoes'].includes(i.slot),   // small things are shown from close by
+    preview=WORN.includes(i.slot)?figHTML(lookOf(tryOn),figFrame(tryOn,i.slot,!near),'',i.id):playerCard({...s,equip:tryOn});
   if(m.phase==='bought'){
     const bits=Array.from({length:26},(_,k)=>`<i style="--x:${(k*37)%100}%;--d:${(k%7)*.07}s;--r:${(k*53)%360}deg;--c:${['var(--rc)','#ffd60a','#fff','var(--rc)','#3df2e0'][k%5]}"></i>`).join('');
     const verb=['banner','frame','title'].includes(i.slot)?'Use it now':'Wear it now';
@@ -3336,14 +3366,16 @@ const A={
   async verLoad(){if(unsaved())await flush();location.reload()},
   liveLogin(){liveLogin()},liveTeacher(){liveTeacher()},liveOut(){liveOut()},
   stab(d){leaveGame();if(d.v==='realm'&&ui.sTab!=='realm')realmFresh(ui.sId);ui.sTab=d.v;render()},
-  slot(d){openPart('slot',d.v);ui.slot=d.v;render()},
+  slot(d){openPart('slot',d.v);ui.slot=d.v;render();partTop()},
   dropWin(){ui.drop=null;ui.modal={type:'drops'};renderModal()},
   vidsOpen(){ui.vids=true;render()},
   vidsClose(){ui.vids=false;render()},
-  look(d){const s=S(ui.sId),a=lookA(s.equip);s.equip.a={...a,[d.k]:typeof a[d.k]==='number'?+d.v:d.v};save();render()},
+  look(d){const s=S(ui.sId),a=lookA(s.equip);s.equip.a={...a,[d.k]:typeof a[d.k]==='number'?+d.v:d.v};ui.oldLook=null;save();render()},
   backLocker(){ui.modal=null;ui.sTab='locker';ui.slot='hair';render()},
   figAll(){ui.figAll=!ui.figAll;render()},
-  lookRand(){const s=S(ui.sId);s.equip.a=randLook(nameGender(s.name)).a;save();render()},
+  // Random can be taken back: the look from before the first one is kept until the student changes something by hand
+  lookBack(){const s=S(ui.sId),o=ui.oldLook;ui.oldLook=null;if(o&&o.sid===s.id){s.equip.a=o.a;save()}render()},
+  lookRand(){const s=S(ui.sId);if(!ui.oldLook||ui.oldLook.sid!==s.id)ui.oldLook={sid:s.id,a:{...lookA(s.equip)}};s.equip.a=randLook(nameGender(s.name)).a;save();render()},
   equip(d){const s=S(ui.sId),i=ITEM[d.v];if(i&&owns(s,i.id)){s.equip[i.slot]=i.id;save();if(ui.modal&&ui.modal.type==='drops'){ui.modal=null;ui.slot=i.slot;toast(i.name+' equipped')}render()}},
   buy(d){const s=S(ui.sId),i=ITEM[d.v],p=itemPrice(d.v);if(!state.settings.shop){ui.modal=null;render();toast('The shop is closed right now');return}if(!i||p==null||s.coins<p||s.owned.includes(i.id)||(i.lvl&&levelOf(s.xp).L<i.lvl))return;const was=s.coins;s.coins-=p;s.owned.push(i.id);save();ui.modal={type:'shop',id:i.id,phase:'bought',paid:p};render();countCoins(was,s.coins)},
   shopView(d){ui.modal={type:'shop',id:d.v,phase:'view'};renderModal()},

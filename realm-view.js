@@ -13,11 +13,11 @@ const BH={wide:{pos:[0,16.5,34],at:[0,2.3,-4],fov:33,asp:16/9},tall:{pos:[0,25.5
   floor:.5,        // height of the arena floor in the picture's world
   man:4.15,        // height of a fighter's square there
   // places on the floor: how far across, for a team of 1, 2, 3 or 4. Each team stands in one straight row, so far away from the middle
-  row:{a:6.2,e:-9.5,pa:8,pe:-8.5,pn:5.6},   // pn: the champions on an upright but nearly square screen (an open folding phone), clear of the skill buttons
+  row:{a:6.2,e:-9.5,pa:8,pe:-8.5,pn:5.6,ps:6.6},   // pn: the champions on an upright but nearly square screen (an open folding phone), clear of the skill buttons; ps: on a short upright phone, for the same reason
   a:[[0],[-4.6,4.6],[-7.6,0,7.6],[-9.6,-3.2,3.2,9.6]],e:[[0],[-4.6,4.6],[-7.8,0,7.8],[-9.6,-3.2,3.2,9.6]],
   // on an upright phone the rows are shorter
   pa:[[0],[-2.6,2.6],[-4.4,0,4.4],[-5,-1.7,1.7,5]],pe:[[0],[-3,3],[-4.8,0,4.8],[-6,-2,2,6]]};
-const BH_UPRIGHT=matchMedia('(max-aspect-ratio:1/1)'),bhTall=()=>BH_UPRIGHT.matches;
+const BH_UPRIGHT=matchMedia('(max-aspect-ratio:1/1)'),bhTall=()=>BH_UPRIGHT.matches,bhShort=()=>bhTall()&&bhStage().height<=700;
 // Asked right after something on the page was moved, the browser has to lay out the page again. So while one picture is made (bhOnce), it is measured only once
 let bhSize=null;
 const bhStage=()=>{const s=document.getElementById('rlb-stage');if(!s)return{left:0,top:0,width:innerWidth,height:innerHeight};if(!bhSize)return s.getBoundingClientRect();
@@ -33,7 +33,7 @@ function bhSpots(B,u){const side=B.side[u.side],n=Math.min(4,side.length),k=(bhT
   if(boss&&n===3){const o=side.filter(q=>q!==boss);list=[o[0],boss,o[1]]}
   // on a nearly square screen the rows move together, so that nobody stands past its edge
   const S=bhStage(),r=S.width/S.height,near=Math.min(1,r/(bhTall()?.5625:1.3));
-  return[X[Math.max(0,Math.min(n-1,list.indexOf(u)))]*near,k==='pa'&&r>.7?BH.row.pn:BH.row[k]]}
+  return[X[Math.max(0,Math.min(n-1,list.indexOf(u)))]*near,k!=='pa'?BH.row[k]:r>.7?BH.row.pn:bhShort()?BH.row.ps:BH.row.pa]}
 /* ---------- which way everybody faces ----------
    An angle on the floor: 0 is straight away from the viewer (how the champions stand), PI straight at him (the monsters).
    Whoever has nothing to do turns back to face the other team. */
@@ -140,7 +140,8 @@ function bhBack(uid){if(bhShot&&bhTall()&&(bhShot.uid==null||bhShot.uid==uid))bh
 const bhStill=()=>typeof STILL!=='undefined'&&STILL;
 function bhCamera(){const E=BH_EYE,now=performance.now(),dt=Math.min(.05,(now-E.t)/1000);if(dt<=0)return;E.t=now;const box=document.getElementById('rlb-units');if(!box)return;
   const S=bhShot&&now<bhShot.end?bhShot:null,t=now/1000,to={x:.3*Math.sin(t*.42),y:.18*Math.sin(t*.31+1),z:0,a:0,gx:0,gz:-2};
-  if(S){const k=S.k,far=!S.side||S.k<1;to.x+=S.q[0]*(far?.38:.28)*k;to.y-=(far?3:1.8)*k;to.z-=(far?5.4:2)*k;to.a-=(far?2:0)*k;const A=BH_AZ[S.uid];[to.gx,to.gz]=A&&A.way?bhWay(A.way,now):S.q;if(bhTall()&&rlUI().b)bhKeep(to,rlUI().b.B)}
+  if(S){const k=S.k,far=!S.side||S.k<1;to.x+=S.q[0]*(far?.38:.28)*k;to.y-=(far?3:1.8)*k;to.z-=(far?5.4:2)*k;to.a-=(far?2:0)*k;const A=BH_AZ[S.uid];[to.gx,to.gz]=A&&A.way?bhWay(A.way,now):S.q}
+  if(rlUI().b)bhKeep(to,rlUI().b.B);
   // a spring without a bounce: it starts and stops softly
   const w=(S?3.4:2.8)*vSp();for(const c in to){if(bhStill()){E[c]=BH_REST[c]||0;continue}const n=Math.max(1,Math.ceil(dt*60)),h=dt/n,f=c[0]==='g'?w*3:w;for(let i=0;i<n;i++){E.v[c]+=(f*f*(to[c]-E[c])-2*f*E.v[c])*h;E[c]+=E.v[c]*h}}
   if(bhStill())return;
@@ -150,8 +151,11 @@ function bhCamera(){const E=BH_EYE,now=performance.now(),dt=Math.min(.05,(now-E.
   // the effects are flat pictures at the place of whoever runs, or else where the camera looks (E.gx, E.gz)
   const g=bhSee(E.gx,E.gz),l=bhSee(E.gx,E.gz,1),s=l.k/g.k,m=(E.m=[s,l.x-s*g.x,l.y-s*g.y])&&`matrix(${s.toFixed(4)},0,0,${s.toFixed(4)},${(l.x-s*g.x).toFixed(2)},${(l.y-s*g.y).toFixed(2)})`;
   for(const c of[document.getElementById('rlb-vfx'),typeof fxFloorCv!=='undefined'&&fxFloorCv,typeof fxHitCv!=='undefined'&&fxHitCv])if(c){c.style.transformOrigin='0 0';c.style.transform=m}}
-// an upright phone is narrow: the camera goes only so near and so far to the side that the outermost champion stays in the picture
-function bhKeep(to,B){const L=B.side[0].filter(u=>u.hp>0&&BH_AZ[u.uid]).map(u=>BH_AZ[u.uid]);if(!L.length)return;const X=Math.max(...L.map(A=>Math.abs(A.x)))+1.25,z=L[0].z,W=bhStage().width/2,room=()=>W/bhSee(0,z,to).k-X;
-  for(let i=0;i<8&&room()<.05;i++)for(const c of'yza')to[c]*=.8;const r=Math.max(0,room());to.x=Math.max(-r,Math.min(r,to.x))}
+// the camera goes only so near and so far to the side that all the champions stay in the picture, each as broad as he is. On a wide screen there is room for his weapon and his health bar too.
+// Where even its resting place is too near for them it steps back a little. On a short phone it also stays far enough away to keep them above the skill buttons
+function bhKeep(to,B){const L=B.side[0].filter(u=>u.hp>0&&BH_AZ[u.uid]).map(u=>[BH_AZ[u.uid],(window.RlFig3d&&RlFig3d.across&&RlFig3d.across(u.uid)||1.1)+(bhTall()?.15:.6)]);if(!L.length)return;
+  const l=Math.min(...L.map(([A,w])=>A.x-w)),r=Math.max(...L.map(([A,w])=>A.x+w)),z=L[0][0].z,S=bhStage(),half=()=>S.width/2/bhSee(0,z,to).k,low=bhShort()?bhSee(0,z).y+S.height*.03:1e9,near=()=>half()*2<r-l||bhSee(0,z,to).y>low;
+  for(let i=0;i<8&&near();i++)for(const c of'yza')to[c]*=.8;for(let i=0;i<10&&half()*2<r-l;i++)to.z+=.4;
+  const h=half(),a=r-h,b=l+h;to.x=a>b?(a+b)/2:Math.max(a,Math.min(b,to.x))}
 // a box on the screen (from the stage's corner) that belongs to a fighter -> the same box for the resting camera
 function bhHere(uid,r){const A=BH_AZ[uid],C=A&&A.cam;if(!C||bhStill())return r;const[s,tx,ty,hx,hy]=C;return{x:hx+(r.x-hx-tx)/s,y:hy+(r.y-hy-ty)/s,w:r.w/s,h:r.h/s}}

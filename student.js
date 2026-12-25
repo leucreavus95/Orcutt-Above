@@ -379,7 +379,7 @@ const AVP={v:15,have:new Map(),jobs:new Map(),busy:false,fails:0,after:new Map()
   unsaved:new Set(),fetched:new Set(),doing:new Set(),fetching:0};   // looks not kept on this device, looks whose files were asked for, pictures being made
 // the 3D code and the bare body are asked for together, so the body doesn't wait until the code has arrived
 const avAhead=()=>{for(const u of['three.module.min.js','three-gltf.js','three-meshopt.js','models/student-body.glb']){const l=document.createElement('link');l.href=u;if(/glb$/.test(u)){l.rel='preload';l.as='fetch';l.crossOrigin='anonymous'}else l.rel='modulepreload';document.head.append(l)}};
-const av3d=()=>AVP.mod??=(avAhead(),import('./student3d.js?v=202612252209')).catch(e=>{AVP.mod=null;throw e});
+const av3d=()=>AVP.mod??=(avAhead(),import('./student3d.js?v=202612252332')).catch(e=>{AVP.mod=null;throw e});
 function avHash(s){let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return(b>>>0).toString(36)+(a>>>0).toString(36)}
 function avDb(){return AVP.db??=new Promise(r=>{try{const q=indexedDB.open('student-pics',1);q.onupgradeneeded=()=>q.result.createObjectStore('p');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}})}
 const avGet=async k=>{const d=await avDb();return d?new Promise(r=>{const q=d.transaction('p').objectStore('p').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}):null};
@@ -421,10 +421,11 @@ function avImage(eq,sprite,box){const im=new Image(),k=avAsk(lookOf(eq),'bust'),
 
 /* ---------- the turning figure in the Locker and the shop: one figure, moved to whichever box is on the page ---------- */
 const FIG={box:null,it:null,want:null,making:false};
-function figHTML(look,frame,cls){return`<div class="fig3 ${cls||''}" data-fig="${esc(JSON.stringify({look,frame}))}"></div>`}
+// id: what is being shown. Another one starts from its best side, however the student had turned the figure before
+function figHTML(look,frame,cls,id){return`<div class="fig3 ${cls||''}" data-fig="${esc(JSON.stringify({look,frame,id:id||''}))}"></div>`}
 function figMount(){const all=[...document.querySelectorAll('.fig3')],host=all[all.length-1];if(!host){return}
   if(!FIG.box){FIG.box=document.createElement('div');FIG.box.className='fig3-in';FIG.box.innerHTML='<p class="muted">Getting your avatar ready…</p>'}
   if(FIG.box.parentNode!==host)host.append(FIG.box);FIG.want=JSON.parse(host.dataset.fig);figSync()}
 async function figSync(){if(FIG.making)return;const w=FIG.want;
   if(!FIG.it||FIG.it.dead()){FIG.making=true;try{FIG.it=await(await av3d()).stage(FIG.box,w.look);FIG.box.querySelector('p')?.remove()}catch(e){console.warn('Avatar figure',e);FIG.box.innerHTML=avatarSVG(S(ui.sId)?.equip,true,'body');return}finally{FIG.making=false}}
-  FIG.it.wake();FIG.it.frame(FIG.want.frame);await FIG.it.set(FIG.want.look)}
+  FIG.it.wake();FIG.it.frame(FIG.want.frame);if(FIG.id!==FIG.want.id){FIG.id=FIG.want.id;FIG.it.home()}await FIG.it.set(FIG.want.look)}
