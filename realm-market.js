@@ -110,8 +110,7 @@ const rlMkBuy=(sid,id)=>rlMkStep(sid,id,{pick:o=>o&&o.st==='open'&&o.sid!==sid&&
 const rlMkFetch=(sid,id,st)=>rlMkStep(sid,id,{pick:o=>o&&o.sid===sid&&o.st===st,edit:(p,o)=>(rlMkAdd(p,st==='sold'?o.want:o.give),true),put:()=>null});
 
 /* ---------- the stand's window ---------- */
-// Classmates trade while this student uses the window, so it is drawn again at any moment. News waits while a price is being typed or a button is held down,
-// and every list stays where it was scrolled to
+// Classmates trade while this student uses the window, so it is drawn again at any moment. News waits while a price is being typed or a button is held down
 const RLMK_W={held:false,late:false};
 const rlMkShown=()=>typeof rlUI==='function'&&!!rlUI().modal&&rlUI().modal.t==='market';
 function rlMkNews(){if(!rlMkShown())return;const a=document.activeElement;if(RLMK_W.held||a&&a.matches('.rlk input')){RLMK_W.late=true;return}RLMK_W.late=false;render()}
@@ -119,8 +118,7 @@ function rlMkNews(){if(!rlMkShown())return;const a=document.activeElement;if(RLM
   addEventListener('pointerdown',e=>{clearTimeout(up);RLMK_W.held=!!(e.target.closest&&e.target.closest('.rlk'))},true);
   for(const k of['pointerup','pointercancel'])addEventListener(k,()=>{if(RLMK_W.held)free(150)},true);   // the click comes a moment after the finger is up
   addEventListener('focusout',()=>{if(RLMK_W.late)setTimeout(rlMkNews,150)});
-  const draw=render;render=function(){const M=rlMkShown()&&rlUI().modal,L=()=>['.modal.rlk','.rlk-grid'].map(q=>document.querySelector(q)),y=M&&RLMK_W.tab===M.tab?L().map(e=>e?e.scrollTop:0):null,r=draw.apply(this,arguments);RLMK_W.tab=rlMkShown()?rlUI().modal.tab:'';
-    if(y&&RLMK_W.tab===M.tab)L().forEach((e,i)=>{if(e&&y[i])e.scrollTop=y[i]});return r}}
+}
 function rlMarket(tab,town){const p=P_(),n=rlStow(p);if(n)rlSave(ui.sId);if(RLMK.st==='off')RLMK.on='';rlMkStart(S(ui.sId));rlUI().modal={t:'market',tab:tab||(rlMkMine(ui.sId).some(o=>o.st==='sold')?'make':'all'),f:'all',give:null,want:null,note:'',reg:town?town[0]:''};render()}
 const rlMkIcon=x=>x.k==='gold'?`<span class="rl-mi rl-mgold">${RL_ICON.gold}</span>`:x.k==='mat'?rlMatIcon(x.m):rlGearTile(x.g);
 const rlMkSub=x=>x.k==='gear'?[rlSt1(x.g.m,rlGearVal(x.g)),...x.g.sub.map(q=>rlSt1(q[0],q[1]))].join(', '):x.k==='mat'?({wood:'Wood',ore:'Metal',plant:'Plant',food:'Food',part:'Enemy part',shard:'Rare material',made:'For upgrades',core:'Boss material'})[RL_MAT[x.m].t]+(RL_MAT[x.m].reg?' from '+RL_REG[RL_MAT[x.m].reg].n:''):'';

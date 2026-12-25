@@ -23,10 +23,11 @@ const rlOrdMealVal=m=>RL_MEAL[m].need.reduce((a,x)=>a+rlMkMatVal(x.k)*x.n,0);
 const rlOrdVal=([k,n])=>(Object.hasOwn(RL_MEAL,k)?rlOrdMealVal(k):rlMkMatVal(k))*n;
 // a need is [a material or a meal's land, how many]. Lands have one letter, materials more, so they can't be mixed up
 function rlOrdMake(p,cls,w){
-  const R=rlSeed('orders'+w+cls),pick=a=>a[Math.floor(R()*a.length)],regs=Object.keys(RL_REG).filter(r=>rlRegOpen(p,r)),top=regs.slice(-2),names=[],who=()=>{let n;do n=pick(RL_ORDWHO);while(names.includes(n));names.push(n);return n};
+  const R=rlSeed('orders'+w+cls),pick=a=>a[Math.floor(R()*a.length)],regs=Object.keys(RL_REG).filter(r=>r==='g'||RL_NODES.some(n=>n.reg===r&&p.vis[n.id])),top=regs.slice(-2),names=[],who=()=>{let n;do n=pick(RL_ORDWHO);while(names.includes(n));names.push(n);return n};
   const pay=need=>Math.round(need.reduce((a,x)=>a+rlOrdVal(x),0)*RL_ORDPAY/10)*10,one=need=>({who:who(),need,c:pay(need)});
-  const k1=pick(['wood','ore','plant']),m1=rlRegMat(pick(top),k1),r2=pick(regs),k2=pick(['wood','ore','plant'].filter(k=>k!==k1));
-  return{w,l:[one([[m1,10+Math.floor(R()*6)]]),one([[pick(top),1]]),one([[rlRegMat(r2,k2),7],[pick(RL_REGPART[r2]),2]])]}}
+  // the meal burns wood of its own land, so nobody else asks for that: cooking must not take from another order what was gathered for it
+  const m=pick(top),r1=pick(top),r2=pick(regs),kinds=(r,not)=>['wood','ore','plant'].filter(k=>k!==not&&!(k==='wood'&&r===m)),k1=pick(kinds(r1)),m1=rlRegMat(r1,k1),k2=pick(kinds(r2,k1));
+  return{w,l:[one([[m1,10+Math.floor(R()*6)]]),one([[m,1]]),one([[rlRegMat(r2,k2),7],[pick(RL_REGPART[r2]),2]])]}}
 function rlOrders(p,cls){const w=rlOrdSlot();return p.ord&&p.ord.w===w?p.ord:p.ord=rlOrdMake(p,cls,w)}
 const rlOrdHave=(p,k)=>Object.hasOwn(RL_MEAL,k)?rlMeals(p)[k]||0:rlMatHave(p,k);
 const rlOrdCan=(p,o)=>!o.d&&o.need.every(([k,n])=>rlOrdHave(p,k)>=n);
@@ -53,4 +54,7 @@ Object.assign(REALM_ACTIONS,{
 .rlo .rl-lns{flex:1;align-content:start}
 .rlo-t{text-align:center;font-weight:700;padding:9px 0}.rlo-b{margin:0;text-align:center}.rl-btabs{flex-wrap:wrap}
 @media(max-width:760px){.rlo{grid-template-columns:minmax(0,1fr);gap:9px}.rlo-o{display:grid;grid-template-columns:70px minmax(0,1fr);gap:6px 12px;padding:10px}.rlo-w{grid-row:1/3;height:84px;align-self:center}.rlo-w svg,.rlo-w img{height:82px}.rlo-n{text-align:left}.rlo-o>.btn,.rlo-t{grid-column:1/-1}}
+/* a small phone: the count goes under the name, so that the two never run into each other */
+@media(max-width:400px){.rlo .rl-lns>*{display:grid;grid-template-columns:28px minmax(0,1fr) 20px;gap:0 10px}.rlo .rl-lns>*>:not(span:not(.rl-mi),b,u){grid-row:1/3}.rlo .rl-lns>*>b{grid-area:2/2;text-align:left}.rlo .rl-lns>.ok>b{grid-area:1/3/3/4;text-align:center}}
+@media(max-width:340px){.rlo-o{grid-template-columns:52px minmax(0,1fr)}}
 `;document.head.appendChild(st)})();
