@@ -15,7 +15,9 @@ const FOE_WIND={g:'#a8f0b8',l:'#ffe08a',d:'#c99bff',s:'#cfeeff'},FOE_FEATHER={g:
 // each kind's own way home after a blow (renbattle/fx/monsters.js); the inkling never leaves its place
 const MON_HOME={slime:'bounce',wolf:'spring',treant:'vine',owl:'loop',golem:'stones',imp:'fire',drake:'blast',crab:'scuttle',wisp:'comet',specter:'mist',papergolem:'plane'};
 const foeCol=(map,u,any)=>map[rlFoeReg(u.el)]||map[any];
-// a soft light of any color; pale: how white its heart is
+// a soft light of any color; pale: how white its heart is. Each one is painted once and kept, so a chance paleness comes from vPale, in steps of a
+// twentieth that nobody can tell apart: every spark used to get a picture of its own, 2000 after an hour
+const vPale=(a,b)=>Math.round(vR(a,b)*20)/20;
 function fxTone(col,pale=.75){const k=col+pale;if(!FX_DOT[k]){const n=parseInt(col.slice(1),16),c=[n>>16,n>>8&255,n&255],h=c.map(v=>Math.round(v+(255-v)*pale));fxDot(k,[[0,`rgba(${h},1)`],[.35,`rgba(${c},.85)`],[1,`rgba(${c},0)`]])}return k}
 const foeRgba=(col,a)=>{const n=parseInt(col.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${a})`};
 
@@ -23,7 +25,7 @@ const foeRgba=(col,a)=>{const n=parseInt(col.slice(1),16);return`rgba(${n>>16},$
 // a soft puff that flies off and fades. add: it shines
 function foePuff(p,size,{vx=0,vy=0,life=.5,col,pale=.5,add=true,grow=1.1,a=.85,slow=.6}={}){let x=p.x,y=p.y;const k=fxTone(col,pale);
   fxAdd(life,0,(c,u,dt)=>{x+=vx*dt*(1-u*slow);y+=vy*dt*(1-u*slow);if(add)c.globalCompositeOperation='lighter';fxPic(c,FX_DOT[k],x,y,size*(.6+grow*u),{a:a*(1-u)})})}
-function foeBlast(p,n,m,speed,col){fxGlow(fxTone(col),p,1.3*m,.25);for(let i=0;i<n;i++){const a=i*2.4,v=speed*vR(.5,1.2)*m;foePuff(p,vR(.2,.42)*m,{vx:Math.cos(a)*v,vy:Math.sin(a)*v*.8-.25*speed*m,life:vR(.35,.6),col,pale:vR(.2,.8)})}}
+function foeBlast(p,n,m,speed,col){fxGlow(fxTone(col),p,1.3*m,.25);for(let i=0;i<n;i++){const a=i*2.4,v=speed*vR(.5,1.2)*m;foePuff(p,vR(.2,.42)*m,{vx:Math.cos(a)*v,vy:Math.sin(a)*v*.8-.25*speed*m,life:vR(.35,.6),col,pale:vPale(.2,.8)})}}
 // light that hangs in the air behind a hand, a tail or a mouth. lines: how many, side by side
 function foeTrail(uid,d,m,dur,col,{delay=0,w=.14,open=false,lines=1,keep=.2}={}){const H=[],S=Array.from({length:12+4*lines},(_,i)=>{const o=vR(-.5,.5),k=1-Math.abs(o)*2;return{o:lines>1?((i%lines)-(lines-1)/2)/lines+o*.22:o,r:vR(.012,.05)*(.5+k),a:vR(0,.22),b:vR(.4,1)*(.6+.4*k),al:vR(.3,.85),w:i%3===0}});fxAdd(dur+keep,delay,(c,u,dt,t)=>{const p=t<dur&&fxHand(uid,d,open);if(p)H.unshift([p.x,p.y,t]);while(H.length&&t-H[H.length-1][2]>keep)H.pop();if(H.length<2)return;
   // a smooth curve through the places it was, as a ribbon that thins out toward the oldest
@@ -97,7 +99,7 @@ async function draBreath(u,e){const T=foeAims(e),a=fxSpot(u.uid),d=fxDir(u),lead
 async function speTouch(u,e){const G=foeCol(FOE_GHOST,u,'d'),s=fxSpot(u.uid);if(!s)return false;const R=await fxRunIn(u,e.t[0],0,{reach:1.55,own:true,lead:.48,early:.05,after:1.45});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.05,.85);
   foeTrail(u.uid,d,m,.16,G,{lines:3});foeClaws(p,.95*m,{flip:d,col:G});vfxPuff(p,8,m);rlbShake(false);fxLater(.23,()=>{foeClaws(p,.95*m,{flip:-d,col:G,turn:.6});vfxPuff(p,8,m);rlbShake(false)});
   // warm light streams out of the target, into his mouth
-  for(let t=.45;t<.82;t+=.018)fxLater(t,()=>{const a={x:q.x+vR(-.25,.25)*m,y:q.y-vR(.4,1.15)*m},via={x:a.x-d*vR(.2,.5)*m,y:a.y-vR(.2,.6)*m},k0=fxTone(G,vR(.4,.9)),r=vR(.1,.2)*m;fxAdd(.36,0,(c,k)=>{const b=fxHand(u.uid,d,true)||a,x=fxMix(fxMix(a,via,k),fxMix(via,b,k),k);c.globalCompositeOperation='lighter';fxPic(c,FX_DOT[k0],x.x,x.y,r*(1.2-.7*k),{a:Math.min(1,k*6)*.9})})});
+  for(let t=.45;t<.82;t+=.018)fxLater(t,()=>{const a={x:q.x+vR(-.25,.25)*m,y:q.y-vR(.4,1.15)*m},via={x:a.x-d*vR(.2,.5)*m,y:a.y-vR(.2,.6)*m},k0=fxTone(G,vPale(.4,.9)),r=vR(.1,.2)*m;fxAdd(.36,0,(c,k)=>{const b=fxHand(u.uid,d,true)||a,x=fxMix(fxMix(a,via,k),fxMix(via,b,k),k);c.globalCompositeOperation='lighter';fxPic(c,FX_DOT[k0],x.x,x.y,r*(1.2-.7*k),{a:Math.min(1,k*6)*.9})})});
   fxLater(.45,()=>fxAdd(.7,0,(c,k)=>{c.globalAlpha=.55*Math.sin(Math.PI*k);fxPic(c,FX_DOT[fxTone('#cfe9f5',.5)],q.x,q.y-.6*m,1.7*m,{a:.55*Math.sin(Math.PI*k)})}));
   fxLater(.85,()=>{arloShards({x:p.x,y:p.y},9,m,.12);fxRing(q,1.3,.45,G,m);rlbShake(true)});R.home();await rlbDelay(110);return true}
 const foeSs=(a,b,x)=>fxEase(Math.min(1,Math.max(0,(x-a)/(b-a))));
