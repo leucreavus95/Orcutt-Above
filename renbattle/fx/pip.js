@@ -10,7 +10,7 @@ const CAPTEX=(()=>{const c=document.createElement('canvas');c.width=256;c.height
 const MCAP=new T.MeshStandardMaterial({map:CAPTEX,roughness:.92}),MGILL=new T.MeshStandardMaterial({color:0xe9d9bb,roughness:.95,side:T.DoubleSide}),MSTEM=new T.MeshStandardMaterial({color:0xf0dfc0,roughness:.95});
 const lathe=(a,n=22)=>new T.LatheGeometry(a.map(p=>new T.Vector2(...p)),n),GMCAP=lathe([[.46,.56],[.475,.60],[.455,.67],[.40,.77],[.31,.87],[.18,.96],[.06,.995],[.0,1]]),GMGILL=lathe([[.46,.56],[.36,.585],[.22,.62],[.10,.63]]),GMSTEM=lathe([[.0,.0],[.17,.0],[.175,.05],[.135,.18],[.115,.36],[.125,.52],[.13,.64]],14);
 const T_Z=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.font='900 52px Georgia,serif';x.textAlign='center';x.textBaseline='middle';x.lineWidth=7;x.strokeStyle='rgba(70,44,14,.85)';x.strokeText('z',32,30);x.fillStyle='#fff0cc';x.fillText('z',32,30);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t})();
-export default E=>{const{HOME,HOMEZ,FOES,MATES,TG,add,later,bone,hitFoe,shake,halo,on,time,here,way,put,clip,home}=E;
+export default E=>{const{HOME,HOMEZ,FOES,MATES,TG,add,later,bone,hitFoe,shake,halo,on,time,here,way,put,clip,home,sound}=E;
   // soft clouds of spores. o.v: the way they drift, o.sp: how much they spread
   function spores(p,n,s=.42,o={}){for(let i=0;i<n;i++){const q=sprite(o.tex||T_SPORE,false),v=(o.v||V(0,.35,0)).clone().add(V(rnd(o.sp??.6),rnd(o.sy??.35),rnd(o.sp??.6))),L=(o.life||.9)*(.7+Math.random()*.6),r=o.r??.10;q.material.rotation=rnd(3);q.position.copy(at(p)).add(V(rnd(r),rnd(r),rnd(r)));q.scale.setScalar(.001);add(q,(f,dt)=>{v.multiplyScalar(1-(o.drag??1.9)*dt);v.y+=(o.rise??.10)*dt;q.position.addScaledVector(v,dt);if(q.position.y<.06)q.position.y=.06;const k=f.t/L;q.scale.setScalar(s*(.45+.75*k));q.material.opacity=(1-k)**1.1*Math.min(1,k*9);return k<1})}}
   const soil=(p,n,s=.4,out=.8)=>{for(let i=0;i<n;i++){const a=i/n*6.283+rnd(.6);spores(p.clone().setY(.07),1,s,{tex:T_SOIL,v:V(Math.cos(a)*out*2,.15+Math.random()*.3,Math.sin(a)*out*2),sp:.2,life:.6,drag:2.6})}};
@@ -45,18 +45,19 @@ export default E=>{const{HOME,HOMEZ,FOES,MATES,TG,add,later,bone,hitFoe,shake,ha
   function tick(dt){const t=time();if(sled)return ride(dt);
     if(on('wallop')){if(t>.58&&n1<1){n1=1;swish(()=>capAt(-.36,0,0).lerp(capAt(.30,.05,0),0),()=>capAt(0,.30,0),.34,.15,.42)}
       if(t>.36&&t<.90){tk+=dt;while(tk>.03){tk-=.03;grains(capAt(.0,-.02,0),1,.7,{up:.1})}}
-      if(t>1.46&&n1<2){n1=2;soil(here().p.setY(0),9,.36,.8);shake(.04)}
+      if(t>1.46&&n1<2){n1=2;sound('cap-hop');soil(here().p.setY(0),9,.36,.8);shake(.04)}
       if(t>1.64&&n1<3){n1=3;grains(here().p.setY(.5),6,1.2)}}
     if(on('puff')&&t>.58&&t<.84||on('burst')&&t>.50&&t<.70){tk+=dt;while(tk>.045){tk-=.045;grains(capAt(rnd(.25),-.04,rnd(.25)),1,.4,{up:0})}}
     if(on('burst')&&t>.78&&t<1.58){tk+=dt;while(tk>.026){tk-=.026;const a=Math.random()*6.283;spores(capAt(Math.cos(a)*.30,-.03,Math.sin(a)*.30),1,.22,{v:V(Math.cos(a)*.9,-.25,Math.sin(a)*.9),sp:.15,sy:.1,life:.7})}}}
   // ---- the way home: he rides his cap like a sled, and small mushrooms spring up behind him. At home he hops off, kicks it up and it lands on his head
   let sled=null;const turn=(a,b,k)=>{const d=((b-a+Math.PI)%6.2832+6.2832)%6.2832-Math.PI;return a+clamp(d,-k,k)};
+  const rideTime=s=>{let t=0,v=.4;while(s>1e-4){v=Math.max(.8,Math.min(4.2,v+9/60,Math.sqrt(14*s+1)));s-=v/60;t+=1/60}return t};   // as in ride below
   function goHome(){const h=here(),p=h.p.setY(0),d=V(HOME,0,HOMEZ).sub(p),s=d.length();d.normalize();sled={ph:'ride',t:0,s,last:s,i:0,v:.4,F:d,a:h.a,b:Math.atan2(-d.z,d.x)};clip('glide',.12)}
   function ride(dt){const z=sled,b=z.t,t=z.t+=dt,past=x=>b<x&&t>=x,F=z.F;
     if(z.ph==='ride'){z.a=turn(z.a,z.b,8*dt);z.v=Math.max(.8,Math.min(4.2,z.v+9*dt,Math.sqrt(14*z.s+1)));z.s=Math.max(0,z.s-z.v*dt);const p=V(HOME,0,HOMEZ).addScaledVector(F,-z.s);put(p.x,p.z,z.a);
       tk+=dt;while(tk>.035){tk-=.035;spores(p.clone().setY(.08).addScaledVector(F,-.42),1,.24,{tex:T_SOIL,v:F.clone().multiplyScalar(-.5).setY(.35),sp:.3,life:.5})}
       if(z.last-z.s>.52&&z.s>.5){z.last=z.s;const i=z.i++;sprout(p.clone().addScaledVector(F,-.50).add(V(F.z,0,-F.x).multiplyScalar((i%2?1:-1)*(.13+Math.random()*.10))),.17+.10*Math.random(),{life:1.05+.12*(i%3)})}
-      if(z.s<=1e-4){z.ph='hop';z.t=0;clip('hopoff',.08)}return}
-    z.a=turn(z.a,0,8*dt);put(HOME,HOMEZ,z.a);if(past(.10))soil(V(HOME,0,HOMEZ),7,.32,.7);if(past(.74)){grains(bone('Head',0,.2,0),9,1.2);spores(bone('Head',0,.12,0),3,.26)}
+      if(past(.1))sound('cap-ride',rideTime(z.s)+.33);if(z.s<=1e-4){z.ph='hop';z.t=0;clip('hopoff',.08)}return}
+    z.a=turn(z.a,0,8*dt);put(HOME,HOMEZ,z.a);if(past(.10))soil(V(HOME,0,HOMEZ),7,.32,.7);if(past(.33)||past(.70))sound('cap-land');if(past(.74)){grains(bone('Head',0,.2,0),9,1.2);spores(bone('Head',0,.12,0),3,.26)}
     if(t>=1.18){sled=null;home()}}
   return{beat,tick,goHome}};

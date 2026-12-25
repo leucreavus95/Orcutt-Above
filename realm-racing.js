@@ -33,7 +33,9 @@ export function makeRace(A){
   body:has(#race.on) .rb:not(.fight) .rb-top{visibility:hidden}
   /* the warmth, air or heat bar stands at the top too: the card goes under it */
   @media(min-width:601px),(max-height:480px){.hud:has(:is(.tide,.cold,.flm).hudbar:not([style*=none])) #race{top:calc(max(9%,62px) + 46px)}}
-  @media(max-width:760px){.hud:has(#race.on) .next{visibility:hidden}}`;document.head.append(st);
+  @media(max-width:760px){.hud:has(#race.on) .next{visibility:hidden}}
+  /* a keeper's card (ask) on an upright phone stands below the quest box and the bars, so the student can still read what to do next */
+  @media(max-width:760px) and (min-height:481px){.hud:has(#race.ask.on) .next{visibility:visible}#race.ask{top:var(--rbtop,150px)}body:not(.card) .hud:has(#race.ask.on) :is(.tide,.cold,.flm).hudbar{top:var(--rbtop,150px)!important}.hud:has(:is(.tide,.cold,.flm).hudbar:not([style*=none])) #race.ask{top:calc(var(--rbtop,150px) + 46px)}}`;document.head.append(st);
   const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]),show=h=>{if(box.dataset.h===h)return;box.dataset.h=h;box.innerHTML=h;box.classList.toggle('on',!!h)};
   /* ---------- the rings: light only, nothing solid ---------- */
   const ringG=new THREE.TorusGeometry(2.7,.13,10,44),beamG=new THREE.CylinderGeometry(.5,.5,16,14,1,true),lightM=(c,o)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
@@ -61,7 +63,7 @@ export function makeRace(A){
     const{reg,t}=R,ms=Math.round(t*1000);end('');A.say(A.raced(reg,ms,ride.has)||`You finished in ${raceTime(ms)}.`,6000)}
   const best=reg=>{const B=(A.data().race||{}).best||{};return B[reg]||{me:0,top:[]}};
   function step(dt){if(!R&&(look-=dt)<0){look=.5;around()}
-    near=null;if(!R){for(const k of keepers.values())if(Math.hypot(k.x-me.x,k.z-me.z)<3.4)near=k;
+    near=null;box.classList.toggle('ask',!R);if(!R){for(const k of keepers.values())if(Math.hypot(k.x-me.x,k.z-me.z)<3.4)near=k;
       if(near){const b=best(near.reg);show(`Race through ${COURSES[near.reg].length-1} rings<ol>${b.top.map(([n,ms])=>`<li><span>${b.top.findIndex(o=>tenths(o[1])===tenths(ms))+1}. ${esc(n)}</span><span>${raceTime(ms)}</span></li>`).join('')}</ol><small>${b.me?`Your best is ${raceTime(b.me)}`:'You have no time here yet'}</small>`)}else show('');return}
     if(Math.hypot(me.x-R.x,me.z-R.z)>JUMP)return end('You left the course, so the race is over.');R.x=me.x;R.z=me.z;
     if(ride.state==='on'||ride.state==='come')R.came=true;else if(R.came)return end('You got off, so the race is over.');
