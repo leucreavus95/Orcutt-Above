@@ -11,8 +11,8 @@
    held    names of the doors and gates classmates here keep open
    step(dt,now,me,up,mine) mine: those this student keeps open. Once per frame, after the student has moved. now in seconds.
    ================================================================ */
-import {makeEmoter} from './realm-emotes.js?v=202612250926';
-import {makeCrowd,nameTag} from './realm-crowd.js?v=202612250926';
+import {makeEmoter} from './realm-emotes.js?v=202612250931';
+import {makeCrowd,nameTag} from './realm-crowd.js?v=202612250931';
 const COME=75,GO=100,MOST=24,GAP=.4;
 export function makeFriends({scene,camera,heightAt,live,place,look,room}){
   const crowd=makeCrowd({scene,camera,heightAt,late:.65,step:GAP,close:5}),off=new Map(),held=new Set();crowd.free=room||null;let slow=0,here='',mine='';
@@ -56,12 +56,13 @@ export function makeFriends({scene,camera,heightAt,live,place,look,room}){
   const near=me=>{let b=null,m=1/0;for(const o of crowd.all.values()){if(!o.ready||o.off||Math.abs((o.up||0)-high)>1.5)continue;const d=far(o,me)-(shown===o.id?.4:0),k=d+behind(o,me);if(d<REACH&&k<m){m=k;b=o}}return b};
   const face=me=>{let b=null,m=1/0;for(const o of crowd.all.values()){if(!o.ready||o.off||Math.abs((o.up||0)-high)>1.5)continue;const k=far(o,me)+behind(o,me);if(far(o,me)<8&&k<m){m=k;b=o}}eyes=b?short(b.id):'';return b&&to(b,me)};
   // where two stand on one spot, the one who waves is turned to whoever they wave to, as both are drawn here
-  function gaze(me){for(const o of crowd.all.values()){o.gaze=null;if(!o.eyes||!o.placed||o.spd>.8)continue;const q=short(live.id())===o.eyes?me:[...crowd.all.values()].find(q=>q!==o&&q.placed&&!q.off&&short(q.id)===o.eyes);
+  function gaze(me){for(const o of crowd.all.values()){o.gaze=null;if(!o.eyes||!o.placed||o.spd>.8||o.work&&o.work.on)continue;   // at work they face the bench
+    const q=short(live.id())===o.eyes?me:[...crowd.all.values()].find(q=>q!==o&&q.placed&&!q.off&&short(q.id)===o.eyes);
     if(q&&(o.aside||q.aside)&&Math.hypot(o.x-q.x,o.z-q.z)<1.2)o.gaze=Math.atan2(q.x+(q.ax||0)-o.x-(o.ax||0),q.z+(q.az||0)-o.z-(o.az||0))}}
   const card=o=>{if(shown===o.id){shown=null;live.card(null)}else{shown=o.id;live.card(o.id,()=>{shown=null})}};
   // gone(id): somebody who isn't drawn here cut this down
   // racing(): the classmates in a race, also those too far away to be drawn. rang(name): somebody here rang that quest bell
-  const api={gone:null,rang:null,racing:()=>live.all().filter(o=>o.at&&o.at[1]===here).map(o=>({id:o.id,name:o.n,x:o.at[2],z:o.at[3],...raceOf(o.at)})).filter(o=>o.reg),crowd,held,stop,near,face,card,pose:(o,e)=>{if(e==='floor'&&o.emo)o.emo.drop();(o.emo??=makeEmoter(o.turn)).play(e,o.spd>.8)},get shown(){return shown},emote:(e,me)=>live.me(here||place(),me.x,me.z,high,e,me.yaw,said()),step(dt,now,me,up=0,open='',inside=false,work=false){mine=open;if(eyes&&Math.hypot(me.vx||0,me.vz||0)>.5)eyes='';const p=place();high=up;if(shown!=null){const o=crowd.all.get(shown);if(!o||Math.hypot(o.x-me.x,o.z-me.z)>REACH+3){shown=null;live.card(null)}}if(p!==here){here=p;for(const id of[...crowd.all.keys()])drop(id);slow=0}
+  const api={gone:null,rang:null,racing:()=>live.all().filter(o=>o.at&&o.at[1]===here).map(o=>({id:o.id,name:o.n,x:o.at[2],z:o.at[3],...raceOf(o.at)})).filter(o=>o.reg),crowd,held,stop,near,face,card,pose:(o,e)=>{if(e==='floor'&&o.emo)o.emo.drop();(o.emo??=makeEmoter(o.turn)).play(e,o.spd>.8)},get shown(){return shown},emote:(e,me)=>live.me(here||place(),me.x,me.z,high,e,me.yaw,said()),step(dt,now,me,up=0,open='',inside=false,work=false){mine=open;if(eyes&&(work||Math.hypot(me.vx||0,me.vz||0)>.5))eyes='';const p=place();high=up;if(shown!=null){const o=crowd.all.get(shown);if(!o||Math.hypot(o.x-me.x,o.z-me.z)>REACH+3){shown=null;live.card(null)}}if(p!==here){here=p;for(const id of[...crowd.all.keys()])drop(id);slow=0}
       live.me(p,me.x,me.z,up,undefined,me.yaw,said());held.clear();for(const o of live.all())if(o.at&&o.at[1]===here)for(const k of words(o.at)){if(k>='a')held.add(k);else if(k[0]==='D'&&api.gone&&!crowd.all.has(o.id))api.gone(k.slice(1));else if(k[0]==='B'&&api.rang&&rung.get(o.id)!==k){rung.set(o.id,k);api.rang(k.slice(1))}}for(const id of rung.keys()){const o=live.all().find(o=>o.id===id);if(!o||!o.at||!words(o.at).includes(rung.get(id)))rung.delete(id)}if((slow-=dt)<=0){slow=.5;choose(me)}
       if(room)part(me,work,work?.62:.8,.62);   // in a narrow room they stand a little closer, if they must
       gaze(me);
