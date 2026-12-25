@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Paper Hop. What is where and what counts is decided in hop-rules.js; this draws it.
    A giant open notebook stands upright: x goes across the page, y is up, and the page itself lies at z = BACK. Everything is made in code. */
-import {kit,failed,THREE,K,PI,TAU,V,clamp,mix,ease,J,near,noise,turnTo,LOOK,HOST,part,ball,cube,rod,ring,box,orb,bar,slab,flat,star,shift,paint,solid,shiny,soft,mesh,texture,FONT} from './arcade-kit.js?v=202612252239';
-import {newGame,HALF,BOUNCE,PAGE,PAGES,POWERS,BELOW,WIDE} from './hop-rules.js?v=202612252239';
+import {kit,failed,THREE,K,PI,TAU,V,clamp,mix,ease,J,near,noise,turnTo,LOOK,HOST,part,ball,cube,rod,ring,box,orb,bar,slab,flat,star,shift,paint,solid,shiny,soft,mesh,texture,FONT} from './arcade-kit.js?v=202612252244';
+import {newGame,HALF,BOUNCE,PAGE,PAGES,POWERS,BELOW,WIDE} from './hop-rules.js?v=202612252244';
 const BACK=-1.25,TILE=PAGE/7,PW=11,col=c=>new THREE.Color(c);
 
 /* ---------- pictures for the bar on top and the button ---------- */

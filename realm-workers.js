@@ -16,7 +16,7 @@
    seen is a spot that moves along its path, without a body.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {dice,around,beside,pass,turnTo} from './realm-same.js?v=202612252239';
+import {dice,around,beside,pass,turnTo} from './realm-same.js?v=202612252244';
 const CELL=1.5,SLOWER=5,LAND=156,BODY=84,LIVE=62,STEP=1.35,LADEN=1.1;   // metres; SLOWER: how many times as long as a student they need; where they get a body, and where it moves; metres a second without and with a load
 const NEARBY=[14,72],TRIP=190,TOUR=150,CLOSER=2.5,PAUSE=4;     // how far from the village they work; seconds for one trip there and back, for a traveler's way from one place to the next where it isn't in realm-ways.js, for the last steps up to the work, and for a traveler's shortest rest (twice that is the longest)
 const JOBS=['chop','mine','pick'],LOAD={chop:{file:'pc-logs',s:.5},mine:{file:'camp-crate',s:.55},pick:{file:'camp-sack',s:.8},road:{file:'camp-sack',s:.62}};
@@ -137,7 +137,8 @@ export function makeWorkers(A){
       out.trips[i].push(L.sort((a,b)=>a[0]-b[0]).slice(0,6).map(q=>q[1]))}}
     for(let i=3;i<5;i++){const N=12,w={town:T,i},P=[];for(let k=0;k<N;k+=2)P[k]=stop(w,k,0);for(let k=1;k<N;k+=2){const a=P[k-1],b=P[(k+1)%N];let top=-1;P[k]=null;for(let n=0;n<6&&a&&b;n++){const p=stop(w,k,n),m=p?Math.min(Math.hypot(p[0]-a[0],p[1]-a[1]),Math.hypot(p[0]-b[0],p[1]-b[1])):-1;if(m>top){top=m;P[k]=p}}}
       // a round without a gap: a place that can't be reached from the last one, or without a way home, is left out
-      const Q=P.filter(Boolean),L=[];let at=Q[0],home=null;for(const b of Q.slice(1)){const p=yield*search(at,b,.8),h=p&&(yield*search(b,Q[0],.8));if(!h)continue;L.push(cm(T,p));at=b;home=h}if(home)L.push(cm(T,home));out.tours.push(L)}
+      // If that leaves fewer than four ways, the place it starts from is the one cut off, so the next place is tried as the start
+      const Q=P.filter(Boolean);let best=[];for(let s=0;s<Q.length&&best.length<4;s++){const L=[],S=Q.slice(s);let at=S[0],home=null;for(const b of S.slice(1)){const p=yield*search(at,b,.8),h=p&&(yield*search(b,S[0],.8));if(!h)continue;L.push(cm(T,p));at=b;home=h}if(home)L.push(cm(T,home));if(L.length>best.length)best=L}out.tours.push(best)}
     return out}
   // a traveler's places: on the roads, every other one as far as can be from the two around it
   const stop=(w,k,n)=>{const T=w.town;for(let m=0;m<30;m++){const d=q=>dice(T.id,w.i,k,n,m,q),r=T.roads[d(0)*T.roads.length|0];if(!r)return null;const t=.12+.76*d(1),x=r.ax+(r.bx-r.ax)*t,z=r.az+(r.bz-r.az)*t,l=Math.hypot(x-T.x,z-T.z);if(l>14&&l<115&&A.regAt(x,z)===T.id[0]&&A.room(x,z,.6)&&!A.away(x,z))return[x,z]}return null};
