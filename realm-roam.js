@@ -13,10 +13,10 @@
    Nothing here decides anything, except whether this student stood in the way.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {redCircles} from './realm-danger.js?v=202612251050';
-import {makeZones} from './realm-roamzones.js?v=202612251050';
-import {makeHelpers} from './realm-helpers.js?v=202612251050';
-import {RB,ROAMERS,roamAt,LANE,lanes} from './realm-roamrules.js?v=202612251050';
+import {redCircles} from './realm-danger.js?v=202612251118';
+import {makeZones} from './realm-roamzones.js?v=202612251118';
+import {makeHelpers} from './realm-helpers.js?v=202612251118';
+import {RB,ROAMERS,roamAt,LANE,lanes} from './realm-roamrules.js?v=202612251118';
 const {min,max,hypot,atan2,sin,cos,abs,PI,round,ceil,random}=Math,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),ease=x=>{x=min(1,max(0,x));return x*x*(3-2*x)};
 const GLOW=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,1,32,32,31);g.addColorStop(0,'#fff');g.addColorStop(.25,'rgba(255,255,255,.85)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})();
 const DUST=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');for(let i=0;i<14;i++){const a=i*2.4,r=i*1.1,g=x.createRadialGradient(32+cos(a)*r,32+sin(a)*r,1,32+cos(a)*r,32+sin(a)*r,15);g.addColorStop(0,'rgba(255,255,255,.3)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64)}return new THREE.CanvasTexture(c)})();
@@ -38,7 +38,7 @@ const CSS=`.rb{position:fixed;inset:0;pointer-events:none;font:600 15px/1.3 syst
 .rb-a{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.rb-q p br{content:' '}.rb-a button{min-height:46px;border-radius:11px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.1);color:#fff;font:700 18px/1.2 system-ui,sans-serif;padding:6px 10px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .rb-a kbd{font:700 12px system-ui,sans-serif;border:1px solid currentColor;border-radius:5px;padding:1px 5px;opacity:.6;margin-right:8px;background:none}.rb-a button:hover{background:rgba(255,255,255,.2)}.rb-a .yes{background:#2f9e55;border-color:#8df0ab}.rb-a .no{background:#b23b35;border-color:#ff9d96}.rb-q.lock .rb-a button:not(.yes):not(.no){opacity:.45}.rb-q.lock .rb-a button{cursor:default}
 .rb .frac{display:inline-flex;flex-direction:column;align-items:stretch;vertical-align:middle;text-align:center;line-height:1.15;margin:0 .12em}.rb .frac>span{padding:0 .22em}.rb .frac>span:first-child{border-bottom:.085em solid currentColor;padding-bottom:.04em}.rb .frac>span:last-child{padding-top:.04em}
-.rb-warn{position:absolute;left:50%;top:27%;transform:translateX(-50%);font:800 30px system-ui,sans-serif;text-shadow:0 2px 0 #3a0d08,0 0 12px #000;color:#ffb3a6;opacity:0;white-space:nowrap}.rb-warn.on{opacity:1}
+.rb-warn{position:absolute;left:50%;top:27%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;text-align:center;font:800 30px/1.15 system-ui,sans-serif;text-shadow:0 2px 0 #3a0d08,0 0 12px #000;color:#ffb3a6;opacity:0;text-wrap:balance}.rb-warn.on{opacity:1}
 .rb-red{position:absolute;inset:0;box-shadow:inset 0 0 90px 20px rgba(226,64,44,.5);opacity:0;transition:opacity .2s}.rb-red.on{opacity:1}
 .rb-n{position:absolute;left:0;top:0;font:800 24px system-ui,sans-serif;text-shadow:0 2px 0 #2b2113,0 0 6px #2b2113;white-space:nowrap}
 .rb-end{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100vw - 24px));box-sizing:border-box;padding:20px;border-radius:20px;background:#15121f;border:1px solid rgba(255,255,255,.2);box-shadow:0 20px 60px rgba(0,0,0,.6);pointer-events:auto;text-align:center;display:none}.rb-end.on{display:block}
@@ -96,8 +96,8 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
   /* ---------- effects ---------- */
   const fx=[],add=(o,T,step,end)=>{scene.add(o);fx.push({o,T,t:0,step,end})};
   const glow=(c,s,tex=GLOW,normal)=>{const o=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,color:c,transparent:true,depthWrite:false,blending:normal?THREE.NormalBlending:THREE.AdditiveBlending}));o.scale.setScalar(s);return o};
-  const puff=(x,y,z,s,c='#b9a88a')=>{const o=glow(c,s,DUST,true),dx=(random()-.5)*2.4,dz=(random()-.5)*2.4,up=.6+random();o.position.set(x,y,z);add(o,.9,(k,dt)=>{o.position.x+=dx*dt;o.position.z+=dz*dt;o.position.y+=up*dt;o.scale.setScalar(s*(1+k*1.4));o.material.opacity=.8*(1-k)})};
-  const rockG=new THREE.IcosahedronGeometry(1,0),rockM=new THREE.MeshLambertMaterial({color:'#6d6a5c',flatShading:true});
+  const icy=boss0.reg==='s',puff=(x,y,z,s,c=icy?'#eef5fb':'#b9a88a')=>{const o=glow(c,s,DUST,true),dx=(random()-.5)*2.4,dz=(random()-.5)*2.4,up=.6+random();o.position.set(x,y,z);add(o,.9,(k,dt)=>{o.position.x+=dx*dt;o.position.z+=dz*dt;o.position.y+=up*dt;o.scale.setScalar(s*(1+k*1.4));o.material.opacity=.8*(1-k)})};
+  const rockG=new THREE.IcosahedronGeometry(1,0),rockM=new THREE.MeshLambertMaterial({color:icy?'#a9c6dc':'#6d6a5c',flatShading:true});
   const stones=(x,y,z,n,s,v=5)=>{for(let i=0;i<n;i++){const o=new THREE.Mesh(rockG,rockM),a=random()*6.283,r=random(),vx=cos(a)*r*v*.6,vz=sin(a)*r*v*.6;let vy=v*(.6+random()*.6);o.scale.set(s*(.5+random()),s*(.5+random()),s*(.5+random()));o.position.set(x+cos(a)*r,y,z+sin(a)*r);o.castShadow=true;const g=heightAt(x,z);
     add(o,1.5,(k,dt)=>{vy-=14*dt;o.position.x+=vx*dt;o.position.z+=vz*dt;o.position.y=max(g+s*.3,o.position.y+vy*dt);if(o.position.y>g+s*.35){o.rotation.x+=dt*6;o.rotation.z+=dt*4}if(k>.7)o.scale.multiplyScalar(1-dt*5)})}};
   // side: how far beside the middle, in pixels, so that several students' numbers don't cover each other
@@ -243,8 +243,8 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
       jumpNow=max(0,jumpNow-dt);flash=max(0,flash-dt);if(S&&S.on==='fight')left-=dt*1000;weak=max(0,weak-dt);
       if(S&&S.back&&!fight&&(S.back-=dt*1000)<=0){S.back=0;door.say({a:'look'})}   // it is time: is it there again?
       if(boss){boss.visible=!hide&&hypot(me.x-bx,me.z-bz)<SIGHT;if(S)place(dt);if(S&&(S.on==='gone'||S.on==='beaten')&&!boss.userData.go)boss.userData.go=now+(S.on==='gone'?5200:S.back>RB.rest-9e3?7000:0);if(boss.userData.go&&now>boss.userData.go){const k=(now-boss.userData.go)/900;boss.scale.setScalar(max(.01,1-k));if(k>=1)away()}
-        // nobody walks through it
-        const d=hypot(me.x-bx,me.z-bz);if(boss&&!hide&&d<BODY&&!me.jy){const k=BODY/max(d,.01),x=bx+(me.x-bx)*k,z=bz+(me.z-bz)*k;if(walkable(x,z)){me.x=x;me.z=z}}
+        // nobody walks through it, and whoever he lands on slides out from between his legs, toward the camera when he came down right on top
+        const d=hypot(me.x-bx,me.z-bz);const L=S&&S.go,t=L&&L.up?performance.now()-L.t0-L.ms:0,far=t>60&&t<600?tall*.72:BODY;if(boss&&!hide&&d<far&&!me.jy){const w=d>.6?atan2(me.x-bx,me.z-bz):atan2(camera.position.x-bx,camera.position.z-bz),r=min(far,d+dt*14);for(const a of[0,.7,-.7,1.5,-1.5,PI]){const x=bx+sin(w+a)*r,z=bz+cos(w+a)*r;if(walkable(x,z)){me.x=x;me.z=z;break}}}
         for(const[i,o]of shards){o.position.y=o.userData.y+.9+sin(now*.004+i)*.15;o.children[0].rotation.y+=dt*2;if(fight&&now>=down&&hypot(me.x-o.userData.x,me.z-o.userData.z)<1.5&&!(o.asked>now)){o.asked=now+1000;door.say({a:'get',i})}}}
       for(let i=fx.length;i--;){const f=fx[i];f.t+=dt;if(f.t<f.T){f.step(f.t/f.T,dt);continue}fx.splice(i,1);scene.remove(f.o);if(f.end)f.end();f.o.traverse(o=>{if(o.geometry&&o.geometry!==rockG&&!o.isSprite)o.geometry.dispose()});if(f.o.isSprite)f.o.material.dispose()}
       if(fight&&Q&&Q.pick!=null&&now>lock&&now>=down)ask();

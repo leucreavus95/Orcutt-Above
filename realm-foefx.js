@@ -35,8 +35,8 @@ function foeTrail(uid,d,m,dur,col,{delay=0,w=.14,open=false,lines=1,keep=.2}={})
   for(const s of S){const i0=s.a*E|0,i1=Math.max(i0+2,s.b*E|0);if(i1>E)continue;c.globalAlpha=s.al;c.fillStyle=s.w?'#ffffff':col;c.beginPath();const at=(i,sd)=>{const f=1-i/E,z=(i-i0)/(i1-i0),r=s.r*w*m*Math.sin(Math.PI*Math.pow(z,.55)),o=s.o*w*m*(.35+.65*f)*(lines>1?1.5:1)*Math.min(1,i*.3+.3);c.lineTo(P[i][0]+N[i][0]*(o+r*sd),P[i][1]+N[i][1]*(o+r*sd))};for(let i=i0;i<=i1;i++)at(i,1);for(let i=i1;i>=i0;i--)at(i,-1);c.fill()}})}
 // claw marks ripped across a body: bare, burning or frozen, as their color says. turn: their slant
 function foeClaws(p,size,{turn=.7,flip=1,col='#ffffff',life=.6,delay=0}={}){const k=fxKindOf(col);fx3(k==='fire'?'rip-fire':'frost water volt'.includes(k)&&col!=='#ffffff'?'rip-ice':'rip',p,size*.66,{life,delay,d:flip,r:turn})}
-const foeDust=(p,size,o)=>fxCloud('crag-dust',p,size,{life:.55,a:.7,...o});
-const foeStones=(p,n,m,o)=>{const L=CRAG_ROCK.map(k=>fxTint(k,'#b9b2a6')||k);fxBits(L,{x:p.x,y:p.y-.1*m},n,m,{out:[.8,2.4],up:[1.6,3.4],size:[.08,.17],life:[.6,1],floor:p.y,...o})};
+const foeDust=(p,size,o)=>fxCloud(fxGround()==='frost'?'crag-snow':'crag-dust',p,size,{life:.55,a:.7,...o});
+const foeStones=(p,n,m,o)=>{const L=fxGround()==='frost'?[0,1,2,3].map(i=>'shard-ice#'+i):CRAG_ROCK.map(k=>fxTint(k,'#b9b2a6')||k);fxBits(L,{x:p.x,y:p.y-.1*m},n,m,{out:[.8,2.4],up:[1.6,3.4],size:[.08,.17],life:[.6,1],floor:p.y,...o})};
 const foeAims=e=>e.t.map(fxSpot).filter(Boolean);
 
 /* ---------- the golem ---------- */
@@ -44,11 +44,11 @@ const foeAims=e=>e.t.map(fxSpot).filter(Boolean);
 async function golSlam(u,e){const R=await fxRunIn(u,e.t[0],0,{reach:1.1,lead:.7,early:.12,after:.85});if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.2,0);
   treCrack(p,1.9*m,2.2);fxRing(p,1.7,.5,'#fff0cf',m);foeDust({x:p.x,y:p.y-.1*m},1.1*m);for(const s of[-1,1])foeDust({x:p.x+s*.5*m,y:p.y},.7*m,{delay:.04});foeStones(p,14,m);rlbShake(true);R.home();await rlbDelay(110);return true}
 // Harden: he knocks his fists together twice, then stands like a rock
-async function golHarden(u){const a=fxSpot(u.uid),d=fxDir(u),lead=1.05,m=a&&a.m;if(!a)return false;RlFig3d.move(u.uid,1,lead);
-  const knock=n=>()=>{const r=fxHand(u.uid,d),l=fxHand(u.uid,d,true);if(!r||!l)return;const p=fxMix(r,l,.5);foeStones({x:p.x,y:p.y+.1*m},n,m,{size:[.05,.11],floor:a.y});fxGlow('gold',p,.6*m,.2);rlbShake(false)};fxLater(.38,knock(5));fxLater(.7,knock(8));
-  await rlbDelay(lead*1000);fxRing(a,1.8,.7,'#ffe0a0',m);fxRing(a,1.2,.7,'#ffe0a0',m,.12);fxGlow('gold',{x:a.x,y:a.y-.6*m},2.2*m,.55);foeDust({x:a.x-.6*m,y:a.y},.8*m);foeDust({x:a.x+.6*m,y:a.y},.8*m);rlbShake(false);
-  // stones lift off the ground around him, and snap onto his body
-  for(let i=0;i<9;i++){const w=i/9*6.283,n=rlRand(CRAG_ROCK),im=fxTint(n,'#b9b2a6')||n,s=vR(.14,.24)*m,r0=vR(0,6);fxAdd(.95,i*.02,(c,k)=>{const g=fxEase(Math.min(1,k/.55)),z=k>.6?fxEase((k-.6)/.4):0,r=(.95-.65*z)*m;fxPic(c,im,a.x+Math.cos(w+k*2)*r,a.y-(.1+.75*g)*m+Math.sin(w+k*2)*r*FX_FLAT*(1-z),s*Math.min(1,k*6),{r:r0+k*4,a:k>.9?(1-k)*10:1})})}
+async function golHarden(u){const a=fxSpot(u.uid),d=fxDir(u),lead=1.05,m=a&&a.m,ice=fxGround()==='frost',ring=ice?'#bfe6ff':'#ffe0a0',glow=ice?fxTone(ring,.7):'gold';if(!a)return false;RlFig3d.move(u.uid,1,lead);
+  const knock=n=>()=>{const r=fxHand(u.uid,d),l=fxHand(u.uid,d,true);if(!r||!l)return;const p=fxMix(r,l,.5);foeStones({x:p.x,y:p.y+.1*m},n,m,{size:[.05,.11],floor:a.y});fxGlow(glow,p,.6*m,.2);rlbShake(false)};fxLater(.38,knock(5));fxLater(.7,knock(8));
+  await rlbDelay(lead*1000);fxRing(a,1.8,.7,ring,m);fxRing(a,1.2,.7,ring,m,.12);fxGlow(glow,{x:a.x,y:a.y-.6*m},2.2*m,.55);foeDust({x:a.x-.6*m,y:a.y},.8*m);foeDust({x:a.x+.6*m,y:a.y},.8*m);rlbShake(false);
+  // stones (ice in the ice land) lift off the ground around him, and snap onto his body
+  for(let i=0;i<9;i++){const w=i/9*6.283,n=rlRand(CRAG_ROCK),im=ice?'shard-ice#'+i%4:fxTint(n,'#b9b2a6')||n,s=vR(.14,.24)*m,r0=vR(0,6);fxAdd(.95,i*.02,(c,k)=>{const g=fxEase(Math.min(1,k/.55)),z=k>.6?fxEase((k-.6)/.4):0,r=(.95-.65*z)*m;fxPic(c,im,a.x+Math.cos(w+k*2)*r,a.y-(.1+.75*g)*m+Math.sin(w+k*2)*r*FX_FLAT*(1-z),s*Math.min(1,k*6),{r:r0+k*4,a:k>.9?(1-k)*10:1})})}
   await rlbDelay(300);return true}
 
 /* ---------- the slime ---------- */
@@ -89,8 +89,8 @@ async function draBreath(u,e){const T=foeAims(e),a=fxSpot(u.uid),d=fxDir(u),lead
   for(let t=.3;t<lead;t+=.06)fxLater(t,()=>{const p=fxHand(u.uid,d,true);if(p)foePuff({x:p.x+d*vR(.1,.5)*a.m,y:p.y+vR(-.3,.3)*a.m},.14*a.m,{vx:-d*.8*a.m,life:.25,col:C[1]})});
   await rlbDelay(lead*1000);rlbShake(false);fxRing(a,1.1,.5,'dust',a.m);
   // a stream to each of them, out of his mouth: white hot at first, dark at the end
-  const K=C.map((c,i)=>fxTone(c,[.7,.3,.05][i])),shine=reg!=='t'&&reg!=='s',dur=.98;let owed=0,n=0;fxAdd(dur,0,(c0,u0,dt)=>{owed+=dt*Math.min(190,80+T.length*30);const p=fxHand(u.uid,d,true);if(!p)return;while(owed>1){owed--;const q=T[n++%T.length],b={x:q.x-d*vR(-.35,.45)*q.m,y:q.y-vR(.05,.95)*q.m},o={x:p.x+d*.05*a.m,y:p.y+vR(-.03,.03)*a.m},s=vR(.75,1.15)*q.m,h=vR(.4,.55);
-    const pic=reg==='s'?'blast-frost':reg==='t'||reg==='l'?null:'blast-fire',tn=vR(-.6,.6);if(pic&&n%3)continue;
+  const K=C.map((c,i)=>fxTone(c,[.7,.3,.05][i])),shine=reg!=='t'&&reg!=='s',dur=.98;let owed=0,n=0;fxAdd(dur,0,(c0,u0,dt)=>{owed+=dt*Math.min(190,80+T.length*30);const p=fxHand(u.uid,d,true);if(!p)return;while(owed>1){owed--;const i=n++,pic=reg==='s'?'blast-frost':reg==='t'||reg==='l'?null:'blast-fire',one=pic?T.length>1?2:3:1;if(i%one)continue;const q=T[i/one%T.length],b={x:q.x-d*vR(-.35,.45)*q.m,y:q.y-vR(.05,.95)*q.m},o={x:p.x+d*.05*a.m,y:p.y+vR(-.03,.03)*a.m},s=vR(.75,1.15)*q.m,h=vR(.4,.55);
+    const tn=vR(-.6,.6);
     fxAdd(h,0,(c,k)=>{const x=fxMix(o,b,1-Math.pow(1-k,1.4)),z=s*(.3+.95*k),al=Math.min(1,k*8)*Math.pow(1-k,.55),f=k<.3?0:Math.min(1,(k-.3)/.45);if(pic){fx3Draw(c,pic,.1+k*.62,x,z*.62,{a:al*1.1,r:tn});return}fxPic(c,FX_DOT[K[1]],x.x,x.y,z,{a:al*(1-f)});fxPic(c,FX_DOT[K[2]],x.x,x.y,z*1.1,{a:al*f*.9});if(k<.75){if(shine)c.globalCompositeOperation='lighter';fxPic(c,FX_DOT[K[0]],x.x,x.y,z*.85,{a:al*.6*(1-k/.75)})}})}});
   await rlbDelay(420);T.forEach((q,i)=>fxLater(i*.05,()=>{if(reg==='t')kaiSplash(q,.8,q.m,4);else if(reg==='s')arloShards({x:q.x,y:q.y-.5*q.m},6,q.m);else if(reg==='l')fxSparks('gold',{x:q.x,y:q.y-.5*q.m},12,q.m);else{renBurst({x:q.x,y:q.y-.4*q.m},q.m*.8);renBurn(q,.8)}}));rlbShake(true);await rlbDelay(60);return true}
 

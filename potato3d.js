@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Hot Potato. What happens in the game is decided in potato-rules.js; this draws it. Shared parts: party-kit.js.
    Metres. The cafeteria lies around 0,0 and the camera looks from +z. */
-import {party,THREE,V,K,clamp,mix,ease,PI,TAU,wrap,J,$,SIZE,noise,COLORS,part,join,rod,box,bar,ball,cube,paint,solid,canvas,texture,tone,hiss} from './party-kit.js?v=202612251050';
-import {newGame,HX,HZ,ROOMS,POWERS,ROUNDS} from './potato-rules.js?v=202612251050';
+import {party,THREE,V,K,clamp,mix,ease,PI,TAU,wrap,J,$,SIZE,noise,COLORS,part,join,rod,box,bar,ball,cube,paint,solid,canvas,texture,tone,hiss} from './party-kit.js?v=202612251118';
+import {newGame,HX,HZ,ROOMS,POWERS,ROUNDS} from './potato-rules.js?v=202612251118';
 let k,menu;const NAMES=['You','Maya','Leo','Priya','Theo','Zoe'],HUE=COLORS.map((c,i)=>i?c:'#ffffff');
 
 /* ---------- the cafeteria ---------- */

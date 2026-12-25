@@ -5,9 +5,9 @@
      step()        once a frame: {hit: the student stands where it hurts, say: what to do, or ''}
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {hurts,circles} from './realm-roamrules.js?v=202612251050';
-import {redCircles,redSquare} from './realm-danger.js?v=202612251050';
-import {makeWave} from './realm-wave.js?v=202612251050';
+import {hurts,circles} from './realm-roamrules.js?v=202612251118';
+import {redCircles,redSquare} from './realm-danger.js?v=202612251118';
+import {makeWave} from './realm-wave.js?v=202612251118';
 const {min,max,abs,sin,cos,PI,random,hypot,round}=Math;
 // All that hurts is shown as red circles, and what crosses the whole clearing as one red square (realm-danger.js). The colors of what comes, and the words while the student stands in it
 const LOOK={fire:{c:'#ff7a1a',say:'Get behind it!'},run:{c:'#ff7a1a',say:'Step aside!'},burn:{c:'#ff5a12',say:'Get off the burning ground!'},claw:{c:'#7fd4ff',say:'Go around to its other side!'},wave:{c:'#58c4ee',say:'Go to the gap in the wave!'},splash:{c:'#7fd4ff',say:'Move out of the circle!'},
@@ -46,7 +46,7 @@ export function makeZones({scene,heightAt,me,add,glow,puff,stones,shake}){
     else if(h.look==='splash'&&!z.did){z.did=1;shake(max(0,.35-hypot(me.x-h.x,me.z-h.z)*.02));for(let i=0;i<14;i++){const[x,Z]=spot(),o=glow(i%3?'#7fd4ff':'#e9fbff',.8),v=5+random()*3;let y=v;o.position.set(x,heightAt(x,Z)+.2,Z);add(o,.8,(k,d)=>{y-=13*d;o.position.y+=y*d;o.material.opacity=1-k})}puff(h.x,heightAt(h.x,h.z)+.4,h.z,2.6,'#dff3fb')}
     else if(h.look==='land'&&!z.did){z.did=1;shake(max(0,.55-hypot(me.x-h.x,me.z-h.z)*.02));stones(h.x,heightAt(h.x,h.z),h.z,12,.25,5);for(let i=0;i<10;i++){const[x,Z]=spot();puff(x,heightAt(x,Z)+.3,Z,1.8)}}
     else if((h.look==='feather'||h.look==='jet')&&u<.4){const n=h.look==='jet';for(let i=0;i<3;i++){const q=min(1,u*3+random()*.15),[x,Z]=z.f(random(),q),o=glow(n?'#6a4fe0':'#ffe27a',n?1.6:1.1);o.position.set(x,heightAt(x,Z)+.5+random()*.8+(1-q)**2*(n?1.4:2.4),Z);add(o,.4,k=>{o.material.opacity=.9*(1-k)})}}
-    else if((h.look==='run'||h.look==='slide')&&random()<dt*30){const[x,Z]=z.f(random(),min(1,u/h.D));puff(x,heightAt(x,Z)+.3,Z,1.8,'#8a6a5a')}}
+    else if((h.look==='run'||h.look==='slide')&&random()<dt*30){const[x,Z]=z.f(random(),min(1,u/h.D));puff(x,heightAt(x,Z)+.3,Z,1.8,h.look==='slide'?'#e6f4fb':'#8a6a5a')}}
   function draw(z,t,dt){const h=z.h,u=t-h.T,S=h.S||0,k=min(1,max(0,(t-S)/(h.T-S))),on=u>=0;z.g.visible=t>=S;if(t<S)return;
     const end=h.s==='wall'?1:max(0,1-max(0,u-h.D)/.35);if(h.s!=='wall')z.red.show(k,on?1:0,z.L.c);else if(!on)z.red.show(k);if(end<1)z.red.cut(()=>end);
     if(z.f){if(on&&u<h.D)fly(z,t,u,dt)}
