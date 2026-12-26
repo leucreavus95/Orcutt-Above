@@ -111,7 +111,11 @@ const fxTeam=u=>rlUI().b.B.side[u.side].filter(x=>x.hp>0).map(x=>fxSpot(x.uid)).
 // live: a skill with its own 3D effects (fxLive): he runs on into the blow without slowing down, and goes home when his move is over
 // from which side he strikes the one at t, and how far away he stops: at `least`, further away when his body would touch somebody's,
 // and from another side when a fire or a bell stands where he would
-function fxStop(u,k,t,least,face,to){const T=bhThings(u,to),F=RlFig3d,at=(f,g)=>{const[x,z]=bhVec(f);return[t[0]-x*g,t[1]-z*g]},own=T.length&&to!=null&&RlProp3.things().find(o=>o.uid==to);let best=null,low=1e9;
+function fxStop(u,k,t,least,face,to){const T=bhThings(u,to),F=RlFig3d;
+  // on a phone the champions stand close together, and the big weapon of the one beside his target can hold an enemy back, so that his blow falls short: then he comes from a slightly different side
+  if(!T.length&&u.side&&to!=null){const from=f=>{const v=bhVec(f),gap=Math.max(least,F.room(u.uid,k,t,v,to));return{face:f,gap,short:gap-Math.max(least,F.room(u.uid,k,t,v,to,null,true))}};let best=from(face),low=best.gap;
+    if(best.short>.08*M_)for(const o of[.15,-.15,.3,-.3,.45,-.45,.6,-.6]){const b=from(face+o),s=b.gap+Math.abs(o)*.2*M_;if(s<low){low=s;best=b}}return best}
+  const at=(f,g)=>{const[x,z]=bhVec(f);return[t[0]-x*g,t[1]-z*g]},own=T.length&&to!=null&&RlProp3.things().find(o=>o.uid==to);let best=null,low=1e9;
   for(const o of T.length?[0,.15,-.15,.3,-.3,.45,-.45,.6,-.6,...bhTall()?[]:[.8,-.8,1,-1]]:[0]){const f=face+o,room=F.room(u.uid,k,t,bhVec(f),to,own);
     // where it is tight he comes as close as his body allows
     for(const gap of T.length&&room&&room<least?[least,room]:[Math.max(least,room)]){const d=bhInto(T,at(f,gap))+Math.abs(o)*(bhTall()?.5:.1)+(gap<least?.1:0);if(d<low){low=d;best={face:f,gap}}}if(low<=Math.abs(o)*.1+.01)break}return best}
@@ -125,8 +129,9 @@ async function fxRunIn(u,tgt,k,{reach,lead,early=0,run='run',after=.5,own=false,
   const back=L&&live.run.own,home=async()=>{if(back)fxLater(1.2,()=>fxClose(null));await(L?Promise.race([L.end,rlbDelay(back?9000:4000)]):rlbDelay(after*1000));const way=!live&&!F.down(uid)&&F.wayHome&&fxOwnWay(u);if(way){fxLater(.7,()=>fxClose(null));unit.style.zIndex='';await Promise.race([way.end,rlbDelay(6000)])}
     else if(!F.down(uid)&&!back){const b=bhRun(u,to,p);if(fly){L.leg('back',b.time);rlSfxWay(uid,'paper-home',b.time)}fxLater(b.time*.4,()=>fxClose(null));unit.style.transition=`z-index ${b.time/vSp()}s linear`;unit.style.zIndex='';await b.done}if(fly)L.home();
     fxClose(null);bhRest(uid);if(!F.down(uid))F.idle(uid,.2);ring.style.visibility=unit.style.transition=unit.style.zIndex=''};
+  // off: after a blow that throws the target up he goes r metres back within s seconds, out of the way of its weapon, in a hop h metres high (uneven ground takes up to .1 of it; 0: his own move already lifts his feet). Call it before home()
   // `back` tells his next skill when he is home; the damage numbers do not wait for it
-  return{q,d,home(){rlArenaBack[uid]=home()}}}
+  return{q,d,off(r,s,h=0){const o=[...to];to[0]-=hx*r*M_;to[1]-=hz*r*M_;bhStep(u,o,to,t=>fxSoft(t/s),s);A.way.up=k=>4*h*M_*k*(1-k)},home(){rlArenaBack[uid]=home()}}}
 
 /* ---------- a way home of his own ----------
    For the champions whose skills are drawn here: instead of running back, he plays the clip "ride" while something of his carries him home. He faces the enemy all the way.
