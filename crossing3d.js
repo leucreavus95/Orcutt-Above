@@ -1,7 +1,7 @@
 /* The look and the controls of Bus Bridge. The gaps, the parts and how a bridge bends and snaps are in crossing-rules.js; puzzle-kit.js has what all small puzzle games share.
    Everything is built in the plane z=0, seen from the side; pencils and yarn stand on both sides of the road. */
-import {THREE,P,V,clamp,mix,ease,TAU,J,any,CALM,seeded,part,join,ball,cube,rod,slab,flatSlab,canvas,texture,solid,tone,hiss,notes,FONT,PAPER,paintWood,makeKit} from './puzzle-kit.js?v=202612262252';
-import {newGame,PARTS,KINDS,ROUNDS,WATER,WHEEL,BASE,START,pins,wayParts} from './crossing-rules.js?v=202612262252';
+import {THREE,P,V,clamp,mix,ease,TAU,J,any,CALM,seeded,part,join,ball,cube,rod,slab,flatSlab,canvas,texture,solid,tone,hiss,notes,FONT,PAPER,paintWood,makeKit} from './puzzle-kit.js?v=202612262301';
+import {newGame,PARTS,KINDS,ROUNDS,WATER,WHEEL,BASE,START,pins,wayParts} from './crossing-rules.js?v=202612262301';
 const O='stroke="#1b2440" stroke-width="3"',POW={
   glue:{n:'Super glue',d:'Every part holds a third more',i:`<path d="M17 18h14l4 24H13z" fill="#ffffff" ${O}/><path d="M20 18l2-10h4l2 10z" fill="#ff5a4d" ${O}/><path d="M18 30h12" stroke="#2f8bff" stroke-width="6"/>`},
   money:{n:'Bake sale',d:'30% more money for every bridge',i:`<ellipse cx="24" cy="36" rx="15" ry="6" fill="#ffc62e" ${O}/><ellipse cx="24" cy="28" rx="15" ry="6" fill="#ffd45a" ${O}/><ellipse cx="24" cy="20" rx="15" ry="6" fill="#ffe27a" ${O}/><path d="M24 6v8M20 10h8" stroke="#28a35c" stroke-width="4"/>`},

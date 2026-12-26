@@ -13,7 +13,7 @@ const AUC_PICS={
   box:['Surprise','<path d="M22 50h76v48H22z" fill="#ff5fa2"/><path d="M16 34h88v18H16z" fill="#ff8ac0"/><path d="M52 34h16v64H52z" fill="#ffd60a"/><path d="M60 34c-6-20-30-16-24-4 3 6 16 6 24 4zm0 0c6-20 30-16 24-4-3 6-16 6-24 4z" fill="#ffd60a" stroke="#b98a00" stroke-width="2"/>'],
 };
 const aucCfg=()=>state.settings.auction||(state.settings.auction={on:true});
-const AUC={list:[],bids:{},tick:{}};   // tick: "Handed over" boxes whose change is still being saved
+const AUC={list:[],bids:{},tick:{},keep:new Set()};   // tick: "Handed over" boxes whose change is still being saved. keep: see aucDoneList
 const aucLive=()=>store.kind==='live';
 const aucAll=()=>aucLive()?AUC.list:state.auctions||(state.auctions=[]);
 const aucBook=()=>aucLive()?AUC.bids:state.bids||(state.bids={});
@@ -26,7 +26,12 @@ const aucNext=a=>a.top?a.top+1:a.min;
 const aucBids=a=>Object.keys(aucBook()).filter(sid=>S(sid)&&aucMine(a,sid)).map(sid=>[sid,aucMine(a,sid)]).sort((x,y)=>y[1]-x[1]);
 // points a student can still bid here: what they have, less what they lead with elsewhere
 function aucHave(s,a){const held=aucAll().filter(x=>x!==a&&aucLeads(x,s.id)).reduce((n,x)=>n+x.top,0);return{free:Math.max(0,s.points-held),held}}
-const aucFor=s=>aucAll().filter(a=>a.classes.includes(s.classId)&&(!a.end||Date.now()-a.end.t<3*864e5));
+// a prize its winner is still waiting for: not ticked as handed over
+const aucOwed=a=>!!a.end&&!!a.end.sid&&!!S(a.end.sid)&&!a.given;
+// A result stays for 3 days. The winner sees it until the prize is handed over, because after a weekend or a school break
+// the points are gone and nothing else would say why. 90 days at most, for a tick that was forgotten
+const aucFor=s=>aucAll().filter(a=>{if(!a.classes.includes(s.classId))return false;if(!a.end)return true;
+  const d=(Date.now()-a.end.t)/864e5;return d<3||d<90&&a.end.sid===s.id&&aucOwed(a)});
 
 /* ---------- student: a panel on Home ---------- */
 function sAuctions(s){
@@ -48,12 +53,14 @@ function aucCard(a,s){
 function aucSetBid(a,s,v){const next=aucNext(a),{free}=aucHave(s,a);(ui.bid=ui.bid||{})[a.id]=Math.max(next,Math.min(free,v||next));return ui.bid[a.id]}
 
 /* ---------- teacher: a row in Games & shop ---------- */
+// the last 8, and every older prize still to hand over. One ticked just now stays until the page is loaded again, so a wrong tick can be taken back
+const aucDoneList=done=>done.filter((a,i)=>{if(aucOwed(a))AUC.keep.add(a.id);return i<8||AUC.keep.has(a.id)});
 const aucInfo=()=>{const o=aucAll().filter(a=>!a.end).length;return o?`${o} open`:'None open'};
 function tAuctions(){
   const all=aucAll(),open=all.filter(a=>!a.end).sort((a,b)=>b.t-a.t),done=all.filter(a=>a.end).sort((a,b)=>b.end.t-a.end.t);
   return`${ui.aucNew?aucForm(ui.aucNew):`<div class="row"><button class="btn pri" data-a="aucNew">New auction</button></div>`}
    ${open.length?`<div class="tauc">${open.map(aucRow).join('')}</div>`:''}
-   ${done.length?`<h4 class="phead">Closed</h4><div class="tauc">${done.slice(0,8).map(aucDone).join('')}</div>`:''}`;
+   ${done.length?`<h4 class="phead">Closed</h4><div class="tauc">${aucDoneList(done).map(aucDone).join('')}</div>`:''}`;
 }
 const aucWho=a=>state.classes.filter(c=>a.classes.includes(c.id)).map(c=>esc(c.name.split(' · ')[0])).join(', ');
 function aucRow(a){
