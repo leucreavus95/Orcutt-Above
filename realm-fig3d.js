@@ -98,10 +98,10 @@ function lungeOf(F,k){const n=MOVE[k]||'slash',s=F.unitH/F.h,id=n+s.toFixed(3);i
   A3.unseat(F);F.api.play(n,{fade:0,then:null});F.api.seek(m.a);for(let j=0;j<=N;j++){pose(F,j?(m.b-m.a)*.97/N:0);F.api.root.updateMatrixWorld(true);
     for(const[o,i]of F.trunk){o.getVertexPosition(i,_p);_p.applyMatrix4(o.matrixWorld);const c=cellOf((_p.z-F.mid.z)*s,_p.y*s),f=(_p.x-F.mid.x)*s;if(!(L.get(c)>=f))L.set(c,f)}}
   F.api.play('idle',{fade:0});F.off=F.idleYaw;pose(F,1/30);return L}
-// the least distance between the spot `at` and his own, when he strikes from there looking along [hx,hz]
-function roomFor(F,k,[x,z],[hx,hz],thing,to){const L=lungeOf(F,k);let far=0;
+// the least distance between the spot `at` and his own, when he strikes from there looking along [hx,hz]. alone: as if nobody stood beside `to`
+function roomFor(F,k,[x,z],[hx,hz],thing,to,alone){const L=lungeOf(F,k);let far=0;
   if(thing)for(const[c,f]of L){const l=Math.round(c/1000)*CELL,y=(c-Math.round(c/1000)*1000)*CELL;if(Math.abs(l)<thing.r&&y<thing.h)far=Math.max(far,f+Math.sqrt(thing.r**2-l*l))}
-  for(const G of figs.values()){if(G===F||G.side===F.side||G.dead||!G.see||!G.unit.isConnected)continue;A3.reseat(G);
+  for(const G of figs.values()){if(G===F||G.side===F.side||G.dead||!G.see||!G.unit.isConnected||alone&&G!==to)continue;A3.reseat(G);
     for(const[o,i]of G.body){o.getVertexPosition(i,_p);_p.applyMatrix4(o.matrixWorld);const dx=_p.x-x,dz=_p.z-z;if(G!==to&&-dx*hx-dz*hz>2.2)continue;const f=L.get(cellOf(dz*hx-dx*hz,_p.y-BH.floor));if(f!==undefined)far=Math.max(far,f-dx*hx-dz*hz)}}
   return far?far+(F.foe?.05:.35):0}   // monsters bite and ram with their bodies, so they come close enough to touch
 // the outermost points of the head with its horns, ears or helmet, so his health bar can sit on top of it in any pose
@@ -355,7 +355,7 @@ export const fig={
   // how large he is: units of the place for one unit of his model
   scale(uid){const F=byUid(uid);return F&&F.unitH?F.unitH/F.h:0},
   // how far from a spot of the floor he has to stop, so that his body doesn't enter anybody's while he strikes along dir; to: the one he strikes (of the others only what is right beside that spot counts), thing: a bell or a fire he strikes (0: nobody can tell, or nobody is there)
-  room(uid,k,at,dir,to,thing){const F=full&&byUid(uid);return F&&!F.dead&&F.see?roomFor(F,k,at,dir,thing,to==null?null:byUid(to)):0},
+  room(uid,k,at,dir,to,thing,alone){const F=full&&byUid(uid);return F&&!F.dead&&F.see?roomFor(F,k,at,dir,thing,to==null?null:byUid(to),alone):0},
   // how wide he is near the floor, from his middle
   // how far he reaches to either side while he stands, in units of the place (0: not known yet)
   across(uid){const F=byUid(uid);return F&&F.unitH&&F.across?F.across*F.unitH/F.h:0},
