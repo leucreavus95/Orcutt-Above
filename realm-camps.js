@@ -76,9 +76,9 @@ export function makeCamps(A,spots){
     const spot=()=>{const q=P.path,k=(Math.sin(P.t*.42)+1)/2;return q?[q[0][0]+(q[1][0]-q[0][0])*k,q[0][1]+(q[1][1]-q[0][1])*k]:[P.hx,P.hz]};
     // Its feet stay on free ground: it goes round pillars, walls, tents and lava, on the side it already took. wide: how much room it needs
     const wide=o.boss?.7:.5,free=(x,z)=>A.stands(x,z,wide);
-    const go=(tx,tz,v)=>{const dx=tx-P.x,dz=tz-P.z,d=Math.hypot(dx,dz)||1,want=Math.atan2(dx,dz),L=Math.min(d,1),out=!free(P.x,P.z);
-      if(P.turn===undefined||(P.look=(P.look||0)-v)<=0){P.look=.3;P.turn=null;for(const a of ASIDE){const w=want+a*(P.side||1),s=Math.sin(w),c=Math.cos(w);if(out||free(P.x+s*L/2,P.z+c*L/2)&&free(P.x+s*L,P.z+c*L)){if(a<0)P.side=-(P.side||1);P.turn=w;if(a)P.look=.9;break}}}
-      if(P.turn===null)return false;const m=Math.min(v,d),x=P.x+Math.sin(P.turn)*m,z=P.z+Math.cos(P.turn)*m;if(!out&&!free(x,z)){P.look=0;return false}P.x=x;P.z=z;P.yaw=P.turn;return true};
+    const go=(tx,tz,v)=>{const dx=tx-P.x,dz=tz-P.z,d=Math.hypot(dx,dz)||1,want=Math.atan2(dx,dz),L=Math.min(d,1),m=Math.min(v,d),out=!free(P.x,P.z);
+      if(P.turn===undefined||(P.look=(P.look||0)-v)<=0){P.look=.3;P.turn=null;for(const far of[L,L/2]){for(const a of ASIDE){const w=want+a*(P.side||1),s=Math.sin(w),c=Math.cos(w);if(out||free(P.x+s*m,P.z+c*m)&&free(P.x+s*L/2,P.z+c*L/2)&&free(P.x+s*far,P.z+c*far)){if(a<0)P.side=-(P.side||1);P.turn=w;if(a)P.look=far<L?.4:.9;break}}if(P.turn!==null)break}}
+      if(P.turn===null)return false;const x=P.x+Math.sin(P.turn)*m,z=P.z+Math.cos(P.turn)*m;if(!out&&!free(x,z)){P.look=0;return false}P.x=x;P.z=z;P.yaw=P.turn;return true};
     // no wall or pillar of a labyrinth between it and the student (tall crystals and banners in camps have P.hides)
     const sees=()=>{const dx=me.x-P.x,dz=me.z-P.z,d=Math.hypot(dx,dz);for(let a=.6;a<d-.4;a+=.35)if(!A.sight(P.x+dx/d*a,P.z+dz/d*a))return false;return true};
     P.start=()=>{P.go=true;return null};
