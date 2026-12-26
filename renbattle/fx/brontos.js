@@ -4,7 +4,7 @@ export const GLOW=0x8fd4ff;
 // one line per skill: its clip and the moments when something happens, in seconds of the clip. at: it needs a target, others: it runs on into the rest of the row,
 // run: he goes there (reach: how close, go: the last bit during the blow, along path; mid: to the middle of all he strikes;
 // loop: the storm charge, fly: its lightning begins with the run, own: from `out` on he makes his own way home, in one leap that his hammer pulls him through)
-export const SKILLS=[{clip:'cleave',beats:[.26,.46,.82],at:1,others:1,out:1.44,run:{loop:'charge',fly:1,own:1,reach:1.12,go:1.60,path:t=>.4*(1-(1-Math.min(1,t/.28))**2)+.6*sstep(t,.48,.82)}},{clip:'volley',beats:[.40,.61,1.02,1.22,1.64,1.85],at:1},{clip:'tempest',beats:[.34,.82,1.0,1.16],at:1,out:1.88,run:{loop:'charge',fly:1,own:1,mid:1,reach:1.30,go:2.0,path:t=>.35*(1-(1-Math.min(1,t/.30))**2)+.65*sstep(t,.32,1.14)}},{clip:'down',beats:[.74]}];
+export const SKILLS=[{clip:'cleave',beats:[.26,.46,.82],at:1,others:1,out:1.44,run:{loop:'charge',fly:1,own:1,reach:1.12,go:1.60,path:t=>.4*(1-(1-Math.min(1,t/.28))**2)+.6*sstep(t,.48,.82)}},{clip:'volley',beats:[.40,.61,1.02,1.22,1.64,1.85],at:1},{clip:'tempest',beats:[.34,.82,1.0,1.16],at:1,out:1.88,run:{loop:'charge',fly:1,own:1,mid:1,reach:1.30,go:2.0,path:t=>.35*(1-(1-Math.min(1,t/.30))**2)+.65*sstep(t,.32,1.14)}},{clip:'down',beats:[.62]}];
 const K=[1.55,1.56,1.7];   // how large he is at each stage
 const T_DUST=Object.assign(dot([[0,'rgba(196,190,170,.5)'],[.55,'rgba(172,166,146,.2)'],[1,'rgba(150,146,130,0)']]),{dust:1}),T_SPARK=dot([[0,'rgba(255,255,255,1)'],[.25,'rgba(255,255,255,.7)'],[.6,'rgba(255,255,255,.2)'],[1,'rgba(255,255,255,0)']]);
 // across a bolt: a white heart, ice blue round it, deep blue at the rim

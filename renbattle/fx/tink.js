@@ -2,7 +2,7 @@
 import {T,V,rnd,dot,sprite,EO,sstep,at} from '../live-fx.js';
 export const GLOW=0xffc27a;
 // one line per skill: its clip and the moments when something happens, in seconds of the clip. at: it needs a target, land: which blow makes the battle go on (the first)
-export const SKILLS=[{clip:'gear',beats:[.24,.80],at:1},{clip:'volley',beats:[.40,.68,.96,1.24],at:1},{clip:'blast',beats:[.24,.58],at:1},{clip:'down',beats:[.10,.30,.52,.78,1.22,1.80,2.72]}];
+export const SKILLS=[{clip:'gear',beats:[.24,.80],at:1},{clip:'volley',beats:[.40,.68,.96,1.24],at:1},{clip:'blast',beats:[.24,.58],at:1},{clip:'down',beats:[.10,.24,.40,.62,1.20,1.50,2.20]}];
 const MBRASS=new T.MeshStandardMaterial({color:0xc4813f,roughness:.34,metalness:.72,emissive:0x5a2c0c,emissiveIntensity:.55}),MIRON=new T.MeshStandardMaterial({color:0x3a3431,roughness:.5,metalness:.6,emissive:0x15100c,emissiveIntensity:.5}),MJADE=new T.MeshStandardMaterial({color:0x35c08a,roughness:.25,emissive:0x159a66,emissiveIntensity:1.1}),MHOT=new T.MeshBasicMaterial({color:0xffc46a}),MWHITE=new T.MeshBasicMaterial({color:0xfff2cf});
 const T_STEAM=dot([[0,'rgba(240,240,236,.55)'],[.5,'rgba(222,224,220,.24)'],[1,'rgba(210,214,210,0)']]),T_DUST=Object.assign(dot([[0,'rgba(196,182,160,.5)'],[.55,'rgba(180,166,146,.2)'],[1,'rgba(160,150,130,0)']]),{dust:1});
 // a cog wheel, 2 across: teeth, a rim, spokes and a hole for the axle. n teeth, th thick
@@ -37,7 +37,7 @@ export default E=>{const{HOME,HOMEZ,FOES,TG,add,later,bone,tipAt,tipDir,hitFoe,s
   const wheel=(m,u,w,y=.62)=>{m.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(u.clone(),V(0,1,0).addScaledVector(u,-u.y).normalize(),V(0,0,1).crossVectors(u,V(0,1,0)).normalize()));m.rotateY(y);m.rotateZ(-w)};
   const wayTo=F=>F.at(0).setY(0).sub(V(HOME,0,HOMEZ)).normalize();
   function beat(k,n){const F=TG();
-    if(k==='down'){const hd=()=>bone('Head',.05,.1,0);if(n<4){sparks(bone('Spine02',.02,.05,0),4-n,1.4);steam(vent,1,.3,{life:.6})}else if(n===4){sparks(hd(),9,1.9);sparks(bone('Spine02',.02,.05,0),5,1.5);steam(hd,5,.45,{v:V(0,.9,0),life:1.1});shake(.03)}else if(n===5){for(const s of'LR')dust(bone(s+'_Foot').setY(.04),4,.32,.5);steam(vent,3,.34,{life:.9})}else{sparks(hd(),4,1.1);steam(hd,1,.3,{v:V(0,.6,0),life:.9})}}
+    if(k==='down'){const hd=()=>bone('Head',.05,.1,0);if(n<4){sparks(bone('Spine02',.02,.05,0),4-n,1.4);steam(vent,1,.3,{life:.6});if(n===3){for(const s of'LR')dust(bone(s+'_Calf').setY(.04),4,.32,.5);shake(.04)}}else if(n===4){sparks(hd(),9,1.9);sparks(bone('Spine02',.02,.05,0),5,1.5);steam(hd,5,.45,{v:V(0,.9,0),life:1.1});shake(.03)}else if(n===5){steam(vent,3,.34,{life:.9})}else{sparks(hd(),4,1.1);steam(hd,1,.3,{v:V(0,.6,0),life:.9})}}
     if(k==='gear'&&n===0)load_();if(k==='gear'&&n===1)shoot(F);
     if(k==='volley')ricochet(n);
     if(k==='blast'&&n===0)steam(vent,4,.5,{v:V(-1,.8,0)});if(k==='blast'&&n===1)skyward()}

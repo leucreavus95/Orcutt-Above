@@ -22,8 +22,8 @@ const GLOW=dot([[0,'rgba(255,255,255,1)'],[.25,'rgba(255,255,255,.7)'],[.6,'rgba
    The piece is centered and `size` across at its longest; dir: this way (seen from the bone) becomes up */
 const CUTS=new WeakMap();
 export function ownPiece(root,bone,name,dir,size,keep){let sk=null;root.traverse(o=>{if(!sk&&o.isSkinnedMesh&&o.skeleton.bones.some(b=>b.name===bone))sk=o});if(!sk)return null;
-  const src=sk.geometry,all=CUTS.get(src)||{};CUTS.set(src,all);if(!all[name]){const bi=sk.skeleton.bones.findIndex(b=>b.name===bone),m=sk.skeleton.boneInverses[bi].clone().multiply(sk.bindMatrix),q=new THREE.Quaternion().setFromUnitVectors(V(...dir).normalize(),V(0,1,0)),
-      at=src.attributes,P=[],N=[],U=[],p=[V(),V(),V()],n=V(),nm=new THREE.Matrix3().getNormalMatrix(m),part=i=>{let w=0;for(let k=0;k<4;k++)if(at.skinIndex.getComponent(i,k)===bi)w+=at.skinWeight.getComponent(i,k);return w},ix=src.index,cnt=ix?ix.count:at.position.count;
+  const src=sk.geometry,all=CUTS.get(src)||{};CUTS.set(src,all);if(!all[name]){const bi=sk.skeleton.bones.findIndex(b=>b.name===bone),bd=sk.skeleton.bones.findIndex(b=>b.name==='Drop'&&b.parent&&b.parent.name===bone),m=sk.skeleton.boneInverses[bi].clone().multiply(sk.bindMatrix),q=new THREE.Quaternion().setFromUnitVectors(V(...dir).normalize(),V(0,1,0)),
+      at=src.attributes,P=[],N=[],U=[],p=[V(),V(),V()],n=V(),nm=new THREE.Matrix3().getNormalMatrix(m),part=i=>{let w=0;for(let k=0;k<4;k++)if(at.skinIndex.getComponent(i,k)===bi||at.skinIndex.getComponent(i,k)===bd)w+=at.skinWeight.getComponent(i,k);return w},ix=src.index,cnt=ix?ix.count:at.position.count;
     for(let t=0;t<cnt;t+=3){const I=[0,1,2].map(k=>ix?ix.getX(t+k):t+k);if(!I.every((i,k)=>keep(p[k].fromBufferAttribute(at.position,i).applyMatrix4(m),part(i))))continue;
       I.forEach((i,k)=>{const c=p[k].clone().applyQuaternion(q);P.push(c.x,c.y,c.z);n.fromBufferAttribute(at.normal,i).applyMatrix3(nm).normalize().applyQuaternion(q);N.push(n.x,n.y,n.z);U.push(at.uv.getX(i),at.uv.getY(i))})}
     if(!P.length)return null;
@@ -68,7 +68,7 @@ export function cast(F,k,foes,team,given,free){const M=mods[free?free[0]:F.ch];i
       slam(){const id=Q.unit.id.slice(4),t=Q.foe?0:RlFig3d.fall(id,.55);if(!t)return;const w=rlArenaAway[id]=rlbDelay(t*1000).then(()=>{if(rlArenaAway[id]===w)delete rlArenaAway[id]})},at(y=.85){const p=Q.see&&!(Q.sly&&Q!==F)?Q.see.p:null,[x,z]=X(p?p.x:B.x,p?p.z:B.z);return V(x,(p?(p.y-BH.floor)/M_:0)+y*h/1.4,z)}}};
   const FOES=foes.map(who),MATES=(team.length?team:[F]).map(who),bone=(n,x=0,y=0,z=0)=>V(x,y,z).applyMatrix4(api.root.getObjectByName(n).matrixWorld).applyMatrix4(inv),G=api.grip;
   const add=(o,upd)=>{o.visible=false;o.traverse(m=>{const a=[].concat(m.material||[])[0];if(a)m.renderOrder=a.userData.floor?2.5:a.transparent?m.renderOrder:4});g.add(o);items.push({o,upd,t:0})};
-  const tipDir=()=>V(...G.dir).transformDirection(api.hand.matrixWorld).transformDirection(inv),hand=v=>bone('R_Hand',...v);
+  const tipDir=()=>V(...G.dir).transformDirection(api.hand.matrixWorld).transformDirection(inv),hand=v=>bone(api.root.getObjectByName('Drop')&&!api.root.getObjectByName('Nock')?'Drop':'R_Hand',...v);
   // the middle of those he strikes: x how far away their row is, z halfway between the outermost two. One enemy left is his own middle
   const zs=FOES.map(q=>q.at(0).z);
   let ok,over,n=0;const hit=new Promise(r=>ok=r),end=new Promise(r=>over=r);

@@ -4,7 +4,7 @@ export const GLOW=0x7df0cf;
 // one line per skill: its clip and the moments when something happens, in seconds of the clip. at: it needs a target, team: it is for his own side too,
 // land: which blow makes the battle go on, run: he goes there (reach: how close, go: the last bit during the blow, along path; own: from `out` on he makes his own way home)
 // own: he is on his own way from the first moment (Shell Spin)
-export const SKILLS=[{clip:'ram',beats:[.34,.54],at:1,out:.74,run:{reach:1.14,go:.50,path:t=>sstep(t,.13,.35),own:1}},{clip:'tuck',beats:[],at:1,own:1},{clip:'drop',beats:[.32,.82,1.40],at:1,team:1,out:1.62,run:{reach:.98,go:.34,path:t=>sstep(t,0,.30),own:1}},{clip:'down',beats:[.92]}];
+export const SKILLS=[{clip:'ram',beats:[.34,.54],at:1,out:.74,run:{reach:1.14,go:.50,path:t=>sstep(t,.13,.35),own:1}},{clip:'tuck',beats:[],at:1,own:1},{clip:'drop',beats:[.32,.82,1.40],at:1,team:1,out:1.62,run:{reach:.98,go:.34,path:t=>sstep(t,0,.30),own:1}},{clip:'down',beats:[.62]}];
 const mat=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.9,flatShading:true,...o}),MROCK=[mat(0x3f5450),mat(0x536a63),mat(0x32443f)],MJADE=mat(0x4fd9b4,{emissive:0x2aa886,emissiveIntensity:.9,roughness:.4});
 // a stone: a lump whose corners are knocked about, so no two are the same
 const GROCK=[0,1,2,3].map(()=>{const g=new T.IcosahedronGeometry(1,1),p=g.attributes.position,m={};for(let i=0;i<p.count;i++){const k=[p.getX(i),p.getY(i),p.getZ(i)].map(v=>v.toFixed(2)).join(),s=m[k]??=.78+Math.random()*.34;p.setXYZ(i,p.getX(i)*s,p.getY(i)*s,p.getZ(i)*s)}g.computeVertexNormals();return g}),rock=i=>{const m=new T.Mesh(GROCK[i%4],MROCK[i%3]);m.castShadow=m.receiveShadow=true;return m};

@@ -3,7 +3,7 @@ import {T,V,rnd,dot,sprite,EO,clamp,sstep,onFloor} from '../live-fx.js';
 export const GLOW=0xffd9a0;
 // one line per skill: its clip and the moments when something happens, in seconds of the clip. at: it needs a target, others: whoever else it hurts counts too,
 // team: it also helps his team, land: which blow makes the battle go on (the first), run: he runs there (reach: how close, go: the last bit during the blow, along path; own: from `out` on he makes his own way home)
-export const SKILLS=[{clip:'jab',beats:[.42,.64],at:1,out:.90,run:{reach:1.16,go:.22,path:t=>sstep(t,.26,.44),own:1}},{clip:'toss',beats:[.36,.47,.68],at:1},{clip:'burrow',beats:[.52],at:1},{clip:'down',beats:[.88]}];
+export const SKILLS=[{clip:'jab',beats:[.42,.64],at:1,out:.90,run:{reach:1.16,go:.22,path:t=>sstep(t,.26,.44),own:1}},{clip:'toss',beats:[.36,.47,.68],at:1},{clip:'burrow',beats:[.52],at:1},{clip:'down',beats:[.62]}];
 const mat=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.92,flatShading:true,...o}),MROCK=[mat(0x5a5650),mat(0x6e675d),mat(0x4a4640)],MDIRT=[mat(0x6b4a2e),mat(0x7d5938),mat(0x57391f)],MGRASS=mat(0x5f7d3a);
 // a stone: a lump whose corners are knocked about, so no two are the same
 const GROCK=[0,1,2,3].map(()=>{const g=new T.IcosahedronGeometry(1,1),p=g.attributes.position,m={};for(let i=0;i<p.count;i++){const k=[p.getX(i),p.getY(i),p.getZ(i)].map(v=>v.toFixed(2)).join(),s=m[k]??=.78+Math.random()*.34;p.setXYZ(i,p.getX(i)*s,p.getY(i)*s,p.getZ(i)*s)}g.computeVertexNormals();return g}),rock=i=>{const m=new T.Mesh(GROCK[i%4],MROCK[i%3]);m.castShadow=m.receiveShadow=true;return m};
@@ -35,7 +35,7 @@ export default E=>{const{HOME,HOMEZ,TG,way,add,later,tipAt,hitFoe,shake,halo,on,
   function onUse(k){dress(E.land);if(load_){load_.on=0;load_=null}}
   const blade=(b=-.17)=>tipAt(b);
   function beat(k,n){const F=TG(),p0=F.at(0).setY(0),d=way(F),yaw=Math.atan2(-d.z,d.x);
-    if(k==='down'){dust(V(HOME-.45,0,HOMEZ),12,.5,.8);soil(V(HOME-.5,.08,HOMEZ),10,1.2,.035);shake(.06)}
+    if(k==='down'){dust(V(HOME+.08,0,HOMEZ),12,.5,.8);soil(V(HOME+.12,.08,HOMEZ),10,1.2,.035);shake(.06)}
     if(k==='jab'&&n===0){const p=F.at(.62).addScaledVector(d,-.10);soil(p,20,2.2,.05,{dir:yaw,fan:1.1,up:.9,out:.9});rocks(p,6,1.9,.035,{dir:yaw,fan:.9});dust(p.clone(),7,.42,.9);halo(p,1.1,.18);hitFoe(F);shake(.09);}
     if(k==='jab'&&n===1){const p=F.at(.66);soil(p,26,2.6,.055,{dir:yaw,fan:1.6,up:1.5,out:.8});rocks(p,8,2.2,.04,{up:1.3});dust(F.at(.1),8,.5,.9);hitFoe(F);chipsOff(F);shake(.07);}
     if(k==='toss'&&n===0){const p=blade(-.06).setY(0);star(p,.42,1.6,7);soil(p.clone().setY(.03),14,1.5,.04);dust(p,6,.34,.6);shake(.04);}

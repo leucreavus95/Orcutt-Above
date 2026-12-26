@@ -10,11 +10,11 @@ import {addFlame} from './wick-flame.js';
 
 const BASE=new URL('..',import.meta.url).href;
 // the moment each skill lands (seconds into the move) and where the move is over. Ember Spit throws two more embers after its beat
-export const WICK={slash:{beat:.62,end:1.5},bolt:{beat:.71,end:1.7,after:1},ward:{beat:.8,end:1.8},hit:{end:.85},down:{end:2.2}};
+export const WICK={slash:{beat:.62,end:1.5},bolt:{beat:.71,end:1.7,after:1},ward:{beat:.8,end:1.8},hit:{end:.85},down:{end:2.6,knees:1},thrown:{end:2.2}};
 const CLIP={slash:'glob',bolt:'spit',ward:'flick'};
 // the middle of the snuffer's mouth on each stage, in the model's own rest pose
 const MOUTH=[[.177,.646,.297],[.113,.616,.268],[.132,.574,.326]];
-const VER='?6';   // raise it (and NEW in realm-fig3d.js) when a model file changes
+const VER='?8';   // raise it (and NEW in realm-fig3d.js) when a model file changes
 const files=shelf();
 function load(stage){return files[stage]||(files[stage]=(async()=>{const L=new GLTFLoader();L.setMeshoptDecoder(await decoder());
   const g=await L.loadAsync(BASE+'models/wick-'+stage+'.glb'+VER);let mouth=null;g.scene.updateMatrixWorld(true);
@@ -29,7 +29,7 @@ export async function makeWick(stage){
     a.reset();a.setLoop(M?THREE.LoopOnce:THREE.LoopRepeat,Infinity);a.clampWhenFinished=!!M;a.play();
     if(cur&&cur!==a)cur.crossFadeTo(a,fade,false);cur=a;curName=name}
   // his flame swells before he throws fire, and goes out when he falls
-  function burn(){const t=cur.time;flame.lit=!(curName==='down'&&t>.12);
+  function burn(){const t=cur.time;flame.lit=!(/down|thrown/.test(curName)&&t>.12);
     flame.swell=curName==='ward'?(t<.62?1+.35*t/.62:t<1.1?1.4:1.1):curName==='bolt'?(t<.7?1+.35*t/.7:t<1.1?1.15:.85):1}
   const api={root,stage,mixer:mx,hand,
     play(name,{fade=.18,then='idle',done}={}){onDone=WICK[name]?()=>{done&&done();if(then)api.play(then,{fade:.3})}:null;start(name,fade)},

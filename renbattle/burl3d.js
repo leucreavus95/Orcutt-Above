@@ -7,9 +7,9 @@ import {shelf} from './shelf.js';
 import {clone as skelClone} from '../three-skel.js';
 import {decoder} from './brontos3d.js';
 
-const BASE=new URL('..',import.meta.url).href,VER='?2';   // raise it (and NEW in realm-fig3d.js) when a model file changes
+const BASE=new URL('..',import.meta.url).href,VER='?3';   // raise it (and NEW in realm-fig3d.js) when a model file changes
 // the moment each skill lands (seconds into the move) and where the move is over. Timber Toss stamps at .42 and bats the log at its beat
-export const BURL={slash:{beat:.445,end:1.5},bolt:{beat:.98,end:2,after:1.05},ward:{beat:.65,end:1.5},hit:{end:.85},down:{end:2.2},ride:{end:2.15}};   // ride: his way home on a rolling log (burlHome, realm-arenafx.js)
+export const BURL={slash:{beat:.445,end:1.5},bolt:{beat:.98,end:2,after:1.05},ward:{beat:.65,end:1.5},hit:{end:.85},down:{end:2.6,knees:1},thrown:{end:2.2},ride:{end:2.15}};   // ride: his way home on a rolling log (burlHome, realm-arenafx.js)
 const CLIP={slash:'whack',bolt:'toss',ward:'wall'};
 // the thick end of the trunk on each stage, in the model's own rest pose
 const TOP=[[.11,.93,.31],[.049,.917,.286],[.051,.926,.264]];

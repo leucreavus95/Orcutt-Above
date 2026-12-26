@@ -3,7 +3,7 @@ import {T,V,rnd,dot,sprite,EO,clamp,sstep,at,onFloor} from '../live-fx.js';
 export const GLOW=0xa6ee3a;
 // one line per skill: its clip and the moments when something happens, in seconds of the clip. at: it needs a target, land: which blow makes the battle go on,
 // run: he goes there (reach: how close, go: the last bit during the blow, along path; own: from `out` on he makes his own way home)
-export const SKILLS=[{clip:'fang',beats:[.24,.60],at:1,out:.85,run:{reach:.98,go:.42,path:t=>sstep(t,0,.24)-.10*sstep(t,.70,.95),own:1}},{clip:'cres',beats:[.33,.71],at:1},{clip:'mire',beats:[.66,1.0],at:1},{clip:'down',beats:[1.30]}];
+export const SKILLS=[{clip:'fang',beats:[.24,.60],at:1,out:.85,run:{reach:.98,go:.42,path:t=>sstep(t,0,.24)-.10*sstep(t,.70,.95),own:1}},{clip:'cres',beats:[.33,.71],at:1},{clip:'mire',beats:[.66,1.0],at:1},{clip:'down',beats:[.62]}];
 const FWD=V(0,0,1),_v=V();
 const vmat=(c,e,o={})=>new T.MeshStandardMaterial({color:c,emissive:e,emissiveIntensity:.55,roughness:.18,metalness:.05,...o}),MVEN=vmat(0x9adf22,0x3f7a08),MVEN2=vmat(0x6fae18,0x274f06),MDARK=vmat(0x3f6a10,0x16300a),MCORE=vmat(0xe4ff9a,0x9ad836,{emissiveIntensity:.9}),GDROP=new T.SphereGeometry(1,12,9);
 const T_FUME=dot([[0,'rgba(150,190,70,.42)'],[.55,'rgba(104,120,66,.17)'],[1,'rgba(80,70,80,0)']]);
@@ -55,7 +55,7 @@ export default E=>{const{HOME,HOMEZ,FOES,TG,stage,add,later,bone,hitFoe,shake,ha
     // venom gathers on the claws before they strike, and drips
     const load_=on('mire')&&t>.2&&t<.6?'LR':on('cres')&&t<.30&&t>.08?'R':on('cres')&&t>.45&&t<.68?'L':'';if(load_){tk+=dt;while(tk>.035){tk-=.035;for(const s of load_)drops(fing(s),1,.5,.022,{up:.2,out:.3})}}}
   function beat(k,n){
-    if(k==='down'){const c=here().p.setY(0).add(V(.4,0,0));fumes(c,7,.5,.2);drops(c.clone().setY(.05),7,1,.03);return}
+    if(k==='down'){const c=here().p.setY(0).add(V(.1,0,0));fumes(c,7,.5,.2);drops(c.clone().setY(.05),7,1,.03);return}
     const F=TG(),p0=F.at(0).setY(0),d=way(F),yaw=Math.atan2(-d.z,d.x);
     if(k==='fang'&&n===0){const p=F.at(.88).addScaledVector(d,-.31-F.w);rake(p,yaw+Math.PI/2,-.5,.95,.42);drops(p,12,2.2,.042,{dir:yaw,fan:2.4,up:.7});halo(p,.9,.16);F.flinch();shake(.06);}
     if(k==='fang'&&n===1){const p=F.at(.70).addScaledVector(d,-.18-F.w);drops(p,22,2.9,.055,{dir:yaw+.9,fan:2.4,up:.8});fumes(p,7,.6,.5);halo(p,1.5,.2);pool(p0.clone().addScaledVector(d,-.05),.52,2.3,{boil:8});hitFoe();shake(.12);}

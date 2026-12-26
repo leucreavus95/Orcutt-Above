@@ -10,7 +10,7 @@ import {decoder} from './brontos3d.js';
 const BASE=new URL('..',import.meta.url).href;
 // the moment each skill lands (seconds into the move) and where the move is over; after: how fast it plays from there.
 // Shardline: the spear leaves the lens. Prism Snare: the lid shuts. Glassfall: the window breaks, and hits .27 later
-export const LYSA={slash:{beat:.78,end:1.6,after:1},bolt:{beat:1.18,end:2,after:1},ward:{beat:1.52,end:2.4,after:1},hit:{end:.85},down:{end:2.2}};
+export const LYSA={slash:{beat:.78,end:1.6,after:1},bolt:{beat:1.18,end:2,after:1},ward:{beat:1.52,end:2.4,after:1},hit:{end:.85},down:{end:2.6,knees:1},thrown:{end:2.2}};
 const CLIP={slash:'shard',bolt:'snare',ward:'fall'};
 // the middle of the lens on each stage, seen from the bone of the hand that holds it
 const LENS=[[.063,.0053,-.0238],[.0537,-.003,-.0342],[-.0705,-.0428,.0238]];
@@ -18,7 +18,7 @@ const LENS=[[.063,.0053,-.0238],[.0537,-.003,-.0342],[-.0705,-.0428,.0238]];
 const CHARGE={slash:[.1,.5,.78,1],bolt:[.4,.6,1.18,1],ward:[.12,.64,1.52,1]};
 const files=shelf();
 function load(stage){return files[stage]||(files[stage]=(async()=>{const L=new GLTFLoader();L.setMeshoptDecoder(await decoder());
-  const g=await L.loadAsync(BASE+'models/lysa-'+stage+'.glb');return{scene:g.scene,clips:g.animations}})().catch(e=>{delete files[stage];throw e}))}
+  const g=await L.loadAsync(BASE+'models/lysa-'+stage+'.glb?2');return{scene:g.scene,clips:g.animations}})().catch(e=>{delete files[stage];throw e}))}
 function glowing(mat,power){const m=mat.clone();m.side=THREE.DoubleSide;m.onBeforeCompile=s=>{s.uniforms.chg=power;s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float chg;')
   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\nfloat am=smoothstep(.18,.36,diffuseColor.r)*(1.-smoothstep(.27,.34,diffuseColor.g/max(diffuseColor.r,.01)))*(1.-smoothstep(.02,.08,diffuseColor.b));totalEmissiveRadiance+=vec3(1.,.27,.02)*am*(.08+.95*chg);')};
   m.customProgramCacheKey=()=>'lysa';return m}

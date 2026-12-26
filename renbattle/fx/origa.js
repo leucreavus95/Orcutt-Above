@@ -3,7 +3,7 @@ import {T,V,rnd,dot,sprite,clamp,sstep} from '../live-fx.js';
 export const GLOW=0xfff0d0;
 // one line per skill: its clip and the moments when something happens, in seconds of the clip. at: it needs a target, others: whoever else it hurts counts too,
 // land: which blow makes the battle go on (the first), run: he goes there (reach: how close, go: the last bit during the blow, along path, fly: as a paper crane)
-export const SKILLS=[{clip:'dash',beats:[.36],at:1,run:{reach:1.02,go:.34,path:t=>sstep(t,0,.34),fly:1}},{clip:'pierce',beats:[.50,.82,1.14],at:1},{clip:'storm',beats:[.55,1.32],at:1},{clip:'down',beats:[.88]}];
+export const SKILLS=[{clip:'dash',beats:[.36],at:1,run:{reach:1.02,go:.34,path:t=>sstep(t,0,.34),fly:1}},{clip:'pierce',beats:[.50,.82,1.14],at:1},{clip:'storm',beats:[.55,1.32],at:1},{clip:'down',beats:[.62]}];
 const IV=0xf3ead6,IV2=0xe2d3b8,RD=0xa93a2f,RD2=0x86291f,JD=0x3f8a6c;
 const MPAP=new T.MeshStandardMaterial({vertexColors:true,roughness:.95,flatShading:true,side:T.DoubleSide,emissive:0x3a342a,emissiveIntensity:.55});
 // folded paper from flat facets: [a, b, c, color]
@@ -52,7 +52,7 @@ export default E=>{const{HOME,HOMEZ,FOES,TG,way,add,later,sideTip,hitFoe,shake,h
   // a sheet slaps over the eyes and stays for a moment
   function blindfold(F){const m=new T.Mesh(GSHEET,MSH[0]),p=F.at(1.30).add(V(-.20-F.w,0,0));m.castShadow=true;add(m,(f,dt)=>{const u=Math.min(1,f.t/.12);m.position.copy(p).add(V(-.5*(1-u),.25*(1-u),0));m.rotation.set(rnd(.02),0,Math.PI/2+(1-u)*3);m.scale.setScalar(.40*Math.min(1,.4+u));if(f.t>1.15){sheet(p.clone(),V(-.5,.4,rnd(.6)),{s:.22,red:0,life:1});return false}return true})}
   function beat(k,n){const F=TG();
-    if(k==='down'){puff(V(HOME-.4,.08,HOMEZ),10,.5,.8);bits(V(HOME-.4,.2,HOMEZ),12,1.3,{s:.09});shake(.05)}
+    if(k==='down'){puff(V(HOME+.05,.08,HOMEZ),10,.5,.8);bits(V(HOME+.05,.2,HOMEZ),12,1.3,{s:.09});shake(.05)}
     if(k==='dash'){const p=F.at(.85),w=way(F),d=-Math.atan2(w.z,w.x);hitFoe(F);bits(p,26,2.4,{dir:d+.9,fan:2.6,s:.12});puff(p,7,.5,.8);halo(p,1.5,.22);splinters(p,6);shake(.09)}
     if(k==='pierce'){const h=hub(),to=F.at([.98,.74,.88][n]).add(V(.05,0,[.06,-.06,0][n])),d=to.clone().sub(h).normalize(),from=h.clone().addScaledVector(d,.12);puff(from,5,.35,.5);bits(from,6,1.2,{s:.07});halo(from,.8,.18);
       dart(from,to,.24,[.34,.34,.44][n],()=>{hitFoe(F);bits(to,n===2?18:9,1.9,{s:.10});halo(to,n===2?1.5:.9,.2);splinters(to,n===2?12:5);shake(n===2?.10:.05)})}

@@ -11,7 +11,7 @@ const BASE=new URL('..',import.meta.url).href;
 // the moment each skill lands (seconds into the move) and where the move is over; after: how fast it plays from there.
 // Sunflare Arrow and Feather Volley: the arrows leave the string. Phoenix Rain: everything lands (she grabs at .88, drops at 1.62, shoots at 2.02).
 // Her clips hold no height: the battle lifts her picture while she flies (solFly in realm-arenafx.js)
-export const SOLENNE={slash:{beat:.92,end:1.68,after:1},bolt:{beat:1.12,end:2.18,after:1},ward:{beat:2.1,end:3.78,after:1},hit:{end:.85},down:{end:2.2}};
+export const SOLENNE={slash:{beat:.92,end:1.68,after:1},bolt:{beat:1.12,end:2.18,after:1},ward:{beat:2.1,end:3.78,after:1},hit:{end:.85},down:{end:2.6,knees:1},thrown:{end:2.2}};
 const CLIP={slash:'arrow',bolt:'volley',ward:'rain'};
 // the points of her arrows, seen from their nocks: the big one, then the fan of four, on each stage
 const TIP=[[[0.244,-0.04,-0.411],[0.186,-0.101,-0.303],[0.188,-0.054,-0.314],[0.187,-0.007,-0.319],[0.183,0.041,-0.319]],[[0.23,-0.02,-0.421],[0.18,-0.087,-0.312],[0.179,-0.04,-0.322],[0.175,0.008,-0.326],[0.168,0.056,-0.325]],[[0.174,-0.056,-0.444],[0.132,-0.114,-0.326],[0.134,-0.067,-0.338],[0.134,-0.02,-0.344],[0.132,0.028,-0.345]]];
@@ -19,7 +19,7 @@ const TIP=[[[0.244,-0.04,-0.411],[0.186,-0.101,-0.303],[0.188,-0.054,-0.314],[0.
 const CHARGE={slash:[.1,.5,.95,1],bolt:[.2,.5,1.15,1],ward:[.2,.5,2.2,1]};
 const files=shelf();
 function load(stage){return files[stage]||(files[stage]=(async()=>{const L=new GLTFLoader();L.setMeshoptDecoder(await decoder());
-  const g=await L.loadAsync(BASE+'models/solenne-'+stage+'.glb');return{scene:g.scene,clips:g.animations}})().catch(e=>{delete files[stage];throw e}))}
+  const g=await L.loadAsync(BASE+'models/solenne-'+stage+'.glb?2');return{scene:g.scene,clips:g.animations}})().catch(e=>{delete files[stage];throw e}))}
 function glowing(mat,power){const m=mat.clone();m.side=THREE.DoubleSide;m.onBeforeCompile=s=>{s.uniforms.chg=power;s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float chg;')
   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\nfloat hot=smoothstep(.22,.5,diffuseColor.r)*(1.-smoothstep(.40,.52,diffuseColor.g/max(diffuseColor.r,.01)))*(1.-smoothstep(.03,.12,diffuseColor.b));totalEmissiveRadiance+=vec3(1.,.24,.03)*hot*(.04+.55*chg);')};
   m.customProgramCacheKey=()=>'solenne';return m}

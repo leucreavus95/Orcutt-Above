@@ -215,6 +215,8 @@ function artLoop(){if(artRaf)return;const step=now=>{const cvs=document.querySel
 .rlb-u.a .rlb-spr:has(.rl-artbox),.rlb-u.mon:not(.enter) .rlb-spr:has(.rl-artbox){animation:none}
 .rlb-spr.cast:has(.rl-artbox){animation:none!important}
 .rlb-u.dead .rlb-spr.fig3d{transform:none;filter:none;transition:opacity .6s 1.1s}
+/* a champion kneels at his own speed, and fades once his head has dropped. --dn: shorter at 2x and 3x (act, realm-fig3d.js) */
+.rlb-u.knees.dead .rlb-spr.fig3d{transition:opacity calc(.6s*var(--dn,1)) calc(1.5s*var(--dn,1))}
 .rlb-u.dead.targetable .rlb-spr.fig3d{filter:grayscale(.8) brightness(.8)}`;document.head.appendChild(st)})();
 
 /* ---------- spells that match the art ---------- */

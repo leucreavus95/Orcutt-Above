@@ -3,7 +3,7 @@ import {T,V,rnd,canvasTex,dot,sprite,EO,clamp,PLANE,onFloor} from '../live-fx.js
 export const GLOW=0x9fdcff;
 // one line per skill: its clip and the moments when something happens, in seconds of the clip. at: it needs a target, others: whoever else it hurts counts too,
 // team: it also helps his team, land: which blow makes the battle go on (the first), run: he runs there (reach: how close, go: the last bit during the blow, along path; own: from `out` on he makes his own way home)
-export const SKILLS=[{clip:'cleave',beats:[.20,.34,.72,.86],at:1,land:2,out:1.12,run:{reach:1.02,go:.55,path:t=>1-(1-clamp(t/.34,0,1))**2,own:1}},{clip:'lances',beats:[.18,.41,.65,.91],at:1,gap:.5},{clip:'ward',beats:[.40,.60]},{clip:'down',beats:[.92]}];
+export const SKILLS=[{clip:'cleave',beats:[.20,.34,.72,.86],at:1,land:2,out:1.12,run:{reach:1.02,go:.55,path:t=>1-(1-clamp(t/.34,0,1))**2,own:1}},{clip:'lances',beats:[.18,.41,.65,.91],at:1,gap:.5},{clip:'ward',beats:[.40,.60]},{clip:'down',beats:[.62]}];
 const ice=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.16,metalness:.08,flatShading:true,emissive:0x2f86c8,emissiveIntensity:.35,transparent:true,opacity:.92,...o}),MICE=[ice(0xbfe6fb),ice(0x8fcbee),ice(0xe6f6ff)],MSHELL=ice(0xaee0fb,{opacity:.26,emissiveIntensity:.5,side:T.DoubleSide,depthWrite:false}),MEDGE=new T.LineBasicMaterial({color:0xeafaff,transparent:true,opacity:.75});
 // a crystal: a six-sided pillar with a leaning point, foot at the origin, one tall
 const GICE=(()=>{const c=new T.CylinderGeometry(.80,1,.62,6,1).translate(0,.31,0).toNonIndexed(),d=new T.ConeGeometry(.80,.38,6,1).translate(0,.81,0).toNonIndexed(),p=d.attributes.position;for(let i=0;i<p.count;i++)if(p.getY(i)>.95)p.setX(i,p.getX(i)+.25);const a=new Float32Array(c.attributes.position.count*3+p.count*3);a.set(c.attributes.position.array);a.set(p.array,c.attributes.position.count*3);const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(a,3));g.computeVertexNormals();return g})();
@@ -40,7 +40,7 @@ export default E=>{const{HOME,HOMEZ,MATES,TG,way,add,later,tipAt,bone,lpalm,hitF
   function tick(dt){if(TR?.on&&(!on('cleave')||(time()>.50&&time()<.70)||time()>1.04))TR.on=false;
     if(on('lances')&&time()>.12&&time()<.92){drip+=dt;while(drip>.04){drip-=.04;frost(lpalm(),1,.35,{r:.08,h:.08,life:.4})}}}
   function beat(k,n){const F=TG(),p0=F.at(0).setY(0),d=way(F),face=Math.atan2(-d.z,d.x)-Math.PI/2,ang0=Math.atan2(d.z,d.x);
-    if(k==='down'){mist(V(HOME-.45,.1,HOMEZ),8,.6,.6);chips(V(HOME-.5,.1,HOMEZ),8,1.3,.03);shake(.05)}
+    if(k==='down'){mist(V(HOME+.08,.1,HOMEZ),8,.6,.6);chips(V(HOME+.12,.1,HOMEZ),8,1.3,.03);shake(.05)}
     if(k==='cleave'&&(n===0||n===2))trail();
     if(k==='cleave'&&n===1){const p=F.at(.82);cut(p.clone().addScaledVector(d,-.12),.72,-.35,face);hitFoe(F);chips(p,8,1.9,.04,{dir:-ang0+.6,fan:1});frost(p,14,1.7);shake(.07);}
     if(k==='cleave'&&n===3){const p=F.at(1.0);cut(p.clone().addScaledVector(d,-.12),.86,.55,face,.34);hitFoe(F);chips(p,9,2.2,.045,{up:1.5});frost(p,18,2.1);mist(F.at(.1),7,.75,.9);shake(.12);
