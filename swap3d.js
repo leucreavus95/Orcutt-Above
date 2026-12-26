@@ -1,6 +1,6 @@
 /* The look and the controls of Lunch Match. The foods, the matches and the points are in swap-rules.js; puzzle-kit.js has what all small puzzle games share. */
-import {THREE,P,V,clamp,mix,ease,TAU,J,any,CALM,seeded,part,join,ball,cube,rod,slab,flatSlab,canvas,texture,solid,star,starGeo,tone,hiss,notes,step5,FONT,PAPER,makeKit} from './puzzle-kit.js?v=202612260607';
-import {newGame,BOARDS,C,R} from './swap-rules.js?v=202612260607';
+import {THREE,P,V,clamp,mix,ease,TAU,J,any,CALM,seeded,part,join,ball,cube,rod,slab,flatSlab,canvas,texture,solid,star,starGeo,tone,hiss,notes,step5,FONT,PAPER,makeKit} from './puzzle-kit.js?v=202612260612';
+import {newGame,BOARDS,C,R} from './swap-rules.js?v=202612260612';
 const O='stroke="#1b2440" stroke-width="3" stroke-linejoin="round"',FOOD=[
   `<path d="M24 15c-14-8-20 6-15 18c4 10 10 11 15 8c5 3 11 2 15-8c5-12-1-26-15-18z" fill="#ef3b40" ${O}/><path d="M24 15c0-5 3-9 8-10c0 6-3 9-8 10z" fill="#4fb84f" ${O}/>`,
   `<path d="M12 18l7-11h10l7 11v25H12z" fill="#fff" ${O}/><path d="M12 24h24v10H12z" fill="#2f8bff" ${O}/>`,

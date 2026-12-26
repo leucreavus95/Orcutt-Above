@@ -264,6 +264,7 @@ function rlMonUnit(type,el,lv,o){
 // A camp pack is 'camp/number', a labyrinth room 'labyrinth/room', a boss its place. A place with no number here keeps 1.
 // The very first pack, 'g1/0', is weaker than that rule gives (3.06): it is a student's first real fight (Albert, Dec 22, 2026). It was 2.3 before combo points;
 // with them a new team wins as often at 2.6 (about 95 times in 100).
+// Frostfall is 9% and the Archive 12% stronger than first tuned, because stronger crafted gear made them easier than Hollowmere (Albert, Dec 25, 2026).
 // Find a number with realm-playtest/bot/full-run/strength/prof.js in the project files.
 const RL_HARD={
  re:2.3,  // a camp that monsters took back: they are as high as the team there
@@ -298,18 +299,18 @@ const RL_HARD={
  'd7/0':4.49,'d7/1':4.55,'d7/2':4.80,'d7/3':3.57,
  'd6/store':5.88,'d6/guard':5.24,'d6/blue':4.62,'d6/cut':5.07,'d6/gate':4.59,'d6/warden':4.23,
  'd8':4.08,
- 's0/0':5.82,'s0/1':7.66,'s0/2':6.56,
- 's1/0':7.59,'s1/1':4.18,'s1/2':4.33,
- 's4/0':5.36,'s4/1':5.74,'s4/2':5.80,
- 's7/0':4.53,'s7/1':5.13,'s7/2':5.33,'s7/3':3.67,
- 's6/store':6.07,'s6/guard':7.15,'s6/blue':4.37,'s6/cut':4.78,'s6/gate':5.51,'s6/warden':6.21,
- 's8':5.14,
- 'a0/0':5.5,'a0/1':5.53,'a0/2':4.64,
- 'a1/0':5.1,'a1/1':3.07,'a1/2':5.16,
- 'a4/0':4.05,'a4/1':4.65,'a4/2':3.36,
- 'a7/0':4.8,'a7/1':2.81,'a7/2':2.88,'a7/3':4.67,
- 'a9/store':5.18,'a9/guard':4.5,'a9/blue':2.76,'a9/cut':3.86,'a9/gate':3.75,'a9/warden':3.02,
- 'a8':3.99};
+ 's0/0':6.34,'s0/1':8.35,'s0/2':7.15,
+ 's1/0':8.27,'s1/1':4.56,'s1/2':4.72,
+ 's4/0':5.84,'s4/1':6.26,'s4/2':6.32,
+ 's7/0':4.94,'s7/1':5.59,'s7/2':5.81,'s7/3':4,
+ 's6/store':6.62,'s6/guard':7.79,'s6/blue':4.76,'s6/cut':5.21,'s6/gate':6.01,'s6/warden':6.77,
+ 's8':5.6,
+ 'a0/0':6.16,'a0/1':6.19,'a0/2':5.2,
+ 'a1/0':5.71,'a1/1':3.44,'a1/2':5.78,
+ 'a4/0':4.54,'a4/1':5.21,'a4/2':3.76,
+ 'a7/0':5.38,'a7/1':3.15,'a7/2':3.23,'a7/3':5.23,
+ 'a9/store':5.8,'a9/guard':5.04,'a9/blue':3.09,'a9/cut':4.32,'a9/gate':4.2,'a9/warden':3.38,
+ 'a8':4.47};
 // Emberpeak and Tidecrest open together, and so do Lumen Spires and Hollowmere. The land a student does second has stronger monsters (rlUp), and a stronger
 // team walks in. RL_HARD holds Emberpeak and Lumen done first, Tidecrest and Hollowmere done second. This is the other way round.
 const RL_HARD_TURN={
