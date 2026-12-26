@@ -358,7 +358,7 @@ function rlGearChip(g,o){if(!g)return'';const S=RL_SETS[g.set];return`<span clas
 // a region set's three bonuses; the ones that n worn pieces unlock are lit (n left out: just the list)
 function rlSetBonus(k,n){const S=RL_SETS[k];return`<div class="rl-setb" style="--sc:${S.c}"><b>${S.n}${n==null?' set':` ${S.reg?n:Math.min(n,S.find?4:S.pcs)} / ${S.reg?6:S.find?4:S.pcs}`}</b>${(!S.reg&&!S.find?[[S.pcs,S.d]]:[[2,S.d],[4,S.d4],...S.find?[]:[[6,S.d6]]]).map(([q,t])=>`<p class="${n==null||n>=q?'on':''}"><i>${q}</i><span>${t}</span></p>`).join('')}</div>`}
 // one square gear tile: the piece in its set's colour on its rarity, or a faded outline with a plus
-function rlGearTile(g,i){return g?`<span class="rl-gtile ${g.r}" style="--sc:${RL_SETS[g.set].c}"><i class="rl-gst">${'★'.repeat(RL_GRAR.indexOf(g.r)+1)}</i>${rlGearIcon(g.s,g.set)}<i class="rl-glv">+${g.lv}</i></span>`:`<span class="rl-gtile none">${rlGearIcon(i)}<i class="rl-gplus">+</i></span>`}
+function rlGearTile(g,i){return g?`<span class="rl-gtile ${g.r}" style="--sc:${RL_SETS[g.set].c}"><i class="rl-gst">${'★'.repeat(RL_GRAR.indexOf(g.r)+1)}</i>${rlGearIcon(g.s,g.set,g)}<i class="rl-glv">+${g.lv}</i></span>`:`<span class="rl-gtile none">${rlGearIcon(i)}<i class="rl-gplus">+</i></span>`}
 function rlHeroDetail(s,p,id){
   const h=RL_H[id],m=p.heroes[id],st=rlHeroStats(p,id),base=rlBaseStats(id,m.lv,m.st),need=rlXpNeed(m.lv),mx=rlMaxLv(id),inTeam=p.team.includes(id);
   // a dot marks an empty place that a spare piece would fit

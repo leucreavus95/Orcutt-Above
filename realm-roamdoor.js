@@ -30,7 +30,7 @@ function rlRbPay(F,m){const me=F.live?RLLV.me:'me',r=m.rows.find(r=>r.id===me),p
   if(m.ago!=null&&(s[k]||0)>now-30e3)return;   // and that was paid already
   if(now-(s[k]||0)<RLRB_PAID[k]){r.gold=0;r.again=true;return}
   if(m.won&&new Date(s.w||0).toDateString()===new Date(now).toDateString()){r.gold=Math.round(r.gold/20)*10;r.half=true}   // the first win of the day over each boss pays in full, the others half
-  s[k]=now;m.paid=true;const got=rlReward(p,{gold:r.gold,...(m.won?rlRbLoot(F.r):{})});r.loot=got.filter(g=>g.k!=='gold').map(g=>g.k==='gear'?{i:rlGearIcon(g.g.s,g.g.set),n:rlGearName(g.g)}:{i:rlMatIcon(g.m),n:g.v+' '+RL_MAT[g.m].n});rlSave(ui.sId);render()}
+  s[k]=now;m.paid=true;const got=rlReward(p,{gold:r.gold,...(m.won?rlRbLoot(F.r):{})});r.loot=got.filter(g=>g.k!=='gold').map(g=>g.k==='gear'?{i:rlGearIcon(g.g.s,g.g.set,g.g),n:rlGearName(g.g)}:{i:rlMatIcon(g.m),n:g.v+' '+RL_MAT[g.m].n});rlSave(ui.sId);render()}
 function rlRbHear(F,m){if(m.e==='end'){rlRbScores(F,m);rlRbPay(F,m);if(m.ago!=null&&!m.paid)return;
     if(m.paid&&!F.ear)toast(`The fight with the roaming boss is over. You earned ${m.rows.find(r=>r.id===(F.live?RLLV.me:'me')).gold} gold`)}
   if(F.live&&m.e==='s'&&m.on==='beaten'){const p=RLS.cache[ui.sId];if(p)rlRbSaved(p,F.r).back=Date.now()+m.back}   // beaten for the class: it isn't there without a connection either

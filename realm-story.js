@@ -433,7 +433,7 @@ const RL_STORYITEMS=[['key','Key to Gale Hollow','Opens the labyrinth under Gale
 const rlWhere=at=>RL_N[at]?RL_N[at].n:'Orcutt Village';
 /* THE JOURNAL. Data: the next step (rlNext), the side quests that are open (RL_SIDE), the day's three (rlDailies), what the story gave (RL_STORYITEMS), the records.
    Actions: rlTutGo (go to the next step), rlFollow (a side quest, or back to the main story), rlMapShow (a camp taken back), rlClaim and rlClaimD (a reward). */
-const rlStoryPic=k=>{const f=RL_STORYPIC[k]||(k.startsWith('key')?'key-gold':/^(ch|page)/.test(k)?'lostpage':'');return f?`<img src="art/items/${f}.webp" alt="">`:rlMenuIcon(RL_MENUS.summon.i)};   // a thing without a picture of its own gets the drawn star
+const rlStoryPic=k=>{const f=RL_STORYPIC[k]||(k.startsWith('key')?'key-gold':/^(ch|page)/.test(k)?'lostpage':'');return f?`<img data-it="q|${k}" src="art/items/${f}.webp" alt="">`:rlMenuIcon(RL_MENUS.summon.i)};   // a thing without a picture of its own gets the drawn star
 // who a quest is about: the person it names, else the boss, captain or monster at its place, else a key (a labyrinth) or a page
 function rlQuestPic(o){const n=RL_N[o.at],Q=RL_CAMPS[o.at],by=t=>Object.keys(RL_CAST).map(k=>[t.search(new RegExp('\\b'+RL_CAST[k].n+'\\b')),k]).filter(x=>x[0]>=0).sort((a,b)=>a[0]-b[0]).map(x=>x[1])[0];
   const who=RL_CAST[o.talk]?o.talk:by(o.d)||o.all&&by(o.all.join(' ')),q=Q&&(Q.packs.find(x=>x.cap)||Q.packs[0]),m=q&&q.m[rlLead(q)];
