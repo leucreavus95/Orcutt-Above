@@ -153,6 +153,12 @@ function rlbTagSpot(el,spr){const cv=spr.querySelector('.rl-artcv');if(cv){const
   if(el.__at)return el.__at;const svg=spr.querySelector('svg');if(!svg)return null;const S=svg.getBoundingClientRect();if(!S.width)return null;
   const n=svg.querySelector('.cr-body'),r=n&&n.getBoundingClientRect();if(!r||!r.width)return null;   // the badge of a monster whose model didn't load
   return el.__at=[(r.left+r.width/2-S.left)/S.width,(r.top-S.top)/S.height]}
+// The names and bars of a group boss's parts, on the screen: they stand where the page put them, not over a figure
+function rlbParts(box){if(box.closest('.co-open,.co-nobells'))return[];return[...box.querySelectorAll('.co-root .rlb-tag')].map(t=>{const T=t.getBoundingClientRect(),n=t.querySelector('.rlb-nm'),N=n?n.getBoundingClientRect():T,l=Math.min(T.left,N.left),r=Math.max(T.right,N.right);return[(l+r)/2,T.bottom,r-l,T.height]})}
+// A classmate's name glides outward, a little at most, where it would touch the name of the boss's part beside it.
+// parts: middle, lower edge, width and height of the names of the parts
+function rlbPalAside(el,x,y,wide,high,parts){let to=0;for(const[px,py,pw,ph]of parts){const by=(wide+pw)/2+5-Math.abs(x-px);if(by>Math.abs(to)&&y>py-ph&&py>y-high)to=(x<px?-1:1)*Math.min(40,by)}
+  return x+(el.__by=(el.__by||0)+(to-(el.__by||0))*.2)}
 // A dash is a CSS transition, which keeps running smoothly even when the page is busy, so the bar and the skill name make the same
 // transition instead of being moved frame by frame: on a slow computer they would fall behind the fighter.
 function rlbDash(uid,on,dx,dy){const el=document.getElementById('rlu-'+uid),spr=el&&el.querySelector('.rlb-spr'),tag=el&&el.querySelector('.rlb-tag');if(!tag)return;el.__dash=performance.now()+(on?1e6:260);
@@ -160,7 +166,7 @@ function rlbDash(uid,on,dx,dy){const el=document.getElementById('rlu-'+uid),spr=
 let rlbTagRaf=0;
 function rlbTags(){const box=document.getElementById('rlb-units'),st=document.getElementById('rlb-stage');rlbTagRaf=0;if(!box||!st)return;
   bhOnce(()=>{bhCamera();if(window.RlFig3d&&RlFig3d.full)try{RlFig3d.draw(performance.now())}catch(e){console.warn('3D arena',e)}});
-  const S=st.getBoundingClientRect(),todo=[],low=S.height<=500,top=S.width>1000?54:low?S.width<760?46:8:4;   // the lowest edge of the bar at the top, in the middle of the screen
+  const S=st.getBoundingClientRect(),todo=[],parts=rlbParts(box),low=S.height<=500,top=S.width>1000?54:low?S.width<760?46:8:4;   // the lowest edge of the bar at the top, in the middle of the screen
   // k: how much larger the camera shows everything right now, the bars too
   for(const el of box.children){const spr=el.querySelector('.rlb-spr'),tag=el.querySelector('.rlb-tag');if(!spr||!tag)continue;const o=window.RlFig3d&&RlFig3d.over(el),at=o||rlbTagSpot(el,spr);if(!at)continue;
     const E=el.getBoundingClientRect(),k=el.offsetWidth&&E.width/el.offsetWidth||1,high=tag.offsetHeight*k,wide=tag.offsetWidth*k,P=el.__dash>performance.now()||spr.classList.contains('dash')?E:spr.getBoundingClientRect(),x0=o?S.left+o[0]:P.left+P.width*at[0],y=Math.max(o?S.top+o[1]:P.top+P.height*at[1],S.top+top+high);   // a tall boss's bar stays on the screen
@@ -169,7 +175,7 @@ function rlbTags(){const box=document.getElementById('rlb-units'),st=document.ge
     if(low&&boss){for(const q of[order,title])if(up(q))x=Math.max(x,S.left+q[2]+4+wide/2);if(up(btns))x=Math.min(x,S.left+btns[0]-4-wide/2)}   // nor under the title or the buttons
     // the last two: where his head begins, and that he is a boss
     // a classmate's name and what stands under it are wider than a bar: they stay on the screen while the camera moves, and go when the fighter is out of the picture
-    if(el.classList.contains('co-pal')){const half=wide/2+4;tag.classList.toggle('away',x<S.left-20||x>S.right+20);x=Math.max(S.left+half,Math.min(S.right-half,x))}
+    if(el.classList.contains('co-pal')){const half=wide/2+4;tag.classList.toggle('away',x<S.left-20||x>S.right+20);x=rlbPalAside(el,x,y,wide,high,parts);x=Math.max(S.left+half,Math.min(S.right-half,x))}
     // on an upright phone the bar of whoever stands at the edge slides inward, a little at most
     else if(bhTall()){const half=wide/2+3,to=Math.max(S.left+half,Math.min(S.right-half,x));x+=Math.max(-30,Math.min(30,to-x))}
     // out of sight (under the floor): his bar fades where it was
@@ -181,9 +187,11 @@ function rlbTags(){const box=document.getElementById('rlb-units'),st=document.ge
   // a boss's name gives way to the Tower's signs, which name him too
   if(bhTall())for(const[el,tag]of todo)if(el.classList.contains('rlboss')){const g=rlbTop[3],p=el.__pt;tag.classList.toggle('signed',!!g&&p[1]-p[2]<g[3]&&p[0]-p[3]/2<g[2])}
   const all=say.length?[...box.children].filter(el=>el.__pt&&!el.classList.contains('dead')&&!el.classList.contains('wait')):[];
+  // a classmate stands right below the names of the parts
+  const names=parts.map(([x,y,w,h])=>[x-S.left,y-S.top,h,w,y-S.top,false]);
   // on an upright phone the big words lie where somebody flies over the monsters: they make way for his face
   if(bhTall())document.querySelectorAll('.rlb-ult:not(.foe):not(.bye)').forEach(f=>{const u=document.getElementById('rlu-'+f.dataset.u),p=u&&u.__pt;if(p&&p[4]<f.offsetTop+f.offsetHeight&&performance.now()-f.__t>400)f.classList.add('bye')});
-  let over=false;for(const q of say){const own='rlu-'+q[0].dataset.u;over=rlbSayAt(...q,all.filter(el=>el.id!==own).map(el=>el.__pt),S.height)&&!q[0].classList.contains('bye')||over}
+  let over=false;for(const q of say){const own='rlu-'+q[0].dataset.u;over=rlbSayAt(...q,all.filter(el=>el.id!==own&&!el.classList.contains('co-root')).map(el=>el.__pt).concat(document.getElementById(own).classList.contains('co-pal')?names:[]),S.height)&&!q[0].classList.contains('bye')||over}
   const signs=document.querySelector('.tw-chips');if(signs)signs.classList.toggle('off',over);
   rlbTagRaf=requestAnimationFrame(rlbTags)}
 // The name of a skill stands above the health bar. Where the screen ends there, as over a guardian on a phone held sideways, it stands beside the bar; and it keeps clear of the
