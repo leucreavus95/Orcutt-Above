@@ -73,7 +73,7 @@ const RL_MAIN=[
 const RL_PICKS={gift:{r:'rare',o:[[6,'atk','wayfarer']]},a:{r:'rare',o:[[9,'cr','wayfarer'],[8,'def','wayfarer'],[7,'hp','wayfarer']]},b:{r:'rare',o:[[1,'spd','wayfarer'],[3,'cr','wayfarer'],[5,'hpP','wayfarer']]},c:{r:'rare',o:[[11,'spd','wayfarer'],[8,'def','wayfarer'],[10,'hpP','wayfarer']]},belt:{r:'rare',o:[[2,'def','wayfarer'],[4,'hp','wayfarer'],[1,'defP','wayfarer']]}};
 const RL_SIDE={
  miller:{n:'The Miller’s Secret',d:['Bram dropped something on his way out of the Old Windmill. Look for footprints there.','Follow the footprints around the windmill.'],at:'g3',rw:{xp:60,gold:900},flag:'tools',item:'Bram’s old tools (axe, pick and basket)'},
- fold:{n:'Wolf in the Fold',d:['Hazel says one of her sheep is not a sheep. Visit the fold by Sprout Grove and find it.'],at:'g4',rw:{xp:60,gold:700},pick:'belt'}};
+ fold:{n:'Wolf in the Fold',d:['Hazel says one of her sheep is not a sheep. Visit the fold by Gale Hollow and find it.'],at:'g4',rw:{xp:60,gold:700},pick:'belt'}};
 const RL_PRINTS=[[318,1034],[299,1026],[298,1043],[305,1059],[296,1074]];   // footprints on the map, the last one is the cellar. They keep outside the wall of Meadow Path (check: storyspots.js)
 
 /* ---------- scenes ---------- */
@@ -267,10 +267,11 @@ function rlSpots(p){const st=rlSt(p),t=rlTut(p),out=[],add=(id,xy,kind,o)=>out.p
   RL_SPOTS.forEach(f=>f(p,st,add,mon));
   for(const q of out)if(q.kind==='npc'){q.mark=rlSignOf(p,q);q.hot=q.mark==='!'||q.mark==='?'}
   return out}
-const RL_FOLD=[520,1080],rlFoldWolf=()=>Math.floor(rlSeed('fold'+ui.sId)()*5);
+const RL_FOLD=[564,969],   // on open grass, 7 m clear of the roads and of the race
+  rlFoldWolf=()=>Math.floor(rlSeed('fold'+ui.sId)()*5);
 RL_SAYS.odette=p=>rlTut(p)?rlNext(p).d:rlOdette(p);
 // Hazel in the village, and at her fold while the wolf is in it
-RL_SAYS['free-farmer']=RL_SAYS.hazel=p=>rlSideOpen(p,'fold')?'One of my sheep is not a sheep. Come to my fold by Sprout Grove, stop next to the one you mean, and tell me.':'It is good to be home.';
+RL_SAYS['free-farmer']=RL_SAYS.hazel=p=>rlSideOpen(p,'fold')?'One of my sheep is not a sheep. Come to my fold, stop next to the one you mean, and tell me.':'It is good to be home.';
 // what she says about herself or the roads is a line of the story, so it has her voice; after the ending she says what color she is
 RL_SAYS.dot=RL_SAYS.inkling=(p,st)=>{const E=RL_ENDINGS[(st.flags||{}).end];return E?E.dot:rlTut(p)?RL_TALK.back[1][1]:RL_TALK.open[2][1]};
 RL_SAYS['free-miller']=()=>'My windmill is turning again, thanks to you.';
