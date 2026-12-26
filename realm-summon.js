@@ -28,8 +28,8 @@ function rlSumFit(key,who,n=0){const u=document.getElementById('rlu-'+key),cv=u&
 addEventListener('resize',()=>{for(const k of['sumF','pull']){const u=document.getElementById('rlu-'+k);if(u)rlSumFit(k,u.dataset.who,9)}});
 
 /* ---------- the window ---------- */
-// the chance of every rarity in percent, the best one first
-function rlSumOdds(R){const L=[5,4,3,2,1].filter(r=>+R[r]>0),tot=L.reduce((a,r)=>a+(+R[r]),0);
+// the chance of every rarity in percent, from one star up (Albert, Dec 26, 2026)
+function rlSumOdds(R){const L=[1,2,3,4,5].filter(r=>+R[r]>0),tot=L.reduce((a,r)=>a+(+R[r]),0);
   return L.map(r=>{const v=R[r]/tot*100;return[r,v<10?Math.round(v*10)/10:Math.round(v)]})}
 // what a stone brings, in words
 const rlStoneSay=k=>{const r=RL_STONES[k].r;return r===1?'Any rarity':r>=5?`Always ${r===5?'legendary':'mythical'}`:`${RL_RAR[r][0]} or higher`};
