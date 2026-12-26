@@ -992,7 +992,7 @@ function stepHomes(dt=0){let now=null,built=0;const sight=Math.min(150,scene.fog
   if(now!==indoors){if(indoors)showFloor(indoors,0);indoors=now}
   clearView(dt);
   for(const o of homes)if(o.far)o.far.visible=o.open>0&&!o.room.visible;   // the grass never shows through a door
-  me.fl=indoors?floorAt(indoors.q,me.x,me.z,me.fl):pieces.lift(me.x,me.z);if(indoors)showFloor(indoors,Math.floor((me.fl+.15)/STOREY))}   // the floor above comes on the last step: before that it would hide who climbs
+  me.fl=indoors?floorAt(indoors.q,me.x,me.z,me.fl):finds.climb(pieces.lift(me.x,me.z));if(indoors)showFloor(indoors,Math.floor((me.fl+.15)/STOREY))}   // the floor above comes on the last step: before that it would hide who climbs
 /* The camera never looks out of the inside of a house. A house a few steps behind the student (across the street from a door) stops the camera in front of it.
    One right behind them, such as their own when they turn around at its door, leaves no room for that: it fades away while it stands in the view, as it does when they go in.
    Beside a wall the camera moves a step out from under the roof, and a step aside or closer where a neighbor's roof would fill the picture (freeView). */
@@ -1428,8 +1428,8 @@ if(PADS.some(P=>P.n.t==='town'&&Math.hypot(P.x-me.x,P.z-me.z)<40))for(const k of
 // a slow computer makes the drawing programs of all lands behind the first loading picture (realm-warm.js). Asked for before the land is built, so the graphics card makes them meanwhile
 const warm=makeWarm({renderer,camera,scene,me,seeThrough,tiled,cutMat,campMats:campMats({THREE,tiled,seeThrough,NEAR_CAMP}),houses:map=>[...new Set(VILLAGE.map(q=>q.k))].map(k=>{const was=houseMats[k];delete houseMats[k];const m=houseMat(k,{map});if(was)houseMats[k]=was;else delete houseMats[k];return m})});
 if(light)warm.start(12);
-// landmarks with a view, six puzzles, small scenes, the captain's chest, a runaway light, a lost name, a frozen chest and the footsteps to them, in the first six lands: realm-finds.js
-const finds=makeFinds({pace:PACE.walk,THREE,scene,camera,me,mat,prop,partOf,propMat,makeFire,heightAt,lean,solidB,solidC,chestModel,ROADS,W2,B,open:(x,z)=>sampleLand(...M2(x,z))>.55&&!inVillage(x,z)&&!camps.clear(x,z),shrine:(x,z)=>PADS.some(P=>P.n.t==='boss'&&Math.hypot(P.x-x,P.z-z)<13),data:()=>D,later:(x,z,go)=>farTowns.push({x,z,go}),room:(x,z,r)=>FOOT.push([x,z,r]),say:(t,ms)=>say(t,ms),hold:v=>{hold=v},hear:(k,n)=>sound.hit(k,true,n)});
+// landmarks with a view, six puzzles, small scenes, the captain's chest, a runaway light, a lost name, a frozen chest, steps nobody can see and the footsteps to them, in the first six lands: realm-finds.js
+const finds=makeFinds({pace:PACE.walk,THREE,scene,camera,me,mat,prop,partOf,propMat,makeFire,heightAt,lean,solidB,solidC,chestModel,ROADS,W2,B,open:(x,z)=>sampleLand(...M2(x,z))>.55&&!inVillage(x,z)&&!camps.clear(x,z),shrine:(x,z)=>PADS.some(P=>P.n.t==='boss'&&Math.hypot(P.x-x,P.z-z)<13),data:()=>D,later:(x,z,go)=>farTowns.push({x,z,go}),room:(x,z,r)=>FOOT.push([x,z,r]),say:(t,ms)=>say(t,ms),hold:v=>{hold=v},busy:still,hear:(k,n)=>sound.hit(k,true,n)});
 // the camps of the lantern people: realm-campfolk.js
 const lamps=makeCampfolk({THREE,scene,me,prop,propMat,seeThrough,makeFire,heightAt,lean,solidC,dropSolid,figure,enemyModel,modelAnim,modelTurn,seed,hidden,B,data:()=>D,now:()=>allClock(),lv:regionLv,room:(x,z,r)=>FOOT.push([x,z,r]),sit:yaw=>{sitAt=yaw;playEmote('sit')},
   toRoad(x,z){let b=0,d=1e9;for(let i=0;i<24;i++){const a=i*Math.PI/12,l=roadDist(x+Math.sin(a)*6,z+Math.cos(a)*6);if(l<d){d=l;b=a}}return b}});
@@ -1480,7 +1480,7 @@ const workers=makeWorkers({scene,me,camera,folk,kit:gather.kit,prop,partOf,looks
   away:(x,z)=>bossWay(x,z)||lamps.at(x,z,.3)||CAMPS.some(c=>Math.hypot(c.x-x,c.z-z)<c.r+3)});
 // the student's own mount (realm-ride.js). It stays out of houses and labyrinths, and the student gets off to gather and to carry something
 me.up=()=>me.fl+me.jy;
-const ride=makeRide({scene,me,heightAt,air:()=>me.jy,tall:TALL,body:()=>me.g&&me.g.userData.model&&me.g.userData.model.piv,room:(x,z)=>{const q=pushOut(x,z,BODY,me.fl);return walkable(x,z)&&!!q&&Math.hypot(q[0]-x,q[1]-z)<.05},shift(dx,dz){const x=me.x+dx,z=me.z+dz;if(walkable(x,z)&&pushOut(x,z,BODY,me.fl)){me.x=x;me.z=z}},may:()=>!busy&&!(gather&&gather.on)&&!maze.on&&!indoors&&!camps.heavy,never:()=>maze.on||!!indoors,say:t=>say(t),told:k=>B.ride&&B.ride(k)});
+const ride=makeRide({scene,me,heightAt,air:()=>me.jy,tall:TALL,body:()=>me.g&&me.g.userData.model&&me.g.userData.model.piv,room:(x,z)=>{const q=pushOut(x,z,BODY,me.fl);return walkable(x,z)&&!!q&&Math.hypot(q[0]-x,q[1]-z)<.05},shift(dx,dz){const x=me.x+dx,z=me.z+dz;if(walkable(x,z)&&pushOut(x,z,BODY,me.fl)){me.x=x;me.z=z}},may:()=>!busy&&!(gather&&gather.on)&&!maze.on&&!indoors&&!finds.up&&!camps.heavy,never:()=>maze.on||!!indoors,say:t=>say(t),told:k=>B.ride&&B.ride(k)});
 function rideOwn(){const k=D.me.mount||null;ride.own(k);document.body.classList.toggle('rider',!!k);document.getElementById('kride').hidden=!k}rideOwn();
 // races through rings of light, one in every land (realm-racing.js)
 const race=makeRace({THREE,scene,me,heightAt,pushOut,get works(){return gather.things},chests:PADS.filter(P=>P.n.t==='chest'),labelTex,shy,ride,person,others:()=>friends?friends.crowd.all.values():[],myId:()=>B.live&&B.live.id?B.live.id():'',racers:()=>friends?friends.racing():[],clock:()=>B.live&&B.live.clock?B.live.clock():Date.now(),saying:()=>document.getElementById('msg').classList.contains('on'),data:()=>D,raced:(r,ms,k)=>B.raced?B.raced(r,ms,k):'',say:(t,ms)=>say(t,ms),hold:v=>{hold=v},get camYaw(){return camYaw},set camYaw(v){camYaw=v}});
@@ -1655,7 +1655,7 @@ function step(dt,now){
   else if(now<jumpT&&!still()&&!(roam&&roam.down)){me.dip=CROUCH;jumpT=0;knees.down();if(friends)friends.emote('jump',me)}
   if(!me.jy&&now>=jumpT&&jumpT)jumpT=0;
   const spd=Math.hypot(me.vx,me.vz);
-  me.walk+=spd*dt*1.5;const y=heightAt(me.x,me.z)+me.fl,U=me.g.userData,sw=Math.min(1,spd/5);
+  me.walk+=spd*dt*1.5;let y=heightAt(me.x,me.z)+me.fl;const U=me.g.userData,sw=Math.min(1,spd/5);
   const wants=!au&&il>.1&&!still();turnTo(me,wants?Math.atan2(wx,wz):au&&spd>.4?Math.atan2(me.vx,me.vz):faceTurn.want,dt,ride.up>.3?RIDE:TURN);leanTo(me,spd,dt);
   // in the air the student's circle stays on the ground and gets a little smaller
   if(U.sh){U.sh.position.y=.04-me.jy;U.sh.scale.setScalar(1-Math.min(.35,me.jy*.25))}
@@ -1766,6 +1766,7 @@ function step(dt,now){
   // save where they are now and then
   if(now-saveT>8000&&spd>.1&&!maze.on){saveT=now;B.savePos(...M2(me.x,me.z))}
   // camera follows, keys Q and E turn it
+  y=finds.eye(y,dt);
   if(camGo!=null){const d=Math.atan2(Math.sin(camGo-camYaw),Math.cos(camGo-camYaw));if(drag||keys.KeyQ||keys.KeyE||!maze.on||Math.abs(d)<.01)camGo=null;else camYaw+=d*Math.min(1,dt*4)}
   if(keys.KeyQ)camYaw+=dt*1.8;if(keys.KeyE)camYaw-=dt*1.8;
   {const a=maze.aim;if(a)aimAt=a;aimK=maze.on?aimK+((a?1:0)-aimK)*Math.min(1,dt*4):0}const ax=lerp(me.x,aimAt[0],aimK),az=lerp(me.z,aimAt[1],aimK);
@@ -1782,7 +1783,7 @@ function step(dt,now){
 const ROUND={lamp:.45,column:.95,crystal:.8,shelf:1.1,lava:-1};   // how wide, where the usual rule (a tree's crown, a rock's foot) doesn't fit
 const rounds=makeRounds({scene,me,heightAt,
   things(add){const R=42;for(const o of homes)if(Math.hypot(o.q.x-me.x,o.q.z-me.z)<R+12){const H=HOUSES[o.q.k],s=o.q.s*1.5;add(o.q.x,o.q.z,H.out[0]*s,H.out[1]*s,o.q.rot)}
-    for(const g of chests){const e=g.matrixWorld.elements;if(g.visible&&!g.userData.gone&&g.parent&&g.parent.visible&&Math.hypot(e[12]-me.x,e[14]-me.z)<R)add(e[12],e[14],.95)}
+    for(const g of chests){const e=g.matrixWorld.elements;if(g.visible&&!g.userData.gone&&!g.userData.high&&g.parent&&g.parent.visible&&Math.hypot(e[12]-me.x,e[14]-me.z)<R)add(e[12],e[14],.95)}
     for(const g of groves){const T=TREES[g.k],k=ROUND[g.k]||(T.ore||T.plain||!T.w?Math.max(T.w*1.25,T.s*.34):T.s*.36);if(k>0)for(const q of g.sq)if(Math.abs(q.x-me.x)<R+Q/2&&Math.abs(q.z-me.z)<R+Q/2)for(const t of q.list)if(!t.hid&&Math.hypot(t[0]-me.x,t[2]-me.z)<R)add(t[0],t[2],k*t[3])}}});
 let stood=0;const still0=now=>{if(me.vx||me.vz||drag||keys.KeyQ||keys.KeyE||!stood)stood=now;return now-stood>1500};   // has the student stood still for a while?
 let mapped=false;   // the map shows what is too far away to see on foot

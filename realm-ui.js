@@ -267,7 +267,14 @@ const RL_FINDS={
   'b1-s':{t:'An ember under the snow',ember:1,d:'It is still warm after all this time! Somebody buried it here so that the wind could not blow it out.',rw:{gold:600,gems:3}},
   'b2-s':{t:'An ember behind the shrine',ember:1,d:'Ooh, that is nice and warm. Can we keep it? No? Oh, right, the chest.',rw:{gold:600,gems:3}},
   'b3-s':{t:'An ember by the sea',ember:1,d:'So much snow, and right in the middle of it something that never gave up!',rw:{gold:600,gems:3}},
-  'ch-s':{t:'The frozen chest',d:'Three small fires, and even the oldest ice lets go. Leave them in the bowl. Somebody else will be cold tonight.',note:()=>rlEmbersTold(),rw:{gold:6000,gems:20,find:['s']}}};
+  'ch-s':{t:'The frozen chest',d:'Three small fires, and even the oldest ice lets go. Leave them in the bowl. Somebody else will be cold tonight.',note:()=>rlEmbersTold(),rw:{gold:6000,gems:20,find:['s']}},
+  // the chests at the top of the steps that nobody can see: opened once, and then the steps are gone
+  'up-g':{t:'A chest in the air',d:'I saw you walk up into the sky! There was nothing under your shoes. Do it again! Oh, the steps are gone.',rw:{gold:800,gems:10}},
+  'up-e':{t:'The chest over the ashes',d:'Six steps made of nothing, and you trusted every one. I kept my eyes shut the whole time!',rw:{gold:3200,gems:15}},
+  'up-t':{t:'The chest over the coast',d:'Even the gulls looked confused. They have to flap to get up here, you know!',rw:{gold:3600,gems:15,find:['t']}},
+  'up-l':{t:'The chest in the light',d:'In a land full of light, somebody hid a whole staircase. And you climbed it one jump at a time!',rw:{gold:5000,gems:15,find:['l']}},
+  'up-d':{t:'The chest over the mist',d:'Somebody forgot these steps so hard that they turned invisible. Your feet remembered them anyway!',rw:{gold:5000,gems:15,find:['d']}},
+  'up-s':{t:'The chest above the snow',d:'Ten steps, higher than the pines! I counted them, and then I stopped looking down. The wind says you earned this.',rw:{gold:6000,gems:15,find:['s']}}};
 // where the embers of Frostfall lie, for the stone beside the frozen chest
 const RL_EMBERS={'b1-s':'on the west shore, between the Aurora Shrine and Frostgate Pass','b2-s':'in the trees behind the Aurora Shrine, near the northwest shore','b3-s':'on the east shore, south of Howling Ridge'};
 const rlEmbersTold=()=>{const F=P_().finds||{},L=Object.keys(RL_EMBERS).filter(k=>!F[k]);return L.length?'Only three embers melt this ice. They lie under the snow, and no footprints lead to them. Dot feels it when you come close. '+(L.length<3?'Still missing: ':'')+L.map((k,i)=>(i||L.length<3?'one ':'One lies ')+RL_EMBERS[k]).join('; ')+'.':'All three embers burn in the bowl, and the ice is gone.'};
