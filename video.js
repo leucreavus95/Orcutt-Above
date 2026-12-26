@@ -94,7 +94,8 @@ function sVideos(s){
     <button class="btn" data-a="vidsClose">Back to games</button></div>`;
   let tools='';
   if(c.mode==='search'){
-    tools=`<form class="vd-search" data-c="vdGo"><input type="search" id="vd-q" placeholder="Search YouTube" value="${esc(VD.q)}" aria-label="Search YouTube" ${sleft<=0?'disabled':''}>
+    const box=document.getElementById('vd-q');   // words that are typed but not searched yet stay in the box
+    tools=`<form class="vd-search" data-c="vdGo"><input type="search" id="vd-q" placeholder="Search YouTube" value="${esc(box?box.value:VD.q)}" aria-label="Search YouTube" ${sleft<=0?'disabled':''}>
       <button class="btn pri" type="submit" ${sleft<=0||VD.busy?'disabled':''}>${VD.busy?'Searching…':'Search'}</button></form>
       <p class="muted">${sleft===Infinity?'':sleft>0?`${sleft} searches left today.`:'No searches left today.'}</p>`;
   }
@@ -310,6 +311,7 @@ const VIDEO_ACTIONS={
     let item={id,title:id,ch:''};
     try{const got=await vdLookup([id]);if(got[0])item=got[0]}catch(e){toast(c.key?vdErrText(e):'Added. With a YouTube key it would also show its name and length.')}
     state.settings.video={...vdCfg(),list:[...(c.list||[]),item]};
+    const box=document.getElementById('vd-add');if(box&&box.value.trim()===raw)box.value='';
     save();render();
   },
   vdDel(d){
@@ -323,6 +325,7 @@ const VIDEO_CHANGE={
     if(!state.settings.video)state.settings.video={};
     const k=el.dataset.k,t=el.dataset.t;
     const v=t==='bool'?el.checked:t==='int'?Math.max(0,parseInt(el.value,10)||0):el.value.trim();
+    if(t==='int')el.value=v;
     state.settings.video[k]=v;save();
     if(t!=='int')render();
   },

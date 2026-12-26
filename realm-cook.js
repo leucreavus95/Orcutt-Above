@@ -6,7 +6,7 @@
    the meal out, and the site says what it does (B.served).
    It has the same shape as the crafting scene in realm-forge.js.
    ============================================================ */
-import {makeFire} from './realm-fire.js?v=202612261155';
+import {makeFire} from './realm-fire.js?v=202612261153';
 import * as THREE from './three.module.min.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),soft=(a,b,v)=>ease(clamp((v-a)/(b-a),0,1));
 const FIRST=1.1,LOOP=1.5,GOOD=[-.26,.14],LEAD=.85,LAY=1.35,LIFT=1.5,NEED=3;   // one stir is one turn around the pot
@@ -108,7 +108,7 @@ export function makeCook(A,K){
       U.soup.material.color.copy(U.base).lerp(new THREE.Color(f.o.c).multiplyScalar(.85),f.mix);U.soup.position.y=POT+Math.sin(now*6)*.003;
       const stirs=(f.st==='work'||f.st==='ask')&&w>.5;ladle.visible=stirs;
       if(stirs){const h=r.fist('Right'),a=f.a||0,fw=V(Math.sin(f.spot.yaw),0,Math.cos(f.spot.yaw)),rt=V(-fw.z,0,fw.x),tip=f.at.clone().addScaledVector(rt,Math.sin(a)*.1).addScaledVector(fw,Math.cos(a)*.09).add(V(0,-.035,0)),d=h.clone().sub(tip),l=d.length();
-        ladle.position.copy(tip);ladle.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());ladle.children[0].scale.y=l+.12}
+        ladle.position.copy(tip);ladle.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());ladle.children[0].scale.y=l+.015}   // the handle ends inside the fist: longer goes through the wrist
       if(f.st==='lift'||f.st==='show'){const L1=r.fist('Left'),R1=r.fist('Right'),u=f.st==='show'?1:soft(.05,.75,f.t),two=f.dish.length>1;
         f.dish.forEach((d,i)=>{const h=two?(i?R1:L1).clone():L1.clone().add(R1).multiplyScalar(.5);h.y+=.07;const out=V(Math.sin(f.spot.yaw),0,Math.cos(f.spot.yaw)).multiplyScalar(.05);d.position.lerpVectors(f.at,h.add(out),u);d.scale.setScalar(Math.max(.01,u*(two?.95:1.25)));
           d.rotation.set(-.42*u,me.yaw,0,'YXZ');d.rotation.x=.42*u*-1});

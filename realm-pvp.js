@@ -130,7 +130,7 @@ function rlPvEnd(c,m){const b=rlUI().b,p=P_(),s=S(ui.sId),a=rlArena(s.id);c.done
     if(!p.pvp||p.pvp.d!==rlDay())p.pvp={d:rlDay(),n:0};if(p.pvp.n<PV.paid&&m.why!=='idle'&&m.why!=='quiet'||won&&p.pvp.n<PV.paid){p.pvp.n++;const r=won?PV.win:PV.lose;items=rlReward(p,{...won&&!p.pvp.w&&{stones:1},...r});if(won)p.pvp.w=1}
     if(won)rlQ(p,'arena',{})}
   if(typeof rlSfxEnd==='function'&&w!=null)rlSfxEnd(won);b.math=null;b.phase='go';b.pick=null;b.actor=null;b.res={won,items,xp:{},ups:{},...d!=null?{arenaD:d,rating:a.live.r}:{},pv:{w,why,none:w!=null&&!items.length}};
-  rlArenaSign(s);save();rlSave(s.id);rlbSync();rlbPanel();const q=document.querySelector('.rlb-top [data-a="rlbQuit"]');if(q)q.textContent='Leave'}
+  rlArenaSign(s);save();flush();rlSave(s.id);rlbSync();rlbPanel();const q=document.querySelector('.rlb-top [data-a="rlbQuit"]');if(q)q.textContent='Leave'}
 const _rlbResultPv=rlbResult;rlbResult=function(b){if(!b.pv)return _rlbResultPv(b);const r=b.res,box=document.createElement('div');box.innerHTML=_rlbResultPv({...b,ctx:{...b.ctx,node:null}});const o=box.querySelector('.rlb-res'),h=o.querySelector('h2');
   if(r.pv.w==null){h.textContent='Match called off';h.className='';h.nextElementSibling?.remove()}else if(r.pv.w===.5){h.textContent='Draw';h.className=''}
   if(r.pv.none){const L=o.querySelector('.rl-ritems');if(L)L.outerHTML=`<p class="muted">Rewards come from your first ${PV.paid} matches of the day.</p>`}

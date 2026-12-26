@@ -98,7 +98,7 @@ function rlCallOver(){rlScene('open',{end:()=>{rlUI().v='quests';render()}})}
 // who gets the tome: the new one, or the best of a full team that was kept as it is
 const rlCallWho=(p,q)=>p.team.includes(q.id)||p.team.length<4||!q.room?q.id:p.team.slice().sort((a,b)=>RL_H[b].r-RL_H[a].r)[0];
 const rlCallStep=(p,q)=>!q.id?'call':!q.nu?'':!p.team.includes(q.id)&&(p.team.length<4||!q.room)?'team':!q.tome&&p.tomes>0&&p.heroes[rlCallWho(p,q)].lv<rlMaxLv(rlCallWho(p,q))?'tome':'';
-const _rlSummonL=rlSummon;rlSummon=function(p,n,rates){const q=rlCallQ(p),first=!!q&&!q.id,out=_rlSummonL(p,n,rates,first);if(first){q.id=out[0].id;q.nu=out[0].note==='new'?1:0}return out};
+const _rlSummonL=rlSummon;rlSummon=function(p,n,rates,fresh,same){const q=rlCallQ(p),first=!!q&&!q.id,out=_rlSummonL(p,n,rates,fresh||first,same);if(first){q.id=out[0].id;q.nu=out[0].note==='new'?1:0}return out};
 const _rlUseTomeL=rlUseTome;rlUseTome=function(p,id){const r=_rlUseTomeL(p,id),q=rlCallQ(p);if(q&&q.id)q.tome=1;return r};
 function rlCallCheck(p){const q=p&&rlCallQ(p);if(!q||rlCallStep(p,q))return;q.done=1;rlCallOver();rlSave(ui.sId);rlTeachShow()}
 const _rlMenuCloseC=rlMenuClose;rlMenuClose=function(){_rlMenuCloseC();rlCallCheck(P_())};

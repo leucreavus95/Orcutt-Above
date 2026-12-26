@@ -94,7 +94,10 @@ function tVoice(){
      <li>"Remove 1 point from Chris for disrupting class"</li><li>"Give Mia and Jacob 2 points for helping"</li>
      <li>"Take a point from table 5"</li><li>"Give everyone 1 point for working hard"</li></ul></details></div>`;
 }
+// the next name that fits more than one student
+function vNext(p){const[u,...rest]=p.rest||[];VOICE.pick=u?{...p,word:u.word,choices:u.choices,rest}:null}
 function vRun(text){
+  const box=document.getElementById('v-txt');if(box)box.value='';
   VOICE.err='';VOICE.pick=null;VOICE.heard=text;
   const c=vClass();if(!c){VOICE.err='Add a class first.';return render()}
   const pool=tPool(c).map(s=>({id:s.id,name:s.name}));
@@ -103,7 +106,7 @@ function vRun(text){
   if(r.kind==='table'){c.tpts[r.pod]+=r.pts;save();
     vLog({kind:'table',cls:c.hr?'hr':c.id,pod:r.pod,pts:r.pts,label:r.label,who:'Table '+(r.pod+1)});vBuzz(true);return render()}
   if(r.ids.length)vGive(r.ids,r.pts,r.label,r.all?'Everyone in '+c.name:null);
-  if(r.unsure&&r.unsure.length){const u=r.unsure[0];VOICE.pick={word:u.word,choices:u.choices,pts:r.pts,label:r.label}}
+  if(r.unsure&&r.unsure.length){const u=r.unsure[0];VOICE.pick={word:u.word,choices:u.choices,pts:r.pts,label:r.label,rest:r.unsure.slice(1)}}
   vBuzz(true);render();
 }
 function vGive(ids,pts,label,whoLabel){
@@ -126,8 +129,8 @@ function vListen(){
 }
 const VOICE_ACTIONS={
   vMic(){vListen()},
-  vPick(d){const p=VOICE.pick;if(!p)return;VOICE.pick=null;vGive([d.v],p.pts,p.label);render()},
-  vPickNo(){VOICE.pick=null;render()},
+  vPick(d){const p=VOICE.pick;if(!p)return;vGive([d.v],p.pts,p.label);vNext(p);render()},
+  vPickNo(){if(VOICE.pick)vNext(VOICE.pick);render()},
   vUndo(d){const x=VOICE.done.find(y=>y.id===d.v);if(!x||x.undone)return;
     if(x.kind==='table'){const c=x.cls==='hr'?tblHR():tbl(C(x.cls));if(c){c.tpts[x.pod]-=x.pts;save()}}
     else undoGroup(x.g);
