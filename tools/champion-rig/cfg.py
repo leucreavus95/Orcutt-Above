@@ -154,3 +154,9 @@ C['sable3']['relab']=[("is_('padL padR')&(y>.585)&(az<.118)&(R>B*.8)&(B>G*1.35)"
 C['sable3'].update(uc=(17,16,19),skin=dict(col=(17,16,19)),padlid=(17,16,19))
 C['sable3']['relab']=[("is_('padL padR')&(y>.585)&(az<.118)&(R>B*.8)&(B>G*1.35)",'cape'),("is_('padL padR')&(y>.605)&(az<.108+(y-.60)*.6)",'head'),("is_('cape')&(x>-.150)&(y>.450)&(y<.585)&((az>.168)|((az>.150)&(x>-.125)&(y<.54)&(R+G+B>150))|((az>.098)&(y>.535)&(x>-.138)&(B<G*1.35)))",'pad*')]
 C['sable3']['relab'][2]=("is_('cape')&(x>-.150)&(y>.470)&(y<.590)&((az>.168)|((az>.118)&(y>.540)&(x>-.135))|((az>.090)&(y>.540)&(R>B*1.25)&(R+G+B>150)))",'pad*')
+C['bruna3'].update(sleeve=(.034,.043,(34,52,28)),cuffloft=1)
+C['bruna3']['knee']=dict(z=.165,w=.062,y=(.095,.238),x=.02,col=(44,38,32),cut=(.098,.30),kx=.062);C['rowan3']['knee']=dict(z=.133,w=.050,y=(.165,.310),x=.095,col=(20,26,38),cut=(.165,.36),kx=.10)
+C['bruna3']['relab'].append(("is_('skirt')&(z>-.105)&(z<.114)&(x>.086+(.38-y)*.12)&(y<.375)",'flap'))
+for k_ in('bruna3','rowan3'):C[k_].setdefault('G',{})['kb']=(-.065,.065)
+C['rowan3']['knee'].update(tight=(.31,.42))
+C['bruna3']['knee'].update(nocloth=1)

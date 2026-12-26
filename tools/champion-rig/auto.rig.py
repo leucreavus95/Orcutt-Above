@@ -112,6 +112,13 @@ def sleeve(r0,r1,col,to=.30):# an upper arm of plain cloth inside the plates, fr
             w=np.zeros(nj);w[I('Spine02')]=(1-a)*(1-b);w[I(s+'_Upperarm')]=a*(1-b);w[I(s+'_Forearm')]=b;row=[]
             for i in range(NA_):q=2*np.pi*i/NA_;o9=np.cos(q)*u+np.sin(q)*v;row.append(add(p+o9*r,np.array([20+i*8,y0+8.])/Sz,un(o9-d1*max(0,(A_-p)@d1)/r0),w))
             rows.append(row)
+        if c0_.get('cuffloft'):# the last rings run onto the cuff's own rim, so a straight arm shows no gap between sleeve and bracer
+            Lc=max((q for q in loops if K[np.bincount(nodeL[q]).argmax()]=='cuff'+s and np.linalg.norm(X[q].mean(0)-E_)<.09),key=len);rp=X[Lc];rc=rp.mean(0);u=un(e3-d2*(e3@d2));v=np.cross(d2,u);an=np.arctan2((rp-rc)@v,(rp-rc)@u);del rows[-2:];last=np.array([np_[i] for i in rows[-1]]);lw=np.array([vw[i] for i in rows[-1]]);wf_=np.eye(nj)[I(s+'_Forearm')]
+            rim=[];
+            for i in range(NA_):w9=np.exp(-((an-2*np.pi*i/NA_+np.pi)%(2*np.pi)-np.pi)**2/.12**2/2)+1e-12;p=(w9@rp)/w9.sum();rim.append(rc+(p-rc)*.955+d2*.008)
+            rim=np.array(rim);print('sleeve onto the rim',s,np.linalg.norm(rim-last,axis=1).round(3).tolist())
+            for t in(.25,.5,.75,1.):
+                q9=last+(rim-last)*t;c9=q9.mean(0);rows.append([add(q9[i],np.array([20+i*8,y0+8.])/Sz,un(q9[i]-c9),lw[i]*(1-t)**1.5+wf_*(1-(1-t)**1.5)) for i in range(NA_)])
         for a,b in zip(rows,rows[1:]):
             for i in range(NA_):j=(i+1)%NA_;ex.extend([[a[i],a[j],b[j]],[a[i],b[j],b[i]]])
     ky=Sz/T2.shape[0]
