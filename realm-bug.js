@@ -11,7 +11,7 @@
    "Approve fix and thank" puts a letter with RLBUG.prize in the student's mail (bugMail on the student's record, rlBugMail()).
    Reports are not part of the backups: their pictures are large and nobody needs them back.
    ================================================================ */
-const RLBUG={on:false,busy:false,list:null,load:false,err:'',errs:[],local:[],most:20,prize:{blues:1}};
+const RLBUG={on:false,busy:false,list:null,load:false,err:'',errs:[],local:[],most:20,prize:{rares:1}};
 addEventListener('error',e=>{if(e.message)RLBUG.errs=[...RLBUG.errs,`${e.message} (${String(e.filename||'').split('/').pop().split('?')[0]}:${e.lineno})`.slice(0,160)].slice(-4)});
 
 /* ---------- a picture of the screen ----------
