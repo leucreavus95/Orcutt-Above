@@ -76,6 +76,10 @@ const blobG=new THREE.PlaneGeometry(.95,.95).rotateX(-Math.PI/2);
 export function nameTag(text,mine){const c=document.createElement('canvas'),x=c.getContext('2d');c.width=256;c.height=64;x.font='700 30px system-ui,sans-serif';const w=Math.min(250,x.measureText(text).width+34);
   x.fillStyle=mine?'rgba(255,210,63,.94)':'rgba(16,24,38,.78)';x.beginPath();x.roundRect((256-w)/2,8,w,48,24);x.fill();x.fillStyle=mine?'#1c1604':'#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(text,128,33,226);
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false}));s.scale.set(1.7,.425,1);s.center.set(.5,0);s.userData.part=w/256;s.renderOrder=20;return s}   // after the light and shade of a room, which would turn the letters gray
+// over the name of a classmate who runs from a pack that only they can see. One picture for all of them
+let chasedT=null;const chaseTag=()=>{if(!chasedT){const c=document.createElement('canvas'),x=c.getContext('2d');c.width=256;c.height=64;x.fillStyle='rgba(196,32,28,.95)';x.beginPath();x.roundRect(10,8,236,48,24);x.fill();x.fillStyle='#fff';x.textBaseline='middle';x.textAlign='center';
+    x.font='900 40px system-ui,sans-serif';x.fillText('!',34,33);x.font='700 28px system-ui,sans-serif';x.fillText('being chased',138,33,180);chasedT=new THREE.CanvasTexture(c);chasedT.colorSpace=THREE.SRGBColorSpace}
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:chasedT,transparent:true,depthWrite:false}));s.renderOrder=20;return s},OVER=.82;   // OVER: how far above the name, in plates
 // close: how many at most get the full body, the nearest ones. late: how far in the past the others are shown when the connection is good, step: the usual time between two messages (seconds)
 const LONGEST=2.6,SPARE=.15,TELE=16;   // never further in the past than this; what stays in hand when the slowest message comes; faster than this (metres a second) nobody moves, so it was a jump to another place
 export function makeCrowd({scene,heightAt,camera,late=.33,step:usual=.2,close=99}){
@@ -112,7 +116,7 @@ export function makeCrowd({scene,heightAt,camera,late=.33,step:usual=.2,close=99
     if(v&&!o.plain&&!o.worn&&o.look&&o.look.extra&&BACKWEAR.includes(o.look.extra.m)){o.worn={near:o.near.geometry,far:o.far.geometry};
       const l=o.look;lightBody({...l,extra:null}).then(b=>{if(all.get(o.id)===o&&o.look===l){o.plain=b;put()}else shed(b)}).catch(e=>console.warn('Classmate',o.name,e))}else put()}
   const shed=b=>{if(b&&b.own){b.near.dispose();b.far.dispose();b.face.dispose()}};
-  function leave(id){const o=all.get(id);if(!o)return;all.delete(id);scene.remove(o.g);if(o.work)o.work.drop();if(o.saddle)o.saddle.off(true);if(o.ready){if(o.own){const b=o.worn||{near:o.near.geometry,far:o.far.geometry};b.near.dispose();b.far.dispose();o.face.material.map.dispose()}shed(o.plain);o.face.material.dispose();o.tag.material.map.dispose();o.tag.material.dispose();o.near.skeleton.dispose()}}
+  function leave(id){const o=all.get(id);if(!o)return;all.delete(id);scene.remove(o.g);if(o.work)o.work.drop();if(o.saddle)o.saddle.off(true);if(o.ready){if(o.own){const b=o.worn||{near:o.near.geometry,far:o.far.geometry};b.near.dispose();b.far.dispose();o.face.material.map.dispose()}shed(o.plain);o.face.material.dispose();o.tag.material.map.dispose();o.tag.material.dispose();if(o.hunt)o.hunt.material.dispose();o.near.skeleton.dispose()}}
   /* news of someone: where they were at time t (seconds, on the clock of this page), u, how high above the ground, and w, which way they face.
      Everyone is shown a little in the past, so there is nearly always a next message to walk toward. How little depends on their connection and ours:
      need is the longest wait for a message lately. When the next one is late all the same, they slow down and wait, and never jump. */
@@ -144,11 +148,11 @@ export function makeCrowd({scene,heightAt,camera,late=.33,step:usual=.2,close=99
   // half screens; at: the lower edge, high: how high the drawn plate is
   const taken=[],rows=[];
   function names(dt,mine){taken.length=rows.length=0;const P=camera.projectionMatrix.elements;
-    const add=(t,o)=>{t.getWorldPosition(v).applyMatrix4(camera.matrixWorldInverse);const far=-v.z;if(far<.3)return;rows.push({o,t,far,x:v.x*P[0]/far,at:v.y*P[5]/far,half:t.scale.x*(t.userData.part||1)*P[0]/far/2,high:t.scale.y*P[5]/far})};
+    const add=(t,o)=>{t.getWorldPosition(v).applyMatrix4(camera.matrixWorldInverse);const far=-v.z;if(far<.3)return;rows.push({o,t,far,x:v.x*P[0]/far,at:v.y*P[5]/far,half:t.scale.x*(t.userData.part||1)*P[0]/far/2,high:t.scale.y*P[5]/far,rows:o&&o.chased?1+OVER:1})};
     if(mine&&mine.visible)add(mine,null);for(const o of all.values())if(o.ready&&o.g.visible&&o.tag.visible)add(o.tag,o);
     rows.sort((a,b)=>!!a.o-!!b.o||a.far-b.far);
-    for(const r of rows){let at=r.at;for(let i=0;i<taken.length;i++){const q=taken[i];if(Math.abs(q.x-r.x)<q.half+r.half&&at<q.at+q.high*.8&&at+r.high*.8>q.at){at=q.at+q.high*.8;i=-1}}
-      taken.push({x:r.x,half:r.half,at,high:r.high});if(r.o){const to=(at-r.at)/r.high;r.o.lift=(r.o.lift||0)+(to-(r.o.lift||0))*Math.min(1,dt*10);r.t.center.y=-r.o.lift}}}
+    for(const r of rows){let at=r.at;for(let i=0;i<taken.length;i++){const q=taken[i];if(Math.abs(q.x-r.x)<q.half+r.half&&at<q.at+q.high*.8&&at+r.high*r.rows*.8>q.at){at=q.at+q.high*.8;i=-1}}
+      taken.push({x:r.x,half:r.half,at,high:r.high*r.rows});if(r.o){const to=(at-r.at)/r.high;r.o.lift=(r.o.lift||0)+(to-(r.o.lift||0))*Math.min(1,dt*10);r.t.center.y=-r.o.lift;if(r.o.hunt)r.o.hunt.center.y=-r.o.lift-OVER}}}
   let seenAt=null;const stats={near:0,far:0,hidden:0};
   function step(dt,now,me){dt=seenAt===null?dt:Math.max(0,Math.min(.25,now-seenAt));seenAt=now;   // the page's own step is cut short on a slow computer, but the others don't wait for it
     camera.updateMatrixWorld();frustum.setFromProjectionMatrix(M.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));stats.near=stats.far=stats.hidden=0;
@@ -173,7 +177,8 @@ export function makeCrowd({scene,heightAt,camera,late=.33,step:usual=.2,close=99
       const every=dm<20?0:dm<40?.032:.065;if(o.skip<every)continue;const run=o.skip;o.skip=0;if(o.work)o.work.before();if(o.emo)o.emo.before();if(o.saddle)o.saddle.before();if(o.feet)o.feet.off();if(o.air)o.air.off();
       const g=o.saddle?.up>.3?'idle':gaitOf(o.gait,o.spd,o.clips);if(g!==o.gait&&!(o.gaitT>now)){o.gaitT=now+.25;o.gait=g;o.cur=gaitTo(o.cur,o.clips[g],.22)}
       o.cur.timeScale=gaitRate(o.gait,o.spd);o.mx.update(Math.min(run,.2)*(o.jy?.25:1));if(o.jy>0)o.air??=makeAir(o.turn);if(o.air&&!(o.saddle?.up>.05))o.air.pose(Math.min(run,.2),o.jy,o.jv,o.yaw);(o.feet??=makeSteps(o.turn)).pose(Math.min(run,.2),{stop:brakes&&(o.spd>.05||Math.abs(o.tr)>.5||o.gait!=='idle'),rest:o.gait==='idle'&&o.spd<.05&&Math.abs(o.tr)<.1,vx:o.mx0,vz:o.mz0,ground:(x,z)=>heightAt(x,z)+(o.up||0),dip:o.knees?o.knees.dip(run):0,skip:!near||!!(o.work&&o.work.on)||o.jy>0||o.saddle?.up>.05||!!(o.emo&&o.emo.on),tall:TALL});mounted(o,Math.min(run,.2),run>1||!o.met);o.met=true;
-      if(o.emo)o.emo.step(run,o.spd>.8||!!o.mount);o.tag.position.y=1.98+(o.saddle?o.saddle.up*.77:0)-(o.emo?o.emo.sunk*SEAT:0);if(o.work)o.work.step(Math.min(run,.25));o.em=o.emo&&o.emo.on}
+      if(o.emo)o.emo.step(run,o.spd>.8||!!o.mount);o.tag.position.y=1.98+(o.saddle?o.saddle.up*.77:0)-(o.emo?o.emo.sunk*SEAT:0);if(o.chased&&!o.hunt)o.g.add(o.hunt=chaseTag());if(o.hunt&&(o.hunt.visible=!!o.chased&&o.tag.visible)){o.hunt.position.copy(o.tag.position);o.hunt.scale.copy(o.tag.scale);o.hunt.material.opacity=o.tag.material.opacity}
+      if(o.work)o.work.step(Math.min(run,.25));o.em=o.emo&&o.emo.on}
     if(api.names)names(dt,me&&me.tag)}
   // work(o): what plays the work of classmate o (realm-matework.js), or null
   // names: they are left out while the student is at work, where the camera is close
