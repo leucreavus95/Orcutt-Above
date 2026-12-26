@@ -55,7 +55,7 @@ const RL_FX={
   snare:{n:'Snared',c:'#c9a26a',g:'➰',d:'Noosed: cannot gain buffs, and the rope burns it each time it acts'},
   freeze:{n:'Frozen',c:'#9fd8ff',g:'❄',d:'Encased in ice: skips its turns until it thaws'},
   taunt:{n:'Taunted',c:'#e0a83a',g:'⚑',d:'Must aim its single-target attacks at the one who taunted it'},
-  veil:{n:'Veiled',buff:1,c:'#b9a3e0',g:'◐',d:'Phased out: enemies can\'t target or hit it'}
+  veil:{n:'Veiled',buff:1,c:'#b9a3e0',g:'◐',d:'Phased out: enemies can\'t target or hit it while a teammate is still in sight'}
 };
 
 /* ---------- heroes ----------

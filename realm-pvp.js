@@ -33,7 +33,7 @@ function rlPvMatch(T,seed,me){
     // the next champion and what happens at the start of their turn
     next:()=>dice(()=>{const u=rlNextActor(B);return u?{u,...rlTurnStart(B,u)}:null}),
     // one move. i: the skill, t: the target, ok: 1 right, 0 wrong, null no answer, 2 no question
-    move:(u,{i,t,ok})=>dice(()=>{const foe=B.side[1-u.side].filter(x=>x.alive&&!rlHas(x,'veil'));if(!(i>=0)||!rlUsable(u,i)){i=0;ok=null;t=u.sk[0].tg==='a1'?rlCbFoe(B,u):(foe[0]||{}).uid}if(i>0&&ok===2&&rlCfg().mathSkills)ok=null;
+    move:(u,{i,t,ok})=>dice(()=>{const foe=B.side[1-u.side].filter(x=>x.alive&&!rlVeiled(B,x));if(!(i>=0)||!rlUsable(u,i)){i=0;ok=null;t=u.sk[0].tg==='a1'?rlCbFoe(B,u):(foe[0]||{}).uid}if(i>0&&ok===2&&rlCfg().mathSkills)ok=null;
       // wrong or too late: the first skill instead (realm-combo.js), as strong as one without a question, and the next turn comes later
       const miss=i>0&&ok!==1&&ok!==2;if(miss){i=0;t=rlCbFoe(B,u,t)}
       let pw=1,ready=false;if(miss)streak[u.own]=0;else if(ok!==2&&(i>0||ok==null)){B.streak=streak[u.own];pw=rlAnswer(B,u,ok===1);streak[u.own]=B.streak;ready=B.ready;B.streak=0;B.ready=false}

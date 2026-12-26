@@ -73,7 +73,7 @@ const RL_MAIN=[
 const RL_PICKS={gift:{r:'rare',o:[[6,'atk','wayfarer']]},a:{r:'rare',o:[[9,'cr','wayfarer'],[8,'def','wayfarer'],[7,'hp','wayfarer']]},b:{r:'rare',o:[[1,'spd','wayfarer'],[3,'cr','wayfarer'],[5,'hpP','wayfarer']]},c:{r:'rare',o:[[11,'spd','wayfarer'],[8,'def','wayfarer'],[10,'hpP','wayfarer']]},belt:{r:'rare',o:[[2,'def','wayfarer'],[4,'hp','wayfarer'],[1,'defP','wayfarer']]}};
 const RL_SIDE={
  miller:{n:'The Miller’s Secret',d:['Bram dropped something on his way out of the Old Windmill. Look for footprints there.','Follow the footprints around the windmill.'],at:'g3',rw:{xp:60,gold:900},flag:'tools',item:'Bram’s old tools (axe, pick and basket)'},
- fold:{n:'Wolf in the Fold',d:['Hazel says one of her sheep is not a sheep. Visit the fold by Sprout Grove and find it.'],at:'g4',rw:{xp:60,gold:700},pick:'belt'}};
+ fold:{n:'Wolf in the Fold',d:['Hazel says one of her sheep is not a sheep. Visit the fold by Gale Hollow and find it.'],at:'g4',rw:{xp:60,gold:700},pick:'belt'}};
 const RL_PRINTS=[[318,1034],[299,1026],[298,1043],[305,1059],[296,1074]];   // footprints on the map, the last one is the cellar. They keep outside the wall of Meadow Path (check: storyspots.js)
 
 /* ---------- scenes ---------- */
@@ -267,10 +267,11 @@ function rlSpots(p){const st=rlSt(p),t=rlTut(p),out=[],add=(id,xy,kind,o)=>out.p
   RL_SPOTS.forEach(f=>f(p,st,add,mon));
   for(const q of out)if(q.kind==='npc'){q.mark=rlSignOf(p,q);q.hot=q.mark==='!'||q.mark==='?'}
   return out}
-const RL_FOLD=[520,1080],rlFoldWolf=()=>Math.floor(rlSeed('fold'+ui.sId)()*5);
+const RL_FOLD=[564,969],   // on open grass, 7 m clear of the roads and of the race
+  rlFoldWolf=()=>Math.floor(rlSeed('fold'+ui.sId)()*5);
 RL_SAYS.odette=p=>rlTut(p)?rlNext(p).d:rlOdette(p);
 // Hazel in the village, and at her fold while the wolf is in it
-RL_SAYS['free-farmer']=RL_SAYS.hazel=p=>rlSideOpen(p,'fold')?'One of my sheep is not a sheep. Come to my fold by Sprout Grove, stop next to the one you mean, and tell me.':'It is good to be home.';
+RL_SAYS['free-farmer']=RL_SAYS.hazel=p=>rlSideOpen(p,'fold')?'One of my sheep is not a sheep. Come to my fold, stop next to the one you mean, and tell me.':'It is good to be home.';
 // what she says about herself or the roads is a line of the story, so it has her voice; after the ending she says what color she is
 RL_SAYS.dot=RL_SAYS.inkling=(p,st)=>{const E=RL_ENDINGS[(st.flags||{}).end];return E?E.dot:rlTut(p)?RL_TALK.back[1][1]:RL_TALK.open[2][1]};
 RL_SAYS['free-miller']=()=>'My windmill is turning again, thanks to you.';
@@ -345,7 +346,8 @@ function rlSceneShow(){if(!rlSceneOk()||rlSceneCovered()){if(RLSC.el)RLSC.el.sty
   if(!RLSC.on){do RLSC.on=RLSC.q.shift()||null;while(RLSC.on&&RLSC.on.pick&&!(p&&rlSt(p).pick));if(RLSC.on)RLSC.on.i=0;rlSceneDraw()}else if(RLSC.el)RLSC.el.style.display='';
   try{RL3.f&&RL3.f.contentWindow.__rlHold&&RL3.f.contentWindow.__rlHold(!!RLSC.on)}catch(e){}}
 function rlSceneEnd(v){const c=RLSC.on;RLSC.on=null;if(c&&c.end)c.end(v);const p=P_();if(p)rlStoryTick(p);rlSave(ui.sId);rlSceneShow();if(!RLSC.on)render()}
-function rlGotHTML(got){return`<div class="rl-ritems">${got.map(i=>i.k==='gear'?`<div class="rl-ritem gear ${i.g.r}">${rlGearTile(i.g)}<span class="rar ${i.g.r}">${i.g.r}</span><b>${rlGearName(i.g)}</b><span class="muted">${RL_STAT[i.g.m].n} +${rlGearVal(i.g)}${RL_STAT[i.g.m].p?'%':''}</span></div>`:i.k==='mat'?`<div class="rl-ritem">${rlMatIcon(i.m)}<b>${i.v}</b><span class="muted">${esc(RL_MAT[i.m].n)}</span></div>`:`<div class="rl-ritem">${RL_ICON[i.k]||''}<b>${rlNum(i.v)}</b><span class="muted">${rlGotName(i.k,i.v)}</span></div>`).join('')}</div>`}
+// bit: one part of a set the student collects (a key, an ember, a letter), as a picture or a character (ch)
+function rlGotHTML(got){return`<div class="rl-ritems">${got.map(i=>i.k==='gear'?`<div class="rl-ritem gear ${i.g.r}">${rlGearTile(i.g)}<span class="rar ${i.g.r}">${i.g.r}</span><b>${rlGearName(i.g)}</b><span class="muted">${RL_STAT[i.g.m].n} +${rlGearVal(i.g)}${RL_STAT[i.g.m].p?'%':''}</span></div>`:i.k==='bit'?`<div class="rl-ritem">${i.ch?`<span class="rl-bitch">${esc(i.ch)}</span>`:`<img src="art/items/${i.pic}.webp" alt="">`}<b>${esc(i.b)}</b><span class="muted">${esc(i.n)}</span></div>`:i.k==='mat'?`<div class="rl-ritem">${rlMatIcon(i.m)}<b>${i.v}</b><span class="muted">${esc(RL_MAT[i.m].n)}</span></div>`:`<div class="rl-ritem">${RL_ICON[i.k]||''}<b>${rlNum(i.v)}</b><span class="muted">${rlGotName(i.k,i.v)}</span></div>`).join('')}</div>`}
 // quiz: the answers all look the same. Without it the first button is the gold one
 // Dot says “There. One road.”: the white is off the road with that line, not after it
 const rlRoadDrawn=()=>{const c=RLSC.on;return !!(c&&c.talk&&c.talk===RL_TALK.void&&c.i===c.talk.length-1)};
@@ -440,12 +442,13 @@ const rlStorySort=L=>[['Keys',L.filter(x=>x[0].startsWith('key'))],['Story items
 function rlQuestPic(o){const n=RL_N[o.at],Q=RL_CAMPS[o.at],by=t=>Object.keys(RL_CAST).map(k=>[t.search(new RegExp('\\b'+RL_CAST[k].n+'\\b')),k]).filter(x=>x[0]>=0).sort((a,b)=>a[0]-b[0]).map(x=>x[1])[0];
   const who=RL_CAST[o.talk]?o.talk:by(o.d)||o.all&&by(o.all.join(' ')),q=Q&&(Q.packs.find(x=>x.cap)||Q.packs[0]),m=q&&q.m[rlLead(q)];
   return`<div class="rl-qpic" aria-hidden="true">${who?rlCastSVG(who):n&&n.boss?rlMonSVG(n.boss[0],n.boss[1],true,{reg:n.reg}):m?rlMonSVG(m[0],m[1],false,{reg:n.reg,art:q.cap&&RL_CAP[q.cap]?.art}):`<img src="art/items/${n&&n.t==='dungeon'?RL_STORYPIC[(RL_MAZE[n.id]||{}).key||'key']:'lostpage'}.webp" alt="">`}</div>`}
-function rlQuestView(s,p){const st=rlSt(p),N=rlNext(p),tut=rlTut(p),side=Object.keys(RL_SIDE).filter(k=>rlSideOpen(p,k)&&k!==N.side),re=rlRetaken(p),M=!tut&&!N.side&&rlMainNow(st);
+function rlQuestView(s,p){const st=rlSt(p),N=rlNext(p),tut=rlTut(p),open=Object.keys(RL_SIDE).filter(k=>rlSideOpen(p,k)),on=open.filter(k=>rlQuestHas(st,k)).sort((a,b)=>(b===N.side)-(a===N.side)),side=open.filter(k=>!on.includes(k)&&k!==N.side),MS=!tut&&rlMainNow(st),re=rlRetaken(p),M=!tut&&!N.side&&rlMainNow(st);
   const items=RL_STORYITEMS.filter(x=>st.flags[x[0]]),SQ=N.side&&RL_SIDE[N.side],pay=(Q,more='')=>`<p class="rl-rws num">${rlRwRow(Object.fromEntries(Object.entries(Q.rw).filter(([k])=>k!=='xp'&&k!=='set')),Q.rw.xp)}${more}</p>`;
+  const row=k=>{const Q=RL_SIDE[k],W=rlSideNow(p,k);return`<div class="rl-quest qp">${rlQuestPic({at:W.at,d:W.d,all:Q.d})}<div class="stack" style="gap:4px"><b>${esc(Q.n)}</b><span class="muted">${esc(W.d)}</span>${pay(Q)}</div>${k===N.side?'<span class="rl-qfol">Following</span>':`<button class="btn sm" data-a="rlFollow" data-v="${k}">${W.look&&!W.go?'Follow':RL_ARROW+' Go there'}</button>`}</div>`};
   // after the last boss the daily quests come first
   const over=st.main>=RL_MAIN.length,day=tut?'':rlDailyHTML(p);
   return`<div class="rl-qs${over?'':' day'}"><div><div class="panel rl-now">${rlQuestPic({...N,talk:M&&M.talk,all:SQ&&SQ.d})}<div><p class="rl-kicker">${SQ?'Side quest':'Next step'}</p><h2>${esc(N.n)}</h2><p>${esc(N.d)}</p>${M?pay(M,(M.pick?'<span>1 gear piece</span>':'')+(M.item?`<span>${esc(M.item)}</span>`:'')):SQ?pay(SQ):''}<div class="row">${N.wait||N.look&&!N.go?'':`<button class="btn pri" data-a="rlTutGo">${RL_ARROW} Go there</button>`}${SQ||N.side==='want'?'<button class="btn" data-a="rlFollow" data-v="">Main story</button>':''}</div></div></div>
-   ${over?day:''}${side.length||re?`<div class="panel stack"><h3>Side quests</h3>${side.map(k=>{const Q=RL_SIDE[k],W=rlSideNow(p,k);return`<div class="rl-quest qp">${rlQuestPic({at:W.at,d:W.d,all:Q.d})}<div class="stack" style="gap:4px"><b>${esc(Q.n)}</b><span class="muted">${esc(W.d)}</span>${pay(Q)}</div><button class="btn sm" data-a="rlFollow" data-v="${k}">${W.look&&!W.go?'Follow':RL_ARROW+' Go there'}</button></div>`}).join('')}${re?`<div class="rl-quest qp">${rlQuestPic({at:re,d:''})}<div class="stack" style="gap:4px"><b>Free ${esc(RL_N[re].n)} again</b>${pay({rw:{gold:1200,tomes:1}})}</div><button class="btn sm" data-a="rlMapShow" data-v="${re}">${RL_ARROW} Show it</button></div>`:''}</div>`:''}</div>
+   ${over?day:''}${on.length?`<div class="panel stack"><h3>Active quests</h3>${N.side!=='want'&&SQ&&MS?`<div class="rl-quest qp">${rlQuestPic({at:MS.node,d:MS.d,talk:MS.talk})}<div class="stack" style="gap:4px"><b>${esc(MS.n)}</b><span class="muted">Main story</span></div><button class="btn sm" data-a="rlFollow" data-v="">Follow</button></div>`:''}${on.map(row).join('')}</div>`:''}${side.length||re?`<div class="panel stack"><h3>${side.length?'New side quests':'More to do'}</h3>${side.map(row).join('')}${re?`<div class="rl-quest qp">${rlQuestPic({at:re,d:''})}<div class="stack" style="gap:4px"><b>Free ${esc(RL_N[re].n)} again</b>${pay({rw:{gold:1200,tomes:1}})}</div><button class="btn sm" data-a="rlMapShow" data-v="${re}">${RL_ARROW} Show it</button></div>`:''}</div>`:''}</div>
   <div>${over?'':day}${items.length?`<div class="panel stack">${rlStorySort(items).map(([n,L])=>`<h3>${n}</h3><div class="rl-sit">${L.map(x=>`<div>${rlStoryPic(x[0])}${esc(x[1])}</div>`).join('')}</div>`).join('')}</div>`:''}${tut?'':rlMoreQuests(p)}</div></div>${tut?'':rlRecordsHTML(p)}`}
 /* ---------- the bridge to the 3D world ---------- */
 const _rl3dData=rl3dData;
