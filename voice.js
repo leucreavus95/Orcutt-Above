@@ -63,10 +63,11 @@ function vParse(text,pool,pods,behaviors){
   if(head.some(x=>['everyone','everybody'].includes(x))||(head.includes('whole')&&head.includes('class'))||(head.includes('all')&&(head.includes('students')||head.includes('class'))))
     return{ok:true,kind:'students',ids:pool.map(s=>s.id),all:true,pts,label,heard:raw};
   const people=pool.map(s=>{const p=vWords(s.name);return{id:s.id,first:p[0]||'',last:p[p.length-1]||'',full:p}});
-  const ids=[],unsure=[],used=new Set();
+  const ids=[],unsure=[],lost=[],used=new Set();let near=[];   // lost: words beside an "and" that are nobody's name. near: the names of who was found just before, so a last name isn't lost
   for(let i=0;i<head.length;i++){const x=head[i];if(!isNameW(x))continue;
     let top=0,hits=[];people.forEach(p=>{const sc=vNameScore(x,p.first);if(sc>top){top=sc;hits=[p]}else if(sc&&sc===top)hits.push(p)});
-    if(!top)continue;
+    if(!top){if(x.length>1&&(head[i-1]==='and'||head[i+1]==='and')&&!near.some(n=>vNameScore(x,n)))lost.push(x);continue}
+    near=hits.flatMap(p=>p.full);
     if(hits.length>1){ // two students share a first name: use a last name or initial said next
       const nx=head[i+1]||'';const by=hits.filter(p=>p.full.length>1&&(vNameScore(nx,p.last)>=.85||(nx.length===1&&p.last[0]===nx)));
       if(by.length===1){hits=by;i++}}
@@ -74,7 +75,7 @@ function vParse(text,pool,pods,behaviors){
     else unsure.push({word:x,choices:hits.map(p=>p.id)});
   }
   if(!ids.length&&!unsure.length)return{ok:false,err:`I couldn't find a student's name in "${raw}".`};
-  return{ok:true,kind:'students',ids,unsure,pts,label,heard:raw};
+  return{ok:true,kind:'students',ids,unsure,lost,pts,label,heard:raw};
 }
 
 /* ---------- the mic on the Class page ---------- */
@@ -83,6 +84,8 @@ const vSupported=()=>!!(window.SpeechRecognition||window.webkitSpeechRecognition
 // voice commands go to the class open on the Class page (or homeroom)
 function vClass(){return tCur()||null}
 function tVoice(){
+  // somebody in the question may have been removed since
+  while(VOICE.pick&&!(VOICE.pick.choices=VOICE.pick.choices.filter(S)).length)vNext(VOICE.pick);
   const sup=vSupported(),pick=VOICE.pick?`<div class="vpick"><b>Which ${esc(VOICE.pick.word)}?</b><div class="row">${VOICE.pick.choices.map(id=>`<button class="btn sm" data-a="vPick" data-v="${id}">${esc(S(id).name)}</button>`).join('')}<button class="btn sm" data-a="vPickNo">Cancel</button></div></div>`:'';
   return`<div class="panel vbox"><div class="vtop">
      <button class="vmic${VOICE.on?' on':''}" data-a="vMic" ${sup?'':'disabled'} aria-label="${VOICE.on?'Stop listening':'Tap and speak'}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8.5 21h7"/></svg></button>
@@ -107,7 +110,8 @@ function vRun(text){
     vLog({kind:'table',cls:c.hr?'hr':c.id,pod:r.pod,pts:r.pts,label:r.label,who:'Table '+(r.pod+1)});vBuzz(true);return render()}
   if(r.ids.length)vGive(r.ids,r.pts,r.label,r.all?'Everyone in '+c.name:null);
   if(r.unsure&&r.unsure.length){const u=r.unsure[0];VOICE.pick={word:u.word,choices:u.choices,pts:r.pts,label:r.label,rest:r.unsure.slice(1)}}
-  vBuzz(true);render();
+  if(r.lost&&r.lost.length)VOICE.err=`I couldn't find ${r.lost.map(x=>`"${x[0].toUpperCase()+x.slice(1)}"`).join(' or ')} in this class.`;
+  vBuzz(!VOICE.err);render();
 }
 function vGive(ids,pts,label,whoLabel){
   const g=applyPoints(ids,label,pts,'Voice');

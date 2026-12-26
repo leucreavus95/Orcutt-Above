@@ -22,8 +22,8 @@ function rlCbPay(B,u,i,ok){const good=ok===undefined||ok===true;if(ok!==undefine
 const rlCbLocks=(B,i)=>i>0&&!(typeof rlDrillStep==='function'&&rlDrillStep(B));
 // the miss itself: ok is false (wrong) or null (too late)
 function rlCbMiss(B,u,i,ok){B.combo=RL_CB.wrong;B.streak=0;u.miss={i,ok}}
-// whom the first skill goes for when nobody chooses: the one it was meant for, else the weakest enemy
-function rlCbFoe(B,u,tid){const L=B.side[1-u.side].filter(x=>x.alive&&!rlHas(x,'veil')),T=L.find(x=>x.uid===tid)||L.sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];return T&&T.uid}
+// whom the first skill goes for when nobody chooses: the one it was meant for, else the weakest enemy, or the weakest friend if it is one for friends (Aurelle)
+function rlCbFoe(B,u,tid){const pal=u.sk[0].tg==='a1',L=B.side[pal?u.side:1-u.side].filter(x=>x.alive&&(pal||!rlHas(x,'veil'))),T=L.find(x=>x.uid===tid)||L.sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];return T&&T.uid}
 // after the move: a strong skill, and any right answer, moves the turn bar and works against the boss's tricks
 function rlCbFx(B,u,i,ok){return ok===undefined&&i<1||ok===false&&i<1?[]:rlAnswerFx(B,u,ok===undefined?true:ok)}
 // a whole move without the screen (balance testing). know(): is this answer right?

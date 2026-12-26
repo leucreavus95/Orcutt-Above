@@ -5,7 +5,7 @@
    Whatever was already won is paid. A fight that isn't over never happened: what it cost comes back.
    ================================================================ */
 async function rlPutAway(){const sid=ui.sId,s=S(sid),p=RLS.cache[sid],R=rlUI();if(!s||!p)return;
-  if(R.b&&!R.b.res)try{rlLeaveFight(p,R.b)}catch(e){console.error('Fight left for an update',e)}
+  if(R.b&&!R.b.res)try{await rlLeaveFight(p,R.b)}catch(e){console.error('Fight left for an update',e)}
   R.b=null;R.modal=null;
   if(RLHM.open)await rlLeaveRoom();
   // the world only notes where the student is every 8 seconds. They come back exactly here, beside their friends
@@ -13,7 +13,7 @@ async function rlPutAway(){const sid=ui.sId,s=S(sid),p=RLS.cache[sid],R=rlUI();i
   rlSceneKeep(sid);   // talks and cards nobody has read yet come up on the next visit
   rlLeaveLine()}
 function rlLeaveFight(p,b){const c=b.ctx;
-  if(b.co)return b.co.fin&&rlCoEnd(b.co,b.co.fin);   // the referee has said how it ended, only the pictures were still running
+  if(b.co)return b.co.fin&&rlCoPay(b.co,b.co.fin);   // the referee has said how it ended, only the pictures were still running
   if(b.pv)return rlPvEnd(b.pv,b.pv.over||{w:'void',why:'update'});   // called off: the rating is what it was
   if(c.show)return;
   if(b.B.status!=='go')return rlbEnd();   // the last one is falling

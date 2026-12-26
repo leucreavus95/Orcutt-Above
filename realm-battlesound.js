@@ -13,7 +13,7 @@
    Tuned notes are all D, E and A, because both of the Realm's songs are in D. */
 const SFX_KIND={};
 for(const[k,who]of Object.entries({
-  fire:'fox wick phx chain sal badger m:lamplighter m:lampkeeper',water:'turtle ray crab marsh otter',ice:'ice frowl glass',wind:'bow lance jack crane',light:'star deer flag med cham',dark:'moth raven bas sab m:arbiter m:wraith',
+  fire:'fox wick phx chain sal badger m:lamplighter m:lampkeeper',water:'turtle ray crab marsh otter',ice:'ice frowl glass',wind:'bow lance jack crane',light:'star deer flag med cham panda',dark:'moth raven bas sab m:arbiter m:wraith',
   bolt:'lynx thun',earth:'ram mole boar tort bug pan m:golem',leaf:'tree shroom herb stag beav m:treant m:papergolem m:dummy',bell:'bell drum'}))for(const w of who.split(' '))SFX_KIND[w]=k;
 /* Real recordings: audio/sfx/<f>.mp3. The key is the sound's name, alone or with whose or which magic it is: 'swing:lynx' (one champion,
    by id), 'shot:phx.1' (only that champion's first skill), 'hit:fire' (one kind of magic), 'heal' (everyone). The closest match wins, 0 keeps
@@ -267,6 +267,29 @@ function makeBattleSound(ctx,rand=Math.random){
     'paint-up':(p,t,l,g)=>{puff(p,0,'bandpass',500,1500,.9,t,l,.12*g,l*.5);drip(p,2,t+.1,l*.7,.6*g)},
     'paint-slide':(p,t,l,g)=>{ride(p,0,'lowpass',760,1250,.9,t,l,.13*g,4,.25);ride(p,1,'lowpass',240,330,.8,t,l,.3*g);drip(p,4,t+l*.2,l*.7,.5*g)},
     'paint-end':(p,t,l,g)=>{splash(p,t,.45*g);thud(p,t+.02,.6*g,104)},
+    // Varek: the furnace drops, its blast throws him home, and his boots brake in the cinders
+    'blast-drop':(p,t,l,g)=>{thud(p,t,.7*g,92);knock(p,t+.02,180,.6*g);for(let i=0;i<4;i++)knock(p,t+.04+i*.05,1500+i*170,.10*g)},
+    'blast-off':(p,t,l,g)=>{thud(p,t,1.1*g,70);puff(p,1,'lowpass',900,160,.8,t,l,.9*g,.01);puff(p,0,'bandpass',1500,420,.8,t,l*.8,.13*g,.01);bits(p,9,t+.05,l*.8,900,2600,.04*g,.03)},
+    'blast-skid':(p,t,l,g)=>{thud(p,t,.7*g,96);puff(p,0,'bandpass',1500,520,.8,t,l,.12*g,.03);bits(p,10,t+.02,l*.8,1200,3000,.035*g,.025)},
+    // Bram: he tucks in behind the shield, it rolls home over the ground, and stands
+    'gate-tuck':(p,t,l,g)=>{knock(p,t,160,.8*g);thud(p,t+.04,.6*g,96)},
+    'gate-roll':(p,t,l,g)=>{ride(p,1,'lowpass',240,360,.8,t,l,.6*g,7,.4);for(let i=0;i<6;i++)knock(p,t+i*l/6,130+12*(i%2),.35*g)},
+    'gate-stand':(p,t,l,g)=>{thud(p,t,1*g,84);knock(p,t+.03,150,.7*g);bits(p,5,t+.04,l*.7,700,1800,.04*g,.03)},
+    // Sable: cloth and shade close round him, the tips of the scissors draw a seam, and he stands there again
+    'shade-in':(p,t,l,g)=>{puff(p,0,'bandpass',1500,380,.8,t,l,.11*g,l*.3);puff(p,1,'lowpass',420,180,.8,t,l,.4*g,l*.3)},
+    'shade-glide':(p,t,l,g)=>{ride(p,0,'bandpass',620,900,.8,t,l,.09*g,4,.3);for(let i=0,n=Math.round(l*12);i<n;i++)bits(p,1,t+i*l/n,.01,3200,4200,.035*g,.012)},
+    'shade-out':(p,t,l,g)=>{puff(p,0,'bandpass',420,1500,.8,t,l,.10*g,l*.5);tone(p,'triangle',1760,1740,t+.08,.18,.025*g,.004);tone(p,'triangle',1175,1170,t+.13,.16,.02*g,.004)},
+    // Thalos: he dives into the ground as into the sea, swims, and leaps out
+    'deep-in':(p,t,l,g)=>{splash(p,t,1*g);puff(p,1,'lowpass',500,130,.8,t+.03,l,.7*g,.03)},
+    'deep-swim':(p,t,l,g)=>{ride(p,1,'lowpass',200,300,.8,t,l,.55*g,3,.3);ride(p,0,'lowpass',620,900,.8,t,l,.08*g,3,.3);drip(p,5,t+l*.1,l*.8,.5*g)},
+    'deep-out':(p,t,l,g)=>{splash(p,t,.9*g);thud(p,t+.38,.9*g,84);drip(p,4,t+.2,l*.7,.5*g)},
+    // Rio: a spinning leap, and his cymbals clash as he lands
+    'step-leap':(p,t,l,g)=>{thud(p,t,.4*g,118);puff(p,0,'bandpass',620,1700,1,t,l,.11*g,l*.5)},
+    'step-clash':(p,t,l,g)=>{thud(p,t,.6*g,104);puff(p,0,'highpass',5200,3600,.7,t,l,.07*g,.003);for(const[f,k]of[[587,.03],[1484,.022],[2217,.018],[3136,.012]])tone(p,'triangle',f,f*.995,t,l,k*g,.003)},
+    // Tavi: the spyglass stands on the floor, its tubes shoot open and throw him home
+    'tube-set':(p,t,l,g)=>{knock(p,t,420,.6*g);knock(p,t+.05,640,.35*g)},
+    'tube-spring':(p,t,l,g)=>{for(let i=0;i<3;i++)knock(p,t+i*.035,520+i*230,.6*g);puff(p,0,'bandpass',480,1700,1,t+.03,l,.12*g,l*.4);for(const[i,f]of[1175,1760,2349].entries())tone(p,'sine',f,f,t+.10+i*.09,.35,.03*g,.01)},
+    'tube-land':(p,t,l,g)=>{thud(p,t,.8*g,100);puff(p,1,'lowpass',420,160,.8,t,l*.8,.4*g,.02);tone(p,'sine',1175,1175,t+.05,.3,.025*g,.01)},
     // Kael: one beat of two broad wings, the saw's tip scratching ice into the floor, and claws on the ground again
     'glide-off':(p,t,l,g)=>{thud(p,t,.4*g,96);puff(p,1,'lowpass',240,620,.8,t,l*.8,.75*g,.09);puff(p,0,'bandpass',500,1300,.8,t+.02,l,.10*g,.1)},
     'glide-ice':(p,t,l,g)=>{puff(p,0,'bandpass',1700,2900,1.4,t,l,.10*g,.08);bits(p,12,t+.04,l*.9,2100,5200,.045*g,.03)},
@@ -276,7 +299,7 @@ function makeBattleSound(ctx,rand=Math.random){
     'flock-in':(p,t,l,g)=>{for(let i=0;i<8;i++)puff(p,1,'bandpass',R(420,600),R(200,300),1.1,t+i*l*.09+R(0,.02),.07,.4*g*(1-i*.08),.012);thud(p,t+.02,.35*g,96)},
   };
   // measured: he lands as loud as a small blow, sets out softer, and what carries him stays under both
-  const WAY_LOUD={'paper-home':1,'bubble-up':2.54,'bubble-ride':1.86,'bubble-pop':1.05,'log-up':0.67,'log-roll':0.17,'log-off':1.14,'slab-up':0.62,'slab-ride':0.13,'slab-end':0.77,'dig-in':1.04,'dig-run':0.17,'dig-out':0.81,'surf-up':0.58,'surf-ride':0.18,'surf-end':1.12,'ice-road':2.02,'ice-skate':2.14,'ice-stop':1.55,'fox-up':0.48,'fox-run':0.17,'fox-out':0.73,'fork-in':1.76,'fork-fly':1.64,'straw-land':0.83,'lamp-up':0.81,'lamp-ride':0.92,'lamp-land':0.9,'leap-off':0.7,'leap-fly':1.55,'leap-down':0.65,'venom-in':1.1,'venom-swim':0.37,'venom-out':1.14,'haul-off':0.98,'haul-down':0.64,'blast-off':0.7,'blast-down':0.8,'flock-off':1,'flock-in':1,'rift-open':1,'rift-shut':1,'glide-off':1,'glide-ice':1,'glide-in':1,'dune-off':1,'dune-ride':1,'dune-stop':1,'vault-off':1,'vault-fly':1,'vault-land':1,'reel-cast':1,'reel-ride':1,'reel-stop':1,'wave-up':1,'wave-ride':1,'wave-end':1,'pan-down':1,'pan-spring':1,'pan-land':1,'paint-up':1,'paint-slide':1,'paint-end':1};
+  const WAY_LOUD={'paper-home':1,'bubble-up':2.54,'bubble-ride':1.86,'bubble-pop':1.05,'log-up':0.67,'log-roll':0.17,'log-off':1.14,'slab-up':0.62,'slab-ride':0.13,'slab-end':0.77,'dig-in':1.04,'dig-run':0.17,'dig-out':0.81,'surf-up':0.58,'surf-ride':0.18,'surf-end':1.12,'ice-road':2.02,'ice-skate':2.14,'ice-stop':1.55,'fox-up':0.48,'fox-run':0.17,'fox-out':0.73,'fork-in':1.76,'fork-fly':1.64,'straw-land':0.83,'lamp-up':0.81,'lamp-ride':0.92,'lamp-land':0.9,'leap-off':0.7,'leap-fly':1.55,'leap-down':0.65,'venom-in':1.1,'venom-swim':0.37,'venom-out':1.14,'haul-off':0.98,'haul-down':0.64,'blast-off':0.7,'blast-down':0.8,'flock-off':1,'flock-in':1,'rift-open':1,'rift-shut':1,'glide-off':1,'glide-ice':1,'glide-in':1,'dune-off':1,'dune-ride':1,'dune-stop':1,'vault-off':1,'vault-fly':1,'vault-land':1,'reel-cast':1,'reel-ride':1,'reel-stop':1,'wave-up':1,'wave-ride':1,'wave-end':1,'pan-down':1,'pan-spring':1,'pan-land':1,'paint-up':1,'paint-slide':1,'paint-end':1,'blast-drop':1,'blast-off':1,'blast-skid':1,'gate-tuck':1,'gate-roll':1,'gate-stand':1,'shade-in':1,'shade-glide':1,'shade-out':1,'deep-in':1,'deep-swim':1,'deep-out':1,'step-leap':1,'step-clash':1,'tube-set':1,'tube-spring':1,'tube-land':1};
   const S={
     way:(p,t,o)=>{if(WAY[o.kind])WAY[o.kind](p,t,o.len,o.g*WAY_LOUD[o.kind])},   // some have only a recording
     charge:(p,t,o)=>CHARGE[o.kind](p,t,o.len,o.g),
