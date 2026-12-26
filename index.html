@@ -1387,10 +1387,14 @@ const $app=()=>document.getElementById('app');
 // Where a student's page stands: another page opens at its top, and the way back from a game or the videos leads to the same place in the list
 const PLACE={k:'',list:0};
 // Draws the page. What the teacher is typing in these boxes isn't saved anywhere yet, so it goes over to the new page
-const TYPED=['an-title','an-min','vd-add','v-txt'];
+const TYPED=['an-title','an-min','vd-add','v-txt','rlt-who','rlt-stones','rlt-hwho','rlt-hero','rlt-form'];
+// what a list or a box shows before anybody touches it
+const fresh0=e=>e.options?e.options[0]&&e.options[0].value:e.defaultValue;
+// the whole number in a box, from 0 up to the most the box allows
+const boxNum=el=>Math.min(el.max===''?Infinity:+el.max,Math.max(0,parseInt(el.value,10)||0));
 function pageDraw(h){
-  const at=scrollY,had=TYPED.map(id=>document.getElementById(id)).filter(e=>e&&e.value!==e.defaultValue).map(e=>[e.id,e.value]);
-  $app().innerHTML=h;for(const[id,v]of had){const e=document.getElementById(id);if(e)e.value=v}
+  const at=scrollY,had=TYPED.map(id=>document.getElementById(id)).filter(e=>e&&e.value!==fresh0(e)).map(e=>[e.id,e.value]);
+  $app().innerHTML=h;for(const[id,v]of had){const e=document.getElementById(id);if(e&&(!e.options||[...e.options].some(o=>o.value===v)))e.value=v}
   pagePlace(at);
 }
 function pagePlace(at){
@@ -3027,7 +3031,7 @@ const A={
   mode(d){if(store.kind==='live'&&LIVE.role!=='teacher')return;leaveGame();if(d.v==='student')realmFresh(ui.sId);ui.mode=d.v;render()},
   ttab(d){ui.tTab=d.v;ui.sel=[];ui.multi=false;ui.tSel=null;ui.tOpen=null;render()},
   tView(d){ui.tView=d.v;ui.sel=[];ui.multi=false;ui.tSel=null;render()},
-  tFold(d){ui.tOpen=ui.tOpen===d.v?null:d.v;if(ui.tOpen&&d.v.startsWith('c:')){ui.classId=d.v.slice(2);ui.tHR=false}render();const f=document.querySelector('.fold.open .fhd');if(f)f.scrollIntoView({block:'nearest'})},
+  tFold(d){ui.tOpen=ui.tOpen===d.v?null:d.v;if(ui.tOpen&&d.v.startsWith('c:')){ui.classId=d.v.slice(2);ui.tHR=false}render();const f=document.querySelector('.fold.open .fhd');if(f){f.style.scrollMarginTop=document.querySelector('header.top').offsetHeight+10+'px';f.scrollIntoView({block:'nearest'})}},
   tWin(d){ui.modal={type:'twin',v:d.v};renderModal()},
   tEditB(){ui.modal=null;ui.tTab='setup';ui.tOpen='behaviors';render();const f=document.querySelector('.fold.open');if(f)scrollBy({top:f.getBoundingClientRect().top-document.querySelector('header.top').offsetHeight-12,behavior:'instant'})},
   tClass(d){ui.tHR=false;ui.classId=d.v;ui.sel=[];ui.tSel=null;VOICE.pick=null;render()},
@@ -3221,7 +3225,7 @@ const CH={
   async ccode(el){const c=C(el.dataset.v),v=el.value.trim().toUpperCase();if(c&&badId(v)){el.value=c.code;return toast('A class code can\'t have a / in it')}if(c&&v&&!state.classes.some(x=>x!==c&&x.code.toUpperCase()===v)){if(c.code.toUpperCase()!==v){const taken=await codeTaken(v);if(taken){el.value=c.code;return toast(taken)}}const k=C(c.id);if(k){k.code=v;save();classRow(k)}}else{el.value=c.code;toast('Class codes have to be different from each other')}},
   clevel(el){const c=C(el.dataset.v);if(c){c.level=+el.value;save()}},
   // a number box always shows the number that is saved
-  set(el){const t=el.dataset.t;if(t==='int')el.value=Math.max(0,parseInt(el.value,10)||0);setPath(el.dataset.k,t==='bool'?el.checked:t==='int'?+el.value:el.value);save();if(t!=='int'||el.dataset.k.startsWith('drops.rates')||el.dataset.k==='arcade.cost')render()},
+  set(el){const t=el.dataset.t;if(t==='int')el.value=boxNum(el);setPath(el.dataset.k,t==='bool'?el.checked:t==='int'?+el.value:el.value);save();if(t!=='int'||el.dataset.k.startsWith('drops.rates')||el.dataset.k==='arcade.cost')render()},
   iprice(el){const id=el.dataset.v;if(el.value!=='')el.value=Math.max(0,parseInt(el.value,10)||0);state.itemCfg[id]={...state.itemCfg[id],price:el.value===''?null:+el.value};save()},
   arcOn(el){state.settings.arcade.off[el.dataset.v]=!el.checked;save()},
   ion(el){const id=el.dataset.v;state.itemCfg[id]={...state.itemCfg[id],off:!el.checked};save()},
