@@ -14,7 +14,7 @@ export function newGame(rnd=Math.random,{teach=false}={}){
     else if(q<.72){const L=5,up=r(1.2,1.9);for(let i=0;i<=L/STEP;i++){const u=i*STEP/L;H[Math.round(x/STEP)-L/STEP+i]+=up*u*u*(3-2*u)*.5+up*.5*u*u}g.ramps.push({x,up,L});for(let i=0;i<4;i++)g.items.push({x:x+2.5+i*1.9,y:g.h(x)+1.6+[.6,1.1,1,.3][i],k:'flake'});if(rnd()<.5+k*.3){const w=mix(2.6,3.9,k)*r(.9,1.1);g.brooks.push({a:x+.9,b:x+.9+w})}x+=9}
     else{const w=mix(2.4,4.6,k)*r(.9,1.1);g.brooks.push({a:x,b:x+w});x+=w}
     if(rnd()<.36)g.items.push({x:x+r(5,8),y:0,k:'bird'});else if(rnd()<.6)for(let i=0;i<3;i++)g.items.push({x:x+5+i*1.7,y:0,k:'flake',low:true});
-    x+=r(mix(25,19,k),mix(36,28,k))}
+    x+=r(mix(24,15,k),mix(34,22,k))}
   for(const s of g.items)if(s.k==='bird'||s.low)s.y=g.h(s.x)+(s.k==='bird'?0:.8);
   g.y=g.h(g.x);g.a=g.slope(g.x);
   function crash(why){g.hearts--;g.mode='fall';g.T=0;g.lost=g.birds;g.birds=0;g.w=0;say('crash',{why,birds:g.lost});if(g.hearts<=0){g.phase='over';say('over')}}

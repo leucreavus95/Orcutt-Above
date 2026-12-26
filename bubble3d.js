@@ -66,7 +66,7 @@ party({id:'bubble3d',test:'BUBBLE',key:'bubble',men:6,newGame,POWERS,ICON,HINT,S
       // inside the bubble they run; in the water they stand and wave, and the feet float along
       if(p.out)q.feet=q.grip=null;
       k.drawMan(q,{tall:.87,x:p.x,y:y+.07+(R-B)*.35,z:p.z,vx:p.out||won?0:q.ux,vz:p.out||won?0:q.uz,face:p.out?0:p.h,mood:won&&!i?1:p.out&&!i&&p.off>.8?-1:0,air:p.back>0?1-p.back/1.1:null,spin:9,hold:p.out&&i?(q,P)=>{const s=Math.sin(t*6+i)*.05;k.hands(q,P,[.13,.42,.14],[-.2+s,.8,.08],-.3)}:undefined},dt,t)})},
-  hud(G){k.set('round',G.round,v=>$('round').textContent='Raft '+(v+1)+' of '+ROUNDS);k.set('men',G.men.map(p=>p.out?0:1).join(''),()=>{$('men').innerHTML=G.men.map((p,i)=>`<i class="${p.out?'gone':''}${i?'':' me'}" style="background:${COLORS[i]}"></i>`).join('')+`<b>Top 3 stay</b>`});
+  hud(G){k.set('round',G.round,v=>$('round').textContent='Raft '+(v+1)+' of '+ROUNDS);k.set('men',G.keep+G.men.map(p=>p.out?0:1).join(''),()=>{$('men').innerHTML=G.men.map((p,i)=>`<i class="${p.out?'gone':''}${i?'':' me'}" style="background:${COLORS[i]}"></i>`).join('')+`<b>Top ${G.keep} stay</b>`});
     if(G.phase==='play'){if(!G.round){if(G.t<2)k.teach('go',4.5);else if(G.t>5)k.teach('dash',4);if(G.t>9.5)k.teach('edge',4)}else if(G.round===1&&G.t>1)k.teach('top',4);if(G.pumps.length)k.teach('pump',3.5)}},
   happened(e,G){const p=e.p,me=p===G.me,ring=(x,z,a,b,m,o,y=.06,c='#ffffff')=>{const f=rings.find(f=>f.l<=0);if(!f)return;f.position.set(x,y,z);Object.assign(f,{a,b,m,l:m,o});f.material.color.set(c)};switch(e.k){
     case'round':k.men.forEach(q=>{k.soften(q);q.ux=q.uz=0});bubbles.forEach(b=>b.dots.quaternion.identity());k.cut();k.say(G.raft.n,G.raft.d,2.1);break;case'go':k.sound('go');break;

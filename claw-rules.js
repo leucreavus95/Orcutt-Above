@@ -1,6 +1,7 @@
 /* The rules of Treasure Claw: a claw swings under a boat, dives when you tap, and winds up whatever it grabs. Every day has a money goal. No picture in here.
    x to the side, y down from the water line (0) to the bottom (H). An item: k kind, r size, v worth, w weight. */
-export const TOP=.75,DAYS=[{goal:950,time:42},{goal:2300,time:44},{goal:2900,time:46},{goal:4200,time:48}];
+// a narrow lake (upright phones) holds less, so its days are six seconds longer
+export const TOP=.75,DAYS=[{goal:950,time:42},{goal:2300,time:44},{goal:2900,time:46},{goal:4700,time:48}];
 export const KIND={gold1:{r:.27,v:60,w:.9},gold2:{r:.43,v:140,w:2.2},gold3:{r:.72,v:340,w:4.8},gem:{r:.25,v:450,w:.6},crown:{r:.42,v:700,w:2.6},rock1:{r:.42,v:15,w:3.2},rock2:{r:.7,v:30,w:6.2},chest:{r:.42,v:0,w:1.8},boot:{r:.3,v:5,w:1.1},fish:{r:.33,v:220,w:.8},barrel:{r:.42,v:0,w:0},jelly:{r:.42,v:0,w:0}};
 const LAKE=[{gold1:5,gold2:3,gold3:1,rock1:3,rock2:1,chest:1,gem:0,boot:1},{gold1:4,gold2:3,gold3:2,rock1:3,rock2:2,chest:2,gem:1,fish:2,boot:1,barrel:1},{gold1:4,gold2:3,gold3:2,rock1:3,rock2:3,chest:2,gem:2,fish:2,barrel:2,jelly:2,boot:1},{gold1:3,gold2:3,gold3:3,rock1:3,rock2:3,chest:2,gem:2,crown:1,fish:3,barrel:2,jelly:3}];
 export const SHOP={motor:{n:'Strong motor',d:['Winds heavy things up twice as fast','The strongest motor on the lake'],cost:[400,900]},wide:{n:'Giant claw',d:['A much bigger claw grabs from further away'],cost:[450]},fizz:{n:'Fizzy sodas',d:['Shake one to push away a heavy thing you grabbed (3)'],cost:[150],many:3},rocks:{n:'Rock museum',d:['Rocks are worth ten times as much'],cost:[350]},clover:{n:'Treasure map',d:['Chests hold only the best things'],cost:[350]}};
@@ -11,7 +12,7 @@ export function newGame(rnd=Math.random,W=7,H=7.4){
   G.add=(k,x,y)=>{const q=KIND[k],o={id:ids++,k,x,y,r:q.r,v:q.v,w:q.w,rot:rnd()*6,dir:rnd()<.5?-1:1,x0:x,y0:y,ph:rnd()*6};if(k==='chest'){const l=[60,120,250,500],s=G.up.clover?2:0;o.v=l[s+Math.floor(rnd()*(4-s))];o.w=G.up.clover?1.5:.8+rnd()*3}G.items.push(o);return o};
   function fill(){G.items=[];const list=[];for(const k in LAKE[G.day])for(let i=0;i<LAKE[G.day][k];i++)list.push(k);list.sort((a,b)=>KIND[b].r-KIND[a].r);
     for(const k of list){const q=KIND[k],deep=k==='gem'||k==='crown'||k==='gold3'?.52:k==='jelly'?.22:k==='fish'?.25:.2,low=k==='jelly'?.55:1;for(let n=0;n<200;n++){const x=(rnd()*2-1)*(W-q.r-.2),y=TOP+HOME+.85+(H-TOP-HOME-1.35-q.r)*(deep+(low-deep)*rnd()),reach=Math.abs(Math.atan2(x,y-TOP));if(reach>WAY-.06)continue;if(G.items.some(o=>Math.hypot(o.x-x,(o.y-y))<o.r+q.r+(n<120?.42:.16)))continue;G.add(k,x,y);break}}}
-  G.start=()=>{G.left=DAYS[G.day].time;G.today=0;G.len=HOME;G.held=null;G.phase='swing';G.hurried=G.met=false;fill();say('day',{i:G.day})};
+  G.start=()=>{G.left=DAYS[G.day].time+(W<5.5?6:0);G.today=0;G.len=HOME;G.held=null;G.phase='swing';G.hurried=G.met=false;fill();say('day',{i:G.day})};
   G.dive=()=>{if(G.phase!=='swing'||G.stun>0)return false;G.phase='dive';say('dive');return true};
   G.bomb=()=>{if(G.phase!=='wind'||!G.held||G.up.fizz<1)return false;G.up.fizz--;const o=G.held;G.held=null;say('bomb',{o,...G.pos()});return true};
   G.cost=k=>SHOP[k].many?SHOP[k].cost[0]:SHOP[k].cost[G.up[k]];G.can=k=>G.cost(k)!==undefined&&G.money>=G.cost(k)&&!(k==='fizz'&&G.up.fizz>5);G.buy=k=>{if(!G.can(k))return false;G.money-=G.cost(k);G.up[k]+=SHOP[k].many||1;say('bought',{g:k});return true};G.offer=()=>['motor','wide','fizz',G.day===1?'clover':'rocks'];

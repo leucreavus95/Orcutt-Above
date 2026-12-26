@@ -1,6 +1,6 @@
 /* What happens in Kick Pool: a giant pool table on the playground, balls as big as footballs, two students who take turns to kick the white one. Nothing here draws; pool3d.js does.
    Metres and seconds. The table is flat: x along (L to each side), z across (W to each side). */
-export const W=2.75,L=5,BR=.3,HEARTS=3,CLOCK=15,SUB=4,STAND=.68;
+export const W=2.75,L=5,BR=.3,HEARTS=2,CLOCK=15,SUB=4,STAND=.68;
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),hyp=Math.hypot;
 export const HOLES=[[-L,-W],[-L,W],[0,-W-.12],[0,W+.12],[L,-W],[L,W]].map(([x,z],i)=>({x,z,r:i===2||i===3?.5:.56}));
 export const POWERS={
@@ -12,10 +12,10 @@ export const POWERS={
   trip:{n:'Untied laces',d:'Their laces are loose, so they kick crooked much more often.'}};
 export const FOES=[
   {n:'Lunchbox Lou',s:'He kicks first and looks later',err:.05,wise:.7},
-  {n:'Straight Max',s:'He only likes easy shots',err:.021,wise:1},
-  {n:'Banana Bea',s:'She sees angles everywhere',err:.013,wise:1},
-  {n:'Omar the Calm',s:'He never hurries',err:.007,wise:1},
-  {n:'Coach Corner',s:'She drew the table herself',err:.003,wise:1}];
+  {n:'Straight Max',s:'He only likes easy shots',err:.014,wise:1},
+  {n:'Banana Bea',s:'She sees angles everywhere',err:.008,wise:1},
+  {n:'Omar the Calm',s:'He never hurries',err:.004,wise:1},
+  {n:'Coach Corner',s:'She drew the table herself',err:.002,wise:1}];
 export function newGame(R=Math.random,o={}){
   const G={phase:'intro',round:o.round||0,hearts:HEARTS,score:0,powers:new Set(o.powers||[]),events:[],offer:[],men:[],balls:[],turn:0,aim:Math.PI,charge:0,load:false,t:0,wait:0,clock:CLOCK,streak:0,left:[2,2],stats:{won:0,balls:0,best:0,fouls:0}};
   const ev=(k,e={})=>G.events.push({k,...e}),rr=(a,b)=>a+(b-a)*R(),has=k=>G.powers.has(k),gauss=()=>(R()+R()+R()-1.5)*1.15;
