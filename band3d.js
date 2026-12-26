@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Band Room Battle. What happens in the game is decided in band-rules.js; this draws it. Shared parts: party-kit.js.
    The time of the song always comes from the clock of the sound card, so what you see and what you hear can't drift apart. Everything you hear is made here. */
-import {party,THREE,V,K,clamp,mix,ease,PI,TAU,J,$,SIZE,noise,COLORS,part,join,rod,box,bar,ball,paint,solid,canvas,texture,tone,hiss} from './party-kit.js?v=202612260551';
-import {newGame,SONGS,POWERS,ROUNDS,OK,WIN} from './band-rules.js?v=202612260551';
+import {party,THREE,V,K,clamp,mix,ease,PI,TAU,J,$,SIZE,noise,COLORS,part,join,rod,box,bar,ball,paint,solid,canvas,texture,tone,hiss} from './party-kit.js?v=202612260615';
+import {newGame,SONGS,POWERS,ROUNDS,OK,WIN} from './band-rules.js?v=202612260615';
 let k;const NAMES=['You','Maya','Leo','Priya','Theo','Zoe'],LANE=['#ffc83d','#ff7a59','#2fc4ae','#9a7bff'],DEEP=['#b57e00','#b53a1c','#0c7768','#5637c4'],KEYS={ArrowLeft:0,ArrowDown:1,ArrowUp:2,ArrowRight:3,KeyD:0,KeyF:1,KeyJ:2,KeyK:3,KeyA:0,KeyS:1};
 
 /* ---------- the sound ---------- */

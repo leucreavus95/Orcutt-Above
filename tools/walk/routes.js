@@ -34,7 +34,11 @@ const LINKS=[['g0','e2'],['g0','t1'],['e2','l2'],['t1','d1'],['d1','s2'],['l2','
    for(let near=0;near<6&&spots.length<6;near+=2)seek(near);
    res.push({from:a,to:b,len:Math.round(len),way:way.flat(),spots,lands})}
   return res},LINKS);
+ // for each end six places to wait, one for everybody who can be there at once: no two people of any way on the same spot, and nobody in front of a door
+ if(!out.some(q=>q.no))await f.evaluate(out=>{const R=__rl3,used=[],busy=id=>[...R.workers.posts(id),...R.homes.map(o=>o.door||[1e4,1e4])];const ends=out.flatMap(q=>[[q,0,q.from,q.way.slice(0,2)],[q,1,q.to,q.way.slice(-2)]]);for(const e of ends)e[0].wait=[[],[]];
+  for(let n=0;n<6;n++)for(const[q,i,id,[X,Z]]of ends){let best=null;for(let r=0;r<4.5&&!best;r+=.3)for(let a=0;a<18&&!best;a++){const x=+(X+Math.sin(a*.349+i)*r).toFixed(1),z=+(Z+Math.cos(a*.349+i)*r).toFixed(1);if(R.room(x,z,.45)&&R.room((x+X)/2,(z+Z)/2,.35)&&!used.some(p=>Math.hypot(p[0]-x,p[1]-z)<.95)&&!busy(id).some(p=>Math.hypot(p[0]-x,p[1]-z)<1.4))best=[x,z]}if(!best)throw new Error('no place to wait: '+id);used.push(best);q.wait[i].push(best)}
+  return out.map(q=>q.wait)},out).then(L=>L.forEach((w,i)=>out[i].wait=w));
  for(const q of out)console.log(q.from+'-'+q.to,q.no||q.len+' m, '+q.way.length/2+' points, '+q.spots.length+' places for a bandit; '+q.lands.map(l=>l.join(' ')).join(', '));
  if(out.some(q=>q.no))process.exit(1);
- fs.writeFileSync(FILE,'// The travelers\' ways from town to town: x, z, x, z, ... in metres, and how far along each a bandit may wait. Written by tools/walk/routes.js, not by hand\nexport const ROUTES=[\n'+out.map(q=>JSON.stringify({from:q.from,to:q.to,way:q.way,spots:q.spots})).join(',\n')+'];\n');console.log((fs.statSync(FILE).size/1024).toFixed(1)+' KB');
+ fs.writeFileSync(FILE,'// The travelers\' ways from town to town: x, z, x, z, ... in metres, how far along each a bandit may wait, and where people wait at its two ends. Written by tools/walk/routes.js, not by hand\nexport const ROUTES=[\n'+out.map(q=>JSON.stringify({from:q.from,to:q.to,way:q.way,spots:q.spots,wait:q.wait})).join(',\n')+'];\n');console.log((fs.statSync(FILE).size/1024).toFixed(1)+' KB');
  console.log(s.logs.filter(l=>!/willRead|GPU/.test(l)).slice(0,5));await s.stop()})().catch(e=>{console.log(String(e.stack).slice(0,900));process.exit(1)});
