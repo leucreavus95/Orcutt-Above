@@ -1,7 +1,7 @@
 /* The look and the controls of Bus Lot. The lot, the ways of the buses, the line and the points are in bus-rules.js; puzzle-kit.js has what all small puzzle games share.
    One place in the lot is 1 wide. x goes right, z comes toward the player. A bus is built looking to the right. */
-import {THREE,P,V,clamp,mix,ease,TAU,J,any,CALM,seeded,part,join,ball,cube,rod,slab,flatSlab,canvas,texture,solid,star,starGeo,tone,hiss,notes,step5,FONT,PAPER,paintWood,signs,makeKit} from './puzzle-kit.js?v=202612260046';
-import {newGame,W,H,BAYZ,LANE,LOTS,DIR,SEATS,cells,middle,bayX,at} from './bus-rules.js?v=202612260046';
+import {THREE,P,V,clamp,mix,ease,TAU,J,any,CALM,seeded,part,join,ball,cube,rod,slab,flatSlab,canvas,texture,solid,star,starGeo,tone,hiss,notes,step5,FONT,PAPER,paintWood,signs,makeKit} from './puzzle-kit.js?v=202612260057';
+import {newGame,W,H,BAYZ,LANE,LOTS,DIR,SEATS,cells,middle,bayX,at} from './bus-rules.js?v=202612260057';
 const O='stroke="#1b2440" stroke-width="3"',van=(x,y,c)=>`<rect x="${x}" y="${y}" width="26" height="14" rx="4" fill="${c}" ${O}/><path d="M${x+6} ${y+1}v6M${x+13} ${y+1}v6M${x+20} ${y+1}v6" ${O}/>`,POW={
   bay:{n:'Fifth bay',d:'Room for one more bus at the stop',i:`<path d="M6 42V8h36v34" stroke="#ffc62e" stroke-width="5"/><path d="M24 16v18M15 25h18" stroke="#37c97a" stroke-width="6"/>`},
   lift:{n:'Balloons',d:'Once in every lot, lift out any bus',i:`<path d="M15 16l8 14M24 14v16M33 16l-8 14" stroke="#7a88b0" stroke-width="2"/><circle cx="14" cy="12" r="8" fill="#ff5a4d" ${O}/><circle cx="34" cy="12" r="8" fill="#2f8bff" ${O}/><circle cx="24" cy="10" r="8" fill="#ffc62e" ${O}/>${van(11,30,'#37c9a4')}`},

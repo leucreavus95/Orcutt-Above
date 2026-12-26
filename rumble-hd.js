@@ -2,8 +2,8 @@
    The match itself (rules, ball, keepers, online play) is in soccer3d.html and also runs on the match server, which has no screen;
    nothing in here changes what happens in a match. soccer3d.html tells this file where everyone is, and this draws it. */
 import * as THREE from './three.module.min.js';
-import {makeStudent} from './student3d.js?v=202612260046';
-import * as K from './rumble-pose.js?v=202612260046';
+import {makeStudent} from './student3d.js?v=202612260057';
+import * as K from './rumble-pose.js?v=202612260057';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,smooth=t=>{t=clamp(t);return t*t*(3-2*t)};
 const SIZE=2.65;                                       // how tall a student is, in metres (the game's players have always been this big)
 const SUN=V(-.42,.78,.46).normalize();
