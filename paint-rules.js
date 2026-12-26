@@ -11,7 +11,7 @@ export const rim=(x,z)=>(Math.abs(x/15.6)**4+Math.abs(z/10.6)**4)**.25;
 const IN=new Uint8Array(W*H);let ALL=0;for(let c=0;c<W*H;c++)if(rim(cx(c),cz(c))<1){IN[c]=1;ALL++}
 export {IN,ALL};
 /* skill of the rivals. loop: how far out they dare to go, care: how close somebody may come to their line, hunt: how far they go to cut a line, aim: how often they try. Two rivals who only cross each other's way do no harm */
-export const roundAt=n=>({n,rivals:[3,4,5,5][n]??5,v:[4.6,5.1,5.4,5.6][n]??5.1,loop:[5.2,8,9.5,11][n]??8,care:[1.5,2.6,3.4,4][n]??2.4,hunt:[2.6,3.6,4.6,5.6][n]??6,aim:[.22,.42,.6,.75][n]??.7,need:n<1?2:1});
+export const roundAt=n=>({n,rivals:[3,4,5,5][n]??5,v:[4.6,5.1,5.4,5.6][n]??5.1,loop:[5.2,8,9.5,11][n]??8,care:[1.5,1.8,1.8,1.8][n]??1.8,hunt:[2.6,3.6,4.6,5.6][n]??6,aim:[.22,.42,.6,.75][n]??.7,need:n<1?2:1});
 export const POWERS={
   skates:{n:'Roller Skates',d:'You run clearly faster than everybody else'},
   fizz:{n:'Fizzy Drink',d:'Your sprint comes back twice as fast'},
@@ -29,7 +29,7 @@ export function newGame(rnd=Math.random,{round=0,powers=[],lives=LIVES}={}){
   const pct=p=>100*p.n/ALL;G.pct=pct;G.rank=()=>[...G.men].sort((a,b)=>b.n-a.n||a.id-b.id);
   const give=(c,p)=>{const o=own[c];if(o===p.id+1||!IN[c])return 0;if(o)G.men[o-1].n--;own[c]=p.id+1;p.n++;G.change++;return 1};
   function splat(x,z,r,p){let n=0;for(let j=-Math.ceil(r/C);j<=r/C;j++)for(let i=-Math.ceil(r/C);i<=r/C;i++){const c=at(x+i*C,z+j*C);if(c>=0&&hyp(cx(c)-x,cz(c)-z)<=r){n+=give(c,p);if(trail[c]===p.id+1)trail[c]=0}}return n}
-  function setup(){const R=G.R=roundAt(G.round),n=R.rivals+1;own.fill(0);trail.fill(0);G.tubs=[];G.balloons=[];G.left=TIME;G.ready=1;G.tubIn=5;G.men=[];const turn=G.round*.7;for(let i=0;i<n;i++){const a=PI/2-i/n*PI*2+(i?turn*.2:0),x=Math.cos(a)*10,z=Math.sin(a)*6.6,p={id:i,name:NAMES[i],x,z,vx:0,vz:0,h:Math.atan2(-x,-z),n:0,path:[],cell:-1,down:0,off:0,dash:0,cool:0,plan:[],mode:'',think:rnd()*.4,rest:.3+rnd(),coat:!i&&has('coat'),v:i?R.v*(.94+rnd()*.12):has('skates')?6.1:5.05,brave:i===1&&n>1?1.55:.75+rnd()*.5,push:0};G.men.push(p);splat(x,z,i||!has('tub')?1.5:2.9,p);p.cell=at(x,z)}G.me=G.men[0];G.danger=null;G.change++}
+  function setup(){const R=G.R=roundAt(G.round),n=R.rivals+1;own.fill(0);trail.fill(0);G.tubs=[];G.balloons=[];G.left=TIME;G.ready=1;G.tubIn=5;G.men=[];const turn=G.round*.7;for(let i=0;i<n;i++){const a=PI/2-i/n*PI*2+(i?turn*.2:0),x=Math.cos(a)*10,z=Math.sin(a)*6.6,p={id:i,name:NAMES[i],x,z,vx:0,vz:0,h:Math.atan2(-x,-z),n:0,path:[],cell:-1,down:0,off:0,dash:0,cool:0,plan:[],mode:'',think:rnd()*.4,rest:.3+rnd(),coat:!i&&has('coat'),v:i?R.v*(.94+rnd()*.12):has('skates')?6.1:4.8,brave:i===1&&n>1?1.55:.75+rnd()*.5,push:0};G.men.push(p);splat(x,z,i||!has('tub')?1.5:2.9,p);p.cell=at(x,z)}G.me=G.men[0];G.danger=null;G.change++}
   const dry=p=>{for(const c of p.path)if(trail[c]===p.id+1)trail[c]=0;p.path=[]};
   function slip(p,by,why){if(p.down>0||p.off>0)return;if(p.coat){p.coat=false;dry(p);ev('coat',{p});return}const x=p.x,z=p.z;dry(p);p.down=SLIP;p.dash=0;p.plan=[];p.mode='';G.stats.slips+=!p.id;
     if(by&&by!==p){splat(x,z,1.9,by);if(by===G.me){G.stats.cuts++;G.score+=40}}ev('slip',{p,by,why,mine:by===G.me})}
@@ -55,7 +55,7 @@ export function newGame(rnd=Math.random,{round=0,powers=[],lives=LIVES}={}){
       // somebody else's wet line close by
       if(p.mode!=='home'&&rnd()<R.aim*.3){let b=null;for(const q of G.men){if(q===p||!q.path.length||q.id&&rnd()<.7||q.down>0||q.safe>0||!q.id&&G.t<8&&!G.round)continue;for(const c of q.path){const d=hyp(cx(c)-p.x,cz(c)-p.z);if(d<R.hunt&&(!b||d<b.d))b={d,x:cx(c),z:cz(c),q}}}if(b){p.mode='hunt';p.plan=[b];p.prey=b.q}}
       if(p.mode==='hunt'&&(!p.prey.path.length||p.prey.down>0)){p.mode='';p.plan=[]}
-      if(p.mode==='home'){const h=near(p,c=>own[c]===p.id+1);p.plan=h?[h]:[{x:0,z:0}];if(home&&!p.path.length){p.mode='';p.plan=[];p.rest=rnd()*.25}}
+      if(p.mode==='home'){const h=near(p,c=>own[c]===p.id+1);p.plan=h?[h]:[{x:0,z:0}];if(home&&!p.path.length){p.mode='';p.plan=[];p.rest=0}}
       if(!p.plan.length&&!p.path.length&&(p.rest<=0||!home)){ // a new loop: out from the edge of the home, along it and back
         let best=null;for(let k=0;k<9;k++){const a=rnd()*PI*2,L=R.loop*p.brave*(.65+rnd()*.5),s=(rnd()<.5?-1:1)*L*(.6+rnd()*.7),dx=Math.sin(a),dz=Math.cos(a);let x=p.x,z=p.z,g=0;while(own[at(x,z)]===p.id+1&&g++<60){x+=dx*C;z+=dz*C}const l=[[x+dx*L,z+dz*L],[x+dx*L+dz*s,z+dz*L-dx*s],[x+dz*s,z-dx*s]];if(l.some(([x,z])=>rim(x,z)>.97))continue;let v=0;for(const[x,z]of l){const c=at(x,z);v+=c<0?-3:own[c]===p.id+1?-2:own[c]?1.6:1;for(const q of G.men)if(q!==p&&hyp(q.x-x,q.z-z)<2.5)v-=1.2}for(const t of G.tubs)if(hyp(t.x-l[0][0],t.z-l[0][1])<2.5)v+=2;v-=g*.05;if(!best||v>best.v)best={v,l}}
         if(best){p.plan=best.l.map(([x,z])=>({x,z}));p.mode='loop'}else if(home)p.plan=[{x:J(6),z:J(4)}]}}
