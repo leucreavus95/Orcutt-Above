@@ -21,10 +21,10 @@
    Only models of the camps, villages and labyrinths are used, and a shovel made in code. Everything stands in the same place for every student.
    What is found is saved by the page around the world (rl3dFind in realm-ui.js), which also pays for it, once.
    ================================================================ */
-import {MARKS,SIZE} from './realm-pieces.js?v=202612262301';
-import {chimeSign} from './realm-mazegale.js?v=202612262301';
-import {fireBowl} from './realm-cold.js?v=202612262301';
-import {shovel} from './realm-dig.js?v=202612262301';
+import {MARKS,SIZE} from './realm-pieces.js?v=202612262302';
+import {chimeSign} from './realm-mazegale.js?v=202612262302';
+import {fireBowl} from './realm-cold.js?v=202612262302';
+import {shovel} from './realm-dig.js?v=202612262302';
 
 // where: x and z in metres. room: how far trees and rocks stay away. from: where on a road its footsteps begin, if not at the nearest point (k1: between two meadows of the roaming boss)
 export const SPOTS={'pz-g':{x:-91,z:166,room:5.6},'sc-g':{x:-57,z:84,room:2.7},'pz-e':{x:25,z:83,room:7},'sc-e':{x:106,z:170,room:3.6},
@@ -351,7 +351,7 @@ export function makeFinds(A){
     // is the student in the middle of a puzzle? Then the F button never turns into a classmate's card: whoever presses it twice in a hurry means the mirror, not the friend beside them
     get playing(){if(hush>0)return true;for(const id in spots){const S=spots[id];if(!S.solved&&(S.sea&&S.sea!=='rest'||S.wait>0||S.back>0||S.deal>0||S.fly>0||S.bowls&&S.bowls.some(b=>b.left>0)||S.path&&S.path.length>0)&&Math.hypot(me.x-S.x,me.z-S.z)<S.room+2.5)return true}return false},
     offer(){if(vista)return null;const d=A.data();
-      for(const id in BURIED){const S=spots[id];if(S.up>=1&&!done(id)&&Math.hypot(me.x-S.chest.position.x,me.z-S.chest.position.z)<1.9)return['Open the chest',()=>{S.chest.userData.open=true;A.B.find(id)}]}
+      for(const id in BURIED){const S=spots[id];if(S.up>=1&&!done(id)&&Math.hypot(me.x-S.chest.position.x,me.z-S.chest.position.z)<HIT+.2)return['Open the chest',()=>{S.chest.userData.open=true;A.B.find(id)}]}
       for(const id in LANDMARKS){const r=LANDMARKS[id],[x,z]=MARKS[r];if(d.regs[r].open&&Math.hypot(me.x-x,me.z-z)<SIZE[id].R+1.7)return['Look over the land',()=>look(id,r)]}
       for(const id in spots){const S=spots[id];if(!d.regs[S.reg].open||Math.hypot(me.x-S.x,me.z-S.z)>S.room+2.5)continue;
         if(BURIED[id]){if(!done(id)&&Math.hypot(me.x-S.tab[0],me.z-S.tab[1])<1.9)return['Read the stone',()=>A.B.read(id)];continue}
@@ -374,8 +374,8 @@ export function makeFinds(A){
         if(S.warm){if(!done(id)&&Math.hypot(me.x-S.x,me.z-S.z)<2)return['Dig in the snow',()=>{A.hear('lay',1);A.B.find(id)}];continue}
         if(!S.chest&&!done(id)&&Math.hypot(me.x-S.x,me.z-S.z)<3.4)return[id==='k3-t'?'Dig here':VIEWS.includes(id)?'Look at the view':'Look closer',()=>{A.B.find(id)}]}
       return null},
-    // the same, when nothing else is there to do: a hole in the ground, for whoever has read the riddle
-    digs(){if(vista||me.jy||floor!==null)return null;for(const id in BURIED){const S=spots[id],[x,z]=BURIED[id];if(!S.up&&!done(id)&&knows(id)&&A.data().regs[S.reg].open&&Math.hypot(me.x-x,me.z-z)<NEAR)return['Dig here',()=>digAt(S)]}return null},
+    // the same, when nothing else is there to do: a hole in the ground, for whoever has read the riddle. Right over the chest (over) it comes before a tree or a plant beside it
+    digs(over){if(vista||me.jy||floor!==null)return null;for(const id in BURIED){const S=spots[id],[x,z]=BURIED[id];if(!S.up&&!done(id)&&knows(id)&&A.data().regs[S.reg].open&&Math.hypot(me.x-x,me.z-z)<(over?HIT:NEAR))return['Dig here',()=>digAt(S)]}return null},
     // no monster comes for a student who is at a puzzle
     get safe(){for(const id in spots){const S=spots[id];if(S.chest&&!S.gone&&Math.hypot(me.x-S.x,me.z-S.z)<S.room+1.5||S.up&&!done(id)&&Math.hypot(me.x-S.chest.position.x,me.z-S.chest.position.z)<5)return true}return!!vista},
     // is a spot at a puzzle? No monster has its home there
