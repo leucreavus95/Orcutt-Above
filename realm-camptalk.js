@@ -6,7 +6,8 @@
      thief   They look like storytellers. What lies under their blanket gives them away. Whoever takes it back is paid by its owner.
              Whoever calls honest people thieves loses that land's trust for the day
      duel    A friendly match, once for each camp
-   Saved in p.lamps: day, no[land]: they don't trust the student today, b[camp]: the stay in which it was beaten, s[camp]: sat down there, w[camp]: match won.
+   Saved in p.lamps: day, no[land]: they don't trust the student today, b[camp]: the stay in which it was beaten, s[camp]: sat down there, w[camp]: match won,
+   c[camp]: these thieves know that the student caught them.
    ================================================================ */
 RL_CAST.lamp={n:'Lamplighter',r:'One of the lantern people'};RL_CAST.lampk={n:'Lampkeeper',r:'One of the lantern people'};
 const rlLampId={lamplighter:'lamp',lampkeeper:'lampk'},RL_LAMPFOLK={lamp:'lamplighter',lampk:'lampkeeper'},RLLAMP={reg:'g'};   // RLLAMP: the land of the camp the student is at
@@ -17,7 +18,7 @@ const RL_LAMPTALES={g:'They say the giant turtle came here to count the clouds. 
 const RL_LAMPLOOK={story:['Bedrolls, a tent, wet socks by the fire. Something fat and orange sits under their blanket.','Bedrolls, a tent, a loaf of bread. A small barrel stands under their blanket. It smells of apples.'],
   thief:['Bedrolls, a tent, a rope. Under their blanket, metal shines. It is a bell, and a village’s name is on it.','Bedrolls, a tent, a rope. Under their blanket stands a globe. It says “Library. Do not remove.”']};
 const RL_LAMPITEM=['The village bell','The library’s globe'];
-const rlLamps=p=>{const d=rlDay(),L=p.lamps||(p.lamps={});if(L.day!==d){L.day=d;L.no={}}for(const k of['no','b','s','w'])L[k]=L[k]||{};return L};
+const rlLamps=p=>{const d=rlDay(),L=p.lamps||(p.lamps={});if(L.day!==d){L.day=d;L.no={}}for(const k of['no','b','s','w','c'])L[k]=L[k]||{};return L};
 
 function rlLampCamp(o){const p=P_();if(!p)return;const L=rlLamps(p),W=rlLampId[o.who[0]],shy=L.no[o.reg]&&o.kind!=='duel';if(L.b[o.key]===o.T)return;RLLAMP.reg=o.reg;
   const talk=(t,opts,more)=>{rlScene({talk:[].concat(t).map(q=>[W,q]),...(opts?{opts,quiz:1}:{}),...more});rlSceneShow()},bye=['Leave',()=>{}];
@@ -28,8 +29,9 @@ function rlLampCamp(o){const p=P_();if(!p)return;const L=rlLamps(p),W=rlLampId[o
     if(o.kind==='thief')return talk('A story? Uh. Once there was a fire. It was warm. The end.');
     talk([RL_LAMPTALES[o.reg],o.hint?`And there is a chest nobody opened. Walk ${o.hint.way} from our fire, about ${o.hint.steps} steps.`:'You found every chest around here. Even we don’t know more.'])};
   const look=()=>{if(o.kind==='duel')return ask('Go ahead, look! That target has seen a lot of us. We miss a lot.');
-    rlScene({talk:[['dot',RL_LAMPLOOK[o.kind][o.item]]],quiz:1,opts:[['“That is stolen!”',()=>{if(o.kind==='thief')return talk('You have good eyes, Keeper. Too good!',[['Take it back',fight]]);
+    rlScene({talk:[['dot',RL_LAMPLOOK[o.kind][o.item]]],quiz:1,opts:[['“That is stolen!”',()=>{if(o.kind==='thief'){L.c[o.key]=o.T;rlSave(ui.sId);return talk('You have good eyes, Keeper. Too good!',[['Take it back',fight]])}
       L.no[o.reg]=1;rlSave(ui.sId);talk('Stolen? That is our dinner! And we thought you were a friend.')}],['Back',()=>ask('Well? What do you say?')]]});rlSceneShow()};
+  if(o.kind==='thief'&&L.c[o.key]===o.T)return talk('You again! We are not giving it back.',[['Take it back',fight],bye]);
   ask(o.kind==='duel'?L.w[o.key]===o.T?'That was a good match! We still feel it.':'You look strong, Keeper. How about a friendly match?':shy?'Oh. It is you.':'Hello, Keeper. There is room at our fire.')}
 
 // everyone at the fire, and nobody else. The more they are, the weaker each of them is

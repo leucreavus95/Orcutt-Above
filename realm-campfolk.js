@@ -43,7 +43,7 @@ export function makeCampfolk(A){
   const cloth=col=>mats[col]||(mats[col]=(()=>{const c=document.createElement('canvas'),n=c.width=c.height=128,x=c.getContext('2d');x.fillStyle=col;x.fillRect(0,0,n,n);
     for(const[y,h,k]of[[8,5,'#e6d6b0'],[17,9,'#2b2a33'],[20,3,'#e6d6b0'],[30,3,'#e6d6b0'],[93,3,'#e6d6b0'],[102,9,'#2b2a33'],[105,3,'#e6d6b0'],[115,5,'#e6d6b0']]){x.globalAlpha=.85;x.fillStyle=k;x.fillRect(0,y,n,h)}
     for(let i=0;i<n;i+=2){x.globalAlpha=.1;x.fillStyle='#000';x.fillRect(i,0,1,n);x.fillStyle='#fff';x.fillRect(0,i,n,1)}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return A.seeThrough(new THREE.MeshLambertMaterial({map:t,side:THREE.DoubleSide}))})());
-  function blanket(g,x,z,rot,r,h,col){const m=new THREE.Mesh(drape(),cloth(col));A.lean(m,x,z,rot);m.position.set(x,heightAt(x,z),z);m.scale.set(r/.45,h/.85,r/.45);m.castShadow=m.receiveShadow=true;g.add(m)}
+  function blanket(g,x,z,rot,r,h,col){const m=new THREE.Mesh(drape(),cloth(col));A.lean(m,x,z,rot);m.position.set(x,heightAt(x,z),z);m.scale.set(r/.45,h/.85,r/.45);m.castShadow=m.receiveShadow=true;g.add(m);return m}
 
   // puts a camp up. People sit and stand on the far side of the fire, so whoever comes from the road sees them all
   function pitch(S,C){const g=S.g=new THREE.Group(),{x,z}=C,road=A.toRoad(x,z),at=(a,d)=>[x+Math.sin(road+a)*d,z+Math.cos(road+a)*d];S.C=C;S.solid=[];S.folk=[];S.road=road;scene.add(g);
@@ -53,13 +53,13 @@ export function makeCampfolk(A){
     let p=at(back+(n%2?.5:0),4.1);stand(g,'tent',...p,Math.atan2(x-p[0],z-p[1]),{s:.92});solid(p,1.15);
     p=at(back-1.02,3.5);stand(g,'camp-sack',...p,C.turn*5,{s:.95});solid(p,.4);
     if(C.kind==='duel'){p=at(back+1.35,3.4);stand(g,'camp-target',...p,Math.atan2(x-p[0],z-p[1]));solid(p,.45);p=at(back+.98,3.9);stand(g,'pc-banner',...p,Math.atan2(x-p[0],z-p[1]),{s:.54,cloth:CLOTH[C.r]});solid(p,.3)}
-    else{const[name,s,wide,high,tint]=(C.kind==='thief'?TAKEN:OWN)[C.item];p=at(back+1.4,3.1);const turn=road+back+1.4+(C.turn<.5?1:-1)*1.2;stand(g,name,...p,turn,{s,tint});solid(p,.5);blanket(g,...p,turn,wide,high,CLOTH[C.r]);S.thing=p}
+    else{const[name,s,wide,high,tint]=(C.kind==='thief'?TAKEN:OWN)[C.item];p=at(back+1.4,3.1);const turn=road+back+1.4+(C.turn<.5?1:-1)*1.2;S.thing=[stand(g,name,...p,turn,{s,tint}),blanket(g,...p,turn,wide,high,CLOTH[C.r])];solid(p,.5)}
     // the people. do: what each does while nothing happens
     C.who.forEach((id,j)=>{const a=back+L[j],up=C.kind==='duel'?j%2===0:n>1&&j===n-1,q=at(a,up?1.95:1.72),h=A.figure(1.6);h.position.set(q[0],heightAt(...q),q[1]);g.add(h);solid(q,.36);
       const F={id,g:h,x:q[0],z:q[1],face:Math.atan2(x-q[0],z-q[1]),rest:up?j%3===0&&C.kind==='duel'?'pose':'warm':'sit',late:(j*1.7+C.turn*3)%5};F.near=F.rest==='pose';S.folk.push(F);A.enemyModel(h,{id},1.6,C.r)})}
   function strike(S){if(!S.g)return;scene.remove(S.g);S.solid.forEach(A.dropSolid);S.g.traverse(o=>{if(o.isSkinnedMesh)o.skeleton.dispose()});S.g=S.C=null}
-  // a beaten camp: only the cold ashes are left
-  function leave(S){for(const F of S.folk)S.g.remove(F.g);S.fire.visible=false;S.empty=true;S.solid.slice(-S.folk.length).forEach(A.dropSolid);S.solid.length-=S.folk.length;S.folk=[]}
+  // a beaten camp: the people are gone and the fire is out. What thieves had under their blanket went home with the student (its solid is the last one before the people's)
+  function leave(S){for(const F of S.folk)S.g.remove(F.g);S.fire.visible=false;S.empty=true;S.solid.slice(-S.folk.length).forEach(A.dropSolid);S.solid.length-=S.folk.length;S.folk=[];if(S.C.kind==='thief'){S.thing.forEach(m=>S.g.remove(m));A.dropSolid(S.solid.pop())}}
 
   // the nearest hidden chest of this land, for a storyteller's hint: which way it is, and about how many steps
   const WAYS=['north','northeast','east','southeast','south','southwest','west','northwest'];
