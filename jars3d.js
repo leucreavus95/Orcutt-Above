@@ -1,6 +1,6 @@
 /* The look and the controls of Paint Sort. The jars, the pouring and the points are in jars-rules.js; puzzle-kit.js has what all small puzzle games share. */
-import {THREE,P,V,clamp,mix,ease,TAU,J,any,CALM,seeded,part,join,ball,cube,rod,slab,flatSlab,canvas,texture,solid,star,starGeo,tone,hiss,notes,step5,FONT,PAPER,paintWood,signs,makeKit} from './puzzle-kit.js?v=202612260551';
-import {newGame,FULL,PICS,NEEDS,done,fits,solve} from './jars-rules.js?v=202612260551';
+import {THREE,P,V,clamp,mix,ease,TAU,J,any,CALM,seeded,part,join,ball,cube,rod,slab,flatSlab,canvas,texture,solid,star,starGeo,tone,hiss,notes,step5,FONT,PAPER,paintWood,signs,makeKit} from './puzzle-kit.js?v=202612260724';
+import {newGame,FULL,PICS,NEEDS,done,fits,solve} from './jars-rules.js?v=202612260724';
 const O='stroke="#1b2440" stroke-width="3"',jar=(x,a,b)=>`<path d="M${x} 8v28a5 5 0 0 0 5 5h6a5 5 0 0 0 5-5V8" fill="#eef6ff" ${O}/><path d="M${x+2} ${b?18:26}h12v9h-12z" fill="${a}"/><path d="M${x+2} 28h12v6a4 4 0 0 1-4 5h-4a4 4 0 0 1-4-5z" fill="${b||a}"/>`,POW={
   jar:{n:'Extra jar',d:'One more empty jar for every picture',i:`<path d="M8 8v28a5 5 0 0 0 5 5h8a5 5 0 0 0 5-5V8" fill="#eef6ff" ${O}/><path d="M37 14v20M27 24h20" stroke="#37c97a" stroke-width="6"/>`},
   undo:{n:'Nine undos',d:'Take back nine pours in every picture, not three',i:`<path d="M14 12L6 21l9 8" stroke="#2f8bff" stroke-width="5"/><path d="M8 21h20a11 11 0 0 1 0 21H16" stroke="#2f8bff" stroke-width="5"/>`},

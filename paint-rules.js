@@ -1,8 +1,8 @@
 /* The rules of Paint Takeover: a floor of squares, students who leave their own paint and come back in a loop, rivals, points and powers. No drawing here, so tools/paint can play it without a screen.
    Metres and seconds, steps of 1/60 s. Whoever walks out of their own paint leaves a wet line. Back home, the line and all it goes around becomes theirs. A line that is crossed while it is wet is cut, and its student slips and loses it.
-   A round lasts 65 seconds. Whoever is not among the first two then (the first in the last round) loses a heart.
+   A round lasts 65 seconds. Whoever is not among the first two then (only the first from round 2 on) loses the heart.
    What the player does comes in as {mx,mz,act}: act is true for one step. */
-export const W=64,H=44,C=.5,LIVES=2,ROUNDS=4,TIME=65,SLIP=1.15,DASH={T:.7,k:1.75,cool:6};
+export const W=64,H=44,C=.5,LIVES=1,ROUNDS=4,TIME=65,SLIP=1.15,DASH={T:.7,k:1.75,cool:6};
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),hyp=Math.hypot,PI=Math.PI,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export const NAMES=['You','Maya','Leo','Priya','Theo','Zoe'];
 export const at=(x,z)=>{const i=Math.floor(x/C+W/2),j=Math.floor(z/C+H/2);return i<0||j<0||i>=W||j>=H?-1:j*W+i},cx=c=>(c%W+.5-W/2)*C,cz=c=>(Math.floor(c/W)+.5-H/2)*C;
@@ -11,7 +11,7 @@ export const rim=(x,z)=>(Math.abs(x/15.6)**4+Math.abs(z/10.6)**4)**.25;
 const IN=new Uint8Array(W*H);let ALL=0;for(let c=0;c<W*H;c++)if(rim(cx(c),cz(c))<1){IN[c]=1;ALL++}
 export {IN,ALL};
 /* skill of the rivals. loop: how far out they dare to go, care: how close somebody may come to their line, hunt: how far they go to cut a line, aim: how often they try. Two rivals who only cross each other's way do no harm */
-export const roundAt=n=>({n,rivals:[3,4,5,5][n]??5,v:[4.6,4.8,4.95,5.05][n]??5.1,loop:[5.2,6.4,7.4,8.2][n]??8,care:[1.5,1.8,2.1,2.4][n]??2.4,hunt:[2.6,3.6,4.6,5.6][n]??6,aim:[.22,.36,.5,.62][n]??.7,need:n<ROUNDS-1?2:1});
+export const roundAt=n=>({n,rivals:[3,4,5,5][n]??5,v:[4.6,5.1,5.4,5.6][n]??5.1,loop:[5.2,8,9.5,11][n]??8,care:[1.5,2.6,3.4,4][n]??2.4,hunt:[2.6,3.6,4.6,5.6][n]??6,aim:[.22,.42,.6,.75][n]??.7,need:n<1?2:1});
 export const POWERS={
   skates:{n:'Roller Skates',d:'You run clearly faster than everybody else'},
   fizz:{n:'Fizzy Drink',d:'Your sprint comes back twice as fast'},

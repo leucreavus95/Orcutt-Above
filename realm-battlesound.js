@@ -346,6 +346,12 @@ function rlSfxRoam(r,what,m,far=0,side=0){const f='move-r-'+r,R=RL_ROAMS[r],A=RL
   else if(m&&m.haz)L=m.haz.filter((z,i)=>m.haz.findIndex(q=>q.T===z.T)===i).map(z=>[z.T,z.look]).sort((a,b)=>a[0]-b[0]);else if(m)L=[[m.in/1000,'']];
   // more blows than there were on the sample: the last one again, when it looks the same
   L.forEach(([t,look],i)=>{const c=C[Math.min(i,C.length-1)];if(c[0]!==look)return;for(const[n,dt,g,run]of c[1]){const[from,len]=R[0][n],at=Math.max(0,t+dt),x=s.part(f,from,len,{t:at,g:g*near,rate:.97+.06*Math.random(),pan:side*.5,max:run&&m.go?m.go.ms/1000+.15:99});if(x)A.push(x);RLBS.busy=Math.max(RLBS.busy,performance.now()+(at+len)*1000)}})}
+// one step of his feet, or a beat of his wings (wing), in `wait` seconds: quiet, louder only close to him, and nothing of a move or a fight is stopped by it
+const RB_NEAR=6,RB_FAR=34;   // up to here as loud as it gets, from here on silent, in meters
+function rlSfxRoamStep(r,wing,wait,soft,far,side){const Q=RL_ROAMSTEPS[r];if(!Q||far>RB_FAR+8||wing&&!Q[2])return;const s=rlSfxOn();if(!s)return;const f=(wing?'move-r-':'step-r-')+r;
+  if(!s.buf[f]){const now=performance.now();if(now>(RLBS.ask||0)){RLBS.ask=now+4000;rlSfxGet(f)}return}   // it is fetched on his way here; without a connection it asks again only now and then
+  const near=Math.min(1,Math.max(0,(RB_FAR-far)/(RB_FAR-RB_NEAR)))**2;if(near<.01)return;const n=wing?0:RLBS.foot=((RLBS.foot||0)+1+(Math.random()*3|0))%Q[1].length,[from,len]=wing?RL_ROAMS[r][0][Q[2][0]]:Q[1][n];
+  s.part(f,from,len,{t:wait,g:(wing?Q[2][1]:Q[0])*soft*near*(.88+.24*Math.random()),rate:.96+.08*Math.random(),pan:side*.5})}
 function rlSfxPan(uid){const p=typeof rlbPt==='function'&&rlbPt(uid);return p&&VFX.W?Math.max(-.6,Math.min(.6,(p.x/VFX.W-.5)*1.3)):0}
 const rlSfxUnit=uid=>{const b=rlUI().b;return b&&b.B.find(+uid)};
 function rlSfxMove(uid,k,lead){const u=rlSfxUnit(uid);if(!u||!u.sk[k])return;

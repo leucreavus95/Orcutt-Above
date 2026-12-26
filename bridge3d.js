@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Book Bridge. What happens in the game is decided in bridge-rules.js; this draws it. Shared parts: party-kit.js.
    Metres. The floors rise towards -z and the camera follows from behind. */
-import {party,THREE,V,K,clamp,mix,ease,PI,TAU,wrap,J,$,SIZE,noise,COLORS,part,join,rod,box,bar,ball,cube,paint,solid,canvas,texture,tone,hiss} from './party-kit.js?v=202612260551';
-import {newGame,HX,D,L,RISE,N,SD,POWERS,ROUNDS,HALLS,ANY,zc,yf} from './bridge-rules.js?v=202612260551';
+import {party,safe,THREE,V,K,clamp,mix,ease,PI,TAU,wrap,J,$,SIZE,noise,COLORS,part,join,rod,box,bar,ball,cube,paint,solid,canvas,texture,tone,hiss} from './party-kit.js?v=202612260724';
+import {newGame,HX,D,L,RISE,N,SD,POWERS,ROUNDS,HALLS,ANY,zc,yf} from './bridge-rules.js?v=202612260724';
 let k,now=0;const NAMES=['You','Maya','Leo','Priya'],HUE=['#ff4d5e','#ff9f2e','#8f5cf0','#18b3c7'].map(c=>new THREE.Color(c)),LOOSE=new THREE.Color('#dfe6f2'),SLOPE=Math.atan2(RISE,L);
 
 /* ---------- floors of a library above the clouds ---------- */
@@ -59,13 +59,13 @@ party({id:'bridge3d',test:'BRIDGE',key:'bridge',men:4,newGame,POWERS,ICON,HINT,S
   hud(G){k.set('round',G.round,v=>$('round').textContent='Round '+(v+1)+' of '+ROUNDS);const l=[...G.men].sort((a,b)=>(a.out?a.place:9)-(b.out?b.place:9)||G.height(b)-G.height(a)),me=l.indexOf(G.me);k.set('pos',me,v=>$('count').textContent=ord(v+1));k.set('n',G.me.n,v=>$('nb').textContent=v);G.men.forEach((p,i)=>{const h=Math.round(clamp((p.out?G.F:G.height(p))/G.F)*100);k.set('d'+i,h,v=>$('track').children[i+1].style.left=v+'%')});
     if(G.phase==='play'&&!G.round){if(G.t>.1)k.teach('start',4.5);if(G.me.n>=8&&G.me.b<0)k.teach('climb',5);if(G.me.stuck)k.teach('back',4);if(G.t>22&&G.me.b<0)k.teach('bump',5);if(G.me.f>0)k.teach('other',5)}},
   happened(e,G){const p=e.p,me=p===G.me;switch(e.k){
-    case'round':G.fresh_=new Map();k.men.forEach(q=>{k.soften(q);q.sx=q.sz=q.mx=q.mz=0});k.cut();k.say(G.R.hall.n,G.R.hall.d,2.5);break;case'go':{k.sound('go');k.say('Go!','',.7);const l=G.men.filter(p=>p.gift);if(l.length)l.forEach(p=>k.pop(NAMES[p.id]+': '+GIFT[p.gift],p.x,2.7+(p.id%2)*.6,p.z,'#'+HUE[p.id].getHexString()));break}
+    case'round':G.fresh_=new Map();k.men.forEach(q=>{k.soften(q);q.sx=q.sz=q.mx=q.mz=0});k.cut();k.say(G.R.hall.n,G.R.hall.d+'. '+safe(G.R.need),2.6);break;case'go':{k.sound('go');k.say('Go!','',.7);const l=G.men.filter(p=>p.gift);if(l.length)l.forEach(p=>k.pop(NAMES[p.id]+': '+GIFT[p.gift],p.x,2.7+(p.id%2)*.6,p.z,'#'+HUE[p.id].getHexString()));break}
     case'take':{const q=e.q;if(q.f===G.me.f)flies.push({p,x:q.x,y:yf(q.f)+.1,z:q.z,t:0});if(me)k.sound('take',20,p.n);break}
     case'lay':G.fresh_?.set(e.f*1e3+e.b*100+e.i,now);if(me)k.sound(e.was>=0?'steal':'lay',20,e.i);if(p.f===G.me.f)for(let n=0;n<3;n++)k.fling('star',p.x+J(.5),p.y+.2,p.z-.2,'#'+HUE[p.id].getHexString(),1.2,.07,.5,1.4);break;
     case'dash':k.sound('dash');break;
     case'knock':{if(p.f===G.me.f||me){k.sound('knock');k.burst('star',p.x,p.y+1,p.z,['#ffd23a','#ffffff'],14,3,.13,.8,2)}if(me){k.shake(.5);k.say('Knocked over!','Get your books back quickly',1.4)}else if(e.by===G.me){k.shake(.3);k.pop('+15',p.x,p.y+2.3,p.z,'#7dffae');k.sound('good',200)}break}
     case'floor':if(me){k.sound('floor');k.say('Floor '+(p.f+1),p.f===G.F-1?'The last one before the bell':'',1.1);for(let i=0;i<40;i++)k.fling('scrap',p.x+J(3),p.y+3+Math.random()*2,p.z-1+J(2),['#ff5d6c','#36c0ff','#ffd23a','#7cf06a','#ffffff'][i%5],2,.14,2,0)}break;
-    case'top':k.sound('bell');if(!me)k.say(NAMES[p.id]+' rang the bell!',e.place===1?'One more place is safe':'',1.6);else for(let i=0;i<90;i++)k.fling('scrap',J(6),p.y+4+Math.random()*2,p.z-2+J(4),['#ff5d6c','#36c0ff','#ffd23a','#7cf06a','#ffffff'][i%5],2.5,.16,3,0);break;
+    case'top':k.sound('bell');if(!me)k.say(NAMES[p.id]+' rang the bell!',e.place<G.R.need?'One more place is safe':'',1.6);else for(let i=0;i<90;i++)k.fling('scrap',J(6),p.y+4+Math.random()*2,p.z-2+J(4),['#ff5d6c','#36c0ff','#ffd23a','#7cf06a','#ffffff'][i%5],2.5,.16,3,0);break;
     case'bell':k.sound(e.bad?'bad':'win');k.say(e.place?ord(e.place+1)+' place':'You rang the bell first!','+'+e.n+' points'+(e.bad?', but it costs a heart':''),2.8);break}},
   over(G){const s=G.stats;return[G.happy?s.wins>2?'Top of the library!':'You made it!':'Out of hearts',`${s.wins} win${s.wins===1?'':'s'}, ${s.books} books, ${s.steps} steps built, ${s.bumps} rival${s.bumps===1?'':'s'} bumped`]}
 });

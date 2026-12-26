@@ -1,9 +1,9 @@
 /* The rules of Last Chair: no picture, no sound, steps of 1/60 second. Everybody runs on a record that turns around 0,0; the chairs stand on its label.
    While the music plays nobody may cross the line around the label. When it stops: one chair too few. Sometimes the music only stutters. */
-export const ROUNDS=5,LIVES=3,RO=7,RI=3.5,SIT=.6,WIN=[100,60,35,15,8,0],GONE=1.5;
+export const ROUNDS=5,LIVES=1,RO=7,RI=3.5,SIT=.6,WIN=[100,60,35,15,8,0],GONE=1.5;
 export const TRACKS=[{n:'Side A',d:'Wait for the music to stop, then grab a chair'},{n:'The Remix',d:'Do not fall for a stutter',fake:.6},{n:'Scratch',d:'The record can turn around',fake:.6,flip:true},{n:'Carousel',d:'The chairs are on the move',fake:.6,ride:.55},{n:'Last Dance',d:'Everything at once',fake:.8,flip:true,ride:-.75}];
 export const POWERS={ears:{n:'Good Ears',d:'The lamps blink just before the music really stops'},name:{n:'Name Tag',d:'One chair every time waits a second for you alone'},arms:{n:'Long Arms',d:'You grab a chair from twice as far away'},socks:{n:'Grippy Socks',d:'The record no longer carries you along'},freeze:{n:'Freeze Dance',d:'When the music stops, your rivals freeze for a moment'},jump:{n:'Spring Legs',d:'Your dash is a jump right over the others'},juice:{n:'Juice Box',d:'One more heart'}};
-export const roundAt=n=>({n,track:TRACKS[n],v:[3.9,4.25,4.5,4.75,4.95][n],react:[.56,.36,.26,.19,.14][n],fool:[.0,.25,.2,.16,.12][n],w:[.42,.52,.6,.66,.74][n],need:3});
+export const roundAt=n=>({n,track:TRACKS[n],v:[3.9,4.6,5,5.35,5.65][n],react:[.56,.25,.13,.08,.05][n],fool:[.0,.25,.2,.16,.12][n],w:[.42,.52,.6,.66,.74][n],need:[4,3,1,1,1][n]});
 export function newGame(rnd=Math.random,o={}){const G={round:o.round||0,lives:o.lives||LIVES,full:LIVES,score:0,powers:new Set(o.powers||[]),phase:'intro',t:0,events:[],offer:[],ready:1,stats:{seats:0,quick:0,wins:0,early:0},men:[],chairs:[]},has=k=>G.powers.has(k),ev=(k,d={})=>G.events.push({k,...d}),J=s=>(rnd()-.5)*2*s;
   const alive=()=>G.men.filter(p=>!p.out);G.alive=alive;
   // where the chairs stand, for each round in its own way

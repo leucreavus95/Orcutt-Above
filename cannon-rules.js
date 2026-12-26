@@ -2,14 +2,14 @@
    x goes right along the stage, y up. A cannon turns around its middle (x, y); angles are in radians, 0 is right, PI/2 is up. */
 export const ACTS=[{n:'The stormy sea'},{n:'The jungle'},{n:'The castle'},{n:'The moon'},{n:'The big finale'}],PER=11,LAST=ACTS.length*PER,SHOT=11.4,PULL=13,TIP=.75,WAIT=6,MOUTH=.62;
 const mix=(a,b,t)=>a+(b-a)*t,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),PI=Math.PI;
-export const actOf=i=>Math.min(ACTS.length-1,Math.floor(i/PER)),catchR=i=>mix(1.25,.88,clamp(i/40));
+export const actOf=i=>Math.min(ACTS.length-1,Math.floor(i/PER)),catchR=i=>mix(1.25,.58,clamp(i/40));
 // where cannon c is at time t, and how it points when the student sits in it for T seconds
 export const spot=(c,t)=>({x:c.x,y:c.y+(c.ride?c.ride*Math.sin(c.w2*t+c.p2):0)});
 export function angle(c,T){const s=T*c.w+c.ph,a=c.k==='spin'?PI/2-s:c.k==='swing'?c.mid+c.amp*Math.sin(s):c.mid,b=clamp(T/.45),e=b*b*(3-2*b);return PI/2+(a-PI/2)*(c.k==='spin'?1:e)}
 // how close a shot comes to the opening of the next cannon: negative means it lands
 export function miss(g,c,to,a,t){const o=spot(c,t);let x=o.x+Math.cos(a)*TIP,y=o.y+Math.sin(a)*TIP,vx=Math.cos(a)*SHOT,vy=Math.sin(a)*SHOT,m=9;for(let i=1;i<150;i++){vy-=PULL/60;x+=vx/60;y+=vy/60;const q=spot(to,t+i/60);m=Math.min(m,Math.hypot(x-q.x,y-q.y-MOUTH));if(y<.3)break}return m-catchR(to.i)}
 export function newGame(rnd=Math.random,{teach=false}={}){
-  const g={phase:'run',mode:'in',score:0,hearts:5,n:0,act:0,T:0,t:0,x:0,y:0,vx:0,vy:0,a:PI/2,shots:0,streak:0,longest:0,stars:0,events:[],teach,cannons:[],items:[],want:0};
+  const g={phase:'run',mode:'in',score:0,hearts:4,n:0,act:0,T:0,t:0,x:0,y:0,vx:0,vy:0,a:PI/2,shots:0,streak:0,longest:0,stars:0,events:[],teach,cannons:[],items:[],want:0};
   const say=(k,o={})=>g.events.push({k,...o}),r=(a,b)=>a+(b-a)*rnd(),cs=g.cannons;let x=0,y=1.9;
   for(let i=0;i<=LAST;i++){const k=clamp(i/LAST),act=actOf(i),c={i,x,y,k:'swing',mid:PI/4,amp:.5,w:0,ph:0,ride:0,w2:0,p2:0};
     const kinds=i<3?['swing']:act===0?['swing','swing','spin']:act===1?['swing','spin','spin']:act===2?['ride','swing','ride','spin']:act===3?['swing','spin','ride','swing']:['spin','swing','ride','swing'];c.k=kinds[Math.floor(rnd()*kinds.length)];if(c.k==='ride'&&cs[i-1].k==='spin')c.k='swing';
@@ -36,6 +36,6 @@ export function newGame(rnd=Math.random,{teach=false}={}){
     for(let j=g.n+1;j<=Math.min(LAST,g.n+2);j++){const c=cs[j],o=spot(c,g.t),d=Math.hypot(g.x-o.x,g.y-o.y-MOUTH);if(j===g.n+1)g.near=Math.min(g.near,d);const next=Math.hypot(g.x+g.vx/60-o.x,g.y+(g.vy-PULL/60)/60-o.y-MOUTH);if(d<catchR(j)&&next>=d-.01){   // the closest moment counts, so a shot through the middle is a bullseye
         const skip=j-g.n-1,bull=d<.34;g.streak=bull?g.streak+1:0;g.longest=Math.max(g.longest,g.streak);const p=20+(bull?10*Math.min(5,g.streak):0)+skip*50;g.score+=p;g.n=j;g.mode='in';g.from={x:g.x,y:g.y};g.T=g.sat=0;g.want=0;say('land',{p,bull,skip,streak:g.streak});sit();
         if(j>=LAST){g.phase='over';g.won=true;g.score+=500+100*g.hearts;say('won');say('over');return}
-        const m=actOf(j);if(m>g.act){g.act=m;g.score+=100;const heart=g.hearts<5;if(heart)g.hearts++;say('act',{m,heart})}return}}
+        const m=actOf(j);if(m>g.act){g.act=m;g.score+=100;const heart=g.hearts<4;if(heart)g.hearts++;say('act',{m,heart})}return}}
     if(g.y<.45){g.hearts--;g.streak=0;g.mode='net';g.T=0;say('net',{x:g.x});if(g.hearts<=0){g.phase='over';say('over')}}};
   return g}

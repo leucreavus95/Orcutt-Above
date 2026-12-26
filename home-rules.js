@@ -1,7 +1,7 @@
 /* What happens in Home Run Recess: pitches, swings, the flight of the ball, the classmates in the field, rounds and points. Nothing here draws; home3d.js does.
    Metres and seconds. Home plate is at 0,0 and the field lies toward -z. The batter stands at -x and bats to the left when early, to the right when late. */
 export const FT=3.28;/* distances are shown in feet */
-export const PITCHER=-13.5,FENCE=40,WALL=-58,LAG=.1,GRAV=9.8,HEARTS=3,BALLS=8,ROUNDS=8,ZONE={x:.42,lo:.62,hi:1.32};
+export const PITCHER=-13.5,FENCE=40,WALL=-58,LAG=.1,GRAV=9.8,HEARTS=2,BALLS=8,ROUNDS=8,ZONE={x:.42,lo:.62,hi:1.32};
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),D=Math.PI/180;
 export const POWERS={
   big:{n:'Giant bat',d:'A bat as long as you are. Much easier to hit the ball.'},
@@ -27,13 +27,13 @@ export function newGame(R=Math.random,o={}){
   G.men=SPOTS.map(([x,z],i)=>({i,x,z,hx:x,hz:z,vx:0,vz:0,act:'',actT:9,tall:.94+.06*((i*7)%3)/2}));G.balloons=[];
   const ev=(k,e={})=>G.events.push({k,...e}),rr=(a,b)=>a+(b-a)*R();
   const has=k=>G.powers.has(k);
-  function goalOf(n){const boss=PITCHERS[n%8].boss,lvl=Math.floor(n/8),k=boss?'hr':['hr','smash','dist'][n%4],m=n+lvl*2;return k==='hr'?{k,n:boss?(n>4?5:3):2+Math.floor(m/2),t:'home runs'}:k==='smash'?{k,n:2+Math.floor(m/2),t:'things smashed'}:{k,n:Math.round((170+m*32)*FT/50)*50,t:'feet of flight'}}
+  function goalOf(n){const boss=PITCHERS[n%8].boss,lvl=Math.floor(n/8),k=boss?'hr':['hr','smash','dist'][n%4],m=n+lvl*2;return k==='hr'?{k,n:boss?(n>4?6:5):2+Math.floor(m*.75),t:'home runs'}:k==='smash'?{k,n:2+Math.floor(m*.6),t:'things smashed'}:{k,n:Math.round((170+m*22)*FT/50)*50,t:'feet of flight'}}
   G.start=()=>{round()};
   function round(){G.goal=goalOf(G.round);G.done=0;G.left=BALLS;G.balls=[];G.pitch=null;G.who=PITCHERS[G.round%PITCHERS.length];G.phase='intro';G.wait=2.3;G.swing=-1;for(const w of G.windows)w.broken=0;
     G.balloons=[];const n=2+(G.goal.k==='smash'?2:0);for(let i=0;i<n;i++)G.balloons.push({k:'balloon',x:rr(-22,22),y:rr(7,13),z:rr(-46,-34),r:1.25,c:i,s:rr(.5,1.1)*(R()<.5?-1:1),on:true,ph:R()*6});ev('round',{goal:G.goal,who:G.who})}
   function throwIt(){const W=G.who,k=W.kinds[Math.floor(R()*W.kinds.length)],lvl=Math.floor(G.round/8),f=G.first?1:Math.pow(.94,lvl);let wide=G.stats.pitches>2&&R()<W.wide,x=rr(-.3,.3),y=rr(.78,1.2);if(wide)x=(R()<.5?-1:1)*rr(.85,1.05);
     const t=W.t*f*(k==='heat'?.8:k==='slow'?1.32:k==='stop'?1.25:1);G.pitch={k,x,y,wide,t,at:0,u:0,c:R()<.5?-1:1,gone:false};G.phase='pitch';G.stats.pitches++;ev('throw',{p:G.pitch})}
-  const win=()=>has('big')?.125:.09;
+  const win=()=>(has('big')?.125:.09)*(G.round<2?1:.72);
   function hit(err){const w=win(),q=1-Math.abs(err)/w,p=G.pitch,perfect=Math.abs(err)<(has('big')?.036:.028),good=q>.38;
     let v=perfect?30.5:16+15*q,la=perfect?31:18+(p.y-.98)*34+rr(-6,9)+(q<.3?(R()<.5?26:-16):0),az=clamp(err/w,-1,1)*47+(perfect?rr(-15,15):p.x*9+rr(-2,2));if(p.wide){v*=.55;az+=Math.sign(p.x)*22;la-=8}
     const fire=perfect&&has('fire');if(fire)v*=1.2;G.balls=[];const n=has('triple')&&q>.38&&!p.wide?3:1;
