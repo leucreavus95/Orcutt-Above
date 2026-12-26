@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Splash Maze. What happens in the game is decided in splash-rules.js; this draws it. Shared parts: party-kit.js.
    Metres. The yard lies around 0,0 and the camera looks from +z. */
-import {party,THREE,V,K,clamp,mix,ease,PI,TAU,wrap,J,$,SIZE,noise,COLORS,part,join,rod,box,bar,ball,cube,paint,solid,canvas,texture,tone,hiss} from './party-kit.js?v=202612261946';
-import {newGame,W,H,T,X,Z,POWERS,ROUNDS,YARDS,FUSE,WET} from './splash-rules.js?v=202612261946';
+import {party,THREE,V,K,clamp,mix,ease,PI,TAU,wrap,J,$,SIZE,noise,COLORS,part,join,rod,box,bar,ball,cube,paint,solid,canvas,texture,tone,hiss} from './party-kit.js?v=202612261948';
+import {newGame,W,H,T,X,Z,POWERS,ROUNDS,YARDS,FUSE,WET} from './splash-rules.js?v=202612261948';
 let k,n_=0;const NAMES=['You','Maya','Leo','Priya','Theo','Zoe'],HUE=COLORS.map((c,i)=>new THREE.Color(i?c:'#ff4d5e'));
 
 /* ---------- the school yard ---------- */
