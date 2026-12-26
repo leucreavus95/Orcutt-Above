@@ -191,7 +191,7 @@ export function makeCamps(A,spots){
      Nobody sees further in there than their own lantern shines. Posts can be lit with F. Packs near a lamp that has just been lit turn to look at it, so
      the student has a moment to walk round behind them. The Hush drifts to the nearest burning lamp and puts it out; if it touches the
      student, the whole camp comes. Only eyes show where a pack is looking this way. */
-  const NIGHT=A.camera?darkOf(A):null,MINE=4.3,POST=6.2,EMBER=3.7,CREEP=.85,DIM=4.8,TURN=2.2,HEED=9.5;
+  const NIGHT=A.camera?darkOf(A):null,MINE=4.3,POST=6.2,EMBER=3.7,CREEP=.85,ROUND=1.5,DIM=4.8,TURN=2.2,HEED=9.5;
   // a real model: s its size, col a dye, yaw its turn, then: gets the mesh, whole: it doesn't clear away between the camera and the student
   const skins={},real=(p,k,{col,s=1,at=[0,0,0],yaw=0,then,whole}={})=>{const q=new THREE.Group();q.position.set(...at);q.rotation.y=yaw;q.scale.setScalar(s);p.add(q);
       A.prop(k,m=>{if(!m)return;const c=k+col+(whole||''),w=skins[c]||(skins[c]=A.seeThrough(new THREE.MeshLambertMaterial({map:m.map,color:new THREE.Color(...(col||[1,1,1]))}),A.NEAR_CAMP,whole&&A.AHEAD)),e=G(A.partOf(m),w,0,0,0);q.add(e);if(then)then(e,m)});return q},
@@ -214,7 +214,10 @@ export function makeCamps(A,spots){
     for(const l of c.lamps){if(l.lit&&!quiet)l.t+=dt;l.m.userData.o.visible=l.lit||D.done;l.m.userData.o.userData.halo.scale.setScalar(1.7+Math.sin(now*.012+l.x)*.2)}
     if(raid&&c.dk>.9&&!c.told){c.told=1;say('You can hardly see your own feet. Find the lamp posts and light them.',4000)}
     for(const h of c.hush){h.g.visible=!D.done;if(D.done)continue;const near=Math.hypot(...at(c,h.x,h.z).map((v,i)=>v-(i?me.z:me.x)));
-      if(!quiet&&dp>-12){const l=lampOf(c,h.x,h.z,1e9),[tx,tz]=l?[l.x,l.z]:[h.x0+Math.sin(now*.0004+h.i*3)*2.4,h.z0+Math.cos(now*.0005+h.i)*2.4],dx=tx-h.x,dz=tz-h.z,d=Math.hypot(dx,dz),v=Math.min(d,CREEP*dt);if(d>.01){h.x+=dx/d*v;h.z+=dz/d*v;h.yaw=Math.atan2(dx,dz)}
+      if(!quiet&&dp>-12){const l=lampOf(c,h.x,h.z,1e9),[tx,tz]=l?[l.x,l.z]:[h.x0+Math.sin(now*.0004+h.i*3)*2.4,h.z0+Math.cos(now*.0005+h.i)*2.4],dx=tx-h.x,dz=tz-h.z,d=Math.hypot(dx,dz),v=Math.min(d,CREEP*dt);if(d>.01){let u=dx/d,w=dz/d;
+          // it goes round the campfire, never through it
+          const a=h.x-c.fireAt[0],b=h.z-c.fireAt[1],f=Math.hypot(a,b)||1;if(f<ROUND&&u*a+w*b<0){const s=a*w-b*u<0?-1:1;u=-b/f*s;w=a/f*s}
+          h.x+=u*v;h.z+=w*v;h.yaw=Math.atan2(u,w)}
         if(l&&d<.75){l.lit=false;if(dp>0)say('The pale thing puts the lamp out.',2200)}
         if(raid&&!A.peace()&&dp>-.5&&near<1.15&&!c.horn){c.horn=true;say('It has touched you! The whole camp is awake.',3200);c.packs.forEach(P=>{if(!P.gone)P.alert()})}}
       const[x,z]=at(c,h.x,h.z);h.g.userData.y=c.h;h.g.position.x=x;h.g.position.z=z;h.g.rotation.y=c.rot+(h.yaw||0);h.g.userData.float(now,h.i*2)}
