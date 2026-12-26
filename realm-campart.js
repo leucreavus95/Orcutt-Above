@@ -10,7 +10,7 @@
    Each camp is built into a few merged meshes, so all its detail costs
    about as many draw calls as one tree.
    ================================================================ */
-import {thinStill} from './realm-light.js?v=202612260847';
+import {thinStill} from './realm-light.js?v=202612261155';
 const DOOR=2.3,HOLE=1.7,ASIDE=.95;   // ASIDE: how far from the middle of the secret way its rubble starts
 // the brook of Whispering Brook, from its pond to the sea, as seen from the middle of the camp. Trees, rocks and grass keep off it
 export const BROOK={id:'g2',path:[[7.6,1.1],[10,1],[12.6,1.7],[15.6,1.9],[18.4,.7],[21,-.6],[24.5,-1]]};
@@ -601,8 +601,8 @@ function models(A,K,g){const by=new Map();for(const q of K.asked)by.has(q[0])?by
   for(const[q,L]of by){const[f,part]=q.split('#');A.prop(f,m=>{if(!m)return;const o=new A.THREE.InstancedMesh(part?m[part]:A.partOf(m),/^camp-|^pc-/.test(f)?A.propMat(f,m):nearMat(A,f,m),L.length),d=new A.THREE.Object3D();
     L.forEach(([,p,r,k],i)=>{d.position.set(...p);d.rotation.set(...r);typeof k==='number'?d.scale.setScalar(k):d.scale.set(...k);d.updateMatrix();o.setMatrixAt(i,d.matrix)});o.castShadow=o.receiveShadow=true;o.name=f;g.add(o);thinStill(o)})}}
 // the words on a gate's sign, on both faces of its board
-function gateSign(A,g,z,say,w,h,y,front,back){const{THREE}=A,cv=document.createElement('canvas');cv.width=1024;cv.height=256;const x=cv.getContext('2d');x.fillStyle='#2a1608';x.textAlign='center';x.textBaseline='middle';x.font='800 158px Georgia,serif';x.fillText(say,512,134,980);
-  const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;const ink=A.seeThrough(new THREE.MeshLambertMaterial({map:t,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}),A.NEAR_GATE);
+function gateSign(A,g,z,say,w,h,y,front,back){const{THREE}=A,cv=document.createElement('canvas');cv.width=1024;cv.height=256;const x=cv.getContext('2d');x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.font='800 164px Georgia,serif';x.lineWidth=22;x.strokeStyle='#2a1608';x.strokeText(say,512,134,970);x.fillStyle='#ffe9b8';x.fillText(say,512,134,970);
+  const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;const ink=A.seeThrough(new THREE.MeshLambertMaterial({map:t,emissive:'#ffffff',emissiveMap:t,emissiveIntensity:.35,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}),A.NEAR_GATE);
   for(const[q,r]of[[front,0],[back,Math.PI]]){const o=new THREE.Mesh(new THREE.PlaneGeometry(w,h),ink);o.position.set(0,y,z+q);o.rotation.y=r;g.add(o)}}
 // snow on a tent: a smooth blanket over the upper part of its roof, thinning out toward a wavy lower edge. The roof's height is measured on a grid
 let snowGeo=null;

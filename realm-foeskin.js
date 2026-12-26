@@ -3,8 +3,9 @@
 // tint: his color per region (g, e, t, l, d, s, a); a region left out keeps the texture's own color, `any` covers the regions without one.
 // Light and dark parts keep their contrast, and the glowing eyes keep their color. snow: regions where snow lies on top of him.
 // pale: how light his texture is, so the tint lands at full strength (the golem's stone is .3). lift: how much of the tint the painted shadows keep, for
-// a body whose undersides are black in the texture and come to light when he moves (the golem's raised arms). gloss: roughness for wet skin
-export const FOE_SKIN={golem:{lift:.8,tint:{g:'#3b5722',e:'#7a2113',l:'#28568f',s:'#4a5f78'},snow:{s:1}},
+// a body whose undersides are black in the texture and come to light when he moves (the golem's raised arms). own: his texture's own color and how much
+// of it those shadows get in regions without a tint. gloss: roughness for wet skin
+export const FOE_SKIN={golem:{lift:.8,own:['#b3a287',.4],tint:{g:'#3b5722',e:'#7a2113',l:'#28568f',s:'#4a5f78'},snow:{s:1}},
  slime:{pale:.52,gloss:.32,tint:{g:'#2f7010',e:'#8f1f08',t:'#0a5674'}},
  wolf:{pale:.5,tint:{g:'#5a3a1c',e:'#7d1f10',d:'#3d2a78',s:'#4d7396'},snow:{s:1}},
  drake:{pale:.42,tint:{e:'#841c0b',t:'#0a5674',l:'#28568f',s:'#4d7396',a:'#6e4a10'},snow:{s:1}},
@@ -48,8 +49,13 @@ const BOOK='if(vMapUv.x>.6667){vec3 own=diffuseColor.rgb;eye=0.;hide=mix(uTint*m
 function inkSkin(m,tint,pale){m.customProgramCacheKey=()=>'inkskin';m.onBeforeCompile=sh=>{sh.uniforms.uTint={value:tint};sh.uniforms.uPale={value:pale};
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uTint;uniform float uPale;').replace('#include <map_fragment>',`#include <map_fragment>
       float ink=smoothstep(.25,.55,(diffuseColor.b-max(diffuseColor.r,diffuseColor.g))/max(diffuseColor.b,.004)),lum=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(diffuseColor.rgb,uTint*min(lum/uPale,1.6),ink);`)}}
+// no tint: he keeps his texture, only its painted shadows are lifted, as they are in every other region
+function ownSkin(Color,o,E){const own=new Color(E.own[0]).multiplyScalar(E.own[1]);o.traverse(q=>{if(!q.isMesh||q.material.name==='keep')return;q.material=q.material.clone();q.material.customProgramCacheKey=()=>'enemy-own';q.material.onBeforeCompile=sh=>{sh.uniforms.uOwn={value:own};
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uOwn;').replace('#include <map_fragment>',`#include <map_fragment>
+      float eye=smoothstep(.72,.88,(diffuseColor.r-diffuseColor.b)/max(diffuseColor.r,.02))*smoothstep(.12,.3,diffuseColor.r);
+      float lum=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb+=(1.-eye)*uOwn*exp(-3.*min(pow(lum/${(E.pale||.3).toFixed(2)},1.5),2.2))*smoothstep(.0,.008,lum);`)}})}
 // give the model `o` the colors of region r. Color: three.js's own. dim: darkens the tint where the lights are strong
-export function foeSkin(Color,o,name,r,dim=1){const E=FOE_SKIN[name],c=E&&(E.tint[r]||E.tint.any);if(!c)return;
+export function foeSkin(Color,o,name,r,dim=1){const E=FOE_SKIN[name],c=E&&(E.tint[r]||E.tint.any);if(!c)return E&&E.own&&ownSkin(Color,o,E);
   const snow=E.snow&&E.snow[r],tint=new Color(c).multiplyScalar(dim);
   o.traverse(q=>{if(!q.isMesh||q.material.name==='keep')return;q.material=q.material.clone();const book=q.material.name==='bookgolem';if(E.lamp)return lampSkin(q.material,...(E.lamp[r]||E.lamp.g).map(v=>new Color(v)));if(E.ink)return inkSkin(q.material,tint,E.ink);if(E.fire)return fireShell(q.material,tint,new Color(E.fire[r]||E.fire.any));
     if(E.gloss)q.material.roughness=E.gloss;q.material.customProgramCacheKey=()=>'enemy'+(snow?'-snow':'')+(E.plates?'-plates':'')+(E.horn?'-horn':'')+(book?'-book':'')+(E.lift?'-lift':'');q.material.onBeforeCompile=sh=>{sh.uniforms.uTint={value:tint};sh.uniforms.uPale={value:E.pale||.3};if(E.horn){sh.uniforms.uHorn={value:E.horn};sh.uniforms.uPage={value:E.page||[.62,.64,.62]}}

@@ -13,9 +13,9 @@ export const FOES=[
   {n:'Lunchbox Lou',s:'He just got his first board',need:200,time:36},
   {n:'Spinner Priya',s:'She spins until she is dizzy',need:700,time:38},
   {n:'Max Air',s:'He waves from above the edge',need:1200,time:40},
-  {n:'Double Bea',s:'One flip is never enough',need:1900,time:42},
-  {n:'Omar the Legend',s:'His name is on the ramp',need:2600,time:44},
-  {n:'Coach Wheels',s:'She built this pipe',need:3900,time:46}];
+  {n:'Double Bea',s:'One flip is never enough',need:2100,time:42},
+  {n:'Omar the Legend',s:'His name is on the ramp',need:2900,time:44},
+  {n:'Coach Wheels',s:'She built this pipe',need:4400,time:46}];
 // where the board is at s (0 = middle, + = right), and which way is up for the skater there
 export function pipe(s){const a=Math.abs(s),d=Math.sign(s)||1;if(a<=FLAT)return{x:s,y:0,up:0};const k=(a-FLAT)/RAD;return{x:d*(FLAT+Math.sin(k)*RAD),y:RAD-Math.cos(k)*RAD,up:d*k}}
 export function newGame(R=Math.random,o={}){

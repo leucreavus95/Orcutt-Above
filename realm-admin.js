@@ -11,13 +11,14 @@
      - the Admin window: everything else
    Every button changes the save on this page like playing does, so it is stored the same way and the world shows it at once (adDone).
    ================================================================ */
-const AD_STEP={gold:100000,gems:1000,energy:10,tomes:10,skt:10,mat:50,meal:5},AD_ALL={gold:1000000,gems:10000,energy:100,tomes:100,skt:100,mat:500,meal:20},AD_MOST=999999999;
+// stones: every color
+const AD_STEP={gold:100000,stones:10,energy:10,tomes:10,skt:10,mat:50,meal:5},AD_ALL={gold:1000000,stones:100,energy:100,tomes:100,skt:100,mat:500,meal:20},AD_MOST=999999999;
 const adDone=()=>{rlSave(ui.sId);rl3dPush();render()};
 const adNum=v=>rlClamp(Math.floor(+String(v).replace(/[^\d.-]/g,''))||0,0,AD_MOST);
 const adMounts=()=>({...RL_MOUNTS,...RL_SEASONMOUNTS});
 
 /* ---------- things that are counted ---------- */
-// a key is 'gold', 'gems', 'energy', 'tomes', 'skt:3' (a Skill Tome's color), 'mat:copper' or 'meal:g'
+// a key is 'gold', 'stones' (white; the other colors by their keys in RL_STONES), 'energy', 'tomes', 'skt:3' (a Skill Tome's color), 'mat:copper' or 'meal:g'
 function adHave(p,key){const[k,x]=key.split(':');return k==='skt'?rlSktHave(p,x):k==='mat'?rlMatHave(p,x):k==='meal'?rlMeals(p)[x]||0:p[k]||0}
 function adPut(p,key,n){const[k,x]=key.split(':');n=adNum(n);
   if(k==='skt')(p.skt=p.skt||{})[x]=n;
@@ -25,8 +26,8 @@ function adPut(p,key,n){const[k,x]=key.split(':');n=adNum(n);
   else if(k==='meal')rlMeals(p)[x]=n;
   else{p[k]=n;if(k==='energy')p.eT=Date.now()}}
 const adMatKeys=()=>Object.keys(RL_MAT).map(k=>'mat:'+k),adMealKeys=()=>Object.keys(RL_MEAL).map(k=>'meal:'+k),adSktKeys=()=>[1,2,3,4,5].map(r=>'skt:'+r),
-  adItemKeys=()=>['gold','gems',...rlCfg().energy?['energy']:[],'tomes',...adSktKeys()];
-const adPlenty=(p,keys)=>keys.forEach(k=>adPut(p,k,Math.max(adHave(p,k),AD_ALL[k.split(':')[0]])));
+  adItemKeys=()=>['gold',...Object.keys(RL_STONES).filter(rlStoneOn),...rlCfg().energy?['energy']:[],'tomes',...adSktKeys()];
+const adPlenty=(p,keys)=>keys.forEach(k=>adPut(p,k,Math.max(adHave(p,k),AD_ALL[k.split(':')[0]]||AD_ALL.stones)));
 
 /* ---------- champions, gear, mounts, places ---------- */
 function adMax(p,id){const h=p.heroes[id];h.lv=rlMaxLv(id);h.xp=0;h.st=RL_STAGES;h.sk=h.sk.map((v,i)=>rlSkMax(id,i))}
@@ -44,7 +45,7 @@ const adTowns=()=>RL_NODES.filter(n=>n.t==='town').map(n=>n.id),adBosses=()=>RL_
 /* ---------- the window ---------- */
 const adBtn=(a,v,t,o={})=>`<button class="btn sm${o.c?' '+o.c:''}" data-a="${a}" data-v="${v}"${o.n==null?'':` data-n="${o.n}"`}${o.off?' disabled':''}${o.l?` aria-label="${esc(o.l)}"`:''}>${t}</button>`;
 // one thing with its number: less, the number itself (it can be typed), more
-function adCount(p,key,icon,name){const s=AD_STEP[key.split(':')[0]],n=adHave(p,key);
+function adCount(p,key,icon,name){const s=AD_STEP[key.split(':')[0]]||AD_STEP.stones,n=adHave(p,key);
   return`<div class="ad-c${n?'':' z'}"><i class="ad-i">${icon}</i><span>${esc(name)}</span><div>${adBtn('rlAdAdd',key,'−',{n:-s,off:!n,l:`${rlNum(s)} less: ${name}`})}<input type="text" inputmode="numeric" value="${n}" data-c="rlAdSet" data-v="${key}" aria-label="${esc(name)}">${adBtn('rlAdAdd',key,'+',{n:s,l:`${rlNum(s)} more: ${name}`})}</div></div>`}
 const adSec=(t,btns,body)=>`<section class="ad-s"><div class="spread"><h3>${t}</h3><div class="row">${btns}</div></div>${body}</section>`;
 const adBoth=k=>adBtn('rlAdFill',k,'Give all')+adBtn('rlAdClear',k,'Take all');
@@ -52,7 +53,7 @@ function rlAdminView(s,p){const on=rlAdOn(),R=rlUI(),G=R.adg=R.adg||{set:'thornw
   const sw=`<div class="ad-top"><button class="ad-sw" role="switch" aria-checked="${on}" data-a="rlAdSwitch"><i></i><b>Admin mode ${on?'on':'off'}</b></button>${on?`<div class="row">${adBtn('rlAdAll',1,'Give everything',{c:'pri'})}${adBtn('rlAdAll',0,'Take everything away',{c:'danger'})}</div>`:'<span class="muted">Only this test account can turn it on.</span>'}</div>`;
   if(!on)return sw;
   const coin=k=>`<span class="ad-r">${RL_ICON[k]}</span>`,sel=(k,L)=>`<select data-c="rlAdGear" data-k="${k}" aria-label="${{set:'Set',r:'Rarity',lv:'Level'}[k]}">${L}</select>`,opt=(v,t,x)=>`<option value="${v}"${v===x?' selected':''}>${t}</option>`;
-  return sw+adSec('Gold, gems and tomes',adBoth('item'),`<div class="ad-g">${adCount(p,'gold',coin('gold'),'Gold')}${adCount(p,'gems',coin('gems'),'Gems')}${rlCfg().energy?adCount(p,'energy',coin('energy'),'Energy'):''}${adCount(p,'tomes',rlItemPic('tome'),'Experience Tomes')}${[1,2,3,4,5].map(r=>adCount(p,'skt:'+r,rlItemPic('skt'+r),RL_SKTN[r]+' Skill Tomes')).join('')}</div>`)
+  return sw+adSec('Gold, summon stones and tomes',adBoth('item'),`<div class="ad-g">${adCount(p,'gold',coin('gold'),'Gold')}${Object.keys(RL_STONES).filter(rlStoneOn).map(k=>adCount(p,k,coin(k),RL_STONES[k].c+' summon stones')).join('')}${rlCfg().energy?adCount(p,'energy',coin('energy'),'Energy'):''}${adCount(p,'tomes',rlItemPic('tome'),'Experience Tomes')}${[1,2,3,4,5].map(r=>adCount(p,'skt:'+r,rlItemPic('skt'+r),RL_SKTN[r]+' Skill Tomes')).join('')}</div>`)
   +adSec(`Champions <span class="num muted">${own}/${RL_HEROES.length}</span>`,`<button class="btn sm" data-a="rlMenu" data-v="heroes">Pick one by one</button>`,`<div class="row">${adHeroBtns(p)}</div>`)
   +adSec('Mounts',adBoth('mount'),`<div class="ad-g">${Object.entries(M).map(([k,m])=>{const got=rlMounts(p).includes(k);return`<div class="ad-c${got?'':' z'}"><i class="ad-i"><img src="models/realm/ride-${k}.webp" alt=""></i><span>${esc(m.n)}</span><div>${got?`${p.mount===k?'<b class="good">✓ Riding</b>':adBtn('rlMountUse',k,'Ride')}${adBtn('rlAdMount',k,'Take')}`:adBtn('rlAdMount',k,'Give')}</div></div>`}).join('')}</div>`)
   +adSec(`Gear <span class="num muted">${p.gear.length}</span>`,adBtn('rlAdGearOut','spare','Take spare gear')+adBtn('rlAdGearOut','all','Take all'),`<div class="row ad-gear">${sel('set',[['Crafted sets',RL_BSETS],['Starter sets',RL_FSETS],['Labyrinth trinkets',RL_TSETS]].map(([t,a])=>`<optgroup label="${t}">${a.map(k=>opt(k,RL_SETS[k].n,G.set)).join('')}</optgroup>`).join(''))}${sel('r',RL_GRAR.map(r=>opt(r,r,G.r)).join(''))}${sel('lv',Array.from({length:RL_UPMAX+1},(_,i)=>opt(i,'+'+i,G.lv)).join(''))}${adBtn('rlAdGearGet','','Give the whole set',{c:'pri'})}</div>`)
@@ -85,7 +86,7 @@ Object.assign(REALM_ACTIONS,{rlAdSwitch(){const p=P_();if(!p||!rlTestAccount(ui.
   rlAdFill(p,d){if(d.v==='mount'){p.mounts=Object.keys(adMounts());p.mount=p.mount||p.mounts[0]}else adPlenty(p,{item:adItemKeys,mat:adMatKeys,meal:adMealKeys}[d.v]());adDone()},
   rlAdClear(p,d){if(d.v==='mount'){p.mounts=[];p.mount=null}else({item:adItemKeys,mat:adMatKeys,meal:adMealKeys})[d.v]().forEach(k=>adPut(p,k,0));adDone()},
   rlAdAll(p,d){if(+d.v){for(const h of RL_HEROES){rlAddHero(p,h.id);adMax(p,h.id)}adPlenty(p,[...adItemKeys(),...adMatKeys(),...adMealKeys()]);p.mounts=Object.keys(adMounts());p.mount=p.mount||p.mounts[0];return adDone()}
-    confirmBox('Take everything away?','All champions, gear, mounts, materials, meals, tomes, gold and gems of this test account go. The story and the lands stay as they are.','Take away',()=>{const p=P_();if(!p||!rlAdOn())return;
+    confirmBox('Take everything away?','All champions, gear, mounts, materials, meals, tomes, gold and summon stones of this test account go. The story and the lands stay as they are.','Take away',()=>{const p=P_();if(!p||!rlAdOn())return;
       Object.keys(p.heroes).forEach(id=>adDrop(p,id));p.gear=[];p.mounts=[];p.mount=null;[...adItemKeys(),...adMatKeys(),...adMealKeys()].forEach(k=>adPut(p,k,0));adDone()})},
   rlAdGet(p,d){if(!RL_H[d.v]||!rlAddHero(p,d.v))return;rlUI().flash=`${RL_H[d.v].n} is yours`;adDone()},
   rlAdHeroes(p,d){const ids=Object.keys(p.heroes);if(d.v==='get')RL_HEROES.forEach(h=>rlAddHero(p,h.id));else ids.forEach(id=>({max:adMax,first:adFirst,out:adDrop})[d.v](p,id));adDone()},

@@ -13,9 +13,9 @@ export const FOES=[
   {n:'The Snack Pack',s:'They pull with one hand and eat with the other',men:3,pull:0.02,beat:1.8,zone:0.38,heave:0.3,every:[7,9]},
   {n:'The Book Club',s:'They know everything about ropes',men:3,pull:0.042,beat:1.7,zone:0.36,heave:0.34,every:[6,8]},
   {n:'The Track Team',s:'Strong legs, quick feet',men:3,pull:0.065,beat:1.58,zone:0.34,heave:0.38,every:[5,7]},
-  {n:'The Band',s:'They pull on the beat',men:4,pull:0.08,beat:1.48,zone:0.32,heave:0.42,every:[4.5,6.5]},
-  {n:'The Eighth Graders',s:'A head taller than you',men:4,pull:0.095,beat:1.38,zone:0.305,heave:0.46,every:[4,6],tall:1.14},
-  {n:'The Teachers',s:'They have done this for years',men:4,pull:0.11,beat:1.3,zone:0.29,heave:0.5,every:[3.6,5.4],tall:1.24}];
+  {n:'The Band',s:'They pull on the beat',men:4,pull:0.088,beat:1.48,zone:0.32,heave:0.42,every:[4.5,6.5]},
+  {n:'The Eighth Graders',s:'A head taller than you',men:4,pull:0.106,beat:1.38,zone:0.305,heave:0.46,every:[4,6],tall:1.14},
+  {n:'The Teachers',s:'They have done this for years',men:4,pull:0.125,beat:1.3,zone:0.29,heave:0.5,every:[3.6,5.4],tall:1.24}];
 export function newGame(R=Math.random,o={}){
   const G={phase:'intro',round:o.round||0,hearts:HEARTS,score:0,powers:new Set(o.powers||[]),events:[],offer:[],men:[],pos:0,v:0,mark:0,ph:0,zone:.3,wide:.3,surge:0,next:6,hold:false,cool:0,row:0,left:0,slip:0,t:0,wait:0,tug:[0,0],stats:{won:0,pulls:0,perfect:0,best:0,held:0}};
   const ev=(k,e={})=>G.events.push({k,...e}),rr=(a,b)=>a+(b-a)*R(),has=k=>G.powers.has(k);
