@@ -86,7 +86,8 @@ export function makeCaravan(A){
     if(!w.bar){const c=document.createElement('canvas');c.width=256;c.height=76;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const s=A.shy(new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:false})),false);s.renderOrder=6;s.center.set(.5,0);w.bar={c,t,s,hp:-1};A.scene.add(s)}
     const B=w.bar;if(B.hp!==S.hp){B.hp=S.hp;const x=B.c.getContext('2d');x.clearRect(0,0,256,76);x.font='800 27px system-ui,sans-serif';x.textAlign='center';x.lineJoin='round';x.lineWidth=7;x.strokeStyle='rgba(10,14,24,.9)';x.strokeText('Traveler',128,29);x.fillStyle='#fff';x.fillText('Traveler',128,29);
       x.fillStyle='rgba(10,14,24,.9)';x.beginPath();x.roundRect(18,42,220,28,14);x.fill();if(S.hp>0){x.fillStyle=S.hp>.5?'#5fce6c':S.hp>.25?'#f0b429':'#e4523c';x.beginPath();x.roundRect(23,47,Math.max(18,210*S.hp),18,9);x.fill();x.fillStyle='rgba(255,255,255,.28)';x.beginPath();x.roundRect(28,49,Math.max(8,200*S.hp),5,3);x.fill()}B.t.needsUpdate=true}
-    const k=Math.max(1.15,dm*.075);B.s.visible=true;B.s.scale.set(k,k*76/256,1);B.s.position.set(w.x,A.ground(w.x,w.z)+1.86,w.z)}
+    // 104 points wide from close by, on every screen, so the name can be read on a small phone too. It shrinks from 14 m on
+    const c=A.camera,far=Math.hypot(c.position.x-w.x,c.position.z-w.z),wide=104*Math.min(1,14/Math.max(1,dm)),k=Math.max(1.15,dm*.075,wide/innerHeight*2*far*Math.tan(c.fov*Math.PI/360));B.s.visible=true;B.s.scale.set(k,k*76/256,1);B.s.position.set(w.x,A.ground(w.x,w.z)+1.86,w.z)}
 
   /* ---------- the pack on the ground ---------- */
   function bag(w,now){const S=w.S,on=S.st==='dead'&&S.pack;if(!on){if(w.bag){w.bag.g.visible=w.bag.ring.visible=false}return}
@@ -124,6 +125,9 @@ export function makeCaravan(A){
     if(!w.placed){w.rot=p.rot;w.spin=0;w.placed=true;w.speed=0}else turnTo(w,v>.4?Math.atan2(dx,dz):p.rot,5,dt)}
   // in a town each of them has a place of their own to wait (R.wait), and turns off to it over the last steps
   function town(w,p){const W=w.q.W,S=w.S,d=S.d,far=d>W.len/2,k=1-clamp((far?W.len-d:d)/ENDS,0,1);if(!k||!W.wait)return;const e=W.wait[far===(S.way===W.p)?1:0][w.q.l*2+mod(w.q.first/TRIPS,2)],s=ease(k),end=far?S.way[S.way.length-1]:S.way[0];p.x+=(e[0]-end[0])*s;p.z+=(e[1]-end[1])*s}
+  // a slow computer draws the second lane only close by: further off they walk on by the clock, without a body. Whoever has one keeps it to 45 m while they are in sight. True: nothing more to do for them now
+  function rests(w,t){const S=state(w.q,t,T0);if(S.st!=='walk'||S.foe)return false;const p=P.along(S.way,S.d),r=w.g&&!unseen(p.x,p.z)?45:30;if(far2(p.x,p.z)<r*r)return false;
+    if(w.g)P.bare(w);if(w.foe){A.swords(w.foe,false);w.foe.g.visible=false;w.foe.placed=false}if(w.bar)w.bar.s.visible=false;Object.assign(w.S,S);w.was=S.st;w.at=t;w.x=p.x;w.z=p.z;w.placed=false;w.speed=0;return true}
   function step(w,dt,now,t){const late=t-w.at;w.at=late>30||late<-5?t:Math.min(t,w.at+(w.shut?0:dt*(late>dt*1.5?1.35:1)));if(w.at===t&&late>30)w.placed=false;
     // in a fight nobody walks, so there is nothing to catch up with: the health is the same on every screen at once
     if(late>.3&&w.S.foe&&w.at<t){const d=w.S.d;if(state(w.q,t,w.S).d===d)w.at=t}
@@ -143,7 +147,7 @@ export function makeCaravan(A){
     if(w.pack)w.pack.visible=w.g.visible&&!!o.ready&&dm<BODY;if(dm>LIVE&&w.tool)w.tool.visible=false;
     if(hid){if(w.foe)w.foe.g.visible=false;return}
     stepFoe(w,dt,now);bar(w,dm);bag(w,now);
-    if(S.st==='fight'&&S.e>0&&S.hp>.2&&dm<62&&!w.told&&!A.quiet()){w.told=true;A.say('A bandit is attacking a traveler!',3600)}
+    if(S.st==='fight'&&S.e>0&&S.hp>.2&&dm<62&&!w.told&&!A.quiet()&&!A.camp()){w.told=true;A.say('A bandit is attacking a traveler!',3600)}
     // a classmate was faster: the button is gone, so whoever stands close by reads why, once for each fight
     if(S.st!=='held')w.helper='';else if(!S.mine&&w.helper!==S.by&&dm<12&&!A.quiet()){const o=A.mate(S.by);w.helper=S.by;A.say(`${o&&o.name?o.name.split(' ')[0]:'A classmate'} is already helping the traveler.`,3200)}
     if(S.st==='walk'&&was==='thanks')w.foe&&(w.foe.dust=false)}
@@ -155,7 +159,7 @@ export function makeCaravan(A){
   function carried(){const want=new Map();if(A.door&&A.door.pack()&&!A.heavy())want.set('me',{b:mine(),yaw:me.yaw||0,on:!!me.g&&me.g.visible});for(const o of A.mates())if(o.pack&&o.bones&&o.g.visible)want.set(o.id,{b:o.bones.Spine02,yaw:o.turn.rotation.y,on:true});
     for(const[id,g]of packs)if(!want.has(id)){P.unload(g);packs.delete(id)}
     for(const[id,{b,yaw,on}]of want){let g=packs.get(id);if(!g){packs.set(id,g=P.goods('road'));A.scene.add(g)}g.visible=on&&!!b;if(!b)continue;b.updateWorldMatrix(true,false);b.getWorldPosition(v);const d=.13+(g.userData.deep||.4)*.42;g.position.set(v.x-Math.sin(yaw)*d,v.y-.03,v.z-Math.cos(yaw)*d);g.rotation.set(0,yaw,0)}}
-  let box=null;function hud(on){if(!box){if(!on)return;box=document.createElement('div');box.className='flm trv hudbar';box.innerHTML='<b>Traveler’s pack</b><span></span><br><button type="button"></button>';box.children[1].textContent='Open it in a village';box.children[1].style.display='block';
+  let box=null;function hud(on){if(!box){if(!on)return;box=document.createElement('div');box.className='flm trv hudbar';box.innerHTML='<b>Traveler’s pack</b><span></span><button type="button"></button>';box.children[1].textContent='Open it in a village';box.children[1].style.display='block';
       const b=box.querySelector('button');b.onclick=()=>{if(!b.sure){b.sure=setTimeout(()=>{b.sure=0;b.textContent='Leave it behind'},3000);b.textContent='Really leave it?';return}clearTimeout(b.sure);b.sure=0;A.door.leave()};b.textContent='Leave it behind';document.querySelector('.hud').appendChild(box)}
     const d=on?'':'none';if(box.style.display!==d)box.style.display=d}
   let bone=null,boneOf=null;const mine=()=>{const M=me.g&&me.g.userData.model;if(M!==boneOf||!bone){boneOf=M;bone=null;if(M)M.piv.traverse(o=>{if(o.isBone&&o.name==='Spine02')bone=o})}return bone};
@@ -170,11 +174,11 @@ export function makeCaravan(A){
     // the student is beside an attack or a pack: the monsters around leave them alone
     get safe(){for(const w of near.values()){const s=w.S.st;if((s==='fight'||s==='held'||s==='thanks')&&far2(w.x,w.z)<81||s==='dead'&&w.S.pack&&w.bag&&far2(w.bag.x,w.bag.z)<25)return true}return false},
     // does anybody stand or walk so close to (x,z) that a monster at (u,v), going there, would walk into them
-    // somebody who walks comes past right here: a monster waits for them, unless they are past it already
-    passes(x,z){for(const w of near.values()){if(!w.g||!w.g.visible||!w.placed||w.S.st!=='walk')continue;const a=x-w.x,b=z-w.z;if(a*a+b*b<2&&a*Math.sin(w.rot)+b*Math.cos(w.rot)>-.4)return true}return false},
+    // somebody who walks comes past right here: a monster waits for them, unless they are past it already. q: the one it waits for now; it goes on only when they are 1.6 m away, or it would stop and start behind them
+    passes(x,z,q){for(const w of near.values()){if(!w.g||!w.g.visible||!w.placed||w.S.st!=='walk')continue;const a=x-w.x,b=z-w.z,n=a*a+b*b;if(n<2&&a*Math.sin(w.rot)+b*Math.cos(w.rot)>-.4||w===q&&n<2.56)return w}return null},
     inWay(x,z,u,v){const hit=(q,r=1.44)=>{const n=(q.x-x)**2+(q.z-z)**2;return n<r&&n<(q.x-u)**2+(q.z-v)**2};for(const w of near.values()){if(!w.g||!w.placed)continue;if(w.g.visible&&!w.gone&&hit(w)||w.foe&&w.foe.g.visible&&hit(w.foe)||w.bag&&w.bag.g.visible&&hit(w.bag,.64))return true}return false},
     // attacks not far away, for the small map
     alarms(){const L=[];for(const w of near.values())if((w.S.st==='fight'||w.S.st==='held')&&w.g&&w.g.visible)L.push(w);return L},
     step(dt,{away,hide,weak}){const t=A.now(),now=performance.now();if((scan-=dt)<0||away!==this.away){scan=.5;this.away=away;if(away)for(const w of[...near.values()])drop(w);else look(t)}
-      dt=Math.max(dt,Math.min(.25,t-(this.t||t)));this.t=t;for(const w of[...near.values()]){if(weak&&w.q.l===1&&w.S.st==='walk'&&!w.S.foe&&w.g&&far2(w.x,w.z)>30*30){P.bare(w);w.placed=false;continue}step(w,dt,now,t);if(hide&&w.g)w.g.visible=false}
+      dt=Math.max(dt,Math.min(.25,t-(this.t||t)));this.t=t;for(const w of[...near.values()]){if(weak&&w.q.l===1&&rests(w,t))continue;step(w,dt,now,t);if(hide&&w.g)w.g.visible=false}
       if(!away)carried();else for(const g of packs.values())g.visible=false;hud(!away&&!!A.door&&!!A.door.pack()&&!A.heavy())}}}

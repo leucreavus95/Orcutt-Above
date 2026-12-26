@@ -26,7 +26,8 @@ function rlTipList(p,b){
   // a Skill Tome of the champion's own color; one of a higher color is better kept
   const read=T.find(id=>rlSktHave(p,Math.min(5,RL_H[id].r))&&p.heroes[id].sk.some((v,i)=>v<rlSkMax(id,i)));
   if(read)out.push({k:'skt',ic:rlTipIcon(RL_ICON['sk'+Math.min(5,RL_H[read].r)]),n:`Use a Skill Tome on ${rlTipName(p,read)}`,v:'<span class="good">+10%</span>',act:'hero',id:read});
-  const weak=T.length>=4&&T.map(id=>({id,v:pow(id)})).sort((x,y)=>x.v-y.v)[0];
+  // a champion in a full set stays: the set was made for this team, and power on screen doesn't count what it does
+  const weak=T.length>=4&&T.filter(id=>!rlSetWorn(p,id)).map(id=>({id,v:pow(id)})).sort((x,y)=>x.v-y.v)[0];
   if(weak&&best&&best.v>weak.v*1.1)out.push({k:'swap',ic:rlTipFace(best.id),n:`Swap ${rlTipName(p,weak.id)} for ${rlTipName(p,best.id)}`,v:up(best.v-weak.v),act:'team'});
   // the upgrade that gives the most for its gold, while it still works more often than not
   let gear=null;for(const id of T)p.heroes[id].g.forEach((i,at)=>{const g=i&&p.gear.find(x=>x.i===i);if(!g||g.lv>=rlGearMax(g)||rlUpOdds(g)<60||rlUpCost(g)>p.gold)return;const a=pow(id);g.lv++;const v=pow(id)-a;g.lv--;const worth=v*rlUpOdds(g)/rlUpCost(g);if(v>0&&(!gear||worth>gear.worth))gear={g,id,at,v,worth}});
@@ -71,9 +72,9 @@ function rlSetOn(p,id,r){const has=rlSetHas(p,id,r);for(const s of RL_BATTLE)if(
 // the land whose full set a champion wears, if any
 const rlSetWorn=(p,id)=>{const w=p.heroes[id].g.map(i=>p.gear.find(g=>g.i===i));return Object.keys(RL_DOOR).find(r=>RL_BATTLE.every(s=>w.some(g=>g&&g.s===s&&g.set===rlRegSet(r))))};
 // one champion in all six pieces of a land's set, as they come from the workbench: any land that is open, because the set of an earlier one often wins more.
-// Who already wears a full set is only sent to make one of a later, dearer land: trading it for one as good or older won nothing
+// Who already wears a full set is only sent to make one that costs half as much again: trading it for an older one, or for the next land's, won nothing
 function rlTrySets(p,ids,lands=Object.keys(RL_DOOR)){const L=[];if(!rl3dOn()||!rlHasTools(p))return L;
-  for(const r of lands)if(rlRegSet(r)&&rlRegOpen(p,r))for(const id of ids){const has=rlSetHas(p,id,r),old=rlSetWorn(p,id);if(RL_BATTLE.every(s=>has[s])||old&&RL_CRAFT_GOLD[r]<=RL_CRAFT_GOLD[old])continue;const q=rlTryCopy(p);let i=-2;
+  for(const r of lands)if(rlRegSet(r)&&rlRegOpen(p,r))for(const id of ids){const has=rlSetHas(p,id,r),old=rlSetWorn(p,id);if(RL_BATTLE.every(s=>has[s])||old&&RL_CRAFT_GOLD[r]<1.5*RL_CRAFT_GOLD[old])continue;const q=rlTryCopy(p);let i=-2;
     for(const s of RL_BATTLE)if(!has[s]){const m=rlMains(s).map(m=>({m,v:rlTryOn(p,id,r,s,m).power})).sort((x,y)=>y.v-x.v)[0].m;q.gear.push({i:i--,set:rlRegSet(r),s:rlSlotFor(s,m),m,r:'rare',lv:0,sub:[]})}
     rlSetOn(q,id,r);L.push({q,id,r,n:Object.keys(has).length})}
   return L}
