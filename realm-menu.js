@@ -178,6 +178,7 @@ body:has(.rlb) .toast:not(:has(button)){top:64px;bottom:auto;pointer-events:none
 /* A phone held sideways, for every window of the Realm: small headings, no empty edges, and the button that matters stays in sight.
    "body" in front, because the windows' own styles may come later. */
 @media(max-height:500px) and (min-width:560px){
+body .rlm-place{left:auto;right:10px;top:10px;bottom:auto;width:min(300px,44vw);max-height:calc(100% - 20px);overflow-y:auto;padding:10px 14px;gap:6px}
 body .rlm-b,body .rlm-h .rl-pill{height:36px;min-width:36px}body .rlm-h{padding:4px 10px}
 body .rlm-tiles{grid-template-columns:repeat(4,1fr);gap:8px}body .rlm-tile{padding:8px 10px;gap:8px;min-height:62px}body .rlm-tile .rlm-i{width:24px;height:24px}body .rlm-tile b{font-size:16px}body .rlm-tile .muted{font-size:12.5px;line-height:1.2}
 body .rlm-av{width:44px;height:44px}body .rlm-who .rlm-face{width:44px}body .rlm-foot .btn{padding:9px 14px}body .rlm-foot,body .rlm-snd{gap:7px}body .rlm-snd input{width:clamp(38px,7vw,56px)}body .rlm-snd span{font-size:14px}@media(max-width:760px){body .rlm-foot .btn{padding:9px 8px}body .rlm-foot,body .rlm-snd{gap:5px}}body .rl-hname{font-size:26px}body .rl-hd .big{font-size:30px}
