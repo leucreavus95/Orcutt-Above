@@ -2,10 +2,10 @@
    You stand inside the snack bar and look out through its window: x goes right, y up, and z out of the picture, so the dark schoolyard lies at negative z. Everything is made in code. */
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
-import {makeStudent} from './student3d.js?v=202612260003';
-import {early,programs,breath,also,made,fetchLooks,lighter,nextStep} from './arcade-fast.js?v=202612260003';
-import * as K from './rumble-pose.js?v=202612260003';
-import {newGame,player,SKILL,SIGNS,ITEMS,POWERS,HEARTS,WALK,LINE,DARK,SHIFT} from './snack-rules.js?v=202612260003';
+import {makeStudent} from './student3d.js?v=202612260009';
+import {early,programs,breath,also,made,fetchLooks,lighter,nextStep} from './arcade-fast.js?v=202612260009';
+import * as K from './rumble-pose.js?v=202612260009';
+import {newGame,player,SKILL,SIGNS,ITEMS,POWERS,HEARTS,WALK,LINE,DARK,SHIFT} from './snack-rules.js?v=202612260009';
 
 const QS=new URLSearchParams(location.search),HOST=(()=>{try{return parent!==window&&parent.__horde||null}catch(e){return null}})();
 try{HOST&&HOST.look}catch(e){}   // the site closes a game that has not asked for the student 1.5 seconds after its page loaded
