@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Field Day Dash. What happens in the race is decided in field-rules.js; this draws it. */
-import * as P from './play-kit.js?v=202612260738';
-import * as Y from './play-yard.js?v=202612260738';
-import {newGame,WIDE,PIT,HEARTS,DOWN,JUMP,DOORW,POWERS,LEVELS,bot,SKILL} from './field-rules.js?v=202612260738';
+import * as P from './play-kit.js?v=202612260755';
+import * as Y from './play-yard.js?v=202612260755';
+import {newGame,WIDE,PIT,HEARTS,DOWN,JUMP,DOORW,POWERS,LEVELS,bot,SKILL} from './field-rules.js?v=202612260755';
 const {THREE,V,clamp,mix,ease,PI,TAU,J,SIZE,noise,scene,part,box,bar,rod,slab,mesh,paint,solid,shiny,mark,puff,burst,sound,tone,hiss,say,pop,teach,men,kid,wear,run,I,$}=P;
 
 /* ---------- the field, the ball pit under the course, the stands ---------- */
