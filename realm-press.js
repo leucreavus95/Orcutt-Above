@@ -18,7 +18,7 @@ const btn=e=>{const b=e.target&&e.target.closest&&e.target.closest('button,[role
 const css=document.createElement('style');css.textContent=`
 .rlx-dn{scale:.93!important;filter:brightness(.82)!important;transition:scale .05s,filter .05s!important}
 .rlx-l{position:fixed;z-index:2147480000;pointer-events:none;overflow:hidden;contain:strict}
-.rlx-l i{position:absolute;inset:0;background:radial-gradient(circle at var(--x) var(--y),rgba(255,255,255,.85),rgba(255,236,170,.45) 45%,rgba(255,226,122,.18));opacity:0}`;
+.rlx-l i{position:absolute;inset:0;background:radial-gradient(circle at var(--x) var(--y),rgba(255,255,255,.34),rgba(255,236,170,.2) 45%,rgba(255,226,122,.1));opacity:0}`;
 document.head.appendChild(css);
 /* ---------- the sounds: real recordings (sources: sounds/list.md in the project's folder) ----------
    Only the site's page plays them, the worlds inside it ask it to. They follow the speaker button, the Sound slider and the teacher's switch.
@@ -70,10 +70,11 @@ const POP=[{scale:.93,offset:0},{scale:1.06,offset:.45},{scale:.985,offset:.75},
 function light(r,round,x,y){const o=document.createElement('div');o.className='rlx-l';o.style.cssText=`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;border-radius:${round};--x:${x}px;--y:${y}px`;
   o.innerHTML='<i></i>';document.body.append(o);setTimeout(()=>o.remove(),MS+80);
   o.firstChild.animate([{opacity:.8},{opacity:0}],{duration:MS,easing:'ease-out',fill:'forwards'});return o}
-/* a window that wasn't there before the click */
-const WIN='.modal,#rlm-win,#win.on>.box,.rl-npanel',top=()=>{const L=[...document.querySelectorAll(WIN)].filter(e=>e.offsetWidth),e=L[L.length-1];return e?{e,k:e.className+'|'+(e.getAttribute('aria-label')||(e.querySelector('h2,h3')||{}).textContent||'')}:{k:''}};
+/* A window that wasn't there before the click pops up. One that only shows something else now, or comes to light again because the question
+   over it was answered, stays as it is: it used to fade in anew, and the whole screen flashed (Albert, Dec 26, 2026) */
+const WIN='.modal,#rlm-win,#win.on>.box,.rl-npanel',wins=()=>[...document.querySelectorAll(WIN)].filter(e=>e.offsetWidth);
 addEventListener('click',e=>{if(!e.isTrusted)return;const b=btn(e);if(!b||b.disabled)return;
-  const r=b.getBoundingClientRect();if(!r.width)return;const find=same(b),was=top().k,key=!e.detail,round=getComputedStyle(b).borderRadius,t0=performance.now();
+  const r=b.getBoundingClientRect();if(!r.width)return;const find=same(b),was=wins().length,key=!e.detail,round=getComputedStyle(b).borderRadius,t0=performance.now();
   // a large card gets the light too, only its spring is smaller
   const big=Math.max(r.width,r.height)>260,K=big?POP.map(q=>({...q,scale:1+(q.scale-1)*.35})):POP;
   tap(b);const lit=light(r,round,key?r.width/2:e.clientX-r.left,key?r.height/2:e.clientY-r.top);
@@ -81,7 +82,7 @@ addEventListener('click',e=>{if(!e.isTrusted)return;const b=btn(e);if(!b||b.disa
     if(!el||!el.isConnected){el=find();if(el){const q=el.getBoundingClientRect();if(q.width)lit.style.left=q.left+'px',lit.style.top=q.top+'px'}   // the window may have another height now, and its buttons another place
       if(!calm&&el){const a=el.animate(K,{duration:MS,easing:'ease-out'});a.currentTime=t}}
     requestAnimationFrame(go)};
-  requestAnimationFrame(()=>{go();if(calm)return;const w=top();if(w.e&&w.k!==was&&!w.e.querySelector('canvas,iframe'))w.e.animate([{opacity:.2,scale:.95},{opacity:1,scale:1.012,offset:.7},{opacity:1,scale:1}],{duration:190,easing:'ease-out'})})},true);
+  requestAnimationFrame(()=>{go();if(calm)return;const L=wins(),w=L[L.length-1];if(L.length>was&&!w.querySelector('canvas,iframe'))w.animate([{opacity:.2,scale:.95},{opacity:1,scale:1.012,offset:.7},{opacity:1,scale:1}],{duration:190,easing:'ease-out'})})},true);
 
 /* ---------- the space bar (Albert, Dec 25, 2026: "space to skip all menu stuff") ----------
    It presses the button on top of everything that carries data-space: Skip, Continue, Next. A new scene or result card only needs the
