@@ -1,4 +1,4 @@
-// Kai, Fern, Crag, Nyx, Arlo, Digby, Chime, Origa, Garrow, Tink, Vexis, Pip, Sage, Thorne, Milo, Brenna, Brontos, Kestran, Ignis, Corvin, Aster and Kael: one player for all twenty-two. Same controls as every other fighter (used by realm-fig3d.js).
+// Kai, Fern, Crag, Nyx, Arlo, Digby, Chime, Origa, Garrow, Tink, Vexis, Pip, Sage, Thorne, Milo, Brenna, Brontos, Kestran, Ignis, Corvin, Aster, Kael, Kasim, Rowan, Aurelle, Marla, Maren, Bruna and Mirelle: one player for all twenty-nine. Same controls as every other fighter (used by realm-fig3d.js).
 // Their models come from Tripo; their skeletons and every move were made for them in code and saved as clips, as in their approved 3D arena pages.
 // Files: models/<name>-<stage>.glb (model and all moves). What flies when they strike is in renbattle/fx/<name>.js.
 import * as THREE from '../three.module.min.js';
@@ -98,7 +98,42 @@ const HERO={
   kael:{K:[1.46,1.5,1.62],clips:[['talon',.45,.72],['shards',1.57,2.1],['ring',1.16,2.52]],more:{glide:2.05},down:2.6,grip:[
     {tip:[.9075,.1004,-.1486],butt:[-.1503,-.1286,.0477],dir:[.9617,.2082,-.1785],palm:[.042,-.087,-.012]},
     {tip:[.9785,-.0248,.0814],butt:[-.1748,-.071,-.0339],dir:[.9942,.0398,.0994],palm:[.024,-.063,.014]},
-    {tip:[1.113,.0494,.0318],butt:[-.1799,-.0799,-.007],dir:[.9946,.0995,.0298],palm:[.019,-.06,.001]}]}};
+    {tip:[1.113,.0494,.0318],butt:[-.1799,-.0799,-.007],dir:[.9946,.0995,.0298],palm:[.019,-.06,.001]}]},
+  // both hands hold his hourglass hammer: tip is the end of its head. charge (a gait, so not in `more`): his way to an enemy, surf: he rides home on the hammer
+  kasim:{K:[1.46,1.5,1.56],clips:[['shear',.35,.82],['twin',.33,1.24],['devil',1.73,2.4]],more:{surf:2},down:2.6,grip:[
+    {tip:[.769,.2011,-.1886],butt:[-.1448,-.0978,.0865],dir:[.9138,.2989,-.2751],palm:[.0197,-.044,-.037]},
+    {tip:[.7945,.1562,-.176],butt:[-.1407,-.0831,.085],dir:[.9352,.2392,-.261],palm:[.0276,-.04,-.038]},
+    {tip:[.823,.1027,-.1753],butt:[-.1194,-.0469,.1238],dir:[.9424,.1496,-.2992],palm:[.0502,-.02,-.07]}]},
+  // both hands hold his banner. vault: he throws himself home over its pole
+  rowan:{K:[1.5,1.54,1.6],clips:[['rally',1.7,2.36],['feint',.76,1.06],['sweep',1.34,1.9]],more:{vault:1.9},down:2.6,grip:[
+    {tip:[.6384,.0986,-.0817],butt:[-.317,-.1336,.1007],dir:[.9554,.2321,-.1824],palm:[.027,-.05,-.035]},
+    {tip:[.638,.0919,-.0643],butt:[-.3247,-.1298,.0909],dir:[.9627,.2217,-.1552],palm:[.0219,-.05,-.035]},
+    {tip:[.551,.2044,-.2088],butt:[-.2801,-.1775,.1956],dir:[.8311,.3819,-.4043],palm:[.0191,-.04,-.05]}]},
+  // tip is the end of her harp. All her skills are played from her own spot; drift: her way home, should a fight ever ask for one
+  aurelle:{K:[1.5,1.54,1.6],clips:[['mend',1.5,2],['dew',1.76,2.34],['bloom',1.76,2.8]],more:{drift:2.2},down:2.6,grip:[
+    {tip:[.591,.1933,-.1652],butt:[-.2928,-.1602,.1412],dir:[.8838,.3535,-.3064],palm:[.0077,-.04,-.037]},
+    {tip:[.6217,.1739,-.1506],butt:[-.2778,-.1578,.1336],dir:[.8996,.3316,-.2843],palm:[.028,-.045,-.037]},
+    {tip:[.5611,.2434,-.2172],butt:[-.2591,-.1784,.1695],dir:[.8201,.4218,-.3866],palm:[.0198,-.035,-.038]}]},
+  // tip is the end of her fishing rod. reel: her own line pulls her home
+  marla:{K:[1.46,1.5,1.56],clips:[['jab',.7,.98],['snare',1.28,2.06],['bog',1.1,1.94]],more:{reel:2.1},down:2.6,grip:[
+    {tip:[.5477,.4522,-.3843],butt:[-.0785,-.1468,.1149],dir:[.6261,.599,-.4992],palm:[.028,-.045,-.03]},
+    {tip:[.7593,.2687,-.1915],butt:[-.1261,-.1032,.0874],dir:[.8853,.3719,-.279],palm:[.0244,-.04,-.04]},
+    {tip:[.8006,.1552,-.1921],butt:[-.1285,-.08,.0936],dir:[.929,.2352,-.2856],palm:[.0295,-.04,-.045]}]},
+  // both hands hold her ship's wheel. wave: a wave carries her home while she steers
+  maren:{K:[1.44,1.48,1.54],clips:[['ram',.34,.86],['steady',1.5,2.36],['tidal',1.4,2]],more:{wave:2.05},down:2.6,grip:[
+    {tip:[.5634,.2387,-.216],butt:[-.2445,-.1912,.187],dir:[.8079,.4299,-.403],palm:[.0301,-.045,-.05]},
+    {tip:[.6443,.124,-.1104],butt:[-.2805,-.1624,.1402],dir:[.9248,.2864,-.2506],palm:[.0339,-.065,-.055]},
+    {tip:[.6864,.0365,-.0494],butt:[-.2889,-.1249,.1012],dir:[.9753,.1613,-.1506],palm:[.0427,-.07,-.05]}]},
+  // both hands hold her frying pan. flip: she springs off the pan and somersaults home
+  bruna:{K:[1.46,1.5,1.56],clips:[['smack',.37,.86],['supper',2,2.36],['flambe',1.47,2.16]],more:{flip:1.95},down:2.6,grip:[
+    {tip:[.7359,.3514,-.3711],butt:[-.0399,-.0779,.0912],dir:[.7758,.4294,-.4624],palm:[.0377,-.035,-.045]},
+    {tip:[.8592,.2528,-.2168],butt:[-.03,-.1003,.0741],dir:[.8892,.3532,-.2908],palm:[.0589,-.065,-.045]},
+    {tip:[.9281,.0626,-.065],butt:[-.0543,-.0736,.0628],dir:[.9824,.1363,-.1278],palm:[.0439,-.06,-.05]}]},
+  // both hands hold her brush. slide: she slides home on the arc she has painted
+  mirelle:{K:[1.44,1.48,1.54],clips:[['stroke',.47,.84],['wet',1.25,1.96],['master',1.78,2.4]],more:{slide:2},down:2.6,grip:[
+    {tip:[.6672,.3346,-.3146],butt:[-.0961,-.1222,.1422],dir:[.7633,.4568,-.4568],palm:[.0413,-.04,-.06]},
+    {tip:[.8193,.1891,-.1278],butt:[-.1167,-.0781,.1012],dir:[.9361,.2671,-.229],palm:[.0518,-.03,-.06]},
+    {tip:[.8103,.1529,-.1258],butt:[-.1346,-.0945,.0886],dir:[.9449,.2474,-.2144],palm:[.0355,-.05,-.05]}]}};
 const MOVE=['slash','bolt','ward'],files=shelf();
 function load(name,stage){const k=name+'-'+stage;return files[k]||(files[k]=(async()=>{const L=new GLTFLoader();L.setMeshoptDecoder(await decoder());
   const g=await L.loadAsync(BASE+'models/'+k+'.glb'+(OWN[k.split('-')[0]]||VER));g.scene.traverse(m=>{if(m.isMesh)m.material.side=THREE.DoubleSide});return{scene:g.scene,clips:g.animations}})().catch(e=>{delete files[k];throw e}))}
