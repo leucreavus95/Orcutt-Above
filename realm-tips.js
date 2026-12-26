@@ -42,7 +42,8 @@ function rlTipFacts(p,b){const out=[],q=rlFought(p,b),foe=Math.max(0,...b.B.side
   if(!rlTipEarly(p)&&lv<foe&&T.some(id=>p.heroes[id].lv<rlMaxLv(id)))out.push({k:'level',ic:rlTipIcon('⭐'),n:'Win easier fights to level up',v:`${lv}/${foe}`,pct:lv/foe});
   return out}
 // a fight that started dark or cold: that decided it more than anything else, so it stands first
-const RL_TIPHOW={dark:['🏮','You fought in the dark. Light the lamp first.'],cold:['🔥','Your team was cold. Warm up at a fire first.'],sly:['💨','The bandit dodges. Bring skills that hit all enemies.']};
+const RL_TIPHOW={dark:['🏮','You fought in the dark. Light the lamp first.'],cold:['🔥','Your team was cold. Warm up at a fire first.'],sly:['💨','The bandit dodges. Bring skills that hit all enemies.'],
+  horn:['📯','The whole camp came. Fight one group at a time.']};
 // lost while Auto was on: skills then have half their power (RL_QA.auto), except for a teacher who tests
 const RL_TIPAUTO=['✋','Auto fights at half power. Try playing by hand.'];
 /* ---------- a team that has nothing quick left ----------
@@ -67,9 +68,12 @@ function rlTryBench(p,b){const L=[];if(!p.tomes||p.team.length<4)return[];
 // the pieces of a land's set that a champion wears or could put on: slot -> piece
 function rlSetHas(p,id,r){const set=rlRegSet(r),o={};for(const g of p.gear)if(g.set===set&&RL_BATTLE.includes(g.s)){const w=rlOwner(p,g.i);if((!w||w===id)&&(!o[g.s]||g.lv>o[g.s].lv))o[g.s]=g}return o}
 function rlSetOn(p,id,r){const has=rlSetHas(p,id,r);for(const s of RL_BATTLE)if(has[s])rlEquip(p,id,has[s].i,s)}
-// one champion in all six pieces of a land's set, as they come from the workbench: any land that is open, because the set of an earlier one often wins more
+// the land whose full set a champion wears, if any
+const rlSetWorn=(p,id)=>{const w=p.heroes[id].g.map(i=>p.gear.find(g=>g.i===i));return Object.keys(RL_DOOR).find(r=>RL_BATTLE.every(s=>w.some(g=>g&&g.s===s&&g.set===rlRegSet(r))))};
+// one champion in all six pieces of a land's set, as they come from the workbench: any land that is open, because the set of an earlier one often wins more.
+// Who already wears a full set is only sent to make one of a later, dearer land: trading it for one as good or older won nothing
 function rlTrySets(p,ids,lands=Object.keys(RL_DOOR)){const L=[];if(!rl3dOn()||!rlHasTools(p))return L;
-  for(const r of lands)if(rlRegSet(r)&&rlRegOpen(p,r))for(const id of ids){const has=rlSetHas(p,id,r);if(RL_BATTLE.every(s=>has[s]))continue;const q=rlTryCopy(p);let i=-2;
+  for(const r of lands)if(rlRegSet(r)&&rlRegOpen(p,r))for(const id of ids){const has=rlSetHas(p,id,r),old=rlSetWorn(p,id);if(RL_BATTLE.every(s=>has[s])||old&&RL_CRAFT_GOLD[r]<=RL_CRAFT_GOLD[old])continue;const q=rlTryCopy(p);let i=-2;
     for(const s of RL_BATTLE)if(!has[s]){const m=rlMains(s).map(m=>({m,v:rlTryOn(p,id,r,s,m).power})).sort((x,y)=>y.v-x.v)[0].m;q.gear.push({i:i--,set:rlRegSet(r),s:rlSlotFor(s,m),m,r:'rare',lv:0,sub:[]})}
     rlSetOn(q,id,r);L.push({q,id,r,n:Object.keys(has).length})}
   return L}
@@ -97,7 +101,9 @@ const _rlWhoHTMLT=rlWhoHTML;rlWhoHTML=function(p){const h=_rlWhoHTMLT(p),R=rlUI(
 Object.assign(REALM_ACTIONS,{rlSetOn(){const p=P_(),m=rlUI().made;if(!m||!p.heroes[m.id])return;rlSetOn(p,m.id,m.r);rlQ(p,'equip',{});rlSave(ui.sId);render()},
   rlSetGo(t){const p=P_(),st=rlSt(p);st.make={r:t.r,id:t.id};rlSetNext(p);delete st.want;delete st.follow;delete st.seek;rlSave(ui.sId);REALM_ACTIONS.rlbQuit();rlUI().node=null;render()}});
 // worked out once, when the fight is over: b.tips are the tips with a way to go, b.piece the piece to craft
-function rlLossTips(p,b){if(b.tips)return;b.piece=rlLossPiece(p,b);b.tips=rlTipList(p,b);if(!b.tips.some(t=>t.k!=='summon'&&t.k!=='up')){const W=rlWayOut(p,b);if(W.length){b.tips=[...W,...b.tips];b.piece=null}}
+// A camp that came all at once asks for another way in, not for a set: its groups are far easier one by one.
+// An upgrade is left out beside a set, which needs the gold
+function rlLossTips(p,b){if(b.tips)return;const horn=b.ctx.how==='horn';b.piece=horn?null:rlLossPiece(p,b);b.tips=rlTipList(p,b);if(!horn&&!b.tips.some(t=>t.k!=='summon'&&t.k!=='up')){const W=rlWayOut(p,b);if(W.length){b.tips=[...W,...b.tips.filter(t=>t.k!=='up'||!W.some(w=>w.k==='set'))];b.piece=null}}
   const why=[RL_TIPHOW[b.ctx.how],b.auto&&!rlFullAuto()&&RL_TIPAUTO].filter(Boolean),max=RL_TIPS-why.length;
   if(b.tips.length){b.tips.length=Math.min(b.tips.length,max-(b.piece?1:0));if(b.piece){const q=b.piece,set=rlRegSet(q.r);b.tips.push({k:'craft',ic:rlTipIcon(rlGearIcon(q.s,set)),n:`Craft the ${esc(rlPieceName(set,q.s))}`,v:`<span class="good">+${rlNum(Math.round(q.v))}</span>`,act:'craft'})}}
   b.facts=rlTipFacts(p,b).slice(0,b.piece&&!b.tips.length?1:Math.max(why.length?0:1,max-b.tips.length));
