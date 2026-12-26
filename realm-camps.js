@@ -66,7 +66,7 @@ export function makeCamps(A,spots){
   function makePack(o){// o: m (monsters), lead (which of them stands here), x, z, yaw, reg, cap, boss, sleep, path
     const P={...o,hx:o.x,hz:o.z,yaw0:o.yaw,st:'idle',t:Math.random()*6,cd:0,g:new THREE.Group(),ms:[]};scene.add(P.g);
     // Only the leader stands in the world. The others of the pack join in the fight, so places don't get crowded.
-    const m=o.m[o.lead||0],big=o.boss?4:o.cap?2.6:1.9,g=A.figure(big);
+    const m=o.m[o.lead||0],big=o.boss?4:o.cap?2.6:1.9,long=o.cap?A.longOf(A.captain(o.cap)||m):A.longOf(m)*1.6,g=A.figure(big);
     P.model=()=>{P.model=null;A.enemyModel(g,A.captain(o.cap)||m,big,o.reg)};if(!o.later)P.model();scene.add(g);P.ms.push({g,ox:0,oz:0,x:o.x,z:o.z,ph:Math.random()*6,big});
     if(!o.sleep){const s=new THREE.CircleGeometry(VIEW,20,Math.PI/2-HALF,HALF*2);s.rotateX(-Math.PI/2);s.rotateY(Math.PI);P.cone=new THREE.Mesh(s,new THREE.MeshBasicMaterial({color:'#ffe27a',transparent:true,opacity:.2,depthWrite:false}));P.cone.position.y=.09;P.g.add(P.cone)}
     P.bang=new THREE.Sprite(new THREE.SpriteMaterial({map:bang,transparent:true,depthTest:false}));P.bang.scale.set(1.3,1.3,1);P.bang.position.y=o.boss?5:3;P.bang.visible=false;P.g.add(P.bang);
@@ -76,7 +76,7 @@ export function makeCamps(A,spots){
     P.alert=()=>{if(!A.peace()&&(P.st==='idle'||P.st==='back')){P.wary=false;P.st='alert';P.w=.55;P.ran=0}};
     const spot=()=>{const q=P.path,k=(Math.sin(P.t*.42)+1)/2;return q?[q[0][0]+(q[1][0]-q[0][0])*k,q[0][1]+(q[1][1]-q[0][1])*k]:[P.hx,P.hz]};
     // Its feet stay on free ground: it goes round pillars, walls, tents and lava, on the side it already took. wide: how much room it needs
-    const wide=o.boss?.7:.5,apart=(x,z)=>{if(!P.mind)return true;const n=Math.hypot(x-me.x,z-me.z);return n>1.4||n>=Math.hypot(P.x-me.x,P.z-me.z)},free=(x,z)=>A.stands(x,z,wide)&&apart(x,z);   // apart: on its way home it goes round a student who has a window open
+    const wide=o.boss?.7:.5,apart=(x,z)=>{if(!P.mind)return true;const n=Math.hypot(x-me.x,z-me.z);return n>1.4+long||n>=Math.hypot(P.x-me.x,P.z-me.z)},free=(x,z)=>A.stands(x,z,wide)&&apart(x,z);   // apart: on its way home it goes round a student who has a window open
     const go=(tx,tz,v)=>{const dx=tx-P.x,dz=tz-P.z,d=Math.hypot(dx,dz)||1,want=Math.atan2(dx,dz),L=Math.min(d,1),m=Math.min(v,d),out=!free(P.x,P.z),fits=out?apart:free;
       if(P.turn===undefined||(P.look=(P.look||0)-v)<=0){P.look=.3;P.turn=null;for(const far of[L,L/2]){for(const a of ASIDE){const w=want+a*(P.side||1),s=Math.sin(w),c=Math.cos(w);if(fits(P.x+s*m,P.z+c*m)&&fits(P.x+s*L/2,P.z+c*L/2)&&fits(P.x+s*far,P.z+c*far)){if(a<0)P.side=-(P.side||1);P.turn=w;if(a)P.look=far<L?.4:.9;break}}if(P.turn!==null)break}}
       if(P.turn===null)return false;const x=P.x+Math.sin(P.turn)*m,z=P.z+Math.cos(P.turn)*m;if(!fits(x,z)){P.look=0;return false}P.x=x;P.z=z;P.yaw=P.turn;return true};
@@ -106,7 +106,7 @@ export function makeCamps(A,spots){
     P.free=()=>{scene.remove(P.g);P.ms.forEach(q=>scene.remove(q.g))};
     // returns 'sneak' or 'face' when the student reaches the pack
     P.step=(dt,now,speed,leash)=>{if(P.st==='idle')P.t+=dt;   // a patrol waits for the pack where it left off
-      const off=A.covered(),gap=1.5+(big-1.9)*.45;P.mind=off&&P.st==='back';if(P.st!=='chase')P.got=false;   // off: the student has a window open. Nobody notices them then, and a pack that is after them stops gap metres away
+      const off=A.covered(),gap=1.5+(big-1.9)*.45+long;P.mind=off&&P.st==='back';if(P.st!=='chase')P.got=false;   // off: the student has a window open. Nobody notices them then, and a pack that is after them stops gap metres away
       P.cd=Math.max(0,P.cd-dt);const dx=me.x-P.x,dz=me.z-P.z,d=Math.hypot(dx,dz);let hit=null;
       const by=Math.min(...P.ms.map(q=>Math.hypot(q.x-me.x,q.z-me.z)-q.big*.2));
       if(A.peace()){P.wary=d<4.5;if(P.st==='alert'||P.st==='chase')P.st='back'}else if(d>4.5||by<1.15&&A.toward(P.x,P.z))P.wary=false;   // once the time is up, walking into it is enough
@@ -123,7 +123,7 @@ export function makeCamps(A,spots){
       else if(P.st==='alert'){P.w-=dt;if(P.w<=0)P.st='chase'}
       else if(P.st==='back'){const[tx,tz]=spot(),ex=tx-P.x,ez=tz-P.z,e=Math.hypot(ex,ez),v=BACK*dt;
         if(e<=v+.02){P.x=tx;P.z=tz;P.st='idle';P.cd=1.5}else if(!toward(tx,tz,v,dt,.3)){if(!off)P.lost=(P.lost||0)+dt;if(P.lost>4)P.home()}else P.lost=0}
-      else{const v=3.9*dt;let stay=d<=.4;
+      else{const v=off?Math.min(3.9*dt,Math.max(.01,d-gap+.02)):3.9*dt;let stay=d<=.4;
         // it waits beside a student who has a window open, or where it gets no nearer, and it has caught them: the fight starts when the window closes
         if(off){if(!(d>P.best-.08)){P.best=d;P.slow=0}else P.slow+=dt;stay=d<=gap+(P.behind?1.6:0)||P.slow>.45&&d<gap+2.5;if(stay){P.yaw=Math.atan2(dx,dz);if(d<gap+1.8)P.got=true}}else{P.best=undefined;P.slow=0;P.ran+=dt}
         if(!stay){if(dt>.075){toward(me.x,me.z,v/2,dt/2,1.42);toward(me.x,me.z,v/2,dt/2,1.42)}else toward(me.x,me.z,v,dt,1.42)}if((d<1.5||P.got)&&!off)hit='face';

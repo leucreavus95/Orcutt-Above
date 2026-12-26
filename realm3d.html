@@ -1290,7 +1290,7 @@ function wildBack(w,T){const a=wildGoal(w,T-1),b=wildGoal(w,T),d=Math.hypot(b[0]
   const p=wildLand(w,x,z)&&roomFor(x,z,.4)?[x,z]:a,q=pushOut(p[0],p[1],.4);[w.x,w.z]=q?[q[0],q[1]]:p;w.st='roam';w.stuck=0}
 // which way it can go: straight at (gx,gz), or else past whatever stands there, on the side it already took. null: no way
 const ASIDE=[0,.45,-.45,.9,-.9,1.4,-1.4,1.9,-1.9];
-const upTo=(w,x,z)=>{const n=Math.hypot(x-me.x,z-me.z);return n<ASIDE_OF-.2&&n<Math.hypot(w.x-me.x,w.z-me.z)};   // would it walk into the student there
+const upTo=(w,x,z)=>{const n=Math.hypot(x-me.x,z-me.z);return n<ASIDE_OF-.2+longOf(w.m)&&n<Math.hypot(w.x-me.x,w.z-me.z)};   // would it walk into the student there
 function wildWay(w,gx,gz,d){const want=Math.atan2(gx-w.x,gz-w.z),out=!wildLand(w,w.x,w.z),free=(x,z)=>roomFor(x,z,.38)&&(out?walkable(x,z):wildLand(w,x,z))&&!wild.some(o=>{if(o===w||!o.g.visible||o.r!==w.r)return false;const n=Math.hypot(o.x-x,o.z-z);return n<1.2&&n<Math.hypot(o.x-w.x,o.z-w.z)})&&!(w.spare&&upTo(w,x,z))&&!caravan.inWay(x,z,w.x,w.z);
   for(const o of ASIDE){const a=want+o*(w.side||1),s=Math.sin(a),c=Math.cos(a),L=Math.min(d,1);if(free(w.x+s*L/2,w.z+c*L/2)&&free(w.x+s*L,w.z+c*L)){if(o<0)w.side=-(w.side||1);return a}}
   return null}
@@ -1465,12 +1465,12 @@ let covered=false,hold=false,gather=null,arriving=null;const faceTurn=makeFaceTu
 let walkedT=0;
 /* An open window stops new chases only: nobody notices the student, sets off an alarm or walks through them. A chase that has begun goes on: it waits
    beside the student and the fight starts when the window closes. Roaming bosses hit as always (Albert, Dec 26). */
-const ASIDE_OF=1.6;
+const ASIDE_OF=1.6,LONG={drake:.45,wolf:.2,cap_longtooth:.75,cap_howler:.6},longOf=m=>LONG[m.id]||0;   // LONG: metres more for a long head
 const PEACE=6;let peace=0,peaceAt=0;const toward=(x,z)=>{const dx=x-me.x,dz=z-me.z;return me.vx*dx+me.vz*dz>1.5*Math.hypot(dx,dz)};
 function moveTo(x,z,yaw){faceTurn.stop();me.x=x;me.z=z;me.tr=me.dip=0;me.vx=me.vz=0;me.jy=me.jv=me.fl=0;me.yaw=yaw;camYaw=yaw+Math.PI;
   const y=heightAt(x,z);camera.position.set(x+Math.sin(camYaw)*11,y+6.2,z+Math.cos(camYaw)*11);loadTowns();stepHomes();camera.position.x=x+Math.sin(camYaw)*camNow[0]+camNow[1];camera.position.z=z+Math.cos(camYaw)*camNow[0]+camNow[2]}   // an arrival, too, never starts inside a house
 const API={overBoss(x,z){const P=PADS.find(p=>p.n.t==='boss'&&Math.hypot(p.x-x,p.z-z)<1),g=P&&places[P.n.id],m=g&&g.userData.mon;return m?{x:g.position.x+m.position.x,z:g.position.z+m.position.z}:null},turnCam:yaw=>{camGo=yaw},want:{x:0,z:0},shy,covers,THREE,scene,camera,mat,me,say:(t,ms)=>say(t,ms),B,data:()=>D,W2,M2,spotAt,stallOf,NODE,PACE,BODY,seed,heightAt,doorAt,seeThrough,NEAR_CAMP,NEAR_GATE,AHEAD,solidB,solidC,dropSolid,pushOut,figure,person,enemyModel,captain,modelAnim,modelTurn,modelRest,stands:(x,z,r)=>x>FAR?maze.walk(x,z)&&!(solidGrid.get(Math.floor(x/SG)+','+Math.floor(z/SG))||[]).some(o=>inSolid(o,x,z,r-.001)):walkable(x,z)&&roomFor(x,z,r),sight:(x,z)=>x<=FAR||maze.clear(x,z),chestModel,dropChest,chestGlow,tiled,prop,soon,reach,piece,partOf,propMat,offer,labelTex,right,moveTo,
-  busy:still,tied,covered:()=>covered,held:k=>!!friends&&friends.held.has(k),peace:()=>peace>0,toward,hold:v=>{hold=v},hear:(k,n)=>sound.hit(k,true,n),others:()=>friends&&!maze.on?friends.crowd.all.values():[],camYaw:()=>camYaw,freeze(){busy=true;me.vx=me.vz=0;setTimeout(()=>{busy=false},800)},
+  busy:still,tied,covered:()=>covered,longOf,held:k=>!!friends&&friends.held.has(k),peace:()=>peace>0,toward,hold:v=>{hold=v},hear:(k,n)=>sound.hit(k,true,n),others:()=>friends&&!maze.on?friends.crowd.all.values():[],camYaw:()=>camYaw,freeze(){busy=true;me.vx=me.vz=0;setTimeout(()=>{busy=false},800)},
   outside(v){room.at=1;hop(!v&&maze&&maze.Z&&NODE[maze.Z.on]?NODE[maze.Z.on].n:'');decor.visible=v;homes.forEach(o=>o.h.visible=v);if(terrain)terrain.visible=v;sea.visible=v;locks.visible=v;for(const id in places)places[id].userData.off=!v;camps.hide(!v)}};
 camps=makeCamps(API,CAMPS);maze=makeMaze(API,camps.makePack);CAMPS.forEach((c,i)=>{shapeAt(c.x,c.z);camps.camps[i].h=c.h});
 /* Building the land keeps the page busy for seconds on a slow computer, but files come in meanwhile. So what surely stands around the student is asked for first,
@@ -1789,20 +1789,20 @@ function step(dt,now){
     if(dm<Math.min(130,FOES,reach())&&w.model){w.model();w.model=null}
     w.g.visible=dm<Math.min(90,scene.fog.far+6);if(!w.g.visible){w.far=true;if(w.tr){w.nap=.5;w.lvT=0}continue}   // a dot in the mist, or past the end of it on a slow computer: it costs nothing
     if(w.far){w.far=false;if(!held&&w.tr)trailPut(w);else if(!held)wildBack(w,T)}
-    if((ending||gather.on||race.safe||finds.safe||lamps.safe||tended||roam&&roam.safe||near&&near.t==='boss')&&dm<16)w.cd=Math.max(w.cd,3);   // nobody attacks a student at the last line, at work, in a race, with a race keeper, beside the roaming boss, a traveler's trouble or in front of a land's boss, or right after
+    if((ending||gather.on||!w.got&&(race.safe||finds.safe||lamps.safe||tended)||roam&&roam.safe||near&&near.t==='boss')&&dm<16)w.cd=Math.max(w.cd,3);   // nobody attacks a student at the last line, at work, in a race, with a race keeper, beside the roaming boss, a traveler's trouble or in front of a land's boss, or right after. One that has caught them behind a window (got) only heeds the big ones
     if(peace)w.wary=dm<7;else if(dm>7||dm<1.5&&toward(w.x,w.z))w.wary=false;if(peace||w.wary)w.cd=Math.max(w.cd,.1);
     w.waits=!held&&(peace>0||w.wary)&&dm<2.4;if(w.go){w.go=false;if(w.waits){w.waits=w.wary=false;w.cd=0;w.now=true}}
     if(!held&&w.st==='roam'&&dm<7&&!w.cd&&!safe&&myLand===w.r&&!still()&&!indoors&&!camps.inside(me.x,me.z,2)&&!camps.lit&&!(w.tr&&idle))w.st='chase';   // one that comes by leaves a student alone who hasn't moved for half a minute
     w.spare=still()||w.tr&&idle;
     if(w.st==='chase'&&(dm>13||home>22||w.cd||safe||myLand!==w.r))w.st=w.tr||home>7?'home':'roam'   // it gives up, and walks all the way back before it looks for anyone again
-    if(w.st==='home'&&!w.tr&&home<5)w.st='roam';w.got=w.st==='chase'&&(w.got||still()&&dm<ASIDE_OF+.3);   // got: it has caught a student who has a window open or is talking
+    if(w.st==='home'&&!w.tr&&home<5)w.st='roam';w.got=w.st==='chase'&&(w.got||still()&&dm<ASIDE_OF+longOf(w.m)+.3);   // got: it has caught a student who has a window open or is talking
     let pace=0;if(w.tr){if(held||w.st==='chase')trailCrumb(w);else{if(w.st==='home'||w.crumbs.length)trailBack(w);if(w.st==='roam')pace=trailStep(w)}}
     const chase=w.st==='chase',[gx,gz]=chase?[me.x,me.z]:held?[M.x,M.z]:w.tr||w.st==='home'||w.round===T?[w.hx,w.hz]:wildGoal(w,T),v=chase||held?wildRun(w):pace||wildWalk(w);
     const EM=w.g.userData.model,ox=w.x,oz=w.z,d=Math.hypot(gx-w.x,gz-w.z);let turn=0;
     // it looks for its way a few times a second. When it gets no nearer for a while it stays where it is until the next place
     const aim=chase?'c':w.tr&&w.st==='roam'?'t'+(w.arc>>2):gx+'/'+gz;if(aim!==w.aim||d<w.best-.2){w.aim=aim;w.best=d;w.stuck=0}else if(w.tr&&d<.8)w.stuck=0;else if((w.stuck+=dt)>1.5&&!held){if(w.tr){if(!chase&&w.stuck>3){w.stuck=2;if(++w.hops>4)w.fade=.5;else if(w.st==='home')w.crumbs.length-=2;else w.arc=onLoop(w.arc+(w.v<0?-2:2),w.tr.L)}}else if(w.st==='roam'&&(w.round===undefined||w.round<T))w.round=T}   // on a trail it leaves out the place it can't get to
     if(w.round===T&&home<.8)w.round=T+.5;   // round by its home, then on to the place
-    if((w.look=(w.look||0)-dt)<=0||w.lookFor!==aim){w.look=.12;w.lookFor=aim;w.wait=chase?null:caravan.passes(w.x,w.z,w.waited<3?w.wait:null);w.waited=w.wait?(w.waited||0)+.12:0;w.way=d>.3&&!(chase&&w.spare&&dm<ASIDE_OF+.1)&&(chase||w.stuck<4)&&!w.wait?wildWay(w,gx,gz,d):null}
+    if((w.look=(w.look||0)-dt)<=0||w.lookFor!==aim){w.look=.12;w.lookFor=aim;w.wait=chase?null:caravan.passes(w.x,w.z,w.waited<3?w.wait:null);w.waited=w.wait?(w.waited||0)+.12:0;w.way=d>.3&&!(chase&&w.spare&&dm<ASIDE_OF+longOf(w.m)+.1)&&(chase||w.stuck<4)&&!w.wait?wildWay(w,gx,gz,d):null}
     if(d>.3&&w.way!=null){
       // the feet always go where the body faces, so it turns first and never walks sideways
       if(EM){turn=Math.atan2(Math.sin(w.way-EM.yaw),Math.cos(w.way-EM.yaw));EM.yaw+=turn*Math.min(1,dt*7)}const a=EM?EM.yaw:w.way,part=dt>.075?2:1,go=v*Math.max(0,Math.cos(turn))*dt/part;
