@@ -419,7 +419,7 @@ function rlNextActor(B){
 }
 /* start of a unit's turn: damage over time, regen, stun. returns events and whether the unit can act */
 function rlTurnStart(B,u){
-  const ev=[];B.turn++;u.atb=0;u.cds=u.cds.map(c=>Math.max(0,c-1));
+  const ev=[];B.turn++;u.atb=0;u.miss=null;u.cds=u.cds.map(c=>Math.max(0,c-1));
   const burns=u.fx.filter(f=>f.k==='burn').length;
   if(burns){const d=Math.round(u.maxHp*.06*burns);rlDamage(B,u,d,ev,{dot:true})}
   const psn=u.fx.filter(f=>f.k==='poison').length;if(psn&&u.alive){rlDamage(B,u,Math.round(u.maxHp*.04*psn*(u.boss?.5:1)),ev,{dot:true});ev.push({k:'ptick',u:u.uid,v:psn})}
@@ -482,7 +482,7 @@ function rlApplyFx(B,src,tgt,f,power,ev,isEnemy){
   ev.push({k:'fx',u:tgt.uid,f:k});
 }
 function rlResist(src,tgt){return Math.random()*100<rlClamp(tgt.stats.res-src.stats.acc,15,90)}
-function rlUsable(u,i){const s=u.sk[i];if(!s||s.pas)return false;if(i>0&&rlHas(u,'seal'))return false;return u.cds[i]<=0}
+function rlUsable(u,i){const s=u.sk[i];if(!s||s.pas)return false;if(i>0&&(rlHas(u,'seal')||u.miss))return false;return u.cds[i]<=0}
 function rlTargets(B,u,s,tid){
   const foes=B.side[1-u.side].filter(x=>x.alive&&!rlHas(x,'veil')),mine=B.side[u.side].filter(x=>x.alive); // Veiled units can't be targeted at all
   if(s.tg==='e1'&&!s.bounce){const tn=u.fx.find(f=>f.k==='taunt'),T=tn&&foes.find(x=>x.uid===tn.src);if(T)return[T]}
