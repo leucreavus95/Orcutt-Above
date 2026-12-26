@@ -56,6 +56,9 @@
   .stam i{display:block;height:100%;background:#6fd36a;transform-origin:0 50%}
   .stam.low i{background:#f2b33d}
   .stam.tired i{background:#e0604c}
+  /* a phone held upright: a message stands where the bar is. While it is up, only the bar shows, thin, between the message and the yellow button */
+  @media(max-width:600px) and (min-height:481px){body.touch:not(.roam) .msg.on~.stam{bottom:calc(var(--use) + 46px)}body.touch:not(.roam) .msg.on~.stam span{display:none}body.touch:not(.roam) .msg.on~.stam div{height:9px;margin:0}
+    body.touch.working:not(.roam):has(#use:not(.on)) .msg{bottom:var(--use)}body.touch.working:not(.roam):has(#use:not(.on)) .msg.on~.stam{visibility:hidden}}   /* digging has no button, and the camera is close: the message takes the button's place, off the student */
   body.touch .keys{display:none}.msg.on~.keys,body.held .keys,body:has(.emo-w.on) .keys{visibility:hidden}
   #gring{position:absolute;left:0;top:0;width:0;height:0;opacity:0}#gring.on{opacity:1}
   #gring i,#gring b{position:absolute;left:-23px;top:-23px;width:46px;height:46px;border-radius:50%;box-sizing:border-box}
@@ -1496,7 +1499,7 @@ const workers=makeWorkers({scene,me,camera,folk,kit:gather.kit,prop,partOf,looks
 const caravan=makeCaravan({...API,camera,people:workers.people,kit:gather.kit,looks:D.folk||{},ground:heightAt,room:roomFor,students,now:allClock,camYaw:()=>camYaw,swords,door:B.trav,heavy:()=>camps.heavy,
   others:()=>walkers.towns.flatMap(T=>(T.all||[]).filter(w=>w.placed)).concat(workers.all.filter(w=>w.placed),[...caravan.all].filter(w=>w.placed)),
   land:(x,z)=>regAt(...M2(x,z)),level:(x,z)=>regionLv(regAt(...M2(x,z)),x,z),locked:lockedAt,quiet:()=>still()||race.on||!!(roam&&roam.on)||maze.on,beasts:()=>wild,
-  mate:id=>friends&&friends.crowd.all.get(id),mates:()=>friends&&!maze.on?friends.crowd.all.values():[]});
+  camp:()=>!!camps.inside(me.x,me.z),mate:id=>friends&&friends.crowd.all.get(id),mates:()=>friends&&!maze.on?friends.crowd.all.values():[]});
 const laden=()=>camps.heavy||!!(B.trav&&B.trav.pack());
 // the student's own mount (realm-ride.js). It stays out of houses and labyrinths, and the student gets off to gather and to carry something
 me.up=()=>me.fl+me.jy;

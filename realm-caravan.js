@@ -144,7 +144,7 @@ export function makeCaravan(A){
     if(w.pack)w.pack.visible=w.g.visible&&!!o.ready&&dm<BODY;if(dm>LIVE&&w.tool)w.tool.visible=false;
     if(hid){if(w.foe)w.foe.g.visible=false;return}
     stepFoe(w,dt,now);bar(w,dm);bag(w,now);
-    if(S.st==='fight'&&S.e>0&&S.hp>.2&&dm<62&&!w.told&&!A.quiet()){w.told=true;A.say('A bandit is attacking a traveler!',3600)}
+    if(S.st==='fight'&&S.e>0&&S.hp>.2&&dm<62&&!w.told&&!A.quiet()&&!A.camp()){w.told=true;A.say('A bandit is attacking a traveler!',3600)}
     // a classmate was faster: the button is gone, so whoever stands close by reads why, once for each fight
     if(S.st!=='held')w.helper='';else if(!S.mine&&w.helper!==S.by&&dm<12&&!A.quiet()){const o=A.mate(S.by);w.helper=S.by;A.say(`${o&&o.name?o.name.split(' ')[0]:'A classmate'} is already helping the traveler.`,3200)}
     if(S.st==='walk'&&was==='thanks')w.foe&&(w.foe.dust=false)}
