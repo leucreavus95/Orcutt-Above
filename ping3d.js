@@ -1,8 +1,8 @@
 /* The look, the sound and the controls of Ping Pong Club. What happens in the game is decided in pingpong-rules.js; this draws it. */
-import * as P from './play-kit.js?v=202612261040';
-import * as Y from './play-yard.js?v=202612261040';
-import {newMatch} from './pingpong-match.js?v=202612261040';
-import {newGame,HW,HL,TOP,STAND,HITZ,HEARTS,BR,POWERS,FOES,bot,SKILL} from './pingpong-rules.js?v=202612261040';
+import * as P from './play-kit.js?v=202612261155';
+import * as Y from './play-yard.js?v=202612261155';
+import {newMatch} from './pingpong-match.js?v=202612261155';
+import {newGame,HW,HL,TOP,STAND,HITZ,HEARTS,BR,POWERS,FOES,bot,SKILL} from './pingpong-rules.js?v=202612261155';
 const {THREE,V,clamp,mix,ease,PI,TAU,J,SIZE,noise,scene,part,box,bar,rod,slab,mesh,paint,solid,shiny,mark,puff,burst,sound,tone,hiss,say,pop,teach,men,kid,wear,run,I,$}=P;
 
 // a match with a classmate: the site says who plays and over which connection (HOST.match, see duelMount in index.html)
