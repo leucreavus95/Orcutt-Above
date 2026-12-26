@@ -128,7 +128,9 @@ export const FORGE={X0:2000,real:{door:'maze-e-askdoor',tablet:'maze-e-tablet'},
         const cyc=BURN+REST,t=now/1000;for(const v of Z.vents){const u=(((t-v.n*LATER)%cyc)+cyc)%cyc,on=u<BURN,h=on?Math.min(1,u*5,(BURN-u)*5+.25):Math.max(0,(u-cyc+.45)*.5);v.on=on;v.f.userData.up(now,h);
           // fire throws the student out of the hall, back to the end they came from, and it hurts. Nobody runs through this by luck.
           if(!quiet&&!Z.fly&&on&&Math.abs(me.x-v.x)<1&&Math.abs(me.z-Z.hallZ)<7){const w=(Z.lastX==null?me.x-1:Z.lastX)<v.x?-1:1,V=Z.vents;Z.fly={a:me.x,b:w<0?V[0].x-3.4:V[V.length-1].x+3.4,t:0};const m=act('burn');if(m&&m.msg)say(m.msg,4200)}}
-        if(Z.fly){const f=Z.fly;f.t=Math.min(1,f.t+dt/.55);const x=f.a+(f.b-f.a)*(1-(1-f.t)**2),q=A.pushOut(x,me.z,A.BODY);me.x=q?q[0]:x;me.vx=me.vz=0;if(f.t>=1){Z.lastX=me.x;Z.fly=null}}
+        if(Z.fly){const f=Z.fly;f.t=Math.min(1,f.t+dt/.55);const x0=me.x,x=f.a+(f.b-f.a)*(1-(1-f.t)**2),n=Math.max(1,Math.ceil(Math.abs(x-x0)/.4));
+          // in short steps along the wall, never through a bulge of it
+          for(let i=1;i<=n;i++){const u=x0+(x-x0)*i/n,q=A.pushOut(u,me.z,A.BODY);if(q&&floorAt(q[0],q[1])<0){me.x=q[0];me.z=q[1]}else me.x=u}me.vx=me.vz=0;if(f.t>=1){Z.lastX=me.x;Z.fly=null}}
         if(!Z.vents.some(v=>Math.abs(me.x-v.x)<1.6))Z.lastX=me.x},
       touch(s,p){},
       doorSay(s,D){if(!s.lit)touch('dflow',D.flow.x,D.flow.z,2.6,()=>({msg:'Hot iron should run under this gate and lift it. The pipes in this room are turned the wrong way.'}))}}}};
