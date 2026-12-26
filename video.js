@@ -311,6 +311,7 @@ const VIDEO_ACTIONS={
     let item={id,title:id,ch:''};
     try{const got=await vdLookup([id]);if(got[0])item=got[0]}catch(e){toast(c.key?vdErrText(e):'Added. With a YouTube key it would also show its name and length.')}
     state.settings.video={...vdCfg(),list:[...(c.list||[]),item]};
+    const box=document.getElementById('vd-add');if(box&&box.value.trim()===raw)box.value='';
     save();render();
   },
   vdDel(d){
@@ -324,6 +325,7 @@ const VIDEO_CHANGE={
     if(!state.settings.video)state.settings.video={};
     const k=el.dataset.k,t=el.dataset.t;
     const v=t==='bool'?el.checked:t==='int'?Math.max(0,parseInt(el.value,10)||0):el.value.trim();
+    if(t==='int')el.value=v;
     state.settings.video[k]=v;save();
     if(t!=='int')render();
   },

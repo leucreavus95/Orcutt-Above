@@ -681,7 +681,7 @@ function tRealm(){
    <div class="panel scroll"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3>Student progress</h3><button class="btn sm" data-a="rlTLoad">${R.tload?'Refresh':'Load progress'}</button></div><table><thead><tr><th>Student</th><th>Champions</th><th>Top level</th><th>Bosses</th><th>Tower</th><th>Arena</th><th>Skill questions</th><th>White stones</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
 }
 const REALM_TCHANGE={
-  rlSet(el){if(!state.settings.realm)state.settings.realm={};const k=el.dataset.k,t=el.dataset.t,v=t==='bool'?el.checked:t==='int'?Math.max(0,parseInt(el.value,10)||0):el.value;
+  rlSet(el){if(!state.settings.realm)state.settings.realm={};const k=el.dataset.k,t=el.dataset.t,v=t==='bool'?el.checked:t==='int'?Math.max(0,parseInt(el.value,10)||0):el.value;if(t==='int')el.value=v;
     if(k.startsWith('odds.')){state.settings.realm.odds={...rlCfg().odds,[k.slice(5)]:v}}else state.settings.realm[k]=v;save();if(t!=='int'||k.startsWith('odds'))render()},
 };
 
