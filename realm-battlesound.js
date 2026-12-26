@@ -243,12 +243,16 @@ function makeBattleSound(ctx,rand=Math.random){
     // Aster: the ring stands up and the night in it draws the air in, then lets it go as he steps out onto both feet
     'rift-open':(p,t,l,g)=>{thud(p,t+.24,.45*g,104);puff(p,1,'lowpass',160,620,.8,t+.18,l-.18,.8*g,(l-.18)*.8);puff(p,0,'bandpass',500,2100,1.2,t+.2,l-.2,.10*g,(l-.2)*.85)},
     'rift-shut':(p,t,l,g)=>{puff(p,1,'lowpass',620,150,.8,t,l,.8*g,.03);puff(p,0,'bandpass',2000,600,1.1,t,l*.8,.09*g,.03);thud(p,t+l,.8*g,92)},
+    // Kael: one beat of two broad wings, the saw's tip scratching ice into the floor, and claws on the ground again
+    'glide-off':(p,t,l,g)=>{thud(p,t,.4*g,96);puff(p,1,'lowpass',240,620,.8,t,l*.8,.75*g,.09);puff(p,0,'bandpass',500,1300,.8,t+.02,l,.10*g,.1)},
+    'glide-ice':(p,t,l,g)=>{puff(p,0,'bandpass',1700,2900,1.4,t,l,.10*g,.08);bits(p,12,t+.04,l*.9,2100,5200,.045*g,.03)},
+    'glide-in':(p,t,l,g)=>{puff(p,1,'lowpass',560,200,.8,t,l,.5*g,.03);thud(p,t+.03,.7*g,98);bits(p,5,t+.03,.2,1800,4200,.04*g,.03)},
     // Corvin: many small wings at once, beating out of step, and the last flaps as they come together again
     'flock-off':(p,t,l,g)=>{puff(p,0,'bandpass',420,1100,.8,t,l,.16*g,.08);for(let i=0;i<l*26;i++){const u=t+i/26+R(0,.03),k=1-.6*(u-t)/l;puff(p,1,'bandpass',R(380,620),R(220,320),1.1,u,R(.05,.08),.34*g*k,.012)}},
     'flock-in':(p,t,l,g)=>{for(let i=0;i<8;i++)puff(p,1,'bandpass',R(420,600),R(200,300),1.1,t+i*l*.09+R(0,.02),.07,.4*g*(1-i*.08),.012);thud(p,t+.02,.35*g,96)},
   };
   // measured: he lands as loud as a small blow, sets out softer, and what carries him stays under both
-  const WAY_LOUD={'paper-home':1,'bubble-up':2.54,'bubble-ride':1.86,'bubble-pop':1.05,'log-up':0.67,'log-roll':0.17,'log-off':1.14,'slab-up':0.62,'slab-ride':0.13,'slab-end':0.77,'dig-in':1.04,'dig-run':0.17,'dig-out':0.81,'surf-up':0.58,'surf-ride':0.18,'surf-end':1.12,'ice-road':2.02,'ice-skate':2.14,'ice-stop':1.55,'fox-up':0.48,'fox-run':0.17,'fox-out':0.73,'fork-in':1.76,'fork-fly':1.64,'straw-land':0.83,'lamp-up':0.81,'lamp-ride':0.92,'lamp-land':0.9,'leap-off':0.7,'leap-fly':1.55,'leap-down':0.65,'venom-in':1.1,'venom-swim':0.37,'venom-out':1.14,'haul-off':0.98,'haul-down':0.64,'blast-off':0.7,'blast-down':0.8,'flock-off':1,'flock-in':1,'rift-open':1,'rift-shut':1};
+  const WAY_LOUD={'paper-home':1,'bubble-up':2.54,'bubble-ride':1.86,'bubble-pop':1.05,'log-up':0.67,'log-roll':0.17,'log-off':1.14,'slab-up':0.62,'slab-ride':0.13,'slab-end':0.77,'dig-in':1.04,'dig-run':0.17,'dig-out':0.81,'surf-up':0.58,'surf-ride':0.18,'surf-end':1.12,'ice-road':2.02,'ice-skate':2.14,'ice-stop':1.55,'fox-up':0.48,'fox-run':0.17,'fox-out':0.73,'fork-in':1.76,'fork-fly':1.64,'straw-land':0.83,'lamp-up':0.81,'lamp-ride':0.92,'lamp-land':0.9,'leap-off':0.7,'leap-fly':1.55,'leap-down':0.65,'venom-in':1.1,'venom-swim':0.37,'venom-out':1.14,'haul-off':0.98,'haul-down':0.64,'blast-off':0.7,'blast-down':0.8,'flock-off':1,'flock-in':1,'rift-open':1,'rift-shut':1,'glide-off':1,'glide-ice':1,'glide-in':1};
   const S={
     way:(p,t,o)=>{if(WAY[o.kind])WAY[o.kind](p,t,o.len,o.g*WAY_LOUD[o.kind])},   // some have only a recording
     charge:(p,t,o)=>CHARGE[o.kind](p,t,o.len,o.g),
@@ -298,7 +302,7 @@ function rlSfxLoad(){const s=RLBS.S,b=rlUI().b;if(!s||!b||!b.B)return;const all=
   const has=new Set(all.flatMap(u=>[rlSfxWho(u),rlSfxKind(u)]));
   const get=rlSfxGet;
   for(const[k,q]of Object.entries(RL_SFX_FILE)){if(!q||!q.f)continue;const w=q.for||(k.split(':')[1]||'').split('.')[0];if(!w||has.has(w))get(q.f)}
-  for(const u of all){const k=rlSfxKey(u);if(RL_MOVES[k])get('move-'+k);if(RL_FEET[k])get('step-'+RL_FEET[k][0])}}
+  for(const u of all){const k=rlSfxKey(u);if(RL_MOVES[k])get('move-'+(RL_MOVES[k][2]||k));if(RL_FEET[k])get('step-'+RL_FEET[k][0])}}
 // ready to play right now? Browsers only allow sound after the first key or tap, and by a battle there has always been one
 function rlSfxOn(){const v=typeof rlSoundNow==='function'?rlSoundNow():0;if(!v||document.hidden)return null;
   if(!RLBS.S){if(navigator.userActivation&&!navigator.userActivation.hasBeenActive)return null;const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;
@@ -325,7 +329,7 @@ const rlSfxWho=u=>u.kind==='hero'?u.id:'m_'+u.id;
    Everything of it is set for its own moment as soon as the figure begins to move: the wind-up, the blow and the way home. Then no other sound of this skill plays. */
 const rlSfxKey=u=>u.kind==='hero'?u.id:u.boss&&RL_BOSSES[u.name]?'b-'+RL_BOSSES[u.name]:'e-'+(typeof rlMonArt==='function'?rlMonArt(u):u.id).replace(/^cap_/,'');
 // the recordings of skill n (1 to 4) of this fighter, once they have arrived
-function rlSfxLine(u,n){const k=rlSfxKey(u),M=RL_MOVES[k],L=M&&M[1][n];return L&&RLBS.S&&RLBS.S.buf['move-'+k]?{uid:u.uid,f:'move-'+k,P:M[0],L}:null}
+function rlSfxLine(u,n){const k=rlSfxKey(u),M=RL_MOVES[k],L=M&&M[1][n],f=M&&'move-'+(M[2]||k);return L&&RLBS.S&&RLBS.S.buf[f]?{uid:u.uid,f,P:M[0],L}:null}
 function rlSfxLinePlay(o,blow){const s=rlSfxOn(),sp=vSp(),pan=rlSfxPan(o.uid);o.on=[];if(!s)return;
   for(const[i,t,g]of blow?[o.L.reduce((a,b)=>b[2]>a[2]?b:a)]:o.L){const[from,len]=o.P[i];o.on.push(s.part(o.f,from,len,{t:blow?0:t/sp,g,rate:.97+.06*Math.random(),pan,max:sp>1?Math.max(.45,len/sp):99}))}}
 // he falls in the middle of his move: what is still to come stays silent

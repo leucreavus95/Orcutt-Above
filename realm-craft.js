@@ -109,13 +109,13 @@ const RL_MATART={
  core_d:'<path class="g3" d="M24 3c6 11 14 18 14 28 0 8-6 14-14 14s-14-6-14-14C10 21 18 14 24 3z"/><path class="g2" d="M24 11c4 8 10 13 10 20 0 6-4 10-10 10s-10-4-10-10c0-7 6-12 10-20z"/><path class="g1" d="M18 28c-1 4 0 8 4 10-5 0-7-6-4-10zM30 26a2.500 2.500 0 1 1-.1 0zM23 25a2.500 2.500 0 1 1-.1 0z"/>',
  core_s:'<path class="g3" d="M10 7c9-4 20-3 27 2 2 14-4 28-16 36 3-10 0-18-5-25-3-4-5-8-6-13z"/><path class="g2" d="M14 9c7-2 14-2 19 2 1 10-2 19-8 26 1-7-1-13-5-19-3-3-5-6-6-9z"/><path class="g1" d="M14 9c4-1 8-1 11 0 3 9 3 18 0 27 1-7-1-13-5-18-3-3-5-6-6-9zM8 8l3-3h26l3 4-4 2H12z"/>',
  core_a:'<path class="g3" d="M9 5h23l8 8v30H9z"/><path class="g1" d="M12 8h18v7h7v25H12z"/><path class="g2" d="M30 8l7 7h-7zM16 34c4-6 9-11 17-15-3 7-8 12-14 14l-2 4zM15 14h9v2h-9zM15 19h7v2h-7z"/>'};
-function rlMatIcon(k){if(RL_ANY[k])k=RL_ANY[k].pic;const M=RL_MAT[k];if(RL_ITEMPIC.has(k))return rlItemPic(k);return`<svg viewBox="0 0 48 48" class="rl-mi" style="--sc:${M.c}" aria-hidden="true">${RL_MATART[M.art?M.art:M.t==='part'?'part_'+k:M.t==='core'?k:M.t]}</svg>`}
+function rlMatIcon(k){if(RL_ANY[k])return rlItemPic(RL_ANY[k].pic).replace('<img',`<img data-it="any|${k}"`);const M=RL_MAT[k];if(RL_ITEMPIC.has(k))return rlItemPic(k);return`<svg viewBox="0 0 48 48" class="rl-mi" style="--sc:${M.c}" aria-hidden="true">${RL_MATART[M.art?M.art:M.t==='part'?'part_'+k:M.t==='core'?k:M.t]}</svg>`}
 const rlMatFrom=k=>{if(RL_ANY[k])return RL_ANY[k].from;const M=RL_MAT[k];if(M.t==='part')return'From '+M.from;if(M.t==='shard')return'Mine crystals in Lumen Spires and Frostfall';if(M.t==='made')return'Make it at the workbench in a smithy';if(M.t==='core')return'Beat '+RL_NODES.find(n=>n.reg===M.reg&&n.t==='boss').boss[2];
   return(M.t==='wood'?'Chop trees':M.t==='ore'?(k==='obsidian'?'Mine volcanic rocks':`Mine ${M.n.toLowerCase().replace(' ore','')} rocks`):'Pick bushes and plants')+' in '+RL_REG[M.reg].n};
 
 /* ---------- the piece in 3D on the crafting screen ---------- */
 // <rl-piece o="...">: shows its flat picture until the 3D one is ready, and keeps it where there is no 3D
-customElements.define('rl-piece',class extends HTMLElement{connectedCallback(){import('./realm-bench3d.js?v=202612260046').then(m=>this.isConnected&&m.showPiece(this,JSON.parse(this.getAttribute('o')))).catch(()=>{})}});
+customElements.define('rl-piece',class extends HTMLElement{connectedCallback(){import('./realm-bench3d.js?v=202612260551').then(m=>this.isConnected&&m.showPiece(this,JSON.parse(this.getAttribute('o')))).catch(()=>{})}});
 
 /* ---------- the workbench ---------- */
 const rlSt1=(k,v)=>`${RL_STAT[k].n} +${v}${RL_STAT[k].p?'%':''}`;
@@ -164,7 +164,7 @@ function rlSimHTML(p,M,set,S1){
    <div class="rl-stage${can?' ready':''}"><div class="rl-plate"><svg class="rl-wires" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${need.map((x,i)=>`<path class="${x.h>=x.n?'ok':''}" style="--sc:${x.c}" d="M${i%2?86:14} ${i<2?25:75}Q${i%2?66:34} ${i<2?25:75} 50 50"/>`).join('')}</svg><rl-piece o="${esc(JSON.stringify({s:M.s,reg:M.reg,set:M.set,sew:O.sew,c:O.c,wood:O.wood,metal:O.metal}))}">${rlGearIcon(M.s,set)}</rl-piece>${need.map(socket).join('')}</div>
     <h3>${esc(rlPieceName(set,M.s))}</h3>
     <p class="rl-from">${!open?`Sealed. First beat ${RL_REG[M.reg].req.map(x=>esc(RL_N[x].boss[2])).join(' and ')}.`:at?at.h>=at.n?`${esc(at.nm)} ✓`:rlCanSeek(p,at.k)?`<button class="btn sm rl-find" data-a="rlSeek" data-v="${at.k}" data-w="${at.n}">${RL_ARROW}${esc(at.from)}</button>`:esc(at.from):'Ready to craft'}</p>
-    ${mains.length>1?`<div class="row rl-main"><span class="muted">Main stat</span>${mains.map(k=>`<button class="pill" data-a="rlBenchMain" data-v="${k}" aria-pressed="${M.m===k}">${rlSt1(k,RL_GSTAT[k].main[0])}</button>`).join('')}</div>`:''}
+    ${mains.length>1?`<div class="row rl-main"><span class="muted">Main stat</span>${mains.map(k=>`<button class="pill" data-a="rlBenchMain" data-v="${k}" aria-pressed="${M.m===k}">${rlSt1(k,rlGearVal({m:k,s:M.s,set:rlMakeSet(M),lv:0}))}</button>`).join('')}</div>`:''}
     <div class="rl-go"><button class="btn" data-a="rlPin" data-v="${M.reg}${M.s}${M.set||''}" aria-pressed="${!!pin}">${pin?'Stop tracking':'Track'}</button><button class="btn pri" data-a="rlBenchGo" ${can?'':'disabled'}>Craft</button></div></div>
    <div class="rl-try">${W?`<div class="rl-tw" role="group" aria-label="Try it on">${team.map(id=>`<button class="rl-tb" data-a="rlBenchWho" data-v="${id}" aria-pressed="${id===who}" title="${esc(crName(id,p.heroes[id].st))}"><span class="rl-pframe r${RL_H[id].r}">${rlHeroSVG(id,{motes:false})}</span><b class="num ${up(T[id].power)}">${T[id].power>0?'+':''}${rlNum(T[id].power)}</b></button>`).join('')}</div>
      <div class="rl-tr big"><span>Power</span><span class="num">${rlNum(rlPower(W.b))}</span>${plus(W.power)}</div>

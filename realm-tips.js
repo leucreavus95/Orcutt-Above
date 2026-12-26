@@ -42,7 +42,7 @@ function rlTipFacts(p,b){const out=[],q=rlFought(p,b),foe=Math.max(0,...b.B.side
   if(!rlTipEarly(p)&&lv<foe&&T.some(id=>p.heroes[id].lv<rlMaxLv(id)))out.push({k:'level',ic:rlTipIcon('⭐'),n:'Win easier fights to level up',v:`${lv}/${foe}`,pct:lv/foe});
   return out}
 // a fight that started dark or cold: that decided it more than anything else, so it stands first
-const RL_TIPHOW={dark:['🏮','You fought in the dark. Light the lamp first.'],cold:['🔥','Your team was cold. Warm up at a fire first.']};
+const RL_TIPHOW={dark:['🏮','You fought in the dark. Light the lamp first.'],cold:['🔥','Your team was cold. Warm up at a fire first.'],sly:['💨','The bandit dodges. Bring skills that hit all enemies.']};
 // lost while Auto was on: skills then have half their power (RL_QA.auto), except for a teacher who tests
 const RL_TIPAUTO=['✋','Auto fights at half power. Try playing by hand.'];
 // worked out once, when the fight is over: b.tips are the tips with a way to go, b.piece the piece to craft

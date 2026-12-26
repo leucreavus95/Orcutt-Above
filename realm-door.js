@@ -122,7 +122,7 @@ Object.assign(REALM_ACTIONS,{rlSeek(d){const p=P_(),M=rlUI().modal;if(!rlCanSeek
 /* ---------- the door ---------- */
 // what the chosen piece does: its main stat, how much stronger it makes the champion who gains most, and the set's first bonus
 function rlDoorStats(p,r,s){const S1=RL_SETS[rlRegSet(r)],main=RL_SLOTS[s].main,T=rlSimTeam(p).flatMap(id=>main.map(m=>({id,v:rlTryOn(p,id,r,s,m).power}))).sort((a,b)=>b.v-a.v)[0];
-  return`<p><b>${main.map(k=>rlSt1(k,RL_GSTAT[k].main[0])).join(' or ')}</b>${T&&T.v>0?` <span class="good num">▲ ${rlNum(T.v)} power on ${esc(RL_H[T.id].n)}</span>`:''}</p><p class="muted">Set of ${S1.pcs}: ${S1.d}</p>`}
+  return`<p><b>${main.map(k=>rlSt1(k,rlGearVal({m:k,s,set:rlRegSet(r),lv:0}))).join(' or ')}</b>${T&&T.v>0?` <span class="good num">▲ ${rlNum(T.v)} power on ${esc(RL_H[T.id].n)}</span>`:''}</p><p class="muted">Set of ${S1.pcs}: ${S1.d}</p>`}
 const _rlNodePanelD=rlNodePanel;rlNodePanel=function(s,p,n){
   if(!RL_MAZE[n.id]||p.pos!==n.id||!rlNodeOpen(p,n.id)||rlTut(p)||!rlHasKey(p,n.id)||!rlDoorShut(p,n.id))return _rlNodePanelD(s,p,n);
   const r=n.id[0],set=rlRegSet(r),at=rlDoorPiece(p,r),N=rlDoorStep(p,n.id),need=[...rlRecipe(r,at).map(x=>({k:x.k,ic:rlMatIcon(x.k),nm:RL_MAT[x.k].n,h:rlMatHave(p,x.k),n:x.n})),{k:'coins',ic:`<span class="rl-mi rl-mgold">${RL_ICON.gold}</span>`,nm:'Gold',h:p.gold,n:RL_CRAFT_GOLD[r]}];

@@ -30,3 +30,5 @@ html,body{margin:0;height:100%;overflow:hidden;background:#8fc7ee;color:#fff;fon
 @media (max-width:640px) and (min-height:431px){#left{max-width:42vw}#lives,#pows{flex-wrap:wrap}#left>#lives,#left>#pows{position:relative;top:50px}#hint{top:176px}}
 @media (max-height:430px){#banner{top:22%}#start p{display:none}#start h1{font-size:34px}.over{gap:9px}#hint{top:58px;font-size:14px;padding:7px 14px;max-width:56vw}#board{font-size:14px}#board b{font-size:21px}#board div{padding:5px 10px;min-height:34px}.card{width:180px;padding:8px}.card svg{width:48px;height:48px}.card b{font-size:18px}.card span{font-size:13px}.btn{padding:11px 26px}#btns button{width:70px;height:70px;font-size:17px}#btns button.big{width:88px;height:88px}}
 @media (max-height:430px) and (max-width:640px){#board{top:10px}#hint{top:56px}}
+/* a match with a classmate: no points to collect, no pause */
+body.match #points,body.match #pausebtn{display:none}

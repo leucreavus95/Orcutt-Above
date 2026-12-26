@@ -124,9 +124,10 @@ function rlFolkEq(who){
   return RL_FOLK[who]=eq}
 // what the 3D world needs to put someone there: their look, or for Dot her own model (models/dot.glb)
 function rlFolk(who){return who==='dot'?{mon:{id:'dot',el:rlDotEl()}}:{look:lookOf(rlFolkEq(who))}}
-// the four who stroll about a village, and a fifth who comes along to help against a roaming boss (realm-helpers.js), three who work out in the land and two who travel (realm-workers.js): nobody in the same top, hair or trousers as a neighbour, and warm clothes in the snow
+// the four who stroll about a village, and a fifth who comes along to help against a roaming boss (realm-helpers.js), three who work out in the land (realm-workers.js) and those who travel between the towns: nobody in the same top, hair or trousers as a neighbour, and warm clothes in the snow
 const RL_THIN=/^(tank|tee|jersey|polo|blouse|vest|shorts|aline|denimskirt|midi|plaid|pleated|ruffle|sandals|slides|flats|maryjanes)$/;
-function rlVillagers(town,many=10){const out=[],kind=id=>(WEAR.find(i=>i.id===id)||{d:{}}).d.m,used=new Set();
+const RL_TRAVELERS={g:5,e:6,t:5,l:8,d:9,s:6,a:5};   // how many people of each land walk from town to town (realm-caravan.js): two take turns on every lane
+function rlVillagers(town,many=8+RL_TRAVELERS[town[0]]){const out=[],kind=id=>(WEAR.find(i=>i.id===id)||{d:{}}).d.m,used=new Set();
   // not the top of someone who lives in this land, nor the top and hair of someone with a part in the story
   const cast=Object.keys(RL_DRESS),near=new Set(cast.filter(k=>rlLivesIn(k,town[0])).map(k=>rlFolkEq(k).top)),both=q=>q.top+q.a.hair,twins=new Set(cast.map(k=>both(rlFolkEq(k))));
   // where the closet runs out, only the kind of top has to be their own, and in the end only its colour

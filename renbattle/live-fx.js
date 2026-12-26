@@ -56,16 +56,16 @@ export function cast(F,k,foes,team,given,free){const M=mods[free?free[0]:F.ch];i
   const s=A.side?-1:1,g=new THREE.Group(),inv=new THREE.Matrix4(),items=[],X=(x,z)=>[-s*z/M_,s*x/M_];
   g.position.y=BH.floor;g.rotation.y=s*Math.PI/2;g.scale.setScalar(M_);g.updateMatrixWorld(true);inv.copy(g.matrixWorld).invert();
   const[HOME,HOMEZ]=X(A.x,A.z),live=()=>api.clip===S.clip&&(!F.dead||S.clip==='down');
-  // someone the skill is for: got(f): this skill gives him the effect f, at(y) is a place on him, y as on a training dummy of the pages (1.4 high), w: how much wider than one he is, me: he is the caster
+  // someone the skill is for: got(f): this skill gives him the effect f, at(y) is a place on him, y as on a training dummy of the pages (1.4 high; for someone who dodges it the place he slipped away from), w: how much wider than one he is, me: he is the caster
   const who=Q=>{const B=BH_AZ[Q.unit.id.slice(4)],b=Q.box,h=(Q.unitH||3.9)/M_,r=(b.max.x-b.min.x+b.max.z-b.min.z)/4*h/Q.h;
     return{h,w:clamp(r,.28,.8)-.28,me:Q===F,got:f=>!!given&&given(Q.unit.id.slice(4),f),
       // where his body, his wings and what he holds are at this moment: about n points spread over all of him
       points(n=900){const L=[],o=[];let all=0;Q.api.root.traverseVisible(m=>{if(m.isMesh){m.updateWorldMatrix(true,false);all+=m.geometry.attributes.position.count;L.push(m)}});
         const step=Math.max(1,Math.round(all/n));for(const m of L)for(let i=0;i<m.geometry.attributes.position.count;i+=step)o.push(m.getVertexPosition(i,V()).applyMatrix4(m.matrixWorld).applyMatrix4(inv));return o},
       // lift him off his spot, in metres of the page (nothing: down again), a jolt, and for a champion: hung up by his hips, then hurled down to lie there and get up
-      lift(x,y,z,roll=0){Q.lift=x==null?null:[s*z*M_,y*M_,-s*x*M_,roll]},flinch(){const c=Q.unit.querySelector('.rl-artcv');if(c)RlFig3d.hit(c)},
+      lift(x,y,z,roll=0){if(Q.sly&&Q!==F){RlFig3d.slip(Q.unit.id.slice(4));return}Q.lift=x==null?null:[s*z*M_,y*M_,-s*x*M_,roll]},flinch(){const c=Q.unit.querySelector('.rl-artcv');if(c)RlFig3d.hit(c)},
       grab(){if(!Q.foe)RlFig3d.held(Q.unit.id.slice(4));else this.flinch()},
-      slam(){const id=Q.unit.id.slice(4),t=Q.foe?0:RlFig3d.fall(id,.55);if(!t)return;const w=rlArenaAway[id]=rlbDelay(t*1000).then(()=>{if(rlArenaAway[id]===w)delete rlArenaAway[id]})},at(y=.85){const p=Q.see?Q.see.p:null,[x,z]=X(p?p.x:B.x,p?p.z:B.z);return V(x,(p?(p.y-BH.floor)/M_:0)+y*h/1.4,z)}}};
+      slam(){const id=Q.unit.id.slice(4),t=Q.foe?0:RlFig3d.fall(id,.55);if(!t)return;const w=rlArenaAway[id]=rlbDelay(t*1000).then(()=>{if(rlArenaAway[id]===w)delete rlArenaAway[id]})},at(y=.85){const p=Q.see&&!(Q.sly&&Q!==F)?Q.see.p:null,[x,z]=X(p?p.x:B.x,p?p.z:B.z);return V(x,(p?(p.y-BH.floor)/M_:0)+y*h/1.4,z)}}};
   const FOES=foes.map(who),MATES=(team.length?team:[F]).map(who),bone=(n,x=0,y=0,z=0)=>V(x,y,z).applyMatrix4(api.root.getObjectByName(n).matrixWorld).applyMatrix4(inv),G=api.grip;
   const add=(o,upd)=>{o.visible=false;o.traverse(m=>{const a=[].concat(m.material||[])[0];if(a)m.renderOrder=a.userData.floor?2.5:a.transparent?m.renderOrder:4});g.add(o);items.push({o,upd,t:0})};
   const tipDir=()=>V(...G.dir).transformDirection(api.hand.matrixWorld).transformDirection(inv),hand=v=>bone('R_Hand',...v);
@@ -89,7 +89,7 @@ export function cast(F,k,foes,team,given,free){const M=mods[free?free[0]:F.ch];i
     land:typeof VFX==='object'?VFX.kind:'',
     halo(p,size=1,life=.3,col=M.glow){const o=sprite(GLOW);o.material.color.set(col);add(o,f=>{const u=f.t/life;o.position.copy(at(p));o.scale.setScalar(size*(.5+.7*u));o.material.opacity=(1-u)**1.4;return u<1})},
     // hide him or show him again (his picture fades by itself), and put him somewhere else: x, z and the angle he looks, as on a page
-    show(on){F.gone=!on;F.dives=0},
+    show(on){F.gone=!on;F.dives=0;F.hider=on?null:C},
     // he goes head first into the floor: his name and health bar fade as his head gets there
     dives(){F.dives=1},put(x,z,a){if(x==null){A.way=null;A.want=A.turn=bhHome(A.side);return}const p=[s*z*M_,-s*x*M_];A.way={p,q:p,t0:0,ms:1,put:1};A.want=A.turn=bhWrap(bhHome(A.side)-a);A.hold=performance.now()+3000},
     // his own way (S.own): play one of his clips, and at last: he is home and stands
@@ -131,7 +131,8 @@ export function cast(F,k,foes,team,given,free){const M=mods[free?free[0]:F.ch];i
       if(fx.tick)fx.tick(dt)}};
   if(fx.onUse)fx.onUse(S.clip);casts.add(C);if(free){C.closed=!free[3];fx[free[1]](...free[2])}return C}
 const free=(C,o)=>{C.g.remove(o);o.traverse(m=>{if(m.geometry&&!m.isSprite&&m.geometry.id>C.last)m.geometry.dispose()})};
-function close(C,scene){casts.delete(C);C.F.gone=false;C.F.squash=C.F.heat=null;if(C.F.cut){C.F.cut=null;for(const m of C.F.meshes)m.castShadow=true}for(const Q of C.foes)Q.lift=null;if(C.own)C.free();C.items.splice(0).forEach(f=>free(C,f.o));if(C.night)C.night.remove();scene.remove(C.g);C.over()}
+// (coins or dust still flying from his blow end while he is hidden on his way home: he stays hidden)
+function close(C,scene){casts.delete(C);if(!C.F.hider||C.F.hider===C){C.F.gone=false;C.F.hider=null}C.F.squash=C.F.heat=null;if(C.F.cut){C.F.cut=null;for(const m of C.F.meshes)m.castShadow=true}for(const Q of C.foes)if(!Q.sly)Q.lift=null;if(C.own)C.free();C.items.splice(0).forEach(f=>free(C,f.o));if(C.night)C.night.remove();scene.remove(C.g);C.over()}
 /* A skill can throw hundreds of small pieces (petals, seeds, dirt, lights), and one drawing order for each would stop a Chromebook. So all pieces
    that share a shape and a material are drawn together, and so are all lights with the same picture. The pieces themselves are
    taken out of every layer, so only the packs are seen. */

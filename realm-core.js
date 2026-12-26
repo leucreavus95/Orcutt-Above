@@ -129,7 +129,8 @@ const RL_ADDON={
   pan:[{s:'DEF Up, 2 turns',fx:[['self','defUp',2]]},{s:'Kestran takes 25% less damage, 2 turns',fx:[['self','bulwark',2]]}],
   sal:[{s:'Crit Up, 2 turns',fx:[['self','critUp',2]]},{s:'50% chance: enemies take 25% more damage, 1 turn',fx:[['mark',1,50]]}],
   raven:[{s:'Removes 1 buff',fx:[['strip',1]]},{s:'ATK Up for the team, 2 turns',fx:[['team','atkUp',2]]}],
-  star:[{s:'Crit Up, 2 turns',fx:[['self','critUp',2]]},{s:'Next turn comes sooner',fx:[['self','atb',25]]}]};
+  star:[{s:'Crit Up, 2 turns',fx:[['self','critUp',2]]},{s:'Next turn comes sooner',fx:[['self','atb',25]]}],
+  frowl:[{s:'40% chance to slow all enemies, 1 turn',fx:[['slow',1,40]]},{s:'Shields the team, 2 turns',fx:[['team','shield',10,2]]}]};
 // a champion's skills at a stage, add-ons included
 function rlStageSk(id,st){const A=RL_ADDON[id],K=RL_H[id].sk;return!A||!(st>1)?K:K.map((k,i)=>i&&st>i&&A[i-1]?{...k,add:A[i-1]}:k)}
 
@@ -143,7 +144,10 @@ function rlBaseStats(id,lv,st){
 const RL_FDK=.8;                                     // found gear is a fifth weaker
 // every piece goes from +0 to +10. What each level is worth, counted in steps of the main stat: past +5 they are hard to get, so they give more
 const RL_UPMAX=10,RL_UPSTEP=[0,1,2,3,4,5,6.5,8.5,11,14,18],rlGearMax=()=>RL_UPMAX;
-function rlGearVal(g){const m=RL_GSTAT[g.m],bg=RL_SLOTS[g.s].bg,fd=RL_SETS[g.set].find,v=(m.main[0]+m.main[1]*RL_UPSTEP[Math.min(RL_UPMAX,g.lv)]*(bg?RL_BGK:1))*(fd?RL_FDK:1);if((bg||fd)&&g.m!=='hp')return Math.round(v*10)/10;return['hp','atk','def'].includes(g.m)?Math.round(v):Math.round(v*10)/10}
+// a crafted battle piece from the third land on has a stronger main stat than the first two lands' pieces, so making one is a step up from what the
+// student wears (Albert, Dec 25, 2026: "Do both"). The same for all of those lands: a careful crafter wins about one fight in ten more
+const RL_CRAFTK=1.8,rlCraftK=set=>{const r=RL_SETS[set].reg;return r&&r!=='g'&&r!=='e'?RL_CRAFTK:1};
+function rlGearVal(g){const m=RL_GSTAT[g.m],bg=RL_SLOTS[g.s].bg,fd=RL_SETS[g.set].find,v=(m.main[0]+m.main[1]*RL_UPSTEP[Math.min(RL_UPMAX,g.lv)]*(bg?RL_BGK:1))*(fd?RL_FDK:1)*rlCraftK(g.set);if((bg||fd)&&g.m!=='hp')return Math.round(v*10)/10;return['hp','atk','def'].includes(g.m)?Math.round(v):Math.round(v*10)/10}
 function rlHeroStats(p,id,extra){
   const h=p.heroes[id],s=rlBaseStats(id,h.lv,h.st),flat={hp:0,atk:0,def:0,spd:0,cr:0,cd:0,acc:0,res:0},pct={hp:0,atk:0,def:0,spd:0},sets={};
   const add=(k,v)=>{if(k==='hpP')pct.hp+=v;else if(k==='atkP')pct.atk+=v;else if(k==='defP')pct.def+=v;else if(k==='spdP')pct.spd+=v;else if(k==='steal')s.steal+=v;else flat[k]+=v};
@@ -276,12 +280,12 @@ const RL_HARD={
  'e7/0':2.94,'e7/1':4.06,'e7/2':3.50,'e7/3':2.87,
  'e6/store':3.81,'e6/guard':3.95,'e6/cast':4.32,'e6/gate':3.74,'e6/warden':2.68,
  'e8':3.83,
- 't0/0':4.99,'t0/1':5.47,'t0/2':5.09,
- 't2/0':5.30,'t2/1':5.03,'t2/2':4.17,
- 't4/0':5.09,'t4/1':4.82,'t4/2':4.02,
- 't7/0':4.98,'t7/1':6.16,'t7/2':4.02,'t7/3':3.82,
- 't6/store':5.51,'t6/guard':5.01,'t6/rope':5.14,'t6/clap':4.63,'t6/gate':4.28,'t6/warden':4.02,
- 't8':3.94,
+ 't0/0':5.59,'t0/1':6.13,'t0/2':5.70,
+ 't2/0':5.94,'t2/1':5.63,'t2/2':4.67,
+ 't4/0':5.29,'t4/1':5.01,'t4/2':4.18,
+ 't7/0':5.18,'t7/1':6.41,'t7/2':4.18,'t7/3':3.97,
+ 't6/store':5.73,'t6/guard':5.21,'t6/rope':5.35,'t6/clap':4.82,'t6/gate':4.45,'t6/warden':4.18,
+ 't8':4.10,
  'l0/0':5.09,'l0/1':6.38,'l0/2':4.34,
  'l1/0':6.08,'l1/1':3.67,'l1/2':4.89,
  'l4/0':4.48,'l4/1':4.91,'l4/2':4.03,
@@ -315,12 +319,12 @@ const RL_HARD_TURN={
  'e7/0':3.92,'e7/1':5.58,'e7/2':5.12,'e7/3':3.87,
  'e6/store':5.10,'e6/guard':5.90,'e6/cast':6.29,'e6/gate':5.30,'e6/warden':3.67,
  'e8':4.85,
- 't0/0':3.54,'t0/1':3.66,'t0/2':3.37,
- 't2/0':3.60,'t2/1':3.63,'t2/2':3.08,
- 't4/0':3.79,'t4/1':3.77,'t4/2':3.14,
- 't7/0':3.82,'t7/1':4.99,'t7/2':3.12,'t7/3':3.01,
- 't6/store':4.31,'t6/guard':3.80,'t6/rope':3.99,'t6/clap':3.64,'t6/gate':3.34,'t6/warden':3.10,
- 't8':3.27,
+ 't0/0':3.96,'t0/1':4.10,'t0/2':3.77,
+ 't2/0':4.03,'t2/1':4.07,'t2/2':3.45,
+ 't4/0':3.94,'t4/1':3.92,'t4/2':3.27,
+ 't7/0':3.97,'t7/1':5.19,'t7/2':3.24,'t7/3':3.13,
+ 't6/store':4.48,'t6/guard':3.95,'t6/rope':4.15,'t6/clap':3.79,'t6/gate':3.47,'t6/warden':3.22,
+ 't8':3.40,
  'l0/0':6.07,'l0/1':7.61,'l0/2':5.10,
  'l1/0':7.64,'l1/1':4.21,'l1/2':5.90,
  'l4/0':5.16,'l4/1':5.77,'l4/2':4.64,
@@ -494,8 +498,10 @@ function rlAct(B,u,i,tid,power){
   if((s.tg==='e1'||s.tg==='eA')&&!tg.length&&B.side[1-u.side].some(x=>x.alive))ev.push({k:'lost',u:u.uid}); // every enemy is Veiled
   if(s.cd)u.cds[i]=s.cd;
   const foe=s.tg==='e1'||s.tg==='eA';let critN=0;if(!B._counter)B._acting=u;
+  // someone who dodges (the bandit): a skill for one enemy misses him that often, with its damage and all its effects. A skill for every enemy never does. One throw for each skill
+  const away=new Set();if(s.tg==='e1')for(const t of new Set(tg))if(t.dodge&&Math.random()<t.dodge)away.add(t);if(away.size)ev[0].dg=[...away].map(t=>t.uid);
   if(foe&&s.m>0){
-    for(const t of tg){if(!t.alive)continue;
+    for(const t of tg){if(!t.alive)continue;if(away.has(t)){ev.push({k:'miss',u:t.uid,dg:1});continue}
       const adv=rlAdv(u.el,t.el);
       for(let h=0;h<(s.h||1);h++){if(!t.alive)break;
         if(rlHas(u,'blind')&&Math.random()<.4){ev.push({k:'miss',u:t.uid});continue} // Blinded
@@ -546,7 +552,7 @@ function rlAct(B,u,i,tid,power){
       if(u.alive&&rlHas(t,'ward')&&!B._ward){B._ward=true;rlApplyFx(B,t,u,['burn',2,50],1,ev,true);B._ward=false}
       if(t.alive&&t.pas.pas==='counter'&&s.tg==='e1'&&!B._counter&&Math.random()*100<t.pas.v){B._counter=true;ev.push({k:'counter',u:t.uid});ev.push(...rlAct(B,t,0,u.uid,1));B._counter=false}
     }
-  }else if(foe){for(const t of tg)for(const f of s.fx)if(f[0]!=='self'&&f[0]!=='team')rlApplyFx(B,u,t,f,pw*bonus,ev,true)}
+  }else if(foe){for(const t of tg)if(away.has(t))ev.push({k:'miss',u:t.uid,dg:1});else for(const f of s.fx)if(f[0]!=='self'&&f[0]!=='team')rlApplyFx(B,u,t,f,pw*bonus,ev,true)}
   else{
     // Second Dawn: raise the chosen fallen ally (a living target is fully mended instead)
     if(s.res){const t=tg[0];const rz=s.fx.find(f=>f[0]==='rez');if(t&&!t.alive){t.alive=true;t.hp=Math.min(t.maxHp,Math.round(t.maxHp*rz[1]/100*pw));t.atb=0;t.fx=[];ev.push({k:'revive',u:t.uid,hp:t.hp})}else if(t){rlHeal(t,t.maxHp*.35*pw,ev)}}
@@ -559,7 +565,7 @@ function rlAct(B,u,i,tid,power){
   // the add-on of this champion's stage (RL_ADDON)
   if(s.add)for(const f of s.add.fx){if(f[0]==='self'){if(u.alive)rlApplyFx(B,u,u,f.slice(1),pw*bonus,ev,false)}
     else if(f[0]==='team'){for(const t of B.side[u.side])if(t.alive)rlApplyFx(B,u,t,f.slice(1),pw*bonus,ev,false)}
-    else for(const t of tg)if(t.alive)rlApplyFx(B,u,t,f,pw*bonus,ev,true)}
+    else for(const t of tg)if(t.alive&&!away.has(t))rlApplyFx(B,u,t,f,pw*bonus,ev,true)}
   // Tempo: Rio's beats build up with each skill; Rhythm Burst spends them
   if(s.crescendo&&u.tempo){u.tempo=0;ev.push({k:'tempo',u:u.uid,v:0})}else if(s.tempo){const b=u.tempo||0;u.tempo=Math.min(3,b+s.tempo);if(u.tempo!==b)ev.push({k:'tempo',u:u.uid,v:u.tempo})}
   // Dusk Dash: landing the final blow lets her move again right away
@@ -578,7 +584,9 @@ function rlCheck(B,ev){
 /* simple tactical AI, used for enemies, arena defense and auto-battle */
 function rlAI(B,u){
   const mine=B.side[u.side].filter(x=>x.alive),foes=B.side[1-u.side].filter(x=>x.alive&&!rlHas(x,'veil')),dead=B.side[u.side].some(x=>!x.alive&&!x.revived);
-  for(let i=2;i>=0;i--){if(!rlUsable(u,i))continue;const s=u.sk[i];
+  // against someone who dodges, skills for every enemy come first
+  const L=[2,1,0];if(foes.length&&foes.every(x=>x.dodge))L.sort((a,b)=>(u.sk[a]&&u.sk[a].tg==='e1')-(u.sk[b]&&u.sk[b].tg==='e1'));
+  for(const i of L){if(!rlUsable(u,i))continue;const s=u.sk[i];
     const heals=s.fx.some(f=>f[0]==='heal'||f[0]==='healT');
     if(s.fx.some(f=>f[0]==='revive')&&!dead&&!mine.some(x=>x.hp/x.maxHp<.5))continue;
     if(s.res&&mine.length===B.side[u.side].length&&!mine.some(x=>x.hp/x.maxHp<.6))continue;   // Second Dawn waits for a fallen or badly hurt friend
