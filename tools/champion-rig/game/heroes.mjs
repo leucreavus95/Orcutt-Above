@@ -1,0 +1,27 @@
+// what differs from champion to champion in the game
+export const HERO={
+ kasim:{id:'jack',order:['shear','twin','devil'],about:'Kasim: the sand of his hourglass, gold in the light and brown in the shade.',snd:[[.12,'dune-off',.5],[.46,'dune-ride',1.0],[1.6,'dune-stop',.4]],
+  sub:[["E.g.rotation.y=u*12.566;",""],["lift(E,0,.42*Math.sin(Math.PI*Math.min(1,u*1.02)),0);","lift(E,0,.42*Math.sin(Math.PI*Math.min(1,u*1.02)),0,.16*Math.sin(u*12.566));"]]},
+ rowan:{post:[["later(w+.2,()=>{", "later(w+.2,()=>{hitFoe();"]],id:'flag',order:['rally','feint','sweep'],about:'Rowan: the red cloth of the banner and the gold of its hem.',snd:[[.40,'vault-off',.4],[.48,'vault-fly',.65],[1.18,'vault-land',.4]],sub:[]},
+ aurelle:{post:[["later(.34,()=>{for", "later(.34,()=>{hitFoe();for"], ["later(.22,()=>{swirl", "later(.22,()=>{hitFoe();swirl"], ["()=>{swirl(p,1.7,", "()=>{hitFoe();swirl(p,1.7,"]],id:'deer',order:['mend','dew','bloom'],about:'Aurelle: moonlight off her strings, dew, white flowers and mint leaves.',snd:[],
+  sub:[["const p=TM[1],b=","const p=FRIEND(),b="],["m.quaternion.copy(cam.quaternion);","face(m);"]]},
+ marla:{id:'marsh',order:['jab','snare','bog'],about:'Marla: green marsh water, reeds, and the line on her rod.',snd:[[.36,'reel-cast',.3],[.72,'reel-ride',.75],[1.50,'reel-stop',.4]],
+  sub:[["ring.rotation.set(0,0,F.g.rotation.z);","ring.rotation.set(0,0,0);"]]},
+ maren:{post:[["later(w,()=>{for(let q", "later(w,()=>{hitFoe();for(let q"]],id:'otter',order:['ram','steady','tidal'],about:'Maren: the sea, deep blue at its foot and white on its lip.',snd:[[.22,'wave-up',.45],[.60,'wave-ride',.85],[1.46,'wave-end',.5]],
+  sub:[["Wd=GAP*(N>1?Math.abs(R[N-1].at(0).z-R[0].at(0).z)/GAP:0)+1.5","Wd=(N>1?Math.abs(R[N-1].at(0).z-R[0].at(0).z):0)+1.5"],["const mid=V(HOME,0,MID(0).z);",""],["r=SAWL().w?.42:.42;",""],["const a=i*1.9,;","const a=i*1.9;"]].slice(0,2).concat([["const a=i*1.9,r=SAWL().w?.42:.42;","const a=i*1.9;"]])},
+ bruna:{post:[["steam(c.clone().setY(1.1),5", "hitFoe();steam(c.clone().setY(1.1),5"]],id:'badger',order:['smack','supper','flambe'],about:'Bruna: coals, round tongues of fire, and a supper you can see.',snd:[[.24,'pan-down',.2],[.34,'pan-spring',.6],[1.32,'pan-land',.4]],
+  sub:[["if(t>.4&&t<1.2)embers(ME(BACK.y),0);",""]]},
+ mirelle:{id:'cham',order:['stroke','wet','master'],about:'Mirelle: thick paint in crimson, cobalt and teal, straight off the brush.',snd:[[.18,'paint-up',.4],[.50,'paint-slide',.9],[1.56,'paint-end',.4]],sub:[]},
+
+ varek:{id:'chain',order:['hook','cinder','furnace'],about:'Varek: the fire in his furnace, sparks of iron, and a ring of cinders on the ground.',snd:[[.16,'blast-drop',.3],[.27,'blast-off',.7],[.92,'blast-skid',.6]],sub:[]},
+ bram:{id:'boar',order:['bash','brace','line'],about:'Bram: bronze, oak and trodden earth. A gate, a palisade, and the ground that shakes.',snd:[[.14,'gate-tuck',.3],[.24,'gate-roll',1.2],[1.44,'gate-stand',.4]],sub:[["for(let s=0;s<2;s++);",""]]},
+ sable:{id:'sab',order:['cut','twin','veil'],about:'Sable: shade like cut cloth, violet at its hem, thread and scraps.',snd:[[.10,'shade-in',.4],[.26,'shade-glide',1.05],[1.36,'shade-out',.35]],
+  sub:[["const show=on=>{hero.visible=on},","const show=on=>{seen=on;E.show(on)},"],["hero.visible","seen"],["let sunk=0;","let sunk=0,act='',seen=true;"]],
+  tick:"tick(dt){every();tick(dt)},goHome,onUse(c){act=c}",quiet:"()=>act==='veil'"},
+ thalos:{id:'ray',order:['lance','blades','current'],about:'Thalos: the deep sea, coral, and the weight of an anchor.',snd:[[.30,'deep-in',.5],[.45,'deep-swim',.95],[1.38,'deep-out',.6]],sub:[]},
+ rio:{id:'drum',order:['lunge','notes','burst'],about:'Rio: rings of sound, notes you can see, and ribbons in his colors.',snd:[[.18,'step-leap',.4],[.74,'step-clash',.6],[.90,'step-leap',.4],[1.48,'step-clash',.8]],sub:[["sound(","chord("],["g.quaternion.copy(cam.quaternion);","face(g);"]]},
+ wren:{id:'bow',order:['shot','triple','rain'],about:'Wren: river stones, green leaves, and the string of her sling.',snd:[],
+  sub:[["function hitStone(E,big,name)","function hitStone(E,big)"],["hitFoe(E,name,","hitFoe(E,NAME.x,"],["hitStone(F,1,NAME.shot)","hitStone(F,1)"],["hitStone(E,0,i===0?NAME.triple:null)","hitStone(E,0)"],["hitStone(E,last?1:0,last&&j===(N>>1)?NAME.rain:null)","hitStone(E,last?1:0)"]]},
+ tavi:{id:'panda',order:['jab','chart','fall'],about:'Tavi: stars like cut gold paper, the lines between them, and night blue light.',snd:[[.24,'tube-set',.2],[.36,'tube-spring',.8],[1.28,'tube-land',.4]],
+  sub:[["let z7=null;",""],["m.quaternion.copy(cam.quaternion);","face(m);"],["const lens=","let z7=null,now=0;\nconst lens="]],tick:"tick(dt){now+=dt;tick(dt)},goHome"},
+};

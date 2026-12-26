@@ -5,7 +5,7 @@ for(const nm of process.argv.slice(2)){const D=`/tmp/c/${nm}/rf`,f=(p,C)=>{const
 const dom=new Int32Array(n);for(let v=0;v<n;v++){let b=0;for(let j=1;j<4;j++)if(jw[v*4+j]>jw[v*4+b])b=j;dom[v]=ji[v*4+b]}
 const at=k=>{const m=J.find(j=>j.n===k).w;return[m[12],m[13],m[14]]},arm=['L','R'].map(s=>[at(s+'_Forearm'),at(s+'_Hand')]);
 const grp=J.map(j=>/^(Saw|P_|Flap)|_Hand|_(Foot|Toe|Calf)|Thumb|Index|Mid|Ring|Pinky/.test(j.n)?-1:/_(Clavicle|Upperarm|Forearm)/.test(j.n)?1:0),cape=J.map(j=>/^Cape/.test(j.n));
-const vg=new Int8Array(n);for(let v=0;v<n;v++){let g=grp[dom[v]];if(/_Forearm/.test(J[dom[v]].n)){const[a,b]=arm[J[dom[v]].n[0]==='L'?0:1];let t=0,l=0;for(let k=0;k<3;k++){t+=(P[v*3+k]-a[k])*(b[k]-a[k]);l+=(b[k]-a[k])**2}if(t/l>.5)g=-1}vg[v]=g}
+const vg=new Int8Array(n);for(let v=0;v<n;v++){let g=grp[dom[v]];if(/_Forearm/.test(J[dom[v]].n)){const[a,b]=arm[J[dom[v]].n[0]==='L'?0:1];let t=0,l=0;for(let k=0;k<3;k++){t+=(P[v*3+k]-a[k])*(b[k]-a[k]);l+=(b[k]-a[k])**2}if(t/l>+(process.env.FT||.5))g=-1}vg[v]=g}
 const lo=[9,9,9],hi=[-9,-9,-9];for(let v=0;v<n;v++)if(vg[v]>=0)for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],P[v*3+k]);hi[k]=Math.max(hi[k],P[v*3+k])}for(let k=0;k<3;k++){lo[k]-=.03;hi[k]+=.03}
 const S=lo.map((l,k)=>Math.ceil((hi[k]-l)/h)),[sx,sy,sz]=S,N=sx*sy*sz,out=new Uint8Array(N*4);
 for(const g of[0,1]){const hx=new Map(),hz=new Map(),seed=new Int16Array(N).fill(-1);
