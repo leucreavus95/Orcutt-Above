@@ -1,19 +1,21 @@
 /* ================================================================
-   FINDS: what a student meets who leaves the path in the first six
+   FINDS: what a student meets who leaves the path in the seven
    lands (Albert, Dec 25, 2026: "Zone 1 and zone 2 should be the hook.
    Fun, slightly challenging, and explorative. Zone 3 is where it should
    become challenging"). Used by realm3d.html.
-     landmarks   F at the giant turtle, the dragon skull, the great ship, the giant sundial, the lantern tree and the blue mammoth lifts the camera over the land
+     landmarks   F at the giant turtle, the dragon skull, the great ship, the giant sundial, the lantern tree, the blue mammoth and the giant inkwell lifts the camera over the land
      puzzles     wind chimes to ring in the right order (g), five fire bowls that must burn at the same time (e), five shells
                  that sing an order to remember, longer each time (t), four mirrors that carry a beam of light around a chest (l), four stones that whisper
-                 where a key lies and don't all tell the truth (d), a snowman who plays for the last ice crystal (s). Each keeps a chest shut until it is solved
+                 where a key lies and don't all tell the truth (d), a snowman who plays for the last ice crystal (s), stone pages
+                 to walk over in one line, each of them once (a). Each keeps a chest shut until it is solved
      scenes      a small place that tells something, with one look at it. The three of t (k1 to k3) each hold a key
      ch-t        the captain's chest beside the great ship. It opens with those three keys
      r1 to r4-l  a runaway light. It waits at one place, flies to the next when it is touched, and comes home at ch-l, to the dark
                  lamp beside its chest. Sparks lead to it instead of footsteps
      n1 to n4-d  things somebody forgot, each with one letter. With all four the student writes the lost name on the letterbox at ch-d, and its chest opens
      b1 to b3-s  embers under the snow, with nothing to see from afar. Dot says how warm it gets. Each one melts a piece of the ice round the chest at ch-s
-     prints      footsteps from the nearest road to every puzzle and scene not found yet, but not to the embers
+     v1 to v3-a  the places three old pictures were drawn from. The book beside the chest at ch-a shows them, and nothing leads there
+     prints      footsteps from the nearest road to every puzzle and scene not found yet, but not to the embers and the pictures
      near a hidden chest: a glint and a soft hum, never a mark on the map
    Only models of the camps, villages and labyrinths are used. Everything stands in the same place for every student.
    What is found is saved by the page around the world (rl3dFind in realm-ui.js), which also pays for it, once.
@@ -28,8 +30,9 @@ export const SPOTS={'pz-g':{x:-91,z:166,room:5.6},'sc-g':{x:-57,z:84,room:2.7},'
   'pz-l':{x:175,z:-42.5,room:6.3},'r1-l':{x:155,z:15,room:2.2},'r2-l':{x:167,z:61,room:2.6},'r3-l':{x:195,z:21,room:2.6},'r4-l':{x:205,z:-80,room:2.6},'ch-l':{x:70,z:-27,room:3.2},
   'pz-d':{x:-150,z:-101,room:5.6},'n1-d':{x:-195,z:-141,room:2.4},'n2-d':{x:-214,z:-105,room:2.4},'n3-d':{x:-116,z:-136,room:2.4},'n4-d':{x:-34,z:-108,room:2.4},'ch-d':{x:-159,z:-129,room:2.8},
   'pz-s':{x:75,z:-171,room:3.8},'b1-s':{x:-47,z:-166,room:2.4},'b2-s':{x:-36,z:-212,room:2.4},'b3-s':{x:93,z:-176,room:2.4},'ch-s':{x:-19,z:-164,room:2.8},
-  'up-g':{x:-144,z:166,room:4.6},'up-e':{x:98,z:68,room:4.6},'up-t':{x:-72,z:-44,room:4.6},'up-l':{x:94,z:10,room:4.6},'up-d':{x:-80,z:-78,room:4.6},'up-s':{x:56,z:-134,room:4.6}};
-const LANDMARKS={'lm-g':'g','lm-e':'e','lm-t':'t','lm-l':'l','lm-d':'d','lm-s':'s'},CHIMES=['sun','leaf','moon','star'];
+  'up-g':{x:-144,z:166,room:4.6},'up-e':{x:98,z:68,room:4.6},'up-t':{x:-72,z:-44,room:4.6},'up-l':{x:94,z:10,room:4.6},'up-d':{x:-80,z:-78,room:4.6},'up-s':{x:56,z:-134,room:4.6},
+  'pz-a':{x:16,z:14,room:5.6},'ch-a':{x:20,z:-62,room:2.9},'v1-a':{x:-46,z:-62,room:2.4},'v2-a':{x:-38,z:28,room:2.4},'v3-a':{x:28,z:-100,room:2.4},'up-a':{x:-6,z:56,room:4.6,from:[3.75,41.25]}};
+const LANDMARKS={'lm-g':'g','lm-e':'e','lm-t':'t','lm-l':'l','lm-d':'d','lm-s':'s','lm-a':'a'},CHIMES=['sun','leaf','moon','star'];
 // how long each bowl burns, in seconds, round the ring. The big ones burn longest, so whoever lights the biggest first and goes down in size gets all five
 const BURN=[13,5,10,3,7.5],RING=6;
 // the shells of t: how many sing in each round, how long each one sings, and how fast a student must be (1: a walk is just enough)
@@ -47,9 +50,13 @@ const RULES=[['Only one of the four lies.',3],['Two of the four lie.',2],['Only 
 const GAME=[[5,6,7],[9,10,11],[12,16]],TAKE=3,TURNS=1.1;
 // the embers of s: how near each word is said, in metres, from far to near
 const EMBERS=['b1-s','b2-s','b3-s'],WARM=[[17,'It is a little warmer here.'],[11,'Warm! Keep going.'],[6.5,'Hot! It must be close.'],[3,'Very hot! It is right under the snow here.']];
+// the stone pages of a, 5 to the side and 4 deep (#: a page): three shapes for each round, each with a line that meets every page once. Then how far apart
+// they lie, how far from the middle of one a foot still counts as on it (less for a page that is already written on), and the mistakes until Dot helps
+const LINES=[['..##./..###/....#/..###','##.../####./##.#./.....','###../###../#..../##...'],['..###/.####/####./..##.','##.#./####./###../###..','##.../#####/###.#/.##..'],['#####/#####/#####/#...#','####./###.#/#####/####.','####./#####/#####/##.#.']],PAGE=1.4,ON=.58,INKED=.42,HELP=3;
+const VIEWS=['v1-a','v2-a','v3-a'];
 /* Steps that nobody can see, round and up to a chest in the air (Albert, Dec 25). n: how many, rise and gap: from one to the next, in metres, side: which way round.
    A jump goes 1.1 m up and, at a walk, 2.7 m far before it comes down through .75 m, so every step can be reached without running */
-const CLIMBS={'up-g':{n:5,rise:.7,gap:2.1,side:1},'up-e':{n:6,rise:.75,gap:2.3,side:-1},'up-t':{n:7,rise:.78,gap:2.4,side:1},'up-l':{n:8,rise:.82,gap:2.5,side:-1},'up-d':{n:9,rise:.85,gap:2.6,side:1},'up-s':{n:10,rise:.85,gap:2.6,side:-1}};
+const CLIMBS={'up-g':{n:5,rise:.7,gap:2.1,side:1},'up-e':{n:6,rise:.75,gap:2.3,side:-1},'up-t':{n:7,rise:.78,gap:2.4,side:1},'up-l':{n:8,rise:.82,gap:2.5,side:-1},'up-d':{n:9,rise:.85,gap:2.6,side:1},'up-s':{n:10,rise:.85,gap:2.6,side:-1},'up-a':{n:11,rise:.85,gap:2.6,side:1}};
 const WAY=3.4,TREAD=.95,TOP=1.9,EDGE=.35,FLOAT=2.6;   // how far the steps stand from the middle, how wide one is, the last one under the chest, how much farther it holds whoever stands on it (a jump starts with bent knees), and how fast the wind carries a student down
 const VISTA=5.6,EASE=1.1;   // the look over the land, and how much of it goes to rising and to coming back
 
@@ -60,6 +67,11 @@ export function whispers(round,rnd=Math.random){const n=RULES[round][1],pick=L=>
     for(const i of[0,1,2,3].sort((a,b)=>(kind[a]===5)-(kind[b]===5))){const o=[0,1,2,3].filter(j=>j!==i),j=pick(o),l=pick(o.filter(q=>q!==j)),J='the '+CHIMES[j]+' stone';
       [say[i],is[i]]=[['It is under me.',k=>k===i],['It is not under me.',k=>k!==i],[`It is under ${J}.`,k=>k===j],[`It is not under ${J}.`,k=>k!==j],[`It is under ${J} or the ${CHIMES[l]} stone.`,k=>k===j||k===l],[`${J[0].toUpperCase()+J.slice(1)} is lying.`,k=>!is[j](k)]][kind[i]]}
     const fits=[0,1,2,3].filter(k=>is.filter(f=>f(k)).length===n);if(fits.length===1)return{say,key:fits[0]}}}
+
+/* Where a line can begin that meets every page of a shape once, or -1. At the rim if it can, where a student comes in. pages: the numbers of its pages, 0 to 19 */
+const beside=(a,b)=>Math.abs(a%5-b%5)+Math.abs((a/5|0)-(b/5|0))===1;
+export function lineStart(pages){const run=(i,left)=>!left.length||left.some(q=>beside(i,q)&&run(q,left.filter(n=>n!==q))),rim=q=>pages.filter(n=>beside(q,n)).length<4;
+  const L=[...pages.filter(rim),...pages.filter(q=>!rim(q))],i=L.findIndex(q=>run(q,pages.filter(n=>n!==q)));return i<0?-1:L[i]}
 
 export function makeFinds(A){
   const{THREE,scene,me,prop,propMat,partOf,heightAt,solidC,solidB,later}=A,places=[],spots={},trails={},ground=[];
@@ -160,6 +172,48 @@ export function makeFinds(A){
       S.miss++;A.say(S.miss%2?`The snowman takes ${some(n)}, and that was the last. Try again!`:A.B.tip('pz-s'),S.miss%2?3400:7600);S.deal=1.6}
     if(S.back>0&&(S.back-=dt)<=0){S.back=0;ask(S,`The snowman takes ${S.took}. `)}}
 
+  // the stone pages: slabs with the game's own paper on them, and the ink that follows the student from page to page
+  function buildPages(S){const{x,z,yaw}=S,at=(u,v)=>[x+u*Math.cos(yaw)+v*Math.sin(yaw),z-u*Math.sin(yaw)+v*Math.cos(yaw)];S.round=S.miss=S.wait=S.said=0;S.path=[];S.off=true;
+    S.mid=i=>at((i%5-2)*PAGE,((i/5|0)-1.5)*PAGE+.5);
+    S.under=()=>{const a=me.x-x,b=me.z-z,u=(a*Math.cos(yaw)-b*Math.sin(yaw))/PAGE+2,v=(a*Math.sin(yaw)+b*Math.cos(yaw)-.5)/PAGE+1.5,i=Math.round(u),j=Math.round(v),k=i>=0&&i<5&&j>=0&&j<4?i+j*5:-1;
+      return{k:S.pages.includes(k)?k:-1,far:Math.max(Math.abs(u-i),Math.abs(v-j))*PAGE,out:Math.max(-u,u-4,-v,v-3)*PAGE>PAGE/2+.8}};
+    const map=new THREE.TextureLoader().load(new URL('models/realm/namepage-blank.webp',import.meta.url).href);map.colorSpace=THREE.SRGBColorSpace;
+    const geo=new THREE.BoxGeometry(1.28,.12,1.28),uv=geo.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,.34+uv.getX(i)*.35,.32+uv.getY(i)*.35);   // the sheet in the middle of that picture
+    S.slabs=new THREE.InstancedMesh(geo,new THREE.MeshLambertMaterial({map}),20);S.slabs.receiveShadow=true;S.slabs.setColorAt(0,PALE);
+    S.ink=new THREE.InstancedMesh(new THREE.BoxGeometry(1,.02,1),new THREE.MeshLambertMaterial({color:'#1d2450'}),40);
+    for(const m of[S.slabs,S.ink]){m.count=0;m.frustumCulled=false;S.g.add(m)}
+    S.tab=at(2.3,4.4);stand(S.g,'maze-a-tablet',...S.tab,yaw,{y:-.05,s:.9});solidC(...S.tab,.55);S.chest=lockedChest(...at(0,-3.8),yaw);newPages(S)}
+  function newPages(S){const L=LINES[S.round],t=L[Math.random()*L.length|0],flip=Math.random()<.5;S.pages=[];t.split('/').forEach((r,j)=>[...r].forEach((c,i)=>{if(c==='#')S.pages.push((flip?4-i:i)+j*5)}));
+    S.first=lineStart(S.pages);S.path=[];S.off=true;S.pages.forEach((k,i)=>{const[x,z]=S.mid(k);A.lean(o3,x,z,S.yaw);o3.position.set(x,heightAt(x,z),z);o3.updateMatrix();S.slabs.setMatrixAt(i,o3.matrix)});o3.rotation.set(0,0,0);
+    S.slabs.count=S.pages.length;S.slabs.instanceMatrix.needsUpdate=true;inkUp(S)}
+  // the ink: a dot on every page of the line, and a stroke from each to the next
+  const PALE=new THREE.Color(1.35,1.35,1.35),GOLD=new THREE.Color('#ffc95c'),HINT=new THREE.Color();
+  function inkUp(S){let n=0;const put=(x,y,z,a,w,l)=>{o3.position.set(x,y,z);o3.rotation.set(0,a,0);o3.scale.set(w,1,l);o3.updateMatrix();S.ink.setMatrixAt(n++,o3.matrix)};
+    S.path.forEach((k,i)=>{const[x,z]=S.mid(k),y=heightAt(x,z)+.085;put(x,y,z,S.yaw+Math.PI/4,i?.24:.42,i?.24:.42);if(i){const[a,b]=S.mid(S.path[i-1]);put((x+a)/2,(y+heightAt(a,b)+.085)/2,(z+b)/2,Math.atan2(x-a,z-b),.15,PAGE)}});
+    o3.scale.setScalar(1);o3.rotation.set(0,0,0);S.ink.count=n;S.ink.instanceMatrix.needsUpdate=true;
+    S.pages.forEach((k,i)=>S.slabs.setColorAt(i,S.path.includes(k)?GOLD:PALE));S.slabs.instanceColor.needsUpdate=true}
+  // the line is lost: a new one can begin once the student has stepped off the pages
+  function smudge(S,t){const n=S.path.length;S.path=[];S.off=true;inkUp(S);if(n<3)return;S.miss++;A.hear('blow',.6);A.say(S.miss%HELP?t:A.B.tip('pz-a'),S.miss%HELP?3400:6800)}
+  function stepPages(S,dt,D,now){if(S.solved){if(!S.path.length){S.path=S.pages.slice();inkUp(S);S.ink.count=0}return}   // solved on an earlier visit: all gold
+    S.said-=dt;if(S.wait>0){if((S.wait-=dt)<=0)newPages(S);return}
+    if(S.miss>=HELP&&!S.path.length){HINT.copy(PALE).lerp(GOLD,.5+.5*Math.sin(now*.005));S.slabs.setColorAt(S.pages.indexOf(S.first),HINT);S.slabs.instanceColor.needsUpdate=true}
+    if(D>S.room+4){if(S.path.length){S.path=[];S.off=true;inkUp(S)}return}
+    if(me.jy>.05)return;   // whoever jumps over a page has not stepped on it
+    const u=S.under(),k=u.k,L=S.path,last=L[L.length-1];
+    if(k<0||u.far>ON){if(k<0)S.off=false;if(k<0&&L.length===1){S.path=[];inkUp(S)}else if(u.out&&L.length)smudge(S,'You left the pages, and the ink dried. Start a new line.');return}
+    if(S.off||k===last)return;
+    if(k===L[L.length-2]){L.pop();inkUp(S);return}   // one step back takes the last page off the line again
+    if(L.includes(k)){if(u.far<INKED)smudge(S,'You stepped on the wet ink, and the line is gone. Step off and start again.');return}
+    if(L.length&&!beside(last,k)){if(u.far<INKED&&S.said<=0){S.said=5;A.say('The line can only go on to a page right beside the last one.',3000)}return}
+    L.push(k);inkUp(S);A.hear('lay',L.length%4);
+    if(L.length===S.pages.length){if(++S.round===LINES.length)return solve('pz-a',S);S.wait=2.2;A.hear('chime',S.round);A.say(S.round===1?'One line, and every page has a part of it! Here come more pages.':'Another whole line! One more, the longest of all.',3400)}
+    else if(!S.pages.some(q=>beside(k,q)&&!L.includes(q)))A.say('No blank page beside you. Walk back along the line, or step off and start again.',3600)}
+
+  // the picture book beside its chest, and a stand at every place where one of its pictures was drawn
+  function buildBook(S){const{x,z,yaw}=S,at=(u,v)=>[x+u*Math.cos(yaw)+v*Math.sin(yaw),z-u*Math.sin(yaw)+v*Math.cos(yaw)];S.chest=lockedChest(...at(-.7,-.3),yaw);
+    S.tab=at(1.1,.1);stand(S.g,'camp-lectern',...S.tab,yaw,{y:-.04});solidC(...S.tab,.55);const l=at(2,-.7);stand(S.g,'camp-readlamp',...l,yaw-.3,{y:-.03});solidC(...l,.35)}
+  function buildView(S){stand(S.g,'camp-musicstand',S.x,S.z,S.yaw,{y:-.03});solidC(S.x,S.z,.4);const b=[S.x+Math.cos(S.yaw)*1.2,S.z-Math.sin(S.yaw)*1.2];stand(S.g,'maze-d-inkpot',...b,S.yaw+.6,{y:-.04,s:.55});solidC(...b,.4)}
+
   // the frozen chest: a bowl for the embers, and three pieces of ice in front of it, one for each
   function buildFrozen(S){const{x,z,yaw}=S,at=(u,v)=>[x+u*Math.cos(yaw)+v*Math.sin(yaw),z-u*Math.sin(yaw)+v*Math.cos(yaw)],f=at(1.7,-.4);S.chest=lockedChest(x,z,yaw);
     S.tab=at(-1.8,.2);stand(S.g,'maze-s-tablet',...S.tab,yaw+.25,{y:-.05,s:.8});solidC(...S.tab,.5);S.bowl=fireBowl(A,()=>A.makeFire(.42,1.3));S.bowl.position.set(f[0],heightAt(...f)-.04,f[1]);S.bowl.scale.setScalar(.85);S.bowl.remove(S.bowl.userData.glow);S.g.add(S.bowl);solidC(...f,.5);
@@ -219,7 +273,7 @@ export function makeFinds(A){
   // a shoe's print, toes to +z: the sole and the heel
   const PRINT=(()=>{const s=new THREE.Shape(),h=new THREE.Shape();s.absellipse(0,-.07,.085,.14,0,Math.PI*2);h.absellipse(0,.15,.062,.065,0,Math.PI*2);return new THREE.ShapeGeometry([s,h],7).rotateX(-Math.PI/2)})(),SPARK=new THREE.CircleGeometry(.13,4).rotateX(-Math.PI/2),o3=new THREE.Object3D();
   // footsteps, left and right, one mesh for each trail. Trees and rocks keep off it
-  function buildTrail(id,S){if(EMBERS.includes(id))return;const R=S.road,len=R.d-S.room-(S.steps?.1:1.4),n=Math.floor((len-2.6)/.72);if(n<3||R.shut)return;const ux=(S.x-R.x)/R.d,uz=(S.z-R.z)/R.d,yaw=Math.atan2(ux,uz),e=id.endsWith('-e'),D=id.endsWith('-d'),ice=id.endsWith('-s'),L=[];
+  function buildTrail(id,S){if(EMBERS.includes(id)||VIEWS.includes(id))return;const R=S.road,len=R.d-S.room-(S.steps?.1:1.4),n=Math.floor((len-2.6)/.72);if(n<3||R.shut)return;const ux=(S.x-R.x)/R.d,uz=(S.z-R.z)/R.d,yaw=Math.atan2(ux,uz),e=id.endsWith('-e'),D=id.endsWith('-d'),ice=id.endsWith('-s'),L=[];
     const bend=d=>Math.sin((d-2.6)/len*Math.PI)*Math.sin(d*.22)*.9;   // nobody walks in a straight line
     for(let i=0;i<n;i++){const d=2.6+i*.72,o=bend(d)+(i%2?.15:-.15);L.push([R.x+ux*d+uz*o,R.z+uz*d-ux*o,yaw])}
     for(let i=0;i<n;i+=2)A.room(L[i][0],L[i][1],i<n-12?1.1:2.6);   // toward the end the crowns keep off too, so the place is seen
@@ -234,7 +288,7 @@ export function makeFinds(A){
 
   function look(id,r){const[x,z]=MARKS[r],P=A.data().regs[r].poly,q=P.reduce((a,p)=>[a[0]+p[0]/P.length,a[1]+p[1]/P.length],[0,0]),[cx,cz]=A.W2(...q);
     vista={id,t:0,x,z,y:heightAt(x,z),yaw:Math.atan2(cx-x,cz-z)};me.vx=me.vz=0;A.hold(true)}
-  function solve(id,S){S.solved=true;A.hear('chime',5);A.say(id==='pz-g'?'The song is whole. The chest clicks open!':id==='pz-t'?'You sang it all back to them. The chest clicks open!':id==='pz-l'?'The light reaches the crystal. The chest clicks open!':id==='pz-d'?'The last piece of the key! It fits, and the chest clicks open!':id==='pz-s'?'You won all three rounds! The snowman bows, and the chest clicks open.':'All five burn. The chest clicks open!',3200)}
+  function solve(id,S){S.solved=true;A.hear('chime',5);A.say(id==='pz-a'?'Three lines, and not one page left blank. The chest clicks open!':id==='pz-g'?'The song is whole. The chest clicks open!':id==='pz-t'?'You sang it all back to them. The chest clicks open!':id==='pz-l'?'The light reaches the crystal. The chest clicks open!':id==='pz-d'?'The last piece of the key! It fits, and the chest clicks open!':id==='pz-s'?'You won all three rounds! The snowman bows, and the chest clicks open.':'All five burn. The chest clicks open!',3200)}
   function ring(S,b){b.t=1;const n=CHIMES.indexOf(b.k);A.hear('chime',n);if(S.solved||done('pz-g'))return;const want=A.data().song||CHIMES;
     if(want[S.rung]===b.k){if(++S.rung===4)solve('pz-g',S);return}
     const was=S.rung;S.rung=want[0]===b.k?1:0;if(!was)return;S.miss++;return{msg:S.miss%3?'That one came too early. The chimes go quiet.':A.B.tip('pz-g'),ms:S.miss%3?2600:5200}}
@@ -261,7 +315,7 @@ export function makeFinds(A){
   return{
     SPOTS,
     build(){for(const id in SPOTS){const S=spots[id]={...SPOTS[id],id,reg:id.slice(-1),g:new THREE.Group()},R=S.road=S.from?{x:S.from[0],z:S.from[1],d:Math.hypot(S.from[0]-S.x,S.from[1]-S.z)}:roadTo(S.x,S.z,S.room);S.yaw=Math.atan2(R.x-S.x,R.z-S.z);scene.add(S.g);A.room(S.x,S.z,S.room+1.3);
-        id==='pz-g'?buildChimes(S):id==='pz-e'?buildBowls(S):id==='pz-t'?buildShells(S):id==='ch-t'?buildCaptain(S):id==='pz-l'?buildMirrors(S):id===HOME?buildHome(S):id==='pz-d'?buildStones(S):id==='ch-d'?buildNameless(S):CLIMBS[id]?buildClimb(S):LETTERS.includes(id)?buildThing(id,S):id==='pz-s'?buildGame(S):id==='ch-s'?buildFrozen(S):EMBERS.includes(id)?buildEmber(S):STRAY.includes(id)?buildStray(id,S):buildScene(id,S);buildTrail(id,S)}
+        id==='pz-g'?buildChimes(S):id==='pz-e'?buildBowls(S):id==='pz-t'?buildShells(S):id==='ch-t'?buildCaptain(S):id==='pz-l'?buildMirrors(S):id===HOME?buildHome(S):id==='pz-d'?buildStones(S):id==='ch-d'?buildNameless(S):CLIMBS[id]?buildClimb(S):LETTERS.includes(id)?buildThing(id,S):id==='pz-s'?buildGame(S):id==='ch-s'?buildFrozen(S):EMBERS.includes(id)?buildEmber(S):id==='pz-a'?buildPages(S):id==='ch-a'?buildBook(S):VIEWS.includes(id)?buildView(S):STRAY.includes(id)?buildStray(id,S):buildScene(id,S);buildTrail(id,S)}
       for(const id in trails)layTrail(trails[id]);this.sync()},
     // after something was saved
     sync(){for(const id in trails)trails[id].off=done(id)||STRAY.includes(id)&&stray()!==id;for(const id in spots){const S=spots[id];if(S.chest&&done(id)){S.solved=true;S.chest.userData.open=true}}},
@@ -274,18 +328,19 @@ export function makeFinds(A){
         if(id==='ch-t'&&c&&by(c,1.9)){const n=keys();return n<KEYS.length?['Try the chest',()=>({msg:n?`Three locks. You have ${n} of the 3 keys.`:'Three locks, and no key. The stone beside it knows where they went.',ms:3400})]:['Open the three locks',()=>{S.chest.userData.open=true;A.B.find(id)}]}
         if(id===HOME&&c&&by(c,1.9))return stray()?['Try the chest',()=>({msg:'It has no lock, only a dark lamp beside it. The stone knows where its light went.',ms:3800})]:['Open the chest',()=>{S.chest.userData.open=true;A.B.find(id)}];
         if(id==='ch-s'&&c&&by(c,1.9)){const n=embers();return n<3?['Try the chest',()=>({msg:n?`The ice is melting. You have ${n} of the 3 embers.`:'It is frozen shut. The stone beside it knows what melts this ice.',ms:3400})]:['Open the chest',()=>{S.chest.userData.open=true;A.B.find(id)}]}
+        if(id==='ch-a'&&c&&by(c,1.9)){const n=VIEWS.filter(done).length;return n<VIEWS.length?['Try the chest',()=>({msg:n?`It is still shut. You have found ${n} of the 3 places.`:'It is shut. The book beside it is full of old pictures.',ms:3400})]:['Open the chest',()=>{S.chest.userData.open=true;A.B.find(id)}]}
         if(S.table&&!S.solved&&all[0].x===S.table[0]&&by(all[0],2.3))return S.wait||S.back||S.deal>0?null:[S.fresh?'Play with the snowman':'Your turn',()=>play(S)];
         if(S.box&&all[0]&&all[0].x!==S.tab[0]&&by(all[0],1.9)){const n=LETTERS.filter(done).length;return n<LETTERS.length?['Look at the letterbox',()=>({msg:n?`The chest waits for a name. You have ${n} of its 4 letters.`:'A chest that opens to a name, and a letterbox with no name on it. The board beside it knows more.',ms:3800})]:['Write the name',()=>{A.B.spell()}]}
         if(S.ball){if(stray()===id&&!S.fly&&Math.hypot(me.x-S.rest.x,me.z-S.rest.z)<2.3)return['Touch the light',()=>{S.fly=.001;A.hear('chime',3)}];continue}
-        if(c&&by(c,1.9))return S.solved?['Open the chest',()=>{S.chest.userData.open=true;A.B.find(id)}]:['Try the chest',()=>({msg:id==='pz-g'?'It is shut. The stone beside it knows a song.':id==='pz-t'?'It is shut. The stone beside it tells about the shells.':id==='pz-l'?'It is shut, and the crystal over it is dark. The stone tells about the light.':id==='pz-d'?'It is shut. The key lies under the stones, in three pieces.':id==='pz-s'?'It is shut. The snowman only opens it for somebody who beats him.':'It is shut. The stone beside it tells how to open it.',ms:3400})];
-        if(all[0]&&S.tab&&all[0].x===S.tab[0]&&by(all[0],1.9)){if(S.shells&&S.sea!=='rest')return null;return S.shells&&S.read?['Listen to the shells',()=>sing(S)]:[S.reg==='d'?'Read the board':'Read the stone',()=>{S.read=true;A.B.read(id,S.stones&&{rule:RULES[S.round][0],round:S.round,said:S.stones.filter(q=>q.heard).map(q=>[q.k,S.told.say[q.i]])})}]}
+        if(c&&by(c,1.9))return S.solved?['Open the chest',()=>{S.chest.userData.open=true;A.B.find(id)}]:['Try the chest',()=>({msg:id==='pz-g'?'It is shut. The stone beside it knows a song.':id==='pz-t'?'It is shut. The stone beside it tells about the shells.':id==='pz-l'?'It is shut, and the crystal over it is dark. The stone tells about the light.':id==='pz-d'?'It is shut. The key lies under the stones, in three pieces.':id==='pz-a'?'It is shut. The stone in front of the pages knows why.':id==='pz-s'?'It is shut. The snowman only opens it for somebody who beats him.':'It is shut. The stone beside it tells how to open it.',ms:3400})];
+        if(all[0]&&S.tab&&all[0].x===S.tab[0]&&by(all[0],1.9)){if(S.shells&&S.sea!=='rest')return null;return S.shells&&S.read?['Listen to the shells',()=>sing(S)]:[id==='ch-a'?'Open the picture book':S.reg==='d'?'Read the board':'Read the stone',()=>{S.read=true;A.B.read(id,S.stones&&{rule:RULES[S.round][0],round:S.round,said:S.stones.filter(q=>q.heard).map(q=>[q.k,S.told.say[q.i]])})}]}
         if(S.shells&&S.sea==='go')for(const b of S.shells)if(by(b,2.1)&&!(S.order.indexOf(b.i)<S.at&&S.order.includes(b.i)))return['Touch the shell',()=>touch(S,b)];
         if(S.mirrors&&!S.solved&&!(S.wait>0))for(const b of S.mirrors)if(by(b,2.1))return['Turn the mirror',()=>turn(S,b)];
         if(S.stones&&!S.solved)for(const b of S.stones)if(by(b,1.9))return S.stones.every(q=>q.heard)?['Dig at the '+b.k+' stone',()=>dig(S,b)]:['Listen to the '+b.k+' stone',()=>listen(S,b)];
         if(S.bells)for(const b of S.bells)if(by(b,1.7))return['Ring the '+b.k+' chime',()=>ring(S,b)];
         if(S.bowls&&!S.solved)for(const b of S.bowls)if(!b.left&&by(b,1.9))return['Light the bowl',()=>light(S,b)];
         if(S.warm){if(!done(id)&&Math.hypot(me.x-S.x,me.z-S.z)<2)return['Dig in the snow',()=>{A.hear('lay',1);A.B.find(id)}];continue}
-        if(!S.chest&&!done(id)&&Math.hypot(me.x-S.x,me.z-S.z)<3.4)return[id==='k3-t'?'Dig here':'Look closer',()=>{A.B.find(id)}]}
+        if(!S.chest&&!done(id)&&Math.hypot(me.x-S.x,me.z-S.z)<3.4)return[id==='k3-t'?'Dig here':VIEWS.includes(id)?'Look at the view':'Look closer',()=>{A.B.find(id)}]}
       return null},
     // no monster comes for a student who is at a puzzle
     get safe(){for(const id in spots){const S=spots[id];if(S.chest&&!S.gone&&Math.hypot(me.x-S.x,me.z-S.z)<S.room+1.5)return true}return!!vista},
@@ -298,7 +353,7 @@ export function makeFinds(A){
     step(dt,now,hidden,free){spark.visible=false;
       for(const id in spots){const S=spots[id],D=Math.hypot(me.x-S.x,me.z-S.z);S.g.visible=D<95;if(D>70)continue;
         if(S.bells)for(let i=0;i<4;i++){const b=S.bells[i];b.t=Math.max(0,b.t-dt*.55);b.h.rotation.z=Math.sin(now*.011)*.3*b.t+Math.sin(now*.0013+i)*.02;if(b.m){const on=b.t>.35||!S.solved&&(A.data().song||[]).indexOf(b.k)<S.rung;b.m.material=b.mats[+on]}}
-        if(S.steps)stepClimb(S,D,now);if(S.shells)stepShells(S,dt,D);if(S.mirrors)stepMirrors(S,dt);if(S.ball)stepStray(id,S,dt,now);if(S.lamp)S.lamp.visible=!stray();if(S.table)stepGame(S,dt,D);if(S.shards)stepFrozen(S,dt);if(S.warm)stepEmber(id,S,dt,now,D,free);if(S.stones)for(const b of S.stones){b.light.visible=!S.solved&&!b.heard;b.light.position.y=2.65+Math.sin(now*.002+b.i*1.7)*.08}
+        if(S.steps)stepClimb(S,D,now);if(S.shells)stepShells(S,dt,D);if(S.mirrors)stepMirrors(S,dt);if(S.ball)stepStray(id,S,dt,now);if(S.lamp)S.lamp.visible=!stray();if(S.table)stepGame(S,dt,D);if(S.shards)stepFrozen(S,dt);if(S.slabs)stepPages(S,dt,D,now);if(S.warm)stepEmber(id,S,dt,now,D,free);if(S.stones)for(const b of S.stones){b.light.visible=!S.solved&&!b.heard;b.light.position.y=2.65+Math.sin(now*.002+b.i*1.7)*.08}
         if(S.bowls){let lit=0;for(const b of S.bowls){const u=b.b.userData;if(S.solved){if(!u.f.visible)u.lit(true);b.left=b.s}else if(b.left){b.left=Math.max(0,b.left-dt);if(!b.left){u.lit(false);S.out=(S.out||0)+1}}
             const k=S.solved?1:Math.min(1,.35+b.left/b.s*.75);u.f.visible=b.left>0;u.f.scale.setScalar(k);if(b.left)lit++}
           if(!lit&&S.out){if(S.out>1&&++S.miss%3===0)A.say(A.B.tip('pz-e'),5200);S.out=0}}}

@@ -204,9 +204,9 @@ function rl3dBridge(){
     near(id){const p=P_(),R=rlUI();if(!p)return;if(id&&rlNodeOpen(p,id)){if(!p.vis[id]){rlVisit(p,id);rl3dPush()}else p.pos=id;rlSave(ui.sId)}R.node=id||null;rl3dPanel()},
     wild(o){return rlLaunchWild(o)},
     chest(id,r){return rl3dChest(id,r)},
-    find:id=>rl3dFind(id),read(id,x){rlScene({card:1,t:RL_FINDS[id].t,d:RL_FINDS[id].note(x)});rlSceneShow()},spell:()=>rl3dSpell(),
+    find:id=>rl3dFind(id),read(id,x){const F=RL_FINDS[id];rlScene({card:1,t:F.book||F.t,d:F.note(x),pics:F.pics&&F.pics()});rlSceneShow()},spell:()=>rl3dSpell(),
     game(text,most,go){rlScene({quiz:1,talk:[['dot',text]],opts:[...Array.from({length:most},(_,i)=>['Take '+(i+1),()=>go(i+1)]),['Not now',()=>{}]]});rlSceneShow()},
-    tip:id=>rlDotSays(id==='pz-g'?`Listen, Keeper. I think the ${rlSong()[0]} rings first.`:id==='pz-t'?'Say it out loud while they sing. And if you wait a moment, I think the next one will shine for you.':id==='pz-l'?'Start at the end! Set the mirror next to the chest first, then work your way back to the lamp.':id==='pz-d'?'Try this: pretend the key is under the sun stone, and count how many stones would be telling the truth. Wrong number? Pretend the next one!':id==='pz-s'?'He can’t win when four crystals are left and it is his turn. So leave him four! And to get there, leave him eight before that.':'The big bowls burn the longest. Light the biggest one first and the smallest one last!'),
+    tip:id=>rlDotSays(id==='pz-g'?`Listen, Keeper. I think the ${rlSong()[0]} rings first.`:id==='pz-t'?'Say it out loud while they sing. And if you wait a moment, I think the next one will shine for you.':id==='pz-l'?'Start at the end! Set the mirror next to the chest first, then work your way back to the lamp.':id==='pz-d'?'Try this: pretend the key is under the sun stone, and count how many stones would be telling the truth. Wrong number? Pretend the next one!':id==='pz-s'?'He can’t win when four crystals are left and it is his turn. So leave him four! And to get there, leave him eight before that.':id==='pz-a'?'See the page that shines? I would start there. And look for the corners first: it is easy to forget one and never get back to it.':'The big bowls burn the longest. Light the biggest one first and the smallest one last!'),
     lamps:o=>rlLampCamp(o),
     openHere:rlOpenHere,
     sound:()=>rlSoundNow(),
@@ -232,8 +232,9 @@ function rl3dChest(id,r){const p=P_();if(!p)return'';p.wch=p.wch||{};const w=p.w
   const all=got.map(g=>g.k==='gear'?`${g.g.r} ${rlGearName(g.g)}`:`${rlNum(g.v)} ${g.k}`).join(', '),f=rlHiddenFound(p,r);
   return'Hidden chest: '+all+(n?'':f<RL_HIDDEN?`. ${f} of ${RL_HIDDEN} found in ${RL_REG[r].n}`:`. You found all ${RL_HIDDEN} in ${RL_REG[r].n}!`)}
 const RL_HIDDEN=8,rlHiddenFound=(p,r)=>Object.keys(p.wch||{}).filter(k=>k.startsWith('h'+(r||''))).length;   // how many of a land's hidden chests (or of all) were found at least once
-/* What stands off the roads in the first six lands (realm-finds.js), paid once each. t: over the card, d: what Dot says, note: what the stone beside it says,
-   key: one of the three keys to the captain's chest. letter: one of the four letters of the lost name. ember: one of the three that melt the frozen chest.
+/* What stands off the roads in the seven lands (realm-finds.js), paid once each. t: over the card, d: what Dot says, note: what the stone beside it says,
+   key: one of the three keys to the captain's chest. letter: one of the four letters of the lost name. ember: one of the three that melt the frozen chest. view: one of the three places in the picture book,
+   which shows their pictures (pics) under its own title (book).
    p.finds[id]: 1 when found or solved */
 const RL_FINDS={
   'lm-g':{t:'The giant turtle',d:'It lay down for a nap so long ago that trees grew on its back. Shh, let it sleep. You can see all of Greenhollow from here!',rw:{gold:200,gems:5}},
@@ -274,7 +275,17 @@ const RL_FINDS={
   'up-t':{t:'The chest over the coast',d:'Even the gulls looked confused. They have to flap to get up here, you know!',rw:{gold:3600,gems:15,find:['t']}},
   'up-l':{t:'The chest in the light',d:'In a land full of light, somebody hid a whole staircase. And you climbed it one jump at a time!',rw:{gold:5000,gems:15,find:['l']}},
   'up-d':{t:'The chest over the mist',d:'Somebody forgot these steps so hard that they turned invisible. Your feet remembered them anyway!',rw:{gold:5000,gems:15,find:['d']}},
-  'up-s':{t:'The chest above the snow',d:'Ten steps, higher than the pines! I counted them, and then I stopped looking down. The wind says you earned this.',rw:{gold:6000,gems:15,find:['s']}}};
+  'up-s':{t:'The chest above the snow',d:'Ten steps, higher than the pines! I counted them, and then I stopped looking down. The wind says you earned this.',rw:{gold:6000,gems:15,find:['s']}},
+  'lm-a':{t:'The giant inkwell',d:'Every story in the Archive came out of this one, and there is still a little ink at the bottom. From up here you can see the whole land. We walked all the way to the last page!',rw:{gold:2500,gems:10}},
+  'pz-a':{t:'One long line',d:'Three times you wrote on every page and never stopped. I think the Archive has waited a long time for somebody who finishes a line.',note:()=>'Write one line over these stone pages with your feet. Step on every page, and on none of them twice. One step back is allowed. Three whole lines open the chest.',rw:{gold:9000,gems:20}},
+  'ch-a':{t:'The picture book',book:'An old picture book',d:'All three pictures, and you stood in every one of them! Whoever drew this book wanted somebody to come and look.',note:()=>rlViewsTold(),pics:()=>Object.keys(RL_VIEWS).map((k,i)=>[`art/finds/view-${i+1}.webp`,(P_().finds||{})[k]?'✓ Found':'Where is this?']),rw:{gold:8000,gems:25,find:['a']}},
+  'v1-a':{t:'The first picture',view:1,d:'This is it! The same tower, the same road. Somebody sat right here and drew all of it.',rw:{gold:700,gems:3}},
+  'v2-a':{t:'The second picture',view:1,d:'Hold the picture up … a bit to the left … yes! It fits like a window.',rw:{gold:700,gems:3}},
+  'v3-a':{t:'The third picture',view:1,d:'They even drew it from the far end of the land, where nobody ever goes. Except us!',rw:{gold:700,gems:3}},
+  'up-a':{t:'The chest above the last land',d:'Eleven steps, the highest of them all! There is nothing over us now but sky. And a chest, of course.',rw:{gold:7000,gems:20,find:['a']}}};
+// the three places in the Archive's picture book, and what it says about them. After two are found it tells where the last one is
+const RL_VIEWS={'v1-a':'on the west shore, between the Index Corridors and the Sentinel','v2-a':'on the southwest shore, between the Hall of Records and the Archive Steps','v3-a':'on the north shore, on the way from the Sentinel to The Blank'};
+const rlViewsTold=()=>{const F=P_().finds||{},L=Object.keys(RL_VIEWS).filter(k=>!F[k]);return L.length>1?'Three old pictures of the Archive. A small stand marks each place where somebody sat and drew. No footprints lead there. Find all three, and the chest opens.':L.length?`Only one picture is left. It was drawn ${RL_VIEWS[L[0]]}.`:'You have stood in all three pictures. The chest is waiting.'};
 // where the embers of Frostfall lie, for the stone beside the frozen chest
 const RL_EMBERS={'b1-s':'on the west shore, between the Aurora Shrine and Frostgate Pass','b2-s':'in the trees behind the Aurora Shrine, near the northwest shore','b3-s':'on the east shore, south of Howling Ridge'};
 const rlEmbersTold=()=>{const F=P_().finds||{},L=Object.keys(RL_EMBERS).filter(k=>!F[k]);return L.length?'Only three embers melt this ice. They lie under the snow, and no footprints lead to them. Dot feels it when you come close. '+(L.length<3?'Still missing: ':'')+L.map((k,i)=>(i||L.length<3?'one ':'One lies ')+RL_EMBERS[k]).join('; ')+'.':'All three embers burn in the bowl, and the ice is gone.'};
@@ -293,8 +304,8 @@ function rl3dSpell(s=''){const{name,mix}=rlLost(),left=mix.filter(c=>!s.includes
   if(!left.length){if(s===name)return rl3dFind('ch-d');RL3.spelt=(RL3.spelt||0)+1;rlScene({talk:[['dot',`“${s[0]+s.slice(1).toLowerCase()}”? The letters fade away again. That was not it.`+(RL3.spelt>1?` I have a feeling it starts with ${name[0]}.`:'')]]});return rlSceneShow()}
   rlScene({quiz:1,talk:[['dot',s?`${[...s.padEnd(4,'_')].join(' ')}  And then?`:'Four letters and one name. Which letter comes first?']],opts:[...left.map(c=>[c,()=>rl3dSpell(s+c)]),['Not now',()=>{}]]});rlSceneShow()}
 function rl3dFind(id){const p=P_(),F=RL_FINDS[id];if(!p||!F)return;p.finds=p.finds||{};if(p.finds[id])return;p.finds[id]=1;
-  const n=Object.keys(RL_KEYS).filter(k=>p.finds[k]).length,m=Object.keys(RL_LETTERS).filter(k=>p.finds[k]).length,e=Object.keys(RL_EMBERS).filter(k=>p.finds[k]).length;
-  rlScene({card:1,t:F.t,s:'',d:'Dot: “'+F.d+'”'+(F.key?` You have ${n<3?n+' of the 3':'all three'} keys to the chest beside the great ship.`:'')+(F.letter>=0?` You found the letter ${rlLost().mix[F.letter]}. ${m<4?`That is ${m} of 4.`:'That is all four! Take them to the letterbox by the lantern tree.'}`:'')+(F.ember?e<3?` That is ${e} of 3 embers for the frozen chest between Frostgate Pass and Hearthfrost.`:' That is all three! Go to the frozen chest between Frostgate Pass and Hearthfrost.':''),got:rlReward(p,F.rw)});rlSave(ui.sId);rl3dPush();rlSceneShow()}
+  const n=Object.keys(RL_KEYS).filter(k=>p.finds[k]).length,m=Object.keys(RL_LETTERS).filter(k=>p.finds[k]).length,e=Object.keys(RL_EMBERS).filter(k=>p.finds[k]).length,w=Object.keys(RL_VIEWS).filter(k=>p.finds[k]).length;
+  rlScene({card:1,t:F.t,s:'',d:'Dot: “'+F.d+'”'+(F.key?` You have ${n<3?n+' of the 3':'all three'} keys to the chest beside the great ship.`:'')+(F.letter>=0?` You found the letter ${rlLost().mix[F.letter]}. ${m<4?`That is ${m} of 4.`:'That is all four! Take them to the letterbox by the lantern tree.'}`:'')+(F.ember?e<3?` That is ${e} of 3 embers for the frozen chest between Frostgate Pass and Hearthfrost.`:' That is all three! Go to the frozen chest between Frostgate Pass and Hearthfrost.':'')+(F.view?w<3?` That is ${w} of 3 pictures.`:' That is all three! Go back to the picture book beside the Tower of Trials.':''),got:rlReward(p,F.rw)});rlSave(ui.sId);rl3dPush();rlSceneShow()}
 // the order of Greenhollow's wind chimes: every student has their own. The stone tells it in three steps that fit one order only
 const rlSong=()=>{const r=rlSeed('song '+ui.sId),L=['sun','leaf','moon','star'];for(let i=4;i>1;){const k=r()*i--|0;[L[i],L[k]]=[L[k],L[i]]}return L};
 const rlSongTold=()=>{const[a,b,c,d]=rlSong();return`The ${d} rings last. The ${b} comes right after the ${a}. The ${c} waits for the ${b}.`};
