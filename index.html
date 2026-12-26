@@ -881,6 +881,7 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 <script src="realm-guide.js?v=202612260125" type="text/realm"></script>
 <script src="realm-drill.js?v=202612260125" type="text/realm"></script>
 <script src="realm-admin.js?v=202612260125" type="text/realm"></script>
+<script src="realm-leave.js?v=202612260125" type="text/realm"></script>
 <script src="meter.js?v=202612260125"></script>
 <script src="steady.js?v=202612260125"></script>
 <script src="game-fps.js?v=202612260125"></script>
@@ -1396,11 +1397,14 @@ function verTag(){
   if(VER.live>v)return`<button class="ver old" data-a="verLoad" title="You have ${verName(v)}. The newest is ${verName(VER.live)}.">New version, tap to load</button>`;
   return`<small class="ver" title="${VER.live?'This is the newest version':'Version of this page'}">${verName(v)}${VER.live?' <b>✓</b>':''}</small>`;
 }
-async function verCheck(){
-  if(!verMine()||document.hidden||Date.now()-VER.at<6e4)return;
+async function verCheck(){if(!document.hidden&&Date.now()-VER.at>=6e4)await verAsk()}
+// asks which version is live now: its stamp, or '' without an answer. The Realm asks more often (RLOUT in realm-load.js)
+async function verAsk(){
+  if(!verMine())return'';
   VER.at=Date.now();
-  try{const r=await fetch('version.txt?t='+VER.at,{cache:'no-store'}),m=r.ok&&(await r.text()).match(/^\?v=(\d{12})\s*$/);if(!m)return;VER.live=m[1]}catch(e){return}
+  try{const r=await fetch('version.txt?t='+VER.at,{cache:'no-store'}),m=r.ok&&(await r.text()).match(/^\?v=(\d{12})\s*$/);if(!m)return'';VER.live=m[1]}catch(e){return''}
   document.querySelectorAll('.ver').forEach(e=>{e.outerHTML=verTag()});
+  return VER.live;
 }
 function verStart(){setTimeout(verCheck,1500);setInterval(verCheck,3e5);document.addEventListener('visibilitychange',verCheck)}
 

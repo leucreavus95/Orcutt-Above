@@ -221,7 +221,7 @@ function rlLaunchWild(o){const s=S(ui.sId),p=P_(),R=rlUI(),c=rlCfg();if(!p||!p.t
   const cost=2;if(c.energy&&rlEnergy(p)<cost)return{ok:false,msg:`Not enough energy to fight. It refills 1 every ${c.energyMin} minutes.`};
   const reg=RL_REG[o.reg],lv=Math.max(1,o.lv|0),wave=rlWildWave(o.reg,o.mon,lv,rlSeed(o.key+Date.now()));
   if(c.energy)p.energy-=cost;rlSave(s.id);RL3.lastWild={key:o.key,won:false};R.node=null;
-  rlStartBattle(s,p,{lv,kind:'battle',wild:o.key,reg:o.reg,title:'Wild '+(RL_MON[o.mon.id]?RL_MON[o.mon.id].n:'monster'),el:reg.el},p.team.map(id=>rlHeroUnit(p,id)),[wave]);rlLvMonOn(o.key,o.x,o.z);
+  rlStartBattle(s,p,{lv,fee:c.energy?cost:0,kind:'battle',wild:o.key,reg:o.reg,title:'Wild '+(RL_MON[o.mon.id]?RL_MON[o.mon.id].n:'monster'),el:reg.el},p.team.map(id=>rlHeroUnit(p,id)),[wave]);rlLvMonOn(o.key,o.x,o.z);
   return{ok:true}}
 // hidden chests: better loot in later regions. A found one comes back in another hiding place after RL_HUNT, for less: a quarter of the gold and no gems.
 // p.wch[id]: how often it was found and when. A 1 is from before they came back
