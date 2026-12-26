@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Hamster Cup. The way, the training and the races are decided in cup-rules.js; this draws them. Everything is made in code.
    The hamsters race on a classroom table: over planks, up giant pencils, along stacks of books, down a ruler and through a fish tank. */
-import {THREE,K,V,clamp,mix,ease,near,turnTo,PI,TAU,J,any,seeded,FEET,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,moved,canvas,texture,matte,solid,shiny,wait,wave,myLook,classmate,arcade} from './grow-kit.js?v=202612260819';
-import {newGame,CUPS,SKILLS,at,layout,PER,TRAIN,DEEP,NAMES} from './cup-rules.js?v=202612260819';
+import {THREE,K,V,clamp,mix,ease,near,turnTo,PI,TAU,J,any,seeded,FEET,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,moved,canvas,texture,matte,solid,shiny,wait,wave,myLook,classmate,arcade} from './grow-kit.js?v=202612260822';
+import {newGame,CUPS,SKILLS,at,layout,PER,TRAIN,DEEP,NAMES} from './cup-rules.js?v=202612260822';
 
 const A=await arcade({id:'cup3d',test:'CUP',name:'Hamster Cup',intro:'Train the class hamster in running, climbing and swimming. Then race across the table, up the pencils and through the fish tank, and win three cups!',go:'Start training',dark:'20,72,96',sky:'#bfe6ee',fog:[40,90],light:['#ffffff','#b09a80',1.9,'#fff1d6',2.1],shade:8,music:{speed:126,seed:31,calm:.24,chords:[[0,4,7,12],[5,9,12,17],[7,11,14,19],[0,4,7,16]]},
   html:`<div id="skills" class="hud"></div>`,css:`#skills{position:fixed;left:14px;top:64px;width:230px;display:grid;gap:5px;z-index:2;pointer-events:none}#skills div{position:relative;height:25px;border-radius:8px;border:2px solid #fff;background:rgba(16,58,80,.65);overflow:hidden}#skills i{position:absolute;inset:0;transform-origin:0 50%;transform:scaleX(0)}#skills b{position:absolute;left:8px;top:2px;font:600 15px/1.1 system-ui,sans-serif;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.7)}#skills .on{outline:3px solid #ffc62e}
