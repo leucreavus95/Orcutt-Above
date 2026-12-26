@@ -7,11 +7,11 @@
    same skeleton: `near` and `far`.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {makeStudent,BACKWEAR} from './student3d.js?v=202612261150';
-import {MeshoptSimplifier as Simplify} from './three-simplify.js?v=202612261150';
-import {EMOTES,makeEmoter,makeAir,makeSteps,makeKnees,CROUCH,LEAP,GRAV} from './realm-emotes.js?v=202612261150';
-import {gaitOf,gaitRate,gaitTo,gaitClip,turnTo,leanTo,TURN,RIDE} from './student-gait.js?v=202612261150';
-import {MOUNTS,makeRide} from './realm-ride.js?v=202612261150';
+import {makeStudent,BACKWEAR} from './student3d.js?v=202612261153';
+import {MeshoptSimplifier as Simplify} from './three-simplify.js?v=202612261153';
+import {EMOTES,makeEmoter,makeAir,makeSteps,makeKnees,CROUCH,LEAP,GRAV} from './realm-emotes.js?v=202612261153';
+import {gaitOf,gaitRate,gaitTo,gaitClip,turnTo,leanTo,TURN,RIDE} from './student-gait.js?v=202612261153';
+import {MOUNTS,makeRide} from './realm-ride.js?v=202612261153';
 const SKYWARD=new THREE.Vector3(0,1,0),NEAR=14,FAR=75,TALL=1.65,TAGFAR=5.5,SEAT=.56;   // TAGFAR: closer than this to the camera, a name keeps its size on the screen. SEAT: whoever sits on the ground is this much lower, and so is their name
 const v=new THREE.Vector3(),q=new THREE.Quaternion(),qw=new THREE.Quaternion(),col=new THREE.Color();
 
