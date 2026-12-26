@@ -9,15 +9,15 @@
    a workbench here, which opens the crafting screen; the scene
    that plays there is in realm-forge.js.
    ============================================================ */
-import {inTurn} from './realm-light.js?v=202612261232';
+import {inTurn} from './realm-light.js?v=202612261248';
 import * as THREE from './three.module.min.js';
-import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612261232';
-import {makeForge} from './realm-forge.js?v=202612261232';
-import {signPost} from './realm-village.js?v=202612261232';
-import {readRooms} from './realm-rooms.js?v=202612261232';
-import {makeCook} from './realm-cook.js?v=202612261232';
-import {makeDig} from './realm-dig.js?v=202612261232';
-import {makeMateWork} from './realm-matework.js?v=202612261232';
+import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612261248';
+import {makeForge} from './realm-forge.js?v=202612261248';
+import {signPost} from './realm-village.js?v=202612261248';
+import {readRooms} from './realm-rooms.js?v=202612261248';
+import {makeCook} from './realm-cook.js?v=202612261248';
+import {makeDig} from './realm-dig.js?v=202612261248';
+import {makeMateWork} from './realm-matework.js?v=202612261248';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),UP=V(0,1,0);
 export const TALL=1.65;            // how tall the student stands
 const BACK=30*60*1000;             // how long things stay cut down

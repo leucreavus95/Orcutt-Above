@@ -7,8 +7,9 @@
    here; the rules and the saves are in realm-mere.js, the dark itself
    in realm-dark.js.
    ================================================================ */
-import {darkOf,hushModel} from './realm-dark.js?v=202612261232';
+import {darkOf,hushModel} from './realm-dark.js?v=202612261248';
 const T=2,N=8;
+const LOOKAT=[.3,2.6];   // on an upright phone the camera looks this far right of and below the middle of the big page, so that the buttons and the message lie beside it
 const LAY={in:[0,0,'soft',4.3,3.5,5],hush:[0,19,'hall'],guard:[0,39,'six',4.4],ink:[-21,39,'page'],chest:[-21,19,'round',3.6,3.6],red:[21,0,'round',4.3,3.9],fire:[42,-1,'clover'],
   blue:[43,19,'soft',4.5,4.3,4.4],green:[21,19,'flower'],cut:[21,39,'cloud'],store:[64,20,'round',4.6,3.8],gate:[43,39,'six',4.4],warden:[43,59,'flower'],nook:[21,50,'round',3.1,2.5],under:[64,33,'round',3,2.7]};
 const NICHES=[['guard',Math.PI/2-.2,3.6],['red',-Math.PI/2+.5,3.4],['green',Math.PI+.4,4.4],['store',.3,4.1],['in',Math.PI-.5,3.6],['blue',.6,4],['gate',0,3.9]];
@@ -99,7 +100,7 @@ export const NIGHT={X0:5000,real:{door:'maze-d-askdoor',wide:1.1,tablet:'maze-d-
       sync(s){for(const k in BOWL)Z.fires[k].visible=lit(k);Z.hearth.visible=s.page>1;look();if(Z.pageWas!==s.page){Z.pageWas=s.page;blocks();P.on=false;P.at=null;P.seen.clear();P.next=null;P.n=0}paint();for(const n in Z)if(/^sh\d|^odd$/.test(n)&&Z[n])Z[n].visible=!s.crack},
       hud(s,box){const line=t=>{const q=document.createElement('p');q.textContent=t;box.appendChild(q)};if(s.page>1&&!s.open)line('Flames out there: '+((s.c?1:0)+[1,2,4,8].filter(b=>s.lit&b).length)+' of 2');if(s.c)line('You carry a flame')},
       enter(){H.mad=0;H.t=0;air=false;P.on=false;P.at=null;P.seen.clear();const s=st();if(s.c)act('back');paint()},
-      board:(k,s)=>k==='ink'&&s.page<2,far:()=>innerWidth<innerHeight&&Z.room==='ink'&&st().page<2?6:0,
+      board:(k,s)=>k==='ink'&&s.page<2,aim(){if(innerWidth>=innerHeight||Z.room!=='ink'||st().page>1)return null;const[a,b]=mid(Z.M.rooms.ink);return[a+LOOKAT[0],b+LOOKAT[1],12.5]},
       into(k,s){K.hud();if(k==='hush'&&!s.calm)say('A sign: QUIET. Walk slowly, and mind the floor.',3200);if(k==='ink'&&s.page<2)say('A page as big as a room. The ring is where the pen goes down, the star is where it lifts.',4200)},
       step(dt,now,k,s,quiet,p){
         // the silent hall
