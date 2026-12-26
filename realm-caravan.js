@@ -18,15 +18,21 @@ import {ROUTES} from './realm-routes.js?v=0';
 const STEP=1.35,REST=6,LONG=200,BODY=84,LIVE=62,TRIPS=3;   // metres a second, seconds in a town; on ways longer than LONG metres there are three lanes, else two; where they get a body, and where it moves; on every so many trips a bandit waits
 const LOOM=1,GAP=1.24,DART=.28,BACK=.17,STICK=.35,FIRST=1.1,BLOW=1.5,BLOWS=30,LIFE=FIRST+(BLOWS-1)*BLOW;   // seconds for the bandit to come out of hiding; how far apart they fight; how far the bandit darts in for a blow, and how far the stick knocks him back; when in each beat the stick lands; when the first blow lands and how often, and how many the traveler can take
 const THANKS=4,LIES=180,FALL=.9,DROP=.3,LEFT=7,FIGHT=15*60;   // seconds: they get their breath back; how long the pack lies there; the fall, and when in it the pack slips off the back; when the body is gone; how long somebody's fight holds everything
+const LANE=.5,SIGHT=5.5,WIDE=1.3,APART=8,AFTER=240,TRIES=6,ENDS=3;   // metres: how far right of the middle they walk, from how far off they go round a monster or an attack, and how wide; two attacks closer together than APART are at least AFTER seconds apart; how many places are tried for that; over how many metres they turn off to their place in a town
 const ease=x=>x*x*(3-2*x),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,k)=>a+(b-a)*k;
 export function makeCaravan(A){
   const{me,people:P,kit}=A,near=new Map(),mod=(n,m)=>((n%m)+m)%m;let scan=0;
   // the ways, and who walks them: each town gives half of the people of every way that begins or ends there
   const given={},ways=ROUTES.map((R,r)=>{const p=[];let len=0;for(let i=0;i<R.way.length;i+=2)p.push([R.way[i],R.way[i+1]]);for(let i=1;i<p.length;i++)len+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);
     const lanes=len>LONG?3:2,looks=[];for(const t of[R.from,R.to]){const L=(A.looks[t]||[]).slice(8),n=given[t]||0;for(let i=0;i<lanes;i++)looks.push(L.length?L[(n+i)%L.length].look:null);given[t]=n+lanes}
-    return{r,p,back:p.slice().reverse(),len,lanes,looks,slot:len/STEP+REST,spots:R.spots}});
+    return{r,p,back:p.slice().reverse(),len,lanes,looks,slot:len/STEP+REST,spots:R.spots,wait:R.wait}});
   // the g-th person of lane l on the way W: the trips they make, and where on the last one the bandit waits (d metres from where that trip starts)
-  const lap=(W,l)=>l*2*W.slot/W.lanes+dice('lane',W.r,l)*20,person=(W,l,g)=>{const first=g*TRIPS,last=first+TRIPS-1,s=W.spots[dice('bandit',W.r,l,g)*W.spots.length|0];return{key:W.r+''+l+'-'+g,W,l,first,last,look:W.looks[l*2+mod(g,2)]||W.looks[0],d:s==null?-1:mod(last,2)?W.len-s:s}};
+  const lap=(W,l)=>l*2*W.slot/W.lanes+dice('lane',W.r,l)*20,known=new Map();
+  // Everyone would find the same place again and again, and the packs would lie on top of each other. So whoever comes later in this order looks for another place, or walks on in peace
+  const person=(W,l,g)=>{const key=W.r+''+l+'-'+g;let q=known.get(key);if(q)return q;const first=g*TRIPS,last=first+TRIPS-1;known.set(key,q={key,W,l,first,last,look:W.looks[l*2+mod(g,2)]||W.looks[0],d:-1,t:0,x:0,z:0});
+    for(let i=0;i<TRIES&&W.spots.length;i++){const s=W.spots[dice(...(i?['bandit',W.r,l,g,i]:['bandit',W.r,l,g]))*W.spots.length|0],d=mod(last,2)?W.len-s:s,p=P.along(W.p,s),t=last*W.slot+lap(W,l)+d/STEP;if(crowded(W,l,p,t))continue;q.d=d;q.t=t;q.x=p.x;q.z=p.z;break}
+    return q};
+  const crowded=(W,l,p,t)=>{for(const V of ways){if(V.r>W.r)break;for(let m=0;m<(V.r<W.r?V.lanes:l);m++){const g=Math.floor((t-lap(V,m))/V.slot/TRIPS);for(let k=g-1;k<=g+1;k++){const o=person(V,m,k);if(o.d>=0&&Math.abs(o.t-t)<AFTER&&(o.x-p.x)**2+(o.z-p.z)**2<APART*APART)return true}}}return false};
   const trip=(W,l,t)=>Math.floor((t-lap(W,l))/W.slot),begins=(q,n)=>n*q.W.slot+lap(q.W,q.l);
   // how the shared book (realm-travelers.js) changes it. In seconds
   const rec=(q,t)=>{const R=A.door&&A.door.of(q.key);if(!R)return null;const on=R.by&&t-R.f/1000<FIGHT;return{by:on?R.by:'',mine:on&&R.mine,held:(R.held||0)/1000+(R.by?Math.min(FIGHT,Math.max(0,t-R.f/1000)):0),won:R.won?R.won/1000:0,got:R.got?R.got/1000:0}};
@@ -46,7 +52,7 @@ export function makeCaravan(A){
 
   /* ---------- who is near ---------- */
   const T0={};
-  function look(t){const seen=new Set();for(const W of ways)for(let l=0;l<W.lanes;l++){const g=Math.floor(trip(W,l,t)/TRIPS);
+  function look(t){if(known.size>3000)known.clear();const seen=new Set();for(const W of ways)for(let l=0;l<W.lanes;l++){const g=Math.floor(trip(W,l,t)/TRIPS);
       // the next one waits in the town from the time the last one was attacked; and whoever was helped comes late
       for(let k=g+1;k>g-6;k--){const q=person(W,l,k);if(k>g){const p=person(W,l,g);if(t<begins(p,p.last)+p.d/STEP)continue}else if(k<g-1&&!(A.door&&A.door.of(q.key)))continue;
         const S=state(q,t,T0);if(!S.st)continue;const p=P.along(S.way,S.d),d=far2(p.x,p.z);if(d>BODY*BODY)continue;seen.add(q.key);if(near.has(q.key))continue;
@@ -88,18 +94,31 @@ export function makeCaravan(A){
     const b=w.bag,k=clamp((S.q-DROP)/.42,0,1),o=w.from;b.g.visible=true;b.ring.visible=S.q>1.4;b.g.position.set(b.x,P.flat(b.g,b.x,b.z),b.z);if(o&&k<1){b.g.position.lerpVectors(o,b.g.position,k).y=lerp(o.y,P.flat(b.g,b.x,b.z),k*k);const e=.2*Math.sin(k*Math.PI)*Math.sign(Math.sin(b.a-w.rot));b.g.position.x+=Math.cos(w.rot)*e;b.g.position.z-=Math.sin(w.rot)*e;b.g.rotation.y=w.rot+(b.a-w.rot)*k}else b.g.rotation.y=b.a;b.ring.position.set(b.x,A.ground(b.x,b.z)+.08,b.z);b.ring.scale.setScalar(1+.06*Math.sin(now*.004))}
 
   /* ---------- each frame ---------- */
+  // where they walk beside the middle of the way: on its right side, so whoever comes the other way gets past, and around monsters, attacks and packs. In metres to the right
+  let N=0;const OX=[],OZ=[],OR=[],mark=(x,z,r,p)=>{const a=x-p.x,b=z-p.z;if(a*a+b*b<(SIGHT+1)**2){OX[N]=x;OZ[N]=z;OR[N++]=r}};
+  function aside(w,p){const S=w.S,rx=-Math.cos(p.rot),rz=Math.sin(p.rot),fits=(x,z,e,r)=>A.room(x+rx*e,z+rz*e,r);let c=0;for(const e of[LANE,LANE/2])if(fits(p.x,p.z,e,.33)){c=e;break}
+    c*=clamp(Math.min(S.d,w.q.W.len-S.d)/ENDS,0,1);if(w.q.d>=0&&S.n===w.q.last)c*=clamp(Math.abs(w.q.d-S.d)/4,0,1);
+    N=0;for(const m of A.beasts())if(m.g.visible)mark(m.x,m.z,WIDE,p);
+    for(const o of near.values()){if(o===w)continue;if(o.S.foe>.3||o.S.st==='thanks'){mark(o.x,o.z,1,p);if(o.foe&&o.S.foe>.3)mark(o.foe.x,o.foe.z,1.1,p)}else if(o.S.st==='dead'&&!o.gone)mark(o.x,o.z,1,p);if(o.bag&&o.S.st==='dead'&&o.S.pack)mark(o.bag.x,o.bag.z,.8,p)}
+    // round everything on one side, the side it was begun on. Past the first one the next may be in the way: so again, until nothing is
+    const round=s=>{let to=c,most=0;for(let n=0;n<3;n++){let more=false;for(let i=0;i<N;i++){const dx=OX[i]-p.x,dz=OZ[i]-p.z,a=dx*Math.sin(p.rot)+dz*Math.cos(p.rot),l=dx*rx+dz*rz,r=OR[i];if(a<-1.6||a>SIGHT||Math.abs(to-l)>=r-.01)continue;
+        if(!fits(p.x+dx-rx*l,p.z+dz-rz*l,l+s*r,.3))return null;const k=ease(clamp((SIGHT-Math.abs(a))/(SIGHT-2),0,1)),e=to+(l+s*r-to)*k;most=1;if((e-to)*s>.01){to=e;more=true}}if(!more)break}return most?to:c};
+    const right=round(1);if(right===c){w.past=0;return c}const left=round(-1);let s=w.past||(right===null||left!==null&&c-left<right-c?-1:1);if((s>0?right:left)===null)s=-s;const to=s>0?right:left;if(to===null)return c;w.past=s;return fits(p.x,p.z,to,.3)?to:c}
   function walk(w,p,dt,go){const S=A.students(),ox0=w.sx,oz0=w.sz;let ox=0,oz=0;
-    if(w.g&&go)for(const q of A.others(w)){if(q===w)continue;const ex=p.x-q.x,ez=p.z-q.z,e=ex*ex+ez*ez;if(e>.9025)continue;const l=Math.sqrt(e),h=.95-l,a=l<.02?w.i*2+1:Math.atan2(ex,ez);ox+=Math.sin(a)*h;oz+=Math.cos(a)*h}
-    if((ox||oz)&&!A.room(p.x+ox,p.z+oz,.33))ox=oz=0;
-    if(go){const[a,b]=around(w,p.x,p.z,p.rot,S,A.room);w.ax=a;w.az=b}ox+=w.ax;oz+=w.az;const e=Math.min(1,dt*3);w.sx=ox0+(ox-ox0)*e;w.sz=oz0+(oz-oz0)*e;
+    if(go){const e=aside(w,p);ox-=Math.cos(p.rot)*e;oz+=Math.sin(p.rot)*e}const bx=ox,bz=oz;
+    if(w.g&&go)for(const q of A.others(w)){if(q===w)continue;const ex=w.x-q.x,ez=w.z-q.z,e=ex*ex+ez*ez;if(e>1.44)continue;const l=Math.sqrt(e),h=1.2-l,a=l<.02?w.i*2+1:Math.atan2(ex,ez);ox+=Math.sin(a)*h;oz+=Math.cos(a)*h}
+    if((ox!==bx||oz!==bz)&&!A.room(p.x+ox,p.z+oz,.33)){ox=bx;oz=bz}
+    if(go){const[a,b]=around(w,p.x,p.z,p.rot,S,A.room);w.ax=a;w.az=b}ox+=w.ax;oz+=w.az;const e=w.placed?Math.min(1,dt*3):1;w.sx=ox0+(ox-ox0)*e;w.sz=oz0+(oz-oz0)*e;
     const x0=w.x,z0=w.z,free=!w.placed||!w.g,[nx,nz,met]=free?[p.x+w.sx,p.z+w.sz,false]:pass(w,p.x+w.sx,p.z+w.sz,S,A.room,dt),dx=nx-x0,dz=nz-z0,l=Math.hypot(dx,dz);w.x=nx;w.z=nz;if(free)w.shut=false;
     const v=l/Math.max(dt,.001);w.speed+=((v>3?0:v)-w.speed)*Math.min(1,dt*10);if(w.speed<.04)w.speed=0;
-    if(!w.placed){w.rot=p.rot;w.spin=0;w.placed=true;w.speed=0}else turnTo(w,(met||!go)&&v>.4?Math.atan2(dx,dz):p.rot,5,dt)}
+    if(!w.placed){w.rot=p.rot;w.spin=0;w.placed=true;w.speed=0}else turnTo(w,v>.4?Math.atan2(dx,dz):p.rot,5,dt)}
+  // in a town each of them has a place of their own to wait (R.wait), and turns off to it over the last steps
+  function town(w,p){const W=w.q.W,S=w.S,d=S.d,far=d>W.len/2,k=1-clamp((far?W.len-d:d)/ENDS,0,1);if(!k||!W.wait)return;const e=W.wait[far===(S.way===W.p)?1:0][w.q.l*2+mod(w.q.first/TRIPS,2)],s=ease(k),end=far?S.way[S.way.length-1]:S.way[0];p.x+=(e[0]-end[0])*s;p.z+=(e[1]-end[1])*s}
   function step(w,dt,now,t){const late=t-w.at;w.at=late>30||late<-5?t:Math.min(t,w.at+(w.shut?0:dt*(late>dt*1.5?1.35:1)));if(w.at===t&&late>30)w.placed=false;
     // in a fight nobody walks, so there is nothing to catch up with: the health is the same on every screen at once
     if(late>.3&&w.S.foe&&w.at<t){const d=w.S.d;if(state(w.q,t,w.S).d===d)w.at=t}
     const S=state(w.q,w.at,w.S),was=w.was;w.was=S.st;if(!S.st){if(w.bag)w.bag.g.visible=w.bag.ring.visible=false;drop(w);return}
-    const p=P.along(S.way,S.d),fight=S.st==='fight'||S.st==='held',down=S.st==='dead';if(!(down&&w.placed&&was==='dead'))walk(w,p,dt,S.st==='walk');
+    const p=P.along(S.way,S.d);if(S.st==='walk'||S.st==='rest'||S.st==='wait')town(w,p);const fight=S.st==='fight'||S.st==='held',down=S.st==='dead';if(!(down&&w.placed&&was==='dead'))walk(w,p,dt,S.st==='walk');
     const dm=Math.sqrt(far2(w.x,w.z)),hid=!!A.locked(w.x,w.z);P.body(w);const o=w.o;
     w.g.visible=!hid&&!w.gone;w.g.position.set(w.x,A.ground(w.x,w.z),w.z);o.speed=down||fight||S.st==='thanks'?0:w.speed;o.fixed=true;if(!w.pack&&!down)w.pack=P.goods('road');
     // their stick against the bandit, half a beat after each of the bandit's blows. Short of breath after it
@@ -136,6 +155,10 @@ export function makeCaravan(A){
     use(){if(!A.door)return null;for(const w of near.values()){const S=w.S;if(!w.g)continue;
         if(S.st==='fight'&&w.g.visible&&S.foe>=1&&Math.min(far2(w.x,w.z),far2(w.foe.x,w.foe.z))<5.5*5.5)return['Help the traveler',()=>{const r=A.door.help(w.key,{reg:A.land(w.x,w.z),lv:A.level(w.x,w.z),x:w.foe.x,z:w.foe.z});if(r&&r.ok)A.freeze();return r&&!r.ok?r:null}];
         if(S.st==='dead'&&S.pack&&w.bag&&S.q>1.2&&far2(w.bag.x,w.bag.z)<2.5*2.5)return['Take the pack',()=>A.door.take(w.key,{r:A.land(w.x,w.z),lv:A.level(w.x,w.z)})]}return null},
+    // the student is beside an attack or a pack: the monsters around leave them alone
+    get safe(){for(const w of near.values()){const s=w.S.st;if((s==='fight'||s==='held'||s==='thanks')&&far2(w.x,w.z)<81||s==='dead'&&w.S.pack&&w.bag&&far2(w.bag.x,w.bag.z)<25)return true}return false},
+    // does anybody stand or walk so close to (x,z) that a monster at (u,v), going there, would walk into them
+    inWay(x,z,u,v){const hit=(q,r=1.44)=>{const n=(q.x-x)**2+(q.z-z)**2;return n<r&&n<(q.x-u)**2+(q.z-v)**2};for(const w of near.values()){if(!w.g||!w.placed)continue;if(w.g.visible&&!w.gone&&hit(w)||w.foe&&w.foe.g.visible&&hit(w.foe)||w.bag&&w.bag.g.visible&&hit(w.bag,.64))return true}return false},
     // attacks not far away, for the small map
     alarms(){const L=[];for(const w of near.values())if((w.S.st==='fight'||w.S.st==='held')&&w.g&&w.g.visible)L.push(w);return L},
     step(dt,{away,hide,weak}){const t=A.now(),now=performance.now();if((scan-=dt)<0||away!==this.away){scan=.5;this.away=away;if(away)for(const w of[...near.values()])drop(w);else look(t)}

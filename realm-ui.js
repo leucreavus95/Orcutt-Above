@@ -713,6 +713,8 @@ const REALM_TCHANGE={
 .rl3d-frame{width:100%;height:100%;border:0;display:block}
 /* walking on an upright phone: messages stand under the quest box and never catch the finger on the walking circle */
 @media(max-width:600px) and (min-height:501px){body:has(.rl3d-frame):not(:has(.modal,.rlm-win,.rlb)) .toast{top:196px;bottom:auto;left:12px;right:72px;max-width:none;width:fit-content;font-size:14px;line-height:1.35}body:has(.rl3d-frame) .toast:not(:has(button)){pointer-events:none}}
+/* sideways: below the buttons at the top, or it lies over the world's own message at the bottom */
+@media(max-height:480px){body:has(.rl3d-frame):not(:has(.modal,.rlm-win,.rlb)) .toast:not(:has(button)){top:52px;bottom:auto;right:12px;max-width:min(330px,42vw);font-size:13px;line-height:1.3;padding:7px 12px;pointer-events:none}}
 .rl3d-panel{position:absolute;right:12px;top:12px;width:min(340px,calc(100% - 24px));max-height:calc(100% - 24px);display:flex;flex-direction:column;gap:8px;pointer-events:none}
 .rl3d-panel>*{pointer-events:auto}
 .rl3d-panel .rl-npanel{position:static;width:auto;max-height:none;overflow:auto}
