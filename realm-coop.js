@@ -141,7 +141,7 @@ function rlCoGot(m){const L=RLCO.lob;
   if(m.s==='none')return rlCoEnd(c,{end:'lost'});
   const g=c.pals.find(q=>q.id===m.id);
   if(m.s==='gap'){if(g){const b=rlUI().b;g.away=!!m.on;g.back=performance.now()+CO.place*1000;if(!b.math&&b.phase!=='pick'&&!b.res)rlbPanel()}return}
-  if(m.s==='hit'){c.heard=m.r;const q=rlUI().b.math;if(q&&!q.done)rlbAnswer(null)}   // the round is over: a question that is still open came too late
+  if(m.s==='hit'){c.heard=m.r;if(m.end)c.fin=m;const q=rlUI().b.math;if(q&&!q.done)rlbAnswer(null)}   // the round is over: a question that is still open came too late
   if(m.s==='did'){c.did.add(m.id);if(g)g.no=m.no;rlCoMark();return rlCoNote()}
   if(m.s==='who'){if(g){rlCoClock(g);g.lost=m.w||0;rlCoMark()}c.who[m.id]=m.u;return rlCoSwap(m.id,m.u)}
   if(m.s==='q'){if(g){rlCoClock(g,true);if(m.b!=null){g.bk=m.b;rlCoMark()}}if(m.i!=null){c.call=c.call||{id:m.id,i:m.i};if(m.id===c.me)c.bad=!!m.g;const b=rlUI().b;if(b.phase==='pick'||b.math&&m.g&&m.id===c.me)rlbPanel()}return}
