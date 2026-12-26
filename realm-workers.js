@@ -97,7 +97,7 @@ export function makeWorkers(A){
   /* ---------- bodies ---------- */
   function body(w){if(w.g)return;w.g=folk.person(w.look);w.o=folk.of(w.g);w.o.close=11;w.o.live=LIVE;w.g.scale.setScalar(1);w.g.position.set(w.x,A.ground(w.x,w.z),w.z);w.g.rotation.y=w.rot;A.scene.add(w.g);w.w=0;w.grip=0;
     // the working moves go over the clip, like the student's
-    w.o.emo={before(){if(!w.R)w.R=kit.rig(w.o.turn,kit.TALL);w.R.before()},step(dt){const r=w.R;r.after();w.w+=((w.move?1:0)-w.w)*Math.min(1,dt*9);if(w.move)w.last=w.move;if(w.w>.02&&w.last)r.pose(w.last.s,w.w,w.last.tool&&tool(w),w.last.give||0);if(w.tool)w.tool.visible=!!(w.last&&w.last.tool&&w.w>.4&&w.g.visible);if(w.job==='road')onBack(w);else inFront(w,dt)}}}
+    w.o.emo={before(){if(!w.R)w.R=kit.rig(w.o.turn,kit.TALL);w.R.before()},step(dt){const r=w.R;r.after();w.w+=((w.move?1:0)-w.w)*Math.min(1,dt*9);if(w.move)w.last=w.move;if(w.w>.02&&w.last)r.pose(w.last.s,w.w,w.last.tool&&tool(w),w.last.give||0);if(w.tool)w.tool.visible=!!(w.last&&w.last.tool&&w.w>(w.job==='road'?.8:.4)&&w.g.visible);if(w.job==='road')onBack(w);else inFront(w,dt)}}}
   function tool(w){if(!w.tool){w.tool=w.job==='road'?staff():kit.tools[w.job].clone();A.scene.add(w.tool)}return w.tool}
   // a traveler's walking stick, held like the pickaxe, when they have to defend themselves. In body heights
   let stick=null;function staff(){if(!stick){const L=(c,o)=>new THREE.MeshLambertMaterial({color:c,...o});stick=new THREE.Group();for(const[r0,r1,l,z,c]of[[.0135,.0115,.84,.16,'#7d5a34'],[.0165,.0165,.035,.56,'#4a4f57'],[.0155,.0155,.09,.09,'#5a3a22']]){const m=new THREE.Mesh(new THREE.CylinderGeometry(r0,r1,l,10).rotateX(Math.PI/2),L(c));m.position.z=z;m.castShadow=true;stick.add(m)}}return stick.clone()}
