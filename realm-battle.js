@@ -316,9 +316,11 @@ async function rlbPlay(ev){
     else if(e.k==='det'){rlbFloat(e.u,'Detonate!','crit');const p=rlbPt(e.u);if(p&&!own){vfxBurst(p.x,p.y,'fox',40,1.6);vfxP({x:p.x,y:p.y,life:.45,s:10,grow:320,c:'#ffb347',shape:'shock'})}rlbShake(true);await rlbDelay(260)}
     else if(e.k==='cleanse'||e.k==='strip'){rlbFloat(e.u,e.k==='cleanse'?'Cleansed':'Buffs removed',e.k==='cleanse'?'buff':'debuff');const p=rlbPt(e.u);if(p)vfxAura(p.x,p.y,e.k==='cleanse'?'#ffffff':'#ff4d6d',e.k==='cleanse');rlbSync();await rlbDelay(130)}
     else if(e.k==='wave'){await rlbDelay(520);const f=document.getElementById('rlb-floats');if(f){const w=document.createElement('div');w.className='rlb-banner';w.textContent=`Wave ${e.n+1}`;f.appendChild(w);setTimeout(()=>w.remove(),1300)}rlbBuild(1);await rlbReady;await rlbDelay(800)}
+    // a champion who fell last is seen sinking to his knees until his head has dropped, before the result covers him
+    else if(e.k==='end'&&e.r!=='win'){const q=ev.slice(0,at).reverse().find(x=>x.k==='die'),u=q&&B.find(q.u);if(u&&u.kind==='hero')await rlbDelay(1200)}
     else if(e.k==='end'&&e.r==='win'){const st=document.getElementById('rlb-stage');if(st){const S=st.getBoundingClientRect();for(let i=0;i<70;i++)vfxP({x:vR(0,S.width),y:-10,vx:vR(-40,40),vy:vR(120,260),life:vR(1.4,2.4),s:vR(4,7),c:rlRand(['#ffd60a','#38d39f','#4aa8ff','#ff7eb6','#fff']),shape:'sq',vr:vR(-8,8),glow:false})}
       // the monster who fell last is seen falling before the result covers him; a captain, a guardian or a boss lies there a moment longer
-      const q=ev.slice(0,at).reverse().find(x=>x.k==='die'),u=q&&B.find(q.u);if(u&&u.side&&u.kind!=='hero')await rlbDelay(u.boss||u.elite?1100:900)}
+      const q=ev.slice(0,at).reverse().find(x=>x.k==='die'),u=q&&B.find(q.u);if(u&&u.side)await rlbDelay(u.kind==='hero'?1200:u.boss||u.elite?1100:900)}
     else if(e.k==='fxgone')rlbSync();
   }
   b.owed=null;rlbHush();rlbSync();
@@ -393,6 +395,8 @@ html:has(#rlb){overflow:hidden}
 .rlb-u.stunned .rlb-spr::after{content:"✦ ✦ ✦";position:absolute;left:0;right:0;top:-2%;text-align:center;color:#ffd60a;font-size:14px;letter-spacing:4px;animation:rlSpin 1.2s linear infinite;text-shadow:0 0 6px #ffd60a}
 .rlb-u.dead .rlb-spr{opacity:0;transform:translateY(8%) scale(.9);filter:grayscale(1) brightness(.4);animation:none!important;transition:opacity .7s .1s,transform .7s,filter .4s}
 .rlb-u.dead .rlb-tag,.rlb-u.dead .rlb-shadow{opacity:0;transition:opacity .4s}
+.rlb-u.knees.dead .rlb-spr{transition:opacity calc(.6s*var(--dn,1)) calc(1.5s*var(--dn,1)),transform calc(.6s*var(--dn,1)) calc(1.5s*var(--dn,1)),filter calc(.5s*var(--dn,1)) calc(1.4s*var(--dn,1))}
+.rlb-u.knees.dead .rlb-shadow{transition:opacity calc(.5s*var(--dn,1)) calc(1.5s*var(--dn,1))}
 .rlb-u.dead.targetable .rlb-spr{opacity:.45;filter:grayscale(1) brightness(.8)}.rlb-u.dead.targetable{cursor:pointer}
 .rlb-cam.shake{animation:rlShake .3s}.rlb-cam.shake2{animation:rlShake2 .42s}
 @keyframes rlShake{20%{transform:translate(-5px,3px)}40%{transform:translate(5px,-3px)}60%{transform:translate(-3px,2px)}80%{transform:translate(2px,-1px)}}

@@ -3,7 +3,7 @@ import {T,V,rnd,dot,sprite,canvasTex,onFloor,FLOOR,EO,sstep,at} from '../live-fx
 export const GLOW=0xffc46a;
 // one line per skill: its clip and the moments when something happens, in seconds of the clip. at: it needs a target, team: it reaches her whole side as well,
 // run: she goes there (reach: how close, go: the last bit during the blow, along path; own: from `out` on she makes her own way home)
-export const SKILLS=[{clip:'swing',beats:[.33,.45],at:1,team:1,out:.98,run:{reach:1.42,go:.30,path:t=>sstep(t,.16,.42),own:1}},{clip:'rally',beats:[.62,.96]},{clip:'dawn',beats:[.46,1.22]},{clip:'down',beats:[.56,.80]}];
+export const SKILLS=[{clip:'swing',beats:[.33,.45],at:1,team:1,out:.98,run:{reach:1.42,go:.30,path:t=>sstep(t,.16,.42),own:1}},{clip:'rally',beats:[.62,.96]},{clip:'dawn',beats:[.46,1.22]},{clip:'down',beats:[.62,.68]}];
 const K=[1.5,1.53,1.73];   // how large she is at each stage
 const T_DUST=Object.assign(dot([[0,'rgba(196,184,150,.5)'],[.55,'rgba(172,160,126,.2)'],[1,'rgba(150,140,110,0)']]),{dust:1}),T_WARM=dot([[0,'rgba(255,236,190,.9)'],[.3,'rgba(255,196,104,.42)'],[.65,'rgba(255,150,60,.12)'],[1,'rgba(255,130,40,0)']]),T_SPARK=dot([[0,'rgba(255,255,255,1)'],[.25,'rgba(255,255,255,.7)'],[.6,'rgba(255,255,255,.2)'],[1,'rgba(255,255,255,0)']]);
 // one lick of candle flame: a drop with a pointed tip, pale inside and amber outside
@@ -42,7 +42,7 @@ export default E=>{const{MATES,TG,stage,add,later,tipAt,butt,hitFoe,shake,halo,o
   let glowIs=1,glowTo=1;
   function onUse(c){const q=sprite(T_WARM);let on1=0;glowTo=c==='down'?1:1.2;add(q,(f,dt)=>{const live=on(c);if(live)on1=1;const k=Math.min(1,f.t*4);if(on1&&!live)glowTo=0;glowIs+=(glowTo-glowIs)*Math.min(1,dt*7);q.position.copy(lamp());q.scale.setScalar(.85*(.75+.25*glowIs)*K[stage-1]/1.5);q.material.opacity=Math.min(1,(.42+.03*Math.sin(f.t*7)+.02*Math.sin(f.t*17))*glowIs)*k;return f.t<9&&!(on1&&!live&&glowIs<.03)})}
   function beat(k,n){const c0=here().p.setY(0);
-    if(k==='down'){if(n===0){dust(butt().setY(0),4,.26,.4);shake(.03);glowTo=.25;sparks(lamp,10,{speed:1.2})}else{dust(c0,9,.36,.8);shake(.05)}return}
+    if(k==='down'){if(n===1){dust(tipAt(-.24*K[stage-1]).setY(0),4,.26,.4);shake(.03);glowTo=.25;sparks(lamp,10,{speed:1.2})}else{dust(c0,9,.36,.8);shake(.05)}return}
     const F=TG();
     if(k==='swing'&&n===0){trail(.32);glowTo=1.7;dust(c0,6,.32,.6)}
     if(k==='swing'&&n===1){const d=way(F),yaw=Math.atan2(-d.z,d.x),p=F.at(.82).addScaledVector(d,-.26-F.w);halo(p,1.0,.26,0xffd48a);sparks(p,22,{dir:yaw,fan:2.6,speed:2.6,up:1.2});dust(F.at(0).setY(0).addScaledVector(d,-.1-F.w),5,.3,.6);hitFoe();shake(.13);glowTo=1;

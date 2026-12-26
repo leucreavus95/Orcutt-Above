@@ -7,9 +7,9 @@ import {shelf} from './shelf.js';
 import {clone as skelClone} from '../three-skel.js';
 import {decoder} from './brontos3d.js';
 
-const BASE=new URL('..',import.meta.url).href,VER='?2';   // raise it (and NEW in realm-fig3d.js) when a model file changes
+const BASE=new URL('..',import.meta.url).href,VER='?3';   // raise it (and NEW in realm-fig3d.js) when a model file changes
 // the moment each skill lands (seconds into the move) and where the move is over. In Brine Snap that is when the water jaws open: his claw shuts .1 later
-export const BRAKK={slash:{beat:.40,end:1.15},bolt:{beat:.36,end:1.25},ward:{beat:1.36,end:2.15},hit:{end:.85},down:{end:2.2},ride:{end:1.86}};   // ride: his way home in a bubble (brkHome, realm-arenafx.js)
+export const BRAKK={slash:{beat:.40,end:1.15},bolt:{beat:.36,end:1.25},ward:{beat:1.36,end:2.15},hit:{end:.85},down:{end:2.6,knees:1},thrown:{end:2.2},ride:{end:1.86}};   // ride: his way home in a bubble (brkHome, realm-arenafx.js)
 const CLIP={slash:'guard',bolt:'snap',ward:'lunge'};
 // the tip of the giant claw on each stage, in the model's own rest pose
 const TOP=[[.184,.996,.31],[.192,1,.32],[.142,1,.292]];

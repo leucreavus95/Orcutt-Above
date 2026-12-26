@@ -3,7 +3,7 @@ import {T,V,rnd,dot,sprite,EO,clamp} from '../live-fx.js';
 export const GLOW=0x8fe6de;
 // one line per skill: its clip and the moments when something happens, in seconds of the clip. at: it needs a target, others: whoever else it hurts counts too,
 // team: it also helps his team, land: which blow makes the battle go on (the first), run: he runs there (reach: how close, go: the last bit during the blow, along path; own: from `out` on he makes his own way home)
-export const SKILLS=[{clip:'thrust',beats:[.06,.58],at:1,out:1.0,run:{reach:1.30,go:.42,own:1,path:t=>{const u=clamp(t/.58,0,1);return u<.4?.55*(1-(1-u/.4)**2):u<.8?.55:.55+.45*((u-.8)/.2)}}},{clip:'wave',beats:[.3,.56,1.84,2.12],at:1},{clip:'ward',beats:[.40,.60,1.0]},{clip:'down',beats:[.84]}];
+export const SKILLS=[{clip:'thrust',beats:[.06,.58],at:1,out:1.0,run:{reach:1.30,go:.42,own:1,path:t=>{const u=clamp(t/.58,0,1);return u<.4?.55*(1-(1-u/.4)**2):u<.8?.55:.55+.45*((u-.8)/.2)}}},{clip:'wave',beats:[.3,.56,1.84,2.12],at:1},{clip:'ward',beats:[.40,.60,1.0]},{clip:'down',beats:[.62]}];
 // one look for all his water: deep teal below, clear aqua above, moving streaks, and white foam where the "foam" value is high
 const WATER=(o={})=>new T.ShaderMaterial({transparent:true,side:T.DoubleSide,depthWrite:o.solid!==false,uniforms:{t:{value:0},k:{value:1},see:{value:o.see??.9},cell:{value:o.cell??1}},
   vertexShader:'attribute float foam;attribute vec2 flow;varying float vF;varying vec2 vQ;varying vec3 vN,vE;void main(){vF=foam;vQ=flow;vec4 p=modelViewMatrix*vec4(position,1.);vN=normalMatrix*normal;vE=-p.xyz;gl_Position=projectionMatrix*p;}',
@@ -59,7 +59,7 @@ export default E=>{const{HOME,HOMEZ,ROWX,FOES,MATES,TG,way,add,later,tipAt,tipDi
   function current(){for(let i=0;i<3;i++){const m=sheetOf(70,4,WATER({see:.8,cell:1.4,solid:false})),ph=i*2.094;m.renderOrder=4;add(m,f=>{const k=f.t/1.25;m.position.set(HOME,0,HOMEZ);m.material.uniforms.t.value=f.t*2;m.material.uniforms.k.value=Math.min(1,k*6)*Math.min(1,(1-k)*3);
     put(m,(s,v,o)=>{const e=Math.min(1,k*1.7),an=ph+s*4.2+f.t*5.5,R=.98-.16*s*e,W=.10*Math.sin(Math.PI*Math.min(1,s*.95+.03))**.6;o[0]=Math.cos(an)*R;o[2]=Math.sin(an)*R;o[1]=.05+1.55*s*e+W*(v-.5)*2;if(o[1]<.012)o[1]=.012;o[3]=.35+.6*v;o[4]=s*3;o[5]=v},70,4);return k<1})}}
   function beat(k,n){const F=TG();
-    if(k==='down'){foam(V(HOME-.45,.05,HOMEZ),14,.35,1);shake(.07)}
+    if(k==='down'){foam(V(HOME+.08,.05,HOMEZ),14,.35,1);shake(.07)}
     if(k==='thrust'&&n===0)coil(.52);
     if(k==='thrust'&&n===1){const d=way(F),p=F.at(.62).addScaledVector(d,-.24),a=tipAt(-.10);a.y=p.y+.03;lance(a,d,2.5,.55);wetFlash(p,1.5,.16);halo(p,1.9,.22);drops(p,26,2.4,.8,.9);foam(p,12,.36,1.2);crown(F.at(0).setY(0),.42,.6,.65);wetRing(F.at(0),1.3,.6);
       later(.08,()=>{const q=F.at(.6).addScaledVector(d,.55);drops(q,22,2.8,.8,1.6);foam(q,10,.4,1.4)});later(.16,()=>crown(F.at(0).addScaledVector(d,1.5),.34,.5,.6));

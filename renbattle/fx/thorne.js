@@ -3,7 +3,7 @@ import {T,V,rnd,dot,sprite,EO,sstep,at} from '../live-fx.js';
 export const GLOW=0x7ff0d2;
 // one line per skill: its clip and the moments when something happens, in seconds of the clip. at: it needs a target,
 // run: he charges there with a gait of his own (loop; reach: how close, go: the last bit during the blow, along path; fly: the effects begin with the run; own: from `out` on he makes his own way home)
-export const SKILLS=[{clip:'gore',beats:[.13,.27],at:1,out:.70,run:{loop:'rush',fly:1,reach:1.50,go:.34,path:t=>sstep(t,0,.13)-.10*sstep(t,.55,.85),own:1}},{clip:'totem',beats:[.62,.86]},{clip:'tempest',beats:[.42,.78,1.24],at:1},{clip:'down',beats:[.95]}];
+export const SKILLS=[{clip:'gore',beats:[.13,.27],at:1,out:.70,run:{loop:'rush',fly:1,reach:1.50,go:.34,path:t=>sstep(t,0,.13)-.10*sstep(t,.55,.85),own:1}},{clip:'totem',beats:[.62,.86]},{clip:'tempest',beats:[.42,.78,1.24],at:1},{clip:'down',beats:[.62]}];
 const T_DUST=Object.assign(dot([[0,'rgba(188,176,146,.5)'],[.55,'rgba(166,154,124,.2)'],[1,'rgba(150,140,110,0)']]),{dust:1}),T_WISP=dot([[0,'rgba(200,255,240,.55)'],[.5,'rgba(120,236,208,.22)'],[1,'rgba(80,210,180,0)']]);
 // one leaf of his cloak: broad, pointed, folded along the rib, 1 long
 const GLEAF=(()=>{const N=8,p=[],x=[];for(let i=0;i<=N;i++){const u=i/N,w=.27*Math.sin(Math.PI*u**.75)*(1-.2*u),y=.15*Math.sin(u*3.1);for(const k of[-1,0,1])p.push(u-.5,y+(k?.35*w:0),k*w)}for(let i=0;i<N;i++)for(const k of[0,1]){const a=i*3+k;x.push(a,a+1,a+3,a+1,a+4,a+3)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(x);g.computeVertexNormals();return g})();
@@ -79,7 +79,7 @@ export default E=>{const{HOME,HOMEZ,FOES,MATES,ROWX,ROWZ,TG,stage,add,later,bone
     if(t>=1.90){bound=null;home()}}
   // ---- end of the way home
   function beat(k,n){const c0=here().p.setY(0);
-    if(k==='down'){const p=c0.clone().add(V(.35,0,0));dust(p,10,.4,.8);scatter(p.setY(.2),9,1.3,{up:1.3});shake(.06)}
+    if(k==='down'){const p=c0.clone().add(V(.1,0,0));dust(p,10,.4,.8);scatter(p.setY(.2),9,1.3,{up:1.3});shake(.06)}
     if(k==='gore'){const F=TG(),d=way(F),yaw=Math.atan2(-d.z,d.x),b=-F.w;
      if(n===0){const p=F.at(.72).addScaledVector(d,b-.25);ghost(brow().addScaledVector(d,.05),F.at(.78).addScaledVector(d,.75),{yaw,pitch0:-1.35,pitch1:-1.25,size:K*1.12,life:.40});scatter(p,9,2.0,{dir:yaw,fan:2.6,up:.8});dust(c0,5,.3,.5);F.flinch();shake(.10);}
      else{const p=F.at(.8).addScaledVector(d,b-.2);ghost(F.at(.62).addScaledVector(d,b-.12),F.at(1.0).addScaledVector(d,.22),{yaw,pitch0:-1.1,pitch1:-.1,size:K*1.0,life:.46});scatter(p,13,1.8,{dir:yaw,fan:3.4,up:1.7});puff(p,5,.5,{v:V(d.x*.6,.7,d.z*.6)});hitFoe();shake(.12);}}

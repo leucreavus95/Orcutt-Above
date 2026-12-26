@@ -85,7 +85,7 @@ async function learnRun(F,rest){let hip=F.hip;if(!hip)F.api.root.traverse(o=>{if
    Before a blow from close by, the attacker's own shape is laid against the shapes on the other side, and he stops where they would touch.
    skin: a few hundred points of a figure's surface. body: what others must not enter (a champion's hands and weapon don't count).
    trunk: what he must not push into others himself: everything but his arms, wings and tail */
-const TRUNK=/hips?$|pelvis|waist|spine|trunk|chest|neck|head|jaw|clavicle|shoulder|thigh|calf|leg|foot|toe|body|core|top$|pT\d|knee|paw|fup|flow|hlow|hcan|shell/i,LOOSE=/hand|pinky|thumb|fing|index|middle|ring|tass|pin$|arrow|nock|tip|_w\d|wing/i;
+const TRUNK=/hips?$|pelvis|waist|spine|trunk|chest|neck|head|jaw|clavicle|shoulder|thigh|calf|leg|foot|toe|body|core|top$|pT\d|knee|paw|fup|flow|hlow|hcan|shell/i,LOOSE=/hand|pinky|thumb|fing|index|middle|ring|tass|pin$|arrow|nock|tip|_w\d|wing|drop/i;
 async function skin(F,rest){const seen=new Set(),q=F.h*.045;F.body=[];F.trunk=[];F.lunge={};F.wide=F.across=0;F.api.root.updateMatrixWorld(true);
   for(const o of skins(F.api.root)){const g=o.geometry.attributes,B=o.skeleton.bones.map(b=>b.name);
     for(let i=0;i<g.position.count;i++){if(!(i&511))await rest();let w=0,j=0;for(let k=0;k<4;k++){const v=g.skinWeight.getComponent(i,k);if(v>w){w=v;j=g.skinIndex.getComponent(i,k)}}
@@ -145,7 +145,7 @@ function pose(F,dt){const o=F.api.root;
 function live(F,dt){const a=F.api,idle=a.name==='idle';
   F.off+=((idle?F.idleYaw:0)-F.off)*Math.min(1,dt*7);a.root.rotation.y=F.yaw0+F.off;
   if(F.headWas){F.head.bone.quaternion.copy(F.headWas);F.headWas=null}
-  a.update(dt);if(!F.look||a.name==='down')return;
+  a.update(dt);if(!F.look||a.name==='down'||a.name==='thrown')return;
   turnHead(F,idle,dt)}
 // Tripo champions turn their own heads while they strike; while they stand, this levels the look and evens it out
 function turnHead(F,idle,dt){const H=F.head;if(!H)return;F.lookW=(F.lookW||0)+((idle?1:0)-(F.lookW||0))*Math.min(1,dt*7);if(F.lookW<.01)return;
@@ -161,15 +161,17 @@ function strike(F,k,lead){const n=MOVE[k]||'slash',m=moveInfo(F,n),pre=m.hit-m.a
   F.api.play(n,{fade:.12,done:()=>{F.move='';F.rate=1}});const from=Math.max(m.a,m.hit-lead*rate);F.api.seek(from);
   F.move=n;F.rate=((m.hit-from)/lead||1)/(m.sp||1);F.hitAt=m.hit;F.after=m.after||Math.max(1.15,Math.min(1.8,(m.b-m.hit)/.75))/(m.sp||1)}
 function react(F,name){const knee=F.move==='kneel',low=F.api.rest&&F.api.rest()==='under';if(knee&&name==='hit'){if(F.api.name!=='kneel')F.api.play('jolt',{fade:.05,then:'kneeling'});return}if(name==='hit'&&F.sly){fig.slip(F.unit.id.slice(4));return}if(name==='hit'&&(F.move||low))return;if(knee){F.api.play('slump',{fade:.12,then:null});F.move='';F.dead=true;F.rate=1;return}F.api.play(name,{fade:low?.35:.1,then:name==='down'?null:'idle'});F.rate=1.5;
-  // a fall is over in about 1.2 seconds, then he fades
-  if(name==='down'){const m=moveInfo(F,'down');F.rate=Math.max(1.2,(m.b-m.a)/1.2)}F.move='';F.dead=name==='down';F.after=0}
+  // a monster's fall is over in about 1.2 seconds, then it fades. A champion kneels at the speed it was made for (on his knees at .62, his head down at 1.24), and fades after that (.knees, realm-battle.js)
+  if(name==='down'){const m=moveInfo(F,'down');F.rate=kneels(F)?1:Math.max(1.2,(m.b-m.a)/1.2)}F.move='';F.dead=name==='down';F.after=0}
 
 // thrown to the floor and up again, both made from his defeat: [on his feet, lying], in seconds of that clip.
 // A third number: he gets up straight from the one pose to the other (Pip: his cap flies high in between and would do so again).
 // He lands on his own spot, his hips right under the place he was dropped from, and he gets up along the same way (learnRise)
 const FALL={renfire:[.28,1],kai:[.6,1.1],digby:[.6,1.1],chime:[.6,1.1],brontos:[.4,1],crag:[.6,1.1],wick:[.46,1],burl:[.5,1],brakk:[.5,1],nyx:[.6,1.1],fern:[.6,1.1],arlo:[.6,1.1],voltan:[.5,1],lysa:[.52,1.02],solenne:[.62,1.14],origa:[.6,1.1],garrow:[.2,.92],tink:[1.22,1.9],vexis:[.85,1.5],pip:[.03,1.06,1],sage:[.56,1.16],thorne:[.66,1.44],milo:[.4,1],brenna:[.4,1.25],kestran:[.5,1.3],ignis:[.5,1.3],corvin:[.5,1.3],aster:[.5,1.3],kael:[.5,1.4]};
 const LAND=.24,RISE=1.25;                    // seconds until he lies still, and to get up
-const fallOf=F=>{const m=moveInfo(F,'down'),[on,off]=FALL[F.ch]||[m.a+(m.b-m.a)*.22,m.a+(m.b-m.a)*.5];return[on,Math.min(off,m.b-.05)]};
+const kneels=F=>!!(F.tripo&&F.tripo.down&&F.tripo.down.knees);
+const lies=F=>F.tripo&&F.tripo.thrown?'thrown':'down';   // most champions sink to their knees when they are beaten; thrown on their backs is a clip of its own
+const fallOf=F=>{const m=moveInfo(F,lies(F)),[on,off]=FALL[F.ch]||[m.a+(m.b-m.a)*.22,m.a+(m.b-m.a)*.5];return[on,Math.min(off,m.b-.05)]};
 const ease=(a,b,t)=>{t=Math.max(0,Math.min(1,(t-a)/(b-a)));return t*t*(3-2*t)};
 // a pose: the place, turn and size of every joint (Garrow draws his limbs into his shell)
 const snap=N=>N.map(o=>[o.position.clone(),o.quaternion.clone(),o.scale.clone()]);
@@ -177,7 +179,7 @@ const mixPose=(a,b,k)=>a.map(([p,q,s],i)=>[p.clone().lerp(b[i][0],k),q.clone().s
 // How he gets up, worked out once when he is built: the poses of his fall from the last to the first, spaced so that he moves evenly
 // (a fall is slow, then very fast, then bounces) and smoothed
 async function learnRise(F,rest){const N=[],[on,off]=fallOf(F),n=20,S=[],W=[];F.api.root.traverse(o=>{if(!o.isMesh&&o!==F.api.root)N.push(o)});
-  F.off=0;F.api.play('down',{fade:0,then:null});F.api.seek(on);pose(F,0);
+  F.off=0;F.api.play(lies(F),{fade:0,then:null});F.api.seek(on);pose(F,0);
   for(let i=0;i<=n;i++){await rest();if(i)pose(F,(off-on)/n);F.api.root.updateMatrixWorld(true);S.unshift(snap(N));W.unshift(N.map(o=>o.getWorldPosition(V())))}
   if((FALL[F.ch]||[])[2])for(let i=1;i<n;i++)S[i]=mixPose(S[0],S[n],i/n);
   const D=[0];for(let i=1;i<=n;i++)D.push(D[i-1]+W[i].reduce((a,p,k)=>a+p.distanceTo(W[i-1][k]),0));
@@ -188,7 +190,7 @@ async function learnRise(F,rest){const N=[],[on,off]=fallOf(F),n=20,S=[],W=[];F.
   F.hip=hip;
   const A=[];for(const[j,P]of K.entries()){await rest();N.forEach((o,i)=>{o.position.copy(P[i][0]);o.quaternion.copy(P[i][1]);o.scale.copy(P[i][2])});const b=box(F.api.root),v=under(hip.getWorldPosition(V()),j/12);v.y=-b.min.y*Math.min(1,j/3);A.push(v)}
   N.forEach((o,i)=>{o.position.copy(S[0][i][0]);o.quaternion.copy(S[0][i][1]);o.scale.copy(S[0][i][2])});F.nodes=N;F.rise=K;F.shift=A;F.api.play('idle',{fade:0});for(let i=0;i<4;i++)pose(F,1/30)}
-function fallTo(F,lie){const[on,off]=fallOf(F);F.api.play('down',{fade:.1,then:null});F.move='fall';F.rate=1;F.hitAt=1e9;F.fall={t:0,on,off,lie};F.pin=F.pin||.01}
+function fallTo(F,lie){const[on,off]=fallOf(F);F.api.play(lies(F),{fade:.1,then:null});F.move='fall';F.rate=1;F.hitAt=1e9;F.fall={t:0,on,off,lie};F.pin=F.pin||.01}
 // each frame: where in the fall he is. The figure moves on by dt itself, so that is taken off first.
 // While he gets up he already stands underneath (idle), and the poses of the rise are laid over that and fade out at the end
 function fallStep(F,dt){const f=F.fall,up=(f.t+dt-LAND-f.lie)/RISE;f.t+=dt;if(up>=1){F.fall=null;F.move='';F.over=null;return}
@@ -197,7 +199,7 @@ function fallStep(F,dt){const f=F.fall,up=(f.t+dt-LAND-f.lie)/RISE;f.t+=dt;if(up
 
 /* ---------- drawing ---------- */
 // download a team's models ahead of time, so they are at hand when a battle starts (files only: nothing is built or drawn)
-const asked=new Set(),NEW={renfire:'?3',kai:'?7',fern:'?7',crag:'?7',nyx:'?9',arlo:'?7',digby:'?7',chime:'?6',origa:'?6',garrow:'?6',tink:'?6',vexis:'?7',pip:'?6',sage:'?6',thorne:'?7',milo:'?7',brenna:'?7',kestran:'?7',ignis:'?6',corvin:'?6',aster:'?6',kael:'?6',wick:'?6',brontos:'?7',brakk:'?2',burl:'?2'}; // NEW: VER in renbattle/rebuilt3d.js, for wick VER in wick3d.js, for renfire, brakk and burl VER in their own files
+const asked=new Set(),NEW={renfire:'?4',kai:'?8',fern:'?8',crag:'?8',nyx:'?10',arlo:'?8',digby:'?8',chime:'?8',origa:'?8',garrow:'?8',tink:'?8',vexis:'?8',pip:'?8',sage:'?8',thorne:'?8',milo:'?8',brenna:'?8',kestran:'?8',ignis:'?8',corvin:'?8',aster:'?6',kael:'?6',wick:'?8',brontos:'?8',brakk:'?3',burl:'?3',voltan:'?2',lysa:'?2',solenne:'?2'}; // NEW: VER in renbattle/rebuilt3d.js, for wick VER in wick3d.js, for renfire, brakk and burl VER in their own files
 function fetchTeam(list){for(const[id,stage]of list){const ch=CHAMP[id],k=ch+'-'+stage;if(!ch||asked.has(k))continue;asked.add(k);
   fetch(new URL('models/'+k+'.glb'+(NEW[ch]||''),import.meta.url),{priority:'low'}).then(r=>r.arrayBuffer()).catch(()=>{});
   TRIPO[ch]().catch(()=>{})}}
@@ -241,6 +243,7 @@ function leave(late){if(figs.size||loading.size||!shown&&(over||!here.size))retu
   over=true;shown=false;const sure=()=>over&&!shown&&!figs.size&&!loading.size;clear(here,sure,letGo).then(()=>{if(sure()&&LFX.rest)LFX.rest(names)}).catch(()=>{})}
 // one step of a fighter's own movement
 function act(F,dt,i,slow,speed){const died=F.unit.classList.contains('dead');
+    if(kneels(F)&&(F.knelt!==F.unit||F.pace!==speed)){F.knelt=F.unit;F.pace=speed;F.unit.classList.add('knees');F.unit.style.setProperty('--dn',1/(speed||1))}
     if(F.move!=='fall'){F.fall=F.over=null;if(!F.dead&&F.move!=='held')F.pin=0}
     if(died&&!F.dead){if(F.fall&&!F.over){F.fall=null;F.move='';F.dead=true;F.rate=1}else{react(F,'down');if(full)LFX.cast(F,3,[],[])}}else if(!died&&F.dead){F.dead=false;F.api.play('idle',{fade:.3});F.rate=1}
     F.wait+=dt;const busy=F.move||F.api.name!=='idle';

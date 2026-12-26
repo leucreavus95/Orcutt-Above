@@ -3,7 +3,7 @@ import {T,V,rnd,dot,sprite,EO,sstep,at} from '../live-fx.js';
 export const GLOW=0xffe9b8;
 // one line per skill: its clip and the moments when something happens, in seconds of the clip. at: it needs a target,
 // run: he goes there (reach: how close, go: the last bit during the blow, along path; mid: to the middle of all he strikes; own: from `out` on he makes his own way home)
-export const SKILLS=[{clip:'thrust',beats:[.30,.54],at:1,out:.70,run:{reach:1.46,go:.30,path:t=>sstep(t,.08,.29),own:1}},{clip:'haymaker',beats:[.35,.44],at:1,out:.86,run:{reach:1.40,go:.34,path:t=>sstep(t,.16,.42),mid:1,own:1}},{clip:'toss',beats:[.60,.88,1.41,2.52],at:1},{clip:'down',beats:[.72]}];
+export const SKILLS=[{clip:'thrust',beats:[.30,.54],at:1,out:.70,run:{reach:1.46,go:.30,path:t=>sstep(t,.08,.29),own:1}},{clip:'haymaker',beats:[.35,.44],at:1,out:.86,run:{reach:1.40,go:.34,path:t=>sstep(t,.16,.42),mid:1,own:1}},{clip:'toss',beats:[.60,.88,1.41,2.52],at:1},{clip:'down',beats:[.62]}];
 const T_DUST=Object.assign(dot([[0,'rgba(196,186,164,.5)'],[.55,'rgba(176,166,144,.2)'],[1,'rgba(160,150,130,0)']]),{dust:1});
 // one stalk of straw, a little bent, 1 long
 const GSTRAW=(()=>{const c=new T.QuadraticBezierCurve3(V(-.5,0,0),V(.05,.12,.03),V(.5,.02,0));return new T.TubeGeometry(c,5,.036,5,false)})();
@@ -40,7 +40,7 @@ export default E=>{const{FOES,ROWX,ROWZ,TG,stage,add,bone,tipAt,hitFoe,shake,hal
         const k=Math.min(1,(t-T1)/(T2-T1)),e=k;m.position.lerpVectors(hit,b.p,e);m.position.y+=1.35*4*k*(1-k);spin.setFromAxisAngle(ax,3.6*(1-k));m.quaternion.slerpQuaternions(q1,b.q,sstep(k,0,.8));if(k<.999)m.quaternion.premultiply(spin.setFromAxisAngle(ax,6.283*sstep(k,0,1)))}
       return on('toss')&&time()<2.297})}
   function beat(k,n){const c0=here().p.setY(0),F=k==='down'?null:TG(),d=F&&way(F),yaw=F&&Math.atan2(-d.z,d.x);
-    if(k==='down'){dust(c0.clone().add(V(-.1,0,0)),10,.4,.8);scatter(c0.clone().add(V(-.3,.4,0)),12,1.2,{up:1.1,r:.25});shake(.06)}
+    if(k==='down'){dust(c0.clone().add(V(.05,0,0)),10,.4,.8);scatter(c0.clone().add(V(.1,.3,0)),12,1.2,{up:1.1,r:.25});shake(.06)}
     if(k==='thrust'&&n===0){const p=F.at(.80).addScaledVector(d,-.22-F.w);scatter(p,14,2.0,{dir:yaw,fan:2.4,up:.7});halo(p,.8,.22);dust(c0,5,.3,.5);hitFoe();shake(.11);}
     if(k==='thrust'&&n===1){scatter(tipAt(-.1),9,1.4,{dir:yaw,fan:3,up:1.9});F.flinch();shake(.05)}
     if(k==='haymaker'&&n===0){trail(.26);dust(c0,6,.32,.6)}

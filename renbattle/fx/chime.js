@@ -3,7 +3,7 @@ import {T,V,rnd,canvasTex,dot,sprite,EO,clamp,sstep,at} from '../live-fx.js';
 export const GLOW=0x9ff5dd;
 // one line per skill: its clip and the moments when something happens, in seconds of the clip. at: it needs a target, others: whoever else it hurts counts too,
 // team: it also helps his team, land: which blow makes the battle go on (the first), run: he runs there (reach: how close, go: the last bit during the blow, along path)
-export const SKILLS=[{clip:'wave',beats:[.28,.42,.64,.86],at:1,land:3},{clip:'shards',beats:[.30,.60,.94],at:1},{clip:'burst',beats:[.53,.86,1.04],at:1,team:1},{clip:'down',beats:[.92]}];
+export const SKILLS=[{clip:'wave',beats:[.28,.42,.64,.86],at:1,land:3},{clip:'shards',beats:[.30,.60,.94],at:1},{clip:'burst',beats:[.53,.86,1.04],at:1,team:1},{clip:'down',beats:[.62]}];
 const T_CHIME=dot([[0,'rgba(255,255,255,1)'],[.3,'rgba(178,255,232,.85)'],[1,'rgba(60,190,160,0)']]),T_GOLD=dot([[0,'rgba(255,255,240,1)'],[.3,'rgba(255,218,140,.85)'],[1,'rgba(220,150,50,0)']]),T_DUST=dot([[0,'rgba(240,234,220,.42)'],[.55,'rgba(226,218,200,.18)'],[1,'rgba(210,200,180,0)']]);
 const MGOLD=new T.MeshStandardMaterial({color:0xc9983f,roughness:.35,metalness:.75,emissive:0x6a4310,emissiveIntensity:.45,side:T.DoubleSide}),MPORC=new T.MeshStandardMaterial({color:0xf3e8d3,roughness:.35,emissive:0x5a5040,emissiveIntensity:.25}),MTEAL=new T.MeshStandardMaterial({color:0x2f8c78,roughness:.35,emissive:0x0d4a3c,emissiveIntensity:.5});
 const toneMat=(c,e)=>new T.MeshStandardMaterial({color:c,emissive:e,emissiveIntensity:1.15,roughness:.3,transparent:true,opacity:0,depthWrite:false});
@@ -33,7 +33,7 @@ export default E=>{const{HOME,HOMEZ,FOES,MATES,TG,way,add,later,bone,tipAt,hitFo
     if(on('burst')&&time()>.55&&time()<1.0){drip+=dt;while(drip>.035){drip-=.035;motes(bone('Head',0,.2,0),1,.7,{r:.4,h:.35,up:.5,life:.6})}}}
   const helm=()=>bone('Head',0,.2,0);
   function beat(k,n){const F=TG();
-    if(k==='down'){dust(V(HOME-.45,.1,HOMEZ),8,.6,.6);shake(.05);ringOut(V(HOME-.8,.12,HOMEZ),.2,.9,.7,{w:.014,c:CREAM})}
+    if(k==='down'){dust(V(HOME+.08,.1,HOMEZ),8,.6,.6);shake(.05);ringOut(V(HOME+.2,.12,HOMEZ),.2,.9,.7,{w:.014,c:CREAM})}
     if(k==='wave'){if(n===0)halo(()=>tipAt(-.05),.7,.35);else sound(F,n-1)}
     if(k==='shards')fling(F,n);
     if(k==='burst'&&n===0){const c=()=>helm(),p=tipAt(-.03).lerp(helm(),.25);chips(p,3,1,.02);motes(p,10,1.4,{gold:1});halo(p,.9,.25,0xffe2a6);shake(.05);for(let i=0;i<4;i++)later(i*.10,()=>ringOut(c,.24,.62+.10*i,.55,{w:.02,n:5+i,c:i%2?CREAM:TEAL,amp:.07}))}

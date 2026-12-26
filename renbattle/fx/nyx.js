@@ -3,7 +3,7 @@ import {T,V,rnd,canvasTex,dot,sprite,EO,clamp,PLANE,FLOOR,onFloor} from '../live
 export const GLOW=0xa98bff;
 // one line per skill: its clip and the moments when something happens, in seconds of the clip. at: it needs a target, others: whoever else it hurts counts too,
 // team: it also helps his team, land: which blow makes the battle go on (the first), run: he runs there (reach: how close, go: the last bit during the blow, along path)
-export const SKILLS=[{clip:'dash',beats:[.26,.40,.655,1.12,1.30],at:1},{clip:'volley',beats:[.30,.58],at:1},{clip:'night',beats:[.34,.70,1.17],at:1},{clip:'down',beats:[.92]}];
+export const SKILLS=[{clip:'dash',beats:[.26,.40,.655,1.12,1.30],at:1},{clip:'volley',beats:[.30,.58],at:1},{clip:'night',beats:[.34,.70,1.17],at:1},{clip:'down',beats:[.62]}];
 const MBLADE=new T.MeshStandardMaterial({color:0xd9ccff,emissive:0x6a48e0,emissiveIntensity:.75,roughness:.3,metalness:.1,side:T.DoubleSide});
 // a crescent: two arcs with a sharp point at each end, a real solid piece
 const moonGeo=(gap,W,th,N=56)=>{const p=[],ix=[];for(let i=0;i<=N;i++){const v=i/N,f=gap+(6.2832-2*gap)*v,s=Math.sin(Math.PI*v)**.85,w=W*s,z=th*s,c=Math.cos(f),q=Math.sin(f);for(const[r,h]of[[1,0],[1-.42*w,z],[1-w,0],[1-.42*w,-z]])p.push(c*r,q*r,h);if(i<N)for(let k=0;k<4;k++){const a=i*4+k,b=i*4+(k+1)%4;ix.push(a,a+4,b,b,a+4,b+4)}}let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ix);g=g.toNonIndexed();g.computeVertexNormals();return g},GBLADE=moonGeo(.75,.50,.07);
@@ -59,7 +59,7 @@ export default E=>{const{HOME,HOMEZ,FOES,TG,way,add,later,bone,tipAt,hitFoe,shak
   // the light begins with the swing and goes on until the cut is through
   function tick(){if(!TR?.on){if(on('dash')&&time()>.52&&time()<.7)trail(0xc3a8ff,.30);if(on('night')&&time()>1.03&&time()<1.3)trail(0xffe3b0,.2)}if(TR?.on&&time()>(on('night')?1.27:on('dash')?.86:0))TR.on=false}
   function beat(k,n){const F=TG(),p0=F.at(0).setY(0),face=Math.atan2(-(p0.z-HOMEZ),p0.x-HOME)-Math.PI/2;
-    if(k==='down'){haze(V(rx-.45,.1,HOMEZ),8,.6,.6);moths(V(rx-.5,.2,HOMEZ),7,{up:.9});shake(.04)}
+    if(k==='down'){haze(V(rx+.08,.1,HOMEZ),8,.6,.6);moths(V(rx+.12,.2,HOMEZ),7,{up:.9});shake(.04)}
     if(k==='dash'){const d=p0.clone().sub(V(HOME,0,HOMEZ)).normalize(),w=V(-d.z,0,d.x),far=p0.clone().addScaledVector(d,.92+F.w).addScaledVector(w,(p0.z>HOMEZ?-1:1)*(.45+F.w*1.7)),home=V(HOME,0,HOMEZ);
       if(n===0){gone(home);stream(home,far,.16)}
       if(n===1){rx=far.x;rz=far.z;put(rx,rz,Math.atan2(-(p0.z-far.z),p0.x-far.x));back()}

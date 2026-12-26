@@ -3,7 +3,7 @@
 import {T,V,rnd,dot,sprite,sstep,at} from '../live-fx.js';
 export const GLOW=0xe6f2c4;
 // one line per skill: its clip and the moments when something happens, in seconds of the clip. at: it needs a target
-export const SKILLS=[{clip:'splash',beats:[.50],at:1},{clip:'pour',beats:[.70]},{clip:'draught',beats:[.36,1.16]},{clip:'down',beats:[.10,.72,.94]}];
+export const SKILLS=[{clip:'splash',beats:[.50],at:1},{clip:'pour',beats:[.70]},{clip:'draught',beats:[.36,1.16]},{clip:'down',beats:[.24,.62,.70]}];
 const SPOUTS=[[.177,.033,0],[.148,.042,.0015],[.146,.037,.0015]];   // the mouth of her pot at each stage, seen from its bone
 const T_STEAM=dot([[0,'rgba(255,255,250,.70)'],[.5,'rgba(246,250,240,.36)'],[1,'rgba(236,244,230,0)']]),T_DUST=Object.assign(dot([[0,'rgba(196,184,150,.5)'],[.55,'rgba(172,160,126,.2)'],[1,'rgba(150,140,110,0)']]),{dust:1});
 const MPET=new T.MeshStandardMaterial({color:0xf6ecd4,roughness:.85,side:T.DoubleSide}),MBUT=new T.MeshStandardMaterial({color:0xe0a322,roughness:.9}),MSTE=new T.MeshStandardMaterial({color:0x6d8a3c,roughness:.9,side:T.DoubleSide});
