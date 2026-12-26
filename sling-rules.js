@@ -1,6 +1,6 @@
 /* The rules of Recess Slingshot: the forts, the balls, what breaks and how a game is counted. The falling and stacking is tumble-rules.js, the picture sling3d.js.
    One unit is about half a metre. The slingshot stands at x=0, forts begin at x=8. */
-import {world,box,orb} from './tumble-rules.js?v=202612261056';
+import {world,box,orb} from './tumble-rules.js?v=202612261106';
 export const SX=0,SY=2.1,FAST=17.5,FORTS=12,HEARTS=2;
 // what forts are made of: weight, how much of a hit it takes, friction, points
 export const STUFF={card:{dense:.55,hp:5,f:.6,p:10},wood:{dense:.75,hp:11,f:.5,p:20},book:{dense:1.3,hp:20,f:.6,p:20},glass:{dense:.7,hp:1.6,f:.4,p:15}};

@@ -438,7 +438,7 @@ function rlCoSmoke(c){if(typeof fx3Draw!=='function'||STILL)return;const X=c.bos
     if(q)puff({x:q.x,y:q.y-1.35*q.m},{x:h.x+(vR(0,1)<.5?-1:1)*vR(.25,.7)*m,y:h.y+vR(-.1,.35)*m},vR(.32,.44)*m,vR(1.7,2.2),.75);
     if(n%2)puff({x:h.x+vR(-.7,.7)*m,y:h.y+vR(-.1,.4)*m},{x:h.x+(vR(0,1)<.5?-1:1)*vR(.7,1.1)*m,y:h.y-vR(0,.3)*m},vR(.32,.46)*m,vR(1.4,2),.55);
     if(++n%9===4){const f=fxHand(X.uid,fxDir(X),true);if(f)for(const s of[-1,0,1])puff(f,{x:f.x+s*.6*m,y:f.y+vR(.05,.35)*m},.3*m,.8,.95)}}
-    fxLater(.24,go)};go()}
+    fxLater(.24,()=>setTimeout(go))};go()}   // after this picture, never within it: at triple speed a picture that takes over 80 ms is longer than the wait, and the smoke would start itself again without end
 async function rlCoChoke(c,n){const X=c.boss;c.sh=n;rlCoMark();await rlCoSay(c.K.open,'The smoke gets him. Hit him!',2000);if(rlCoOn()!==c)return;
   X.fx=[{k:'burn',t:2}];await rlCoBoss(c,{i:1,power:.4});if(rlCoOn()!==c)return;c.last=true;c.ph='open';X.fx=[{k:'defBreak',t:n}];if(window.RlFig3d)RlFig3d.kneel(X.uid);rlCoSmoke(c);setTimeout(()=>rlbShake(true),520);rlbSync();rlCoMark();await rlbDelay(900)}
 // the fires: iron bowls from the Glacier Vault
