@@ -150,3 +150,7 @@ C['thalos2']['relab']=[("is_('cape legL legR')&(x<-.090)&(x>-.158)&(y<.300)&(az<
 C['tavi2']['relab']=[("is_('padL padR')&(y>.742)",'torso')]+[("is_('padL padR')&(R<B*1.1)&(y>.685)&(az<.118)",'torso')]+[("is_('padL padR')&(R<B*1.1)&(y>.67)&by('torso')",'torso')]*4
 C['tavi2']['skin']=dict(col=(3,46,94),bulge=.0)
 C['tavi2']['relab']+=[("is_('padL padR')&(R<B*1.1)&(y<.665)&(az>.10)",'arm*'),("is_('padL padR')&(R<B*1.1)",'torso')];C['tavi2'].update(padlid=(118,84,34),uc=(3,46,94))
+C['sable3']['relab']=[("is_('padL padR')&(y>.585)&(az<.118)&(R>B*.8)&(B>G*1.35)",'cape'),("is_('padL padR')&(y>.600)&(az<.105)",'torso'),("is_('cape')&(x>-.150)&(y>.470)&(y<.585)&((az>.168)|((az>.118)&(y>.540)&(x>-.135)))",'pad*')]
+C['sable3'].update(uc=(17,16,19),skin=dict(col=(17,16,19)),padlid=(17,16,19))
+C['sable3']['relab']=[("is_('padL padR')&(y>.585)&(az<.118)&(R>B*.8)&(B>G*1.35)",'cape'),("is_('padL padR')&(y>.605)&(az<.108+(y-.60)*.6)",'head'),("is_('cape')&(x>-.150)&(y>.450)&(y<.585)&((az>.168)|((az>.150)&(x>-.125)&(y<.54)&(R+G+B>150))|((az>.098)&(y>.535)&(x>-.138)&(B<G*1.35)))",'pad*')]
+C['sable3']['relab'][2]=("is_('cape')&(x>-.150)&(y>.470)&(y<.590)&((az>.168)|((az>.118)&(y>.540)&(x>-.135))|((az>.090)&(y>.540)&(R>B*1.25)&(R+G+B>150)))",'pad*')
