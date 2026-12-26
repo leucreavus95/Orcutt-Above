@@ -569,12 +569,12 @@ RLLV.also=()=>{const L=RLCO.lob;if(L){if(!RLLV.me){RLCO.cut=L.P.length>1;RLCO.lo
 .co-lock .rlb-tag[data-lock]:not([data-lock=""])::before,.co-tell .rlb-tag[data-lock]:not([data-lock=""])::before,.co-pal .rlb-tag::after,.co-leaf .rlb-tag[data-lock]::after,.rlb.co .rlb-say small{padding:2px 7px;border-radius:9px;background:#0c0912a6}
 .rlb.co .rlb-say small{margin-top:3px}
 /* the big words stand beside the boss, or on an upright phone above him, not on his name, bar and face */
-.rlb.co .rlb-ult span{font-size:clamp(26px,2.9vw,40px)}
+.rlb.co .rlb-ult span{font-size:clamp(26px,2.9vw,40px);background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--uc) 45%,#0c0912) 22% 78%,transparent)}
 @media(min-width:701px) and (min-height:501px){.rlb.co .rlb-ult{top:56px;left:auto;right:0}.rlb.co .rlb-ult.foe{left:0;right:auto}.rlb.co .rlb-ult span{padding:5px 22px 5px 56px;background:linear-gradient(270deg,color-mix(in srgb,var(--uc) 45%,#0c0912) 70%,transparent)}.rlb.co .rlb-ult.foe span{padding:5px 56px 5px 22px;background:linear-gradient(90deg,color-mix(in srgb,var(--uc) 45%,#0c0912) 70%,transparent)}}
 @media(max-width:700px) and (min-height:501px){.rlb.co .rlb-ult{top:84px}.rlb.co .rlb-ult span{font-size:24px}}
 @media(max-height:500px){.rlb.co .rlb-ult span{font-size:24px}}
 .co-tell .rlb-tag::before{white-space:pre!important;text-align:center;line-height:1.25;text-shadow:0 1px 3px #000,0 0 5px #000,0 0 9px rgba(0,0,0,.8)!important}
-@media(max-width:500px){.rlb:has(.co-root) .rlb-top>div:first-child{white-space:nowrap;font-size:.85em}}@media(max-width:380px){.rlb:has(.co-root) .rlb-top>div:first-child{font-size:.78em}}
+@media(max-width:500px){.rlb:has(.co-root) .rlb-top>div:first-child{white-space:nowrap;font-size:.85em}}@media(max-width:380px){.rlb:has(.co-root) .rlb-top>div:first-child b{font-size:14.5px}}
 .co-lock.co-act .rlb-tag::before,.co-tell.co-act .rlb-tag::before{visibility:hidden}
 .rlb-sk.co-off{opacity:.62;border-color:#ffffff24!important}.rlb-sk.co-set{border-color:#ffd76a!important;box-shadow:0 0 14px #ffcf5a80}.rlb-sk.co-set .st{color:#ffe08a!important}.rlb-sk.co-off .st{color:#ffcf6b!important;display:flex;align-items:center;gap:5px;white-space:nowrap}.rlb-sk.co-off .st .rlb-fx{--c:18px;flex:none;position:relative;inset:auto}
 .rlb.co-open .co-root .rlb-tag{opacity:0}

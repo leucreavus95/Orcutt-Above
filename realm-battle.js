@@ -187,11 +187,11 @@ function rlbTags(){const box=document.getElementById('rlb-units'),st=document.ge
   // a boss's name gives way to the Tower's signs, which name him too
   if(bhTall())for(const[el,tag]of todo)if(el.classList.contains('rlboss')){const g=rlbTop[3],p=el.__pt;tag.classList.toggle('signed',!!g&&p[1]-p[2]<g[3]&&p[0]-p[3]/2<g[2])}
   const all=say.length?[...box.children].filter(el=>el.__pt&&!el.classList.contains('dead')&&!el.classList.contains('wait')):[];
-  // a classmate stands right below the names of the parts
-  const names=parts.map(([x,y,w,h])=>[x-S.left,y-S.top,h,w,y-S.top,false]);
+  // the parts have names and bars, but no face
+  const names=parts.map(([x,y,w,h])=>[x-S.left,y-S.top,h,w,y-S.top,null]);
   // on an upright phone the big words lie where somebody flies over the monsters: they make way for his face
   if(bhTall())document.querySelectorAll('.rlb-ult:not(.foe):not(.bye)').forEach(f=>{const u=document.getElementById('rlu-'+f.dataset.u),p=u&&u.__pt;if(p&&p[4]<f.offsetTop+f.offsetHeight&&performance.now()-f.__t>400)f.classList.add('bye')});
-  let over=false;for(const q of say){const own='rlu-'+q[0].dataset.u;over=rlbSayAt(...q,all.filter(el=>el.id!==own&&!el.classList.contains('co-root')).map(el=>el.__pt).concat(document.getElementById(own).classList.contains('co-pal')?names:[]),S.height)&&!q[0].classList.contains('bye')||over}
+  let over=false;for(const q of say){const own='rlu-'+q[0].dataset.u;over=rlbSayAt(...q,all.filter(el=>el.id!==own&&!el.classList.contains('co-root')).map(el=>el.__pt).concat(names),S.height)&&!q[0].classList.contains('bye')||over}
   const signs=document.querySelector('.tw-chips');if(signs)signs.classList.toggle('off',over);
   rlbTagRaf=requestAnimationFrame(rlbTags)}
 // The name of a skill stands above the health bar. Where the screen ends there, as over a guardian on a phone held sideways, it stands beside the bar; and it keeps clear of the
@@ -214,13 +214,15 @@ function rlbSayAt(f,p,W,wide=f.offsetWidth,high=f.offsetHeight,others=[],H=0){co
 function rlbAside(f,x,y,wide,high,others,H,W,taken,bar){if(!H)return[0,0];const over=(a,b,c,d)=>Math.max(0,Math.min(b,d)-Math.max(a,c));
   // up: on an upright phone everybody is as large as the picture is wide, not as it is high
   // a boss has a larger face, which counts for more, and next to it a name may go as far as the end of its own fighter's bar
-  const up=bhTall(),head=o=>o[5]?[up?W*.11:H*.085,o[4],up?W*.17:H*.16,3]:[up?W*.075:H*.055,o[1],up?W*.115:H*.1,2],by=v=>others.filter(o=>{const[,t,h]=head(o);return v>o[1]-o[2]&&v-high<Math.max(o[1],t+h)}),was=f.__to||[0,0];
+  const up=bhTall(),head=o=>o[5]===null?[1,o[1],1,0]:o[5]?[up?W*.11:H*.085,o[4],up?W*.17:H*.16,3]:[up?W*.075:H*.055,o[1],up?W*.115:H*.1,2],by=v=>others.filter(o=>{const[,t,h]=head(o);return v>o[1]-o[2]&&v-high<Math.max(o[1],t+h)}),was=f.__to||[0,0];
   const cost=(d,e,near)=>{const l=x+d-wide/2,r=l+wide,v=y+e;let n=Math.abs(d)*.004+Math.abs(d-was[0])*.002-e*.004+Math.abs(e-was[1])*.002;
     for(const o of near){const[face,t,tall,much]=head(o);n+=over(l,r,o[0]-face,o[0]+face)/(2*face)*over(v-high,v,t,t+tall)/Math.min(tall,high)*much+over(l,r,o[0]-o[3]/2,o[0]+o[3]/2)/o[3]*over(v-high,v,o[1]-o[2],o[1])/o[2]}return n};
   let to=[0,0],best=1e9;const row=e=>{const v=y+e,near=by(v);if(e&&(v-high<2||taken(x,v)))return;const far=wide/2+bar*(near.some(o=>o[5])?1.15:.6),n=cost(0,e,near);if(n<best){best=n;to=[0,e]}
     if(near.length)for(let d=6;d<=far;d+=6)for(const q of[-d,d]){if(x+q-wide/2<4||x+q+wide/2>W-4||taken(x+q,v))continue;const n=cost(q,e,near);if(n<best){best=n;to=[q,e]}}};
   // on an upright phone the fighters stand close together and there is no room beside them, but there is above them: the name rises until it is clear of the faces and bars
-  row(0);if(up&&best>.25)for(let e=-10;e>=-H*.24;e-=10)row(e);
+  // (in a group fight one's own champion's name stays below the classmates, or it would look like one of theirs)
+  const me=others.some(o=>o[5]===null)&&!document.getElementById('rlu-'+f.dataset.u).matches('.co-pal,.rlboss');
+  row(0);if(up&&best>.25)for(let e=-10;e>=-H*(me?.12:.24);e-=10)row(e);
   const now=performance.now(),k=f.__aside==null?1:1-Math.exp((f.__when-now)/90),a=f.__aside||[0,0];f.__to=to;f.__when=now;return f.__aside=[0,1].map(i=>a[i]+(to[i]-a[i])*k)}
 // A student may already choose while a boss still walks home. He passes in front of a smaller monster then, and a tap on that one goes to it, not to him
 addEventListener('click',e=>{const el=e.isTrusted&&e.detail&&e.target.closest&&e.target.closest('.rlb-u.targetable'),away=u=>typeof BH_AZ!=='undefined'&&(BH_AZ[u.id.slice(4)]||{}).way;if(!el||!away(el))return;
