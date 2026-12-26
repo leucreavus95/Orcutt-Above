@@ -32,8 +32,9 @@ Object.assign(REALM_ACTIONS,{
 /* ---------- the scene ---------- */
 const RLRISE={el:null,q:[],raf:0};
 // out: what rlSummon returned. Every copy that brought a new stage gets its scene, one after another
-function rlRise(out){for(const o of out)if(o.note==='stage')RLRISE.q.push({id:o.id,st:o.st});if(!RLRISE.el)rlRiseNext()}
-function rlRiseEnd(){cancelAnimationFrame(RLRISE.raf);if(RLRISE.el)RLRISE.el.remove();RLRISE.el=null;for(const k of['riseA','riseB'])delete BH_AZ[k]}
+function rlRise(out){if(typeof rlSfxNeed==='function'&&out.some(o=>o.note==='stage'))rlSfxNeed('summon');for(const o of out)if(o.note==='stage')RLRISE.q.push({id:o.id,st:o.st});if(!RLRISE.el)rlRiseNext()}
+function rlRiseHush(len){if(RLRISE.snd)rlSfxFade(RLRISE.snd,len);RLRISE.snd=null}
+function rlRiseEnd(){cancelAnimationFrame(RLRISE.raf);rlRiseHush();if(RLRISE.el)RLRISE.el.remove();RLRISE.el=null;for(const k of['riseA','riseB'])delete BH_AZ[k]}
 function rlRiseNext(){rlRiseEnd();const o=RLRISE.q.shift();if(!o)return;const{id,st}=o,H=RL_H[id],E=RL_EL[H.el],A=RL_ADDON[id]&&RL_ADDON[id][st-2],el=RLRISE.el=document.createElement('div');
   el.className='rl-rise';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',`${crName(id,st)}, stage ${st}`);
   // the two figures stand here unseen; the canvas shows them. They look straight at the viewer, whose eye is level with them (el)
@@ -43,7 +44,7 @@ function rlRiseNext(){rlRiseEnd();const o=RLRISE.q.shift();if(!o)return;const{id
    <button class="btn sm rs-skip" data-space data-rs="skip">Skip${rlSpaceKey()}</button>`;
   document.body.appendChild(el);const cv=el.querySelector(':scope>canvas'),c=cv.getContext('2d'),box=el.querySelectorAll('.rl-artcv'),END=3.6,P=[];
   let t=-1,last=performance.now(),born=last,burst=false,cast=false;const said=()=>{if(!el.classList.contains('done')){el.classList.add('done');if(!RLRISE.q.length)el.querySelector('.rs-skip').remove();el.querySelector('[data-rs=next]').focus({preventScroll:true})}};
-  el.onclick=e=>{const b=e.target.closest('[data-rs]'),k=b&&b.dataset.rs;if(k==='next')return rlRiseNext();if(k==='skip'){RLRISE.q=[];if(t>=END)return rlRiseEnd();t=END;burst=cast=true;P.length=0;said()}};
+  el.onclick=e=>{const b=e.target.closest('[data-rs]'),k=b&&b.dataset.rs;if(k==='next')return rlRiseNext();if(k==='skip'){RLRISE.q=[];if(t>=END)return rlRiseEnd();t=END;burst=cast=true;P.length=0;rlRiseHush();said()}};
   el.onkeydown=e=>{e.stopPropagation();if(e.key==='Escape'){RLRISE.q=[];rlRiseEnd()}};
   const ease=(a,b)=>{const x=Math.max(0,Math.min(1,(t-a)/(b-a)));return x*x*(3-2*x)},on=k=>window.RlFig3d&&RlFig3d.has(k),W=document.createElement('canvas'),w=W.getContext('2d');
   // a figure with its feet at x, y, h high; white: how far it has turned into light
@@ -58,7 +59,7 @@ function rlRiseNext(){rlRiseEnd();const o=RLRISE.q.shift();if(!o)return;const{id
       const d=w.getImageData(0,0,140,W.height).data;for(let q=0;q<d.length/4;q++)if(d[q*4+3]>150){m[0]=Math.max(m[0],(308/420*W.height-(q/140|0))*k);m[1]=Math.max(m[1],Math.abs(q%140-65)*k)}}return m};let far=[1,.5];
   const step=now=>{if(RLRISE.el!==el)return;RLRISE.raf=requestAnimationFrame(step);const dt=Math.min(.05,(now-last)/1000);last=now;
     // both looks have to be there before it starts; after a few seconds pictures of them do
-    if(t<0){const pic=i=>artImg(rlPic3d(id,crStage(st-1+i)));const up=on('riseA')&&on('riseB'),pics=pic(0)&&pic(1);if(!(up||pics&&now-born>4500))return;t=STILL?END:0;far=reach();if(STILL){burst=cast=true;said()}else if(typeof rlSfx==='function')rlSfx('big')}
+    if(t<0){const pic=i=>artImg(rlPic3d(id,crStage(st-1+i)));const up=on('riseA')&&on('riseB'),pics=pic(0)&&pic(1);if(!(up||pics&&now-born>4500))return;t=STILL?END:0;far=reach();if(STILL){burst=cast=true;said()}else if(typeof rlSfx==='function')RLRISE.snd=rlSfx('rise')}
     t+=dt;const r=Math.min(1.5,devicePixelRatio||1),cw=el.clientWidth,ch=el.clientHeight;if(cv.width!==Math.round(cw*r)||cv.height!==Math.round(ch*r)){cv.width=Math.round(cw*r);cv.height=Math.round(ch*r)}
     c.setTransform(r,0,0,r,0,0);c.clearRect(0,0,cw,ch);const x=cw/2,[top,side]=far,near=ease(1,3.5),
       // the camera: first all of him, then it moves in until he fills the screen from the head down, with the words over his legs
@@ -70,7 +71,7 @@ function rlRiseNext(){rlRiseEnd();const o=RLRISE.q.shift();if(!o)return;const{id
       if(P.length<90&&Math.random()<dt*70*beam)P.push({x:x+(Math.random()-.5)*wide*2.4,y:y0,u:(Math.random()-.5)*12,v:-h*(.35+Math.random()*.6),l:1.3,m:1.3,s:1.5+Math.random()*2.5})}
     c.globalCompositeOperation='source-over';c.globalAlpha=1;
     const come=ease(0,.7),turn=ease(2.2,2.95);figure(0,x,y+h*.05*(1-come),h*(.84+.16*come)*(1+.05*turn),white,come*(1-ease(2.45,2.95)));figure(1,x,y,h*(.94+.06*turn)*(1+.05*(turn-ease(3,3.5)))*(st===3?238/224:1),white,ease(2.35,2.8));
-    if(!burst&&t>=3){burst=true;if(typeof rlSfx==='function')rlSfx('win');for(let i=0;i<70;i++){const a=Math.random()*6.283,v=h*(.5+Math.random()*1.3);P.push({x,y:y-h*.45,u:Math.cos(a)*v,v:Math.sin(a)*v*.8,l:.9+Math.random()*.7,m:1.6,s:2+Math.random()*3.5,g:h*.5})}}
+    if(!burst&&t>=3){burst=true;rlRiseHush(.1);if(typeof rlSfx==='function')rlSfx('great');for(let i=0;i<70;i++){const a=Math.random()*6.283,v=h*(.5+Math.random()*1.3);P.push({x,y:y-h*.45,u:Math.cos(a)*v,v:Math.sin(a)*v*.8,l:.9+Math.random()*.7,m:1.6,s:2+Math.random()*3.5,g:h*.5})}}
     if(!cast&&t>=3.35){cast=true;if(on('riseB'))RlFig3d.cast(box[1],0,.6)}
     c.globalCompositeOperation='lighter';const f=t>=3?Math.max(0,1-(t-3)/.55):0;if(f>0){const g=c.createRadialGradient(x,y-h*.45,0,x,y-h*.45,h*1.5);g.addColorStop(0,'#ffffff');g.addColorStop(.35,E.l);g.addColorStop(1,'transparent');c.globalAlpha=f*f;c.fillStyle=g;c.fillRect(0,0,cw,ch)}
     for(let i=P.length;i--;){const p=P[i];p.l-=dt;if(p.l<=0){P.splice(i,1);continue}p.x+=p.u*dt;p.y+=p.v*dt;if(p.g){p.v+=p.g*dt;p.u*=1-dt}c.globalAlpha=Math.min(1,p.l/p.m*1.6);const g=c.createRadialGradient(p.x,p.y,0,p.x,p.y,p.s*2.6);g.addColorStop(0,'#fffdf4');g.addColorStop(.35,E.l);g.addColorStop(1,'transparent');c.fillStyle=g;c.fillRect(p.x-p.s*3,p.y-p.s*3,p.s*6,p.s*6)}

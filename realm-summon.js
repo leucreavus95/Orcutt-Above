@@ -34,6 +34,7 @@ function rlSumOdds(R){const L=[1,2,3,4,5].filter(r=>+R[r]>0),tot=L.reduce((a,r)=
 // what a stone brings, in words
 const rlStoneSay=k=>{const r=rlStoneMin(k);return r===1?'Any rarity':r>=5?`Always ${r===5?'legendary':'mythical'}`:`${RL_RAR[r][0]} or higher`};
 function rlSummonView(s,p){
+  if(typeof rlSfxNeed==='function')rlSfxNeed('summon');
   // white is always there, so that a student without a stone sees what one looks like
   const c=rlCfg(),f=RL_H[rlFeatured()],have=rlStonesOf(p),L=have.includes('stones')?have:['stones',...have],on=L.includes(rlUI().stone)?rlUI().stone:have[0]||'stones',most=c.sure[on]||0,left=Math.max(1,most-rlSureOf(p,on)),next=rlStoneNext(s),
     buy=(n,say)=>`<button class="btn pri sm-buy" data-a="rlSummonStone" data-v="${on}" data-n="${n}" ${p[on]>=n&&!RLPULL.busy?'':'disabled'}><span><b>Summon ×${n}</b><small>${say}</small></span><span class="num">${RL_ICON[on]}${n}</span></button>`;
@@ -100,10 +101,11 @@ Object.assign(REALM_ACTIONS,{
 });
 
 /* ---------- the scene after a summon ---------- */
-const RLPULL={el:null,t:[],busy:false};
-function rlPullEnd(){RLPULL.t.forEach(clearTimeout);RLPULL.t=[];if(RLPULL.el)RLPULL.el.remove();RLPULL.el=null;delete BH_AZ.pull}
+const RLPULL={el:null,t:[],busy:false,snd:null};
+function rlPullEnd(){RLPULL.t.forEach(clearTimeout);RLPULL.t=[];if(RLPULL.snd)rlSfxFade(RLPULL.snd);RLPULL.snd=null;if(RLPULL.el)RLPULL.el.remove();RLPULL.el=null;delete BH_AZ.pull}
 // then: what follows once it is closed (the first ten, realm-story.js); a card opens nothing there. out: what rlSummon returned. Champions who reached a new stage get their own scene afterwards (rlRise)
-function rlPull(out,then){rlPullEnd();const top=Math.max(...out.map(o=>RL_H[o.id].r)),one=out.length===1?out[0]:null,H=one&&RL_H[one.id],el=RLPULL.el=document.createElement('div'),sfx=n=>{if(typeof rlSfx==='function')rlSfx(n)},at=(ms,f)=>RLPULL.t.push(setTimeout(()=>{if(RLPULL.el===el)f()},ms));
+function rlPull(out,then){rlPullEnd();const top=Math.max(...out.map(o=>RL_H[o.id].r)),one=out.length===1?out[0]:null,H=one&&RL_H[one.id],el=RLPULL.el=document.createElement('div'),sfx=(n,o)=>typeof rlSfx==='function'?rlSfx(n,o):null,hush=()=>{if(RLPULL.snd)rlSfxFade(RLPULL.snd);RLPULL.snd=null},
+   first=()=>sfx(top>=4?'great':'show'),at=(ms,f)=>RLPULL.t.push(setTimeout(()=>{if(RLPULL.el===el)f()},ms));
   const what=o=>o.note==='new'?'New champion!':o.note==='stage'?`Stage ${o.st}!`:`${RL_ICON['sk'+Math.min(5,RL_H[o.id].r)]} Skill Tome`,col=r=>RL_RAR[r][1];
   // the best one turns over last
   const L=out.slice().sort((a,b)=>RL_H[a.id].r-RL_H[b.id].r);
@@ -117,14 +119,16 @@ function rlPull(out,then){rlPullEnd();const top=Math.max(...out.map(o=>RL_H[o.id
     close=id=>{rlPullEnd();if(then)return then();if(id)REALM_ACTIONS.rlHero({v:id});rlRise(out)},
     // he is there, or the picture that stands in for him is
     here=()=>!one||window.RlFig3d&&RlFig3d.has('pull')&&!!RLSUM.r[one.id+one.st],
-    show=()=>{el.classList.add('show');sfx(top>=4?'win':'ready');
+    show=()=>{el.classList.add('show');hush();first();
       if(one){at(STILL?0:350,()=>{const cv=el.querySelector('.rl-artcv');if(cv&&here()&&!STILL)RlFig3d.cast(cv,0,.6)});at(STILL?0:900,done)}
-      else{cards.forEach((b,i)=>at(STILL?0:450+i*170+(i===9&&top>=4?450:0),()=>{turn(b);if(!STILL&&RL_H[L[i].id].r>=4)sfx('ready')}));at(STILL?0:450+10*170+(top>=4?850:300),done)}};
+      else{cards.forEach((b,i)=>at(STILL?0:450+i*170+(i===9&&top>=4?450:0),()=>{turn(b);if(!STILL)sfx(RL_H[L[i].id].r>=4?'turnhi':'turn',{rate:.94+Math.random()*.12})}));at(STILL?0:450+10*170+(top>=4?850:300),done)}};
   const wait=n=>{if(here()||n>18)return show();at(250,()=>wait(n+1))};
   el.onclick=e=>{const b=e.target.closest('[data-sm]'),k=b&&b.dataset.sm;if(k==='done')close();else if(k==='hero'&&el.classList.contains('done'))close(b.dataset.v);
-    else if(k==='skip'){RLPULL.t.forEach(clearTimeout);RLPULL.t=[];el.classList.add('show','quick');cards.forEach(turn);done()}};
+    else if(k==='skip'){RLPULL.t.forEach(clearTimeout);RLPULL.t=[];hush();if(!el.classList.contains('show'))first();el.classList.add('show','quick');cards.forEach(turn);done()}};
   el.onkeydown=e=>{e.stopPropagation();if(e.key==='Escape')close()};
-  sfx('big');requestAnimationFrame(()=>el.classList.add('call'));at(STILL?0:1500,()=>wait(0))}
+  // it grows while the gate lights up. In the very first summon the recording may arrive a moment later
+  if(typeof rlSfxNeed==='function')rlSfxNeed('summon');if(!STILL)for(const ms of[0,200,400,700])at(ms,()=>{if(!RLPULL.snd&&!el.classList.contains('show'))RLPULL.snd=sfx('call')});
+  requestAnimationFrame(()=>el.classList.add('call'));at(STILL?0:1500,()=>wait(0))}
 
 (function(){const e=document.createElement('style');e.textContent=`
 .sm-hall{--c:#a98bff;position:absolute;left:50%;top:50%;height:max(100cqh,42cqw);aspect-ratio:2.4;transform:translate(-50%,-50%)}

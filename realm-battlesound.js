@@ -24,6 +24,9 @@ for(const[k,who]of Object.entries({
    pre: 'pre:<id>.<skill>' plays at the first moment of a close blow, under its swing. late: 'start' waits so many seconds, until he really moves.
    next: seconds after the shot when 'next:<id>.<skill>' plays, something that has no moment of its own. rest: only from the skill's second hit on. Files come from sounds/tools/addsound.py, trimmed and even in loudness */
 const RL_SFX_FILE={
+  // the end of a battle, a summon and a new stage (Albert's picks): real recordings, sources in sounds/scenes of the project's folder. rlSfxNeed('summon') fetches the last six
+  'win':{f:'end-win',g:.75},'lose':{f:'end-lose',g:.75},
+  'call':{f:'sum-call',g:.6,for:'summon'},'show':{f:'sum-show',g:.7,for:'summon'},'great':{f:'sum-great',g:.8,for:'summon'},'turn':{f:'sum-turn',g:.4,for:'summon'},'turnhi':{f:'sum-turn-hi',g:.6,for:'summon'},'rise':{f:'sum-rise',g:.6,for:'summon'},
   'shot:light':{f:'holy-light',at:.35,g:.6},
   'shot:dark':{f:'dark-bolt',g:.8},
   'shot:fire':{f:'fire-burst',at:.2,g:.8},
@@ -329,9 +332,9 @@ function makeBattleSound(ctx,rand=Math.random){
   // evened out by measuring how loud each one is to the ear: blows on top, small signs under them
   const LOUD={big:1.4,dot:1.9,miss:1.8,warn:2.1,wave:1.3,win:.85,lose:1.9,block:1.2};
   const me={buf:{}};   // the recordings that have arrived
-  function real(p,t,q,o){const s=ctx.createBufferSource(),v=ctx.createGain();s.buffer=me.buf[q.f];v.gain.value=(q.g||1)*(o.g||1);s.connect(v);v.connect(p);const late=q.at?t+(o.len||0)*(q.of||1)-q.at:t,skip=Math.max(0,t-late),L=(o.len||0)*(q.fit||0);
+  function real(p,t,q,o){const s=ctx.createBufferSource(),v=ctx.createGain();s.buffer=me.buf[q.f];s.playbackRate.value=o.rate||1;v.gain.value=(q.g||1)*(o.g||1);s.connect(v);v.connect(p);const late=q.at?t+(o.len||0)*(q.of||1)-q.at:t,skip=Math.max(0,t-late),L=(o.len||0)*(q.fit||0);
     if(skip>.01){v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime((q.g||1)*(o.g||1),t+.02)}   // it starts in the middle: no click
-    s.start(Math.max(t,late),skip);if(L&&L+.1<s.buffer.duration){v.gain.setValueAtTime((q.g||1)*(o.g||1),t+Math.max(.03,L*.8));v.gain.linearRampToValueAtTime(0,t+L+.1);s.stop(t+L+.12)}}
+    s.start(Math.max(t,late),skip);if(L&&L+.1<s.buffer.duration){v.gain.setValueAtTime((q.g||1)*(o.g||1),t+Math.max(.03,L*.8));v.gain.linearRampToValueAtTime(0,t+L+.1);s.stop(t+L+.12)}return{s,v}}
   // one sound out of a longer recording: from second `from` on, `len` seconds of it, `t` seconds from now. rate: how fast it plays, max: it fades out after so many seconds
   me.part=(f,from,len,{t=0,g=1,rate=1,pan=0,max=99}={})=>{const b=me.buf[f];if(!b)return null;const s=ctx.createBufferSource(),v=ctx.createGain(),p=ctx.createStereoPanner(),at=ctx.currentTime+.005+t,l=len/rate;s.buffer=b;s.playbackRate.value=rate;v.gain.value=g;p.pan.value=pan;s.connect(v);v.connect(p);p.connect(mix);s.start(at,from,len);
     if(l>max){v.gain.setValueAtTime(g,at+max*.6);v.gain.linearRampToValueAtTime(0,at+max);s.stop(at+max+.02)}return{s,at}};
@@ -350,6 +353,10 @@ function rlSfxLoad(){const s=RLBS.S,b=rlUI().b;if(!s||!b||!b.B)return;const all=
   const get=rlSfxGet;
   for(const[k,q]of Object.entries(RL_SFX_FILE)){if(!q||!q.f)continue;const w=q.for||(k.split(':')[1]||'').split('.')[0];if(!w||has.has(w))get(q.f)}
   for(const u of all){const k=rlSfxKey(u);if(RL_MOVES[k])get('move-'+(RL_MOVES[k][2]||k));if(RL_FEET[k])get('step-'+RL_FEET[k][0])}}
+// the recordings of a scene outside battles, asked for a little before it comes (realm-summon.js, realm-rise.js)
+function rlSfxNeed(w){const L=Object.values(RL_SFX_FILE).filter(q=>q&&q.for===w).map(q=>q.f);if(RLBS.S&&L.every(f=>RLBS.got[f])||!rlSfxOn())return;L.forEach(rlSfxGet)}
+// ends a recording early and softly. h: what rlSfx returned
+function rlSfxFade(h,len=.25){if(!h||!RLBS.S)return;const t=RLBS.S.ctx.currentTime,g=h.v.gain;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(0,t+len);h.s.stop(t+len+.02)}
 // ready to play right now? Browsers only allow sound after the first key or tap, and by a battle there has always been one
 function rlSfxOn(){const v=typeof rlSoundNow==='function'?rlSoundNow():0;if(!v||document.hidden)return null;
   if(!RLBS.S){if(navigator.userActivation&&!navigator.userActivation.hasBeenActive)return null;const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;
@@ -366,7 +373,7 @@ const SFX_UNDER=new Set(['charge','shot','swing','hit','big','block','buff','deb
 const SFX_QUIET=new Set(['start','pre','next','heal','revive','buff','debuff','shield','stun','ready']);
 const rlSfxReal=(n,o)=>{const q=rlSfxFile(n,o);return !!(q&&RLBS.S&&RLBS.S.buf[q.f])};
 function rlSfx(n,o={},wait=0){if(RLBS.line&&(SFX_UNDER.has(n)||n==='start'||n==='pre'||n==='next'))return;if((SFX_QUIET.has(n)||RLBS.only&&SFX_UNDER.has(n))&&!rlSfxReal(n,o))return;const now=performance.now()+wait*1000,key=n+(o.kind||''),was=now-(RLBS.last[key]||-1e9);if(was<45)return;if(SFX_TEAM[n]&&was<SFX_TEAM[n]/vSp()){RLBS.last[key]=now;return}if(now-RLBS.since>70){RLBS.since=now;RLBS.n=0}if(RLBS.n>=4)return;
-  const s=rlSfxOn();if(!s)return;RLBS.last[key]=now;RLBS.n++;try{s.play(n,o,s.ctx.currentTime+.005+wait)}catch(e){}}
+  const s=rlSfxOn();if(!s)return;RLBS.last[key]=now;RLBS.n++;try{return s.play(n,o,s.ctx.currentTime+.005+wait)}catch(e){}}
 // a light Drake still breathes fire (Albert), and a light Specter's claws are no holy light
 const rlSfxKind=u=>u.kind!=='hero'&&u.id==='drake'&&u.el==='light'?'fire':u.kind!=='hero'&&u.id==='specter'?'dark':SFX_KIND[u.kind==='hero'?u.id:'m:'+u.id]||(u.kind==='hero'?'light':u.el==='water'&&u.side&&typeof rlFoeReg==='function'&&rlFoeReg(u.el)==='s'?'ice':u.el);
 // whose recordings he plays in RL_SFX_FILE: a champion's by his id, a monster's by m_ and its own (a crab is a champion too)
