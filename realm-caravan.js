@@ -16,7 +16,7 @@ import * as THREE from './three.module.min.js';
 import {dice,around,pass,turnTo} from './realm-same.js?v=0';
 import {ROUTES} from './realm-routes.js?v=0';
 const STEP=1.35,REST=6,LONG=200,BODY=84,LIVE=62,TRIPS=3;   // metres a second, seconds in a town; on ways longer than LONG metres there are three lanes, else two; where they get a body, and where it moves; on every so many trips a bandit waits
-const LOOM=1,GAP=1.24,DART=.28,FIRST=1.1,BLOW=1.5,BLOWS=30,LIFE=FIRST+(BLOWS-1)*BLOW;   // seconds for the bandit to come out of hiding; how far apart they fight; how far the bandit darts in for a blow; when the first blow lands and how often, and how many the traveler can take
+const LOOM=1,GAP=1.24,DART=.28,BACK=.17,STICK=.35,FIRST=1.1,BLOW=1.5,BLOWS=30,LIFE=FIRST+(BLOWS-1)*BLOW;   // seconds for the bandit to come out of hiding; how far apart they fight; how far the bandit darts in for a blow, and how far the stick knocks him back; when in each beat the stick lands; when the first blow lands and how often, and how many the traveler can take
 const THANKS=4,LIES=180,FALL=.9,DROP=.3,LEFT=7,FIGHT=15*60;   // seconds: they get their breath back; how long the pack lies there; the fall, and when in it the pack slips off the back; when the body is gone; how long somebody's fight holds everything
 const ease=x=>x*x*(3-2*x),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,k)=>a+(b-a)*k;
 export function makeCaravan(A){
@@ -62,8 +62,9 @@ export function makeCaravan(A){
   // front: the same body, drawn first and only into the depth, so nothing behind his outside shows through while he fades
   function show(f,k,now){if(!f.mats){const M=f.g.userData.model;if(!M)return;f.mats=[];M.piv.traverse(m=>{if(m.isMesh)f.mats.push(m)});for(const m of f.mats){m.material=m.material.clone();m.material.transparent=true;const o=m.userData.front=m.clone();o.material=m.material.clone();o.material.colorWrite=false;o.castShadow=o.receiveShadow=false;o.renderOrder=m.renderOrder-1;m.parent.add(o)}}
     const a=k>=1?1:k<.45?k/.45*.22+.06*Math.sin(now*.03):.22+.78*ease((k-.45)/.55);if(a===f.a)return;f.a=a;for(const m of f.mats){m.material.opacity=Math.max(0,a);m.castShadow=a>.6;m.userData.front.visible=a<1}}
+  const knock=e=>{if(e<-.07)return 0;const v=mod(e+.07,BLOW);return v<.1?ease(v/.1):1-ease(clamp((v-.32)/.3,0,1))};   // back as the stick comes down, and forward again
   function stepFoe(w,dt,now){const S=w.S,near0=S.foe>0||(S.st==='walk'&&w.q.d>=0&&S.n===w.q.last&&w.q.d-S.d>0&&w.q.d-S.d<30);if(!near0){if(w.foe){A.swords(w.foe,false);w.foe.g.visible=false;w.foe.placed=false}return}
-    const f=w.foe||foe(w),p=P.along(S.way,w.q.d+GAP),M=f.g.userData.model,u=mod(S.e-FIRST+BLOW/2,BLOW)-BLOW/2,dart=S.st==='fight'&&S.e>FIRST-.6?DART*(u<0?ease(clamp(1+u/.3,0,1)):1-ease(clamp((u-.12)/.5,0,1))):0;f.x=p.x;f.z=p.z;
+    const f=w.foe||foe(w),p=P.along(S.way,w.q.d+GAP),M=f.g.userData.model,u=mod(S.e-FIRST+BLOW/2,BLOW)-BLOW/2,dart=S.st==='fight'&&S.e>.2?DART*(u<0?ease(clamp(1+u/.3,0,1)):1-ease(clamp((u-.12)/.5,0,1)))-BACK*knock(S.e-STICK):0;f.x=p.x;f.z=p.z;
     {const x=p.x-Math.sin(p.rot)*dart,z=p.z-Math.cos(p.rot)*dart;f.g.position.set(x,A.ground(x,z),z)}f.g.visible=S.foe>0;f.placed=S.foe>.4&&!!M;show(f,S.foe,now);
     if(!M||!f.g.visible){if(M)M.yaw=p.rot+Math.PI;return}
     if(S.foe>.05&&!f.dust&&S.st!=='thanks'&&S.st!=='dead'){f.dust=true;if(S.e<1)puff(f.x,f.z,7)}
@@ -102,7 +103,7 @@ export function makeCaravan(A){
     const dm=Math.sqrt(far2(w.x,w.z)),hid=!!A.locked(w.x,w.z);P.body(w);const o=w.o;
     w.g.visible=!hid&&!w.gone;w.g.position.set(w.x,A.ground(w.x,w.z),w.z);o.speed=down||fight||S.st==='thanks'?0:w.speed;o.fixed=true;if(!w.pack&&!down)w.pack=P.goods('road');
     // their stick against the bandit, half a beat after each of the bandit's blows. Short of breath after it
-    if(S.st==='fight'&&S.e>.25){const[s,give]=kit.swing('mine',S.e+.77,1.7);w.move={s:kit.pose({job:'mine'},s),tool:true,give};const n=Math.floor((S.e-FIRST)/BLOW);if(n!==w.n){if(w.n!=null&&n>w.n&&dm<34)A.hear('chop',clamp(1-dm/34,0,1)*.7);w.n=n}}
+    if(S.st==='fight'&&S.e>.25){const[s,give]=kit.swing('mine',S.e+kit.WIND+kit.DROP-STICK,1.66);w.move={s:kit.pose({job:'mine'},s),tool:true,give};const n=Math.floor((S.e-FIRST)/BLOW);if(n!==w.n){if(w.n!=null&&n>w.n&&dm<34)A.hear('chop',clamp(1-dm/34,0,1)*.7);w.n=n}}
     else if(S.st==='thanks'){const k=Math.sin(Math.min(1,S.a/THANKS)*Math.PI);w.move={s:P.stoop(.3*ease(clamp(k*1.6,0,1)))}}else if(!down)w.move=null;
     // the fall: the knees give way, then backward, away from the bandit
     const sh=w.g.children[1];if(down){const k=clamp(S.q/FALL,0,1),tip=k<.25?0:((k-.25)/.75)**1.7;w.move=tip<.12?{s:P.stoop(.42*ease(Math.min(1,k*2.2)))}:null;   // lying they stretch out: a planted stance would push one foot into the ground
