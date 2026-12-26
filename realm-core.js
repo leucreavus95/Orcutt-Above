@@ -19,11 +19,14 @@ const rlDayN=()=>{const[y,m,d]=rlDayParts();return Date.UTC(y,m-1,d)/864e5};   /
 const rlWeek=()=>Math.floor((rlDayN()+3)/7);
 
 /* ---------- profile ---------- */
-function rlNew(){return{v:2,started:false,heroes:{},gear:[],gid:1,gold:2000,gems:0,energy:60,eT:Date.now(),tomes:2,skt:{},sv:1,pos:'g0',seen:{g0:1},vis:{g0:1},clr:{},chests:{},shr:{},q:{},daily:null,team:[],pity:0,pulls:0,tower:0,kills:{},math:{ok:0,tot:0},log:[],mat:{},store:{},home:{plot:null,until:0,house:null,store:[],own:{},put:'',plans:[]},made:0,pin:null,bench:null,cut:{},mail:[]}}
+function rlNew(){return{v:2,started:false,heroes:{},gear:[],gid:1,gold:2000,stones:0,energy:60,eT:Date.now(),tomes:2,skt:{},sv:1,pos:'g0',seen:{g0:1},vis:{g0:1},clr:{},chests:{},shr:{},q:{},daily:null,team:[],pity:0,pulls:0,tower:0,kills:{},math:{ok:0,tot:0},log:[],mat:{},store:{},home:{plot:null,until:0,house:null,store:[],own:{},put:'',plans:[]},made:0,pin:null,bench:null,cut:{},mail:[]}}
 function rlMigrate(p){if(!p||typeof p!=='object'||p.v!==2)return null; // v2: element-free Realm, older saves start fresh
   // Dec 2026: stars only show rarity, st is the stage (1 to 3, one for each copy) and Skill Tomes took the place of essence. The stage starts from the look they had
   if(!p.sv){for(const id in {...p.heroes,...p.shelf}){const h=(p.heroes||{})[id]||p.shelf[id];h.st=h.lv>=25?3:h.lv>=10?2:1;h.lv=Math.min(h.lv,50);h.xp=0}delete p.ess}
   const d=rlNew();for(const k in d)if(p[k]===undefined)p[k]=d[k];
+  // white summon stones took the place of gems (Albert, Dec 26, 2026): 100 gems called one champion, so every 100, or part of it, is one stone. p.g0: how many gems there were
+  if(p.gems!==undefined){const n=Math.max(0,+p.gems||0),st=rw=>{if(rw&&rw.gems!==undefined){const v=Math.round(rw.gems/100);if(v)rw.stones=(rw.stones||0)+v;delete rw.gems}};
+    p.g0=(p.g0||0)+n;p.stones+=Math.ceil(n/100);delete p.gems;(p.mail||[]).forEach(m=>st(m.rw));Object.values((p.st||{}).box||{}).forEach(st)}
   if(!p.sq){(p.gear||[]).forEach(g=>(g.sub||[]).forEach(q=>{if(q[0]==='hp')q[1]=Math.max(1,Math.round(q[1]/RL_SQ));else if(q[0]==='atk'||q[0]==='def')q[1]=Math.max(1,Math.round(q[1]/RL_SQ))}));p.sq=1}
   if(p.ref){for(const k in p.ref)p.store[k]=(p.store[k]||0)+p.ref[k]*3;delete p.ref} // refined materials (Dec 2026) count as the raw ones they were made from
   for(const id in p.heroes){const h=p.heroes[id];h.g=Array.isArray(h.g)?h.g:[];while(h.g.length<12)h.g.push(0)} // 12 gear places (saves from before had 6)
@@ -222,21 +225,23 @@ const rlOwner=(p,gid)=>Object.keys(p.heroes).find(id=>p.heroes[id].g.includes(gi
 /* ---------- summoning ---------- */
 function rlFeatured(){const top=Math.max(...RL_HEROES.map(h=>h.r)),f=RL_HEROES.filter(h=>h.r===top);return f[rlWeek()%f.length].id}
 // Summon stones, one free summon each (Albert, Dec 26, 2026): the color is the lowest rarity a stone can bring. The key is where a student's own are counted (p.rares),
-// and what a reward calls them: rlReward(p,{rares:1}). White has the chances of a summon for gems; from there every color
+// and what a reward calls them: rlReward(p,{rares:1}). White has the teacher's chances (odds); from there every color
 // brings the higher rarities more often (Albert, Dec 26, 2026: "make it scale differently for the earlier tiers").
 // The red one brings mythical champions. There are none yet, so nobody gets or uses one before the first champion with r:6.
 const RL_STONES={
  stones:{c:'White',r:1},
  uncommons:{c:'Green',r:2,rates:{2:55,3:30,4:13,5:2}},
  rares:{c:'Blue',r:3,rates:{3:80,4:17,5:3}},
- epics:{c:'Purple',r:4,rates:{4:80,5:20}},
+ epics:{c:'Purple',r:4,rates:{4:95,5:5}},
  legends:{c:'Orange',r:5,rates:{5:100}},
  mythics:{c:'Red',r:6,rates:{5:100}}};
 const rlStoneRates=k=>({...(RL_STONES[k].rates||rlCfg().odds),least:RL_STONES[k].r}),rlStoneOn=k=>!!RL_STONES[k]&&RL_HEROES.some(h=>h.r>=RL_STONES[k].r),
   rlStonesOf=p=>Object.keys(RL_STONES).filter(k=>p[k]>0&&rlStoneOn(k));
-// uses one up. null: the student has none
-function rlStoneUse(p,k){if(!rlStoneOn(k)||!(p[k]>0))return null;p[k]--;return rlSummon(p,1,rlStoneRates(k))}
-// rates: {rarity: chance}, for a summon that isn't paid with gems (those are the teacher's setting, odds). rates.least: the lowest rarity it can bring
+// ten summons with white stones cost nine
+const rlStoneCost=n=>n===10?9:n;
+// n summons (1, or 10 with white ones). null: the student has too few
+function rlStoneUse(p,k,n=1){const c=rlStoneCost(n);if(!rlStoneOn(k)||!(p[k]>=c))return null;p[k]-=c;return rlSummon(p,n,rlStoneRates(k))}
+// rates: {rarity: chance}, without it the teacher's setting counts (odds). rates.least: the lowest rarity it can bring
 // fresh: the first one is a champion the student doesn't have yet, as long as there is one (the guided call, realm-lesson.js)
 function rlSummon(p,n,rates,fresh){
   const c=rlCfg(),out=[],R=rates||c.odds,tot=[1,2,3,4,5].reduce((a,r)=>a+(+R[r]||0),0),feat=rlFeatured(),from=RL_HEROES.filter(h=>h.r>=(R.least||0)),
@@ -631,8 +636,8 @@ function rlVisit(p,id){p.pos=id;p.vis[id]=1;p.seen[id]=1;rlAdj(id).forEach(a=>{p
 const rlStageXp=lv=>Math.round(100+lv*lv*.17);
 
 /* ---------- quests ---------- */
-// only goals that can be done today: the arena is open, the gems for a summon are there, a labyrinth lets the student in
-const RL_DAILYCAN={da:()=>rlCfg().arena,ds:p=>p.gems>=rlCfg().summonCost,dd:p=>rlMazesIn(p).length>0};
+// only goals that can be done today: the arena is open, there is a stone for a summon, a labyrinth lets the student in
+const RL_DAILYCAN={da:()=>rlCfg().arena,ds:p=>rlStonesOf(p).length>0,dd:p=>rlMazesIn(p).length>0};
 function rlDailies(p){const d=rlDay();if(!p.daily||p.daily.day!==d){const r=rlSeed(d+(p.pulls||0)),pool=RL_DAILY.filter(q=>!RL_DAILYCAN[q.id]||RL_DAILYCAN[q.id](p)).sort(()=>r()-.5);p.daily={day:d,list:pool.slice(0,3).map(q=>({id:q.id,p:0,c:0}))}}return p.daily}
 function rlQ(p,t,o){
   const hit=(goal)=>{if(goal.t!==t)return 0;if(goal.node&&goal.node!==o.node)return 0;if(goal.el&&goal.el!==o.el)return 0;return o.n||1};
@@ -643,7 +648,6 @@ function rlQ(p,t,o){
   const dl=rlDailies(p);for(const s of dl.list){const D=RL_DAILY.find(x=>x.id===s.id);if(s.p>=D.goal.n)continue;if(D.goal.t===t)s.p=Math.min(D.goal.n,s.p+(o.n||1))}
 }
 function rlReward(p,rw,lv){const got=[];if(!rw)return got;
-  if(rw.gems){p.gems+=rw.gems;got.push({k:'gems',v:rw.gems})}
   if(rw.gold){p.gold+=rw.gold;got.push({k:'gold',v:rw.gold})}
   if(rw.tomes){p.tomes+=rw.tomes;got.push({k:'tomes',v:rw.tomes})}
   for(let r=1;r<=5;r++)if(rw['sk'+r]){rlSktGive(p,r,rw['sk'+r]);got.push({k:'sk'+r,v:rw['sk'+r]})}
@@ -671,7 +675,7 @@ function rlFinish(p,ctx,won,team){
   const gold=rlGoldAt(ctx.node||ctx.reg||ctx.camp||ctx.maze,(120+lv*lv*6+lv*40)*(ctx.kind==='boss'?2:ctx.kind==='elite'?1.5:1));p.gold+=gold;res.items.push({k:'gold',v:gold});
   let first=false;
   if(ctx.node){first=!p.clr[ctx.node];p.clr[ctx.node]=(p.clr[ctx.node]||0)+1;
-    if(first&&ctx.kind!=='dungeon'){const gm=ctx.kind==='boss'?100:ctx.kind==='elite'?50:Math.max(10,Math.round(lv*2.5));p.gems+=gm;res.items.push({k:'gems',v:gm})}}
+    if(first&&ctx.kind==='boss')res.items.push(...rlReward(p,{stones:1}))}
   if(ctx.kind==='dungeon'){const D=RL_DUNGEON[ctx.node];{const r=rlSktRoll(ctx.node[0]);rlSktGive(p,r,1);res.items.push({k:'sk'+r,v:1})}const g=rlGearNew(p,{r:rlDropRarity(lv,8+ctx.tier*4),set:rlRand(D.sets)});res.items.push({k:'gear',g});if(Math.random()<.35){p.tomes++;res.items.push({k:'tomes',v:1})}rlQ(p,'dungeon',{node:ctx.node})}
   else{const reg=n?n.reg:ctx.reg||(ctx.camp||ctx.maze||'g')[0],boss=ctx.kind==='boss',elite=ctx.kind==='elite';
     // the region's starter set: always from a boss and from the first win at a place

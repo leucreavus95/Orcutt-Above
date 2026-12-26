@@ -64,16 +64,16 @@ const RL_MAZE={g6:{n:'Gale Hollow',cost:6,todo:z=>{const n=(z.white?1:0)+(z.blac
 
 /* ---------- the main quest ---------- */
 const RL_MAIN=[
- {id:'brook',node:'g2',n:'Voices at the Brook',d:'Monsters hold the brook-keepers at Whispering Brook. Clear the camp and open the cage.',rw:{xp:70,gold:800,gems:30},pick:'a',scene:'brook'},
+ {id:'brook',node:'g2',n:'Voices at the Brook',d:'Monsters hold the brook-keepers at Whispering Brook. Clear the camp and open the cage.',rw:{xp:70,gold:800},pick:'a',scene:'brook'},
  {id:'grove',node:'g4',n:'The Trampled Grove',d:'The gardeners of Sprout Grove are missing. Find them in the camp there.',rw:{xp:120,gold:1200},pick:'b',scene:'grove'},
- {id:'thicket',node:'g7',n:'The Thicket Stronghold',d:'Captain Briar carries the key to Gale Hollow. Break into the stronghold at Bramble Thicket.',rw:{xp:160,gems:50,tomes:1},flag:'key',item:'Key to Gale Hollow',scene:'thicket'},
- {id:'hollow',node:'g6',n:'Into Gale Hollow',d:'Thornback heals through his roots. The axe that can cut them lies deep in the labyrinth.',rw:{xp:200,gems:60,find:['g',10]},flag:'axe',item:'Root-cutter axe',scene:'hollow'},
- {id:'thorn',node:'g8',n:'The First Chapter',d:'Thornback the Elder sleeps on the first lost chapter. Cut his roots, then bring him down.',rw:{xp:200,gems:150,gold:3000,core:['g',2]},pick:'c',flag:'ch1',item:'Lost chapter 1: The Meadow That Remembered',scene:'thorn'}];
+ {id:'thicket',node:'g7',n:'The Thicket Stronghold',d:'Captain Briar carries the key to Gale Hollow. Break into the stronghold at Bramble Thicket.',rw:{xp:160,stones:1,tomes:1},flag:'key',item:'Key to Gale Hollow',scene:'thicket'},
+ {id:'hollow',node:'g6',n:'Into Gale Hollow',d:'Thornback heals through his roots. The axe that can cut them lies deep in the labyrinth.',rw:{xp:200,stones:1,find:['g',10]},flag:'axe',item:'Root-cutter axe',scene:'hollow'},
+ {id:'thorn',node:'g8',n:'The First Chapter',d:'Thornback the Elder sleeps on the first lost chapter. Cut his roots, then bring him down.',rw:{xp:200,stones:2,gold:3000,core:['g',2]},pick:'c',flag:'ch1',item:'Lost chapter 1: The Meadow That Remembered',scene:'thorn'}];
 // the first region's battle set (Thornwood) comes from the story; trinkets come from the side of it
 const RL_PICKS={gift:{r:'rare',o:[[6,'atk','wayfarer']]},a:{r:'rare',o:[[9,'cr','wayfarer'],[8,'def','wayfarer'],[7,'hp','wayfarer']]},b:{r:'rare',o:[[1,'spd','wayfarer'],[3,'cr','wayfarer'],[5,'hpP','wayfarer']]},c:{r:'rare',o:[[11,'spd','wayfarer'],[8,'def','wayfarer'],[10,'hpP','wayfarer']]},belt:{r:'rare',o:[[2,'def','wayfarer'],[4,'hp','wayfarer'],[1,'defP','wayfarer']]}};
 const RL_SIDE={
- miller:{n:'The Miller’s Secret',d:['Bram dropped something on his way out of the Old Windmill. Look for footprints there.','Follow the footprints around the windmill.'],at:'g3',rw:{xp:60,gold:900,gems:20},flag:'tools',item:'Bram’s old tools (axe, pick and basket)'},
- fold:{n:'Wolf in the Fold',d:['Hazel says one of her sheep is not a sheep. Visit the fold by Sprout Grove and find it.'],at:'g4',rw:{xp:60,gold:700,gems:20},pick:'belt'}};
+ miller:{n:'The Miller’s Secret',d:['Bram dropped something on his way out of the Old Windmill. Look for footprints there.','Follow the footprints around the windmill.'],at:'g3',rw:{xp:60,gold:900},flag:'tools',item:'Bram’s old tools (axe, pick and basket)'},
+ fold:{n:'Wolf in the Fold',d:['Hazel says one of her sheep is not a sheep. Visit the fold by Sprout Grove and find it.'],at:'g4',rw:{xp:60,gold:700},pick:'belt'}};
 const RL_PRINTS=[[318,1034],[299,1026],[298,1043],[305,1059],[296,1074]];   // footprints on the map, the last one is the cellar. They keep outside the wall of Meadow Path (check: storyspots.js)
 
 /* ---------- scenes ---------- */
@@ -211,9 +211,9 @@ function rlCampWon(id,flat){const p=P_(),C=rlCampSt(p,id);if(!p||rlPackLeft(p,id
   // whoever went in before the camp's day came, or after it was over, has taken it back all the same
   const st=rlSt(p),first=!p.clr[id],today=!first&&rlRetaken(p)===id,re=C.re||today,lv=re?rlTeamLv(p):RL_N[id].lv+rlWildUp(p,id,RL_N[id].lv),goal=rlGoalPay(p,id,lv);
   p.clr[id]=(p.clr[id]||0)+1;st.camp[id]={k:{},at:Date.now()};rlQ(p,'win',{node:id});
-  if(first){const elite=RL_N[id].t==='elite',rw={gems:elite?50:20,gold:rlGoldAt(id,500+RL_N[id].lv*150),...rlSktRw(id)};rlCampBox(st,id,rw);rlScene({card:1,t:'Camp cleared',s:RL_N[id].n+' is safe',d:'It is now a rest stop. The camp chest is yours to open.'});
+  if(first){const elite=RL_N[id].t==='elite',rw={...elite&&{stones:1},gold:rlGoldAt(id,500+RL_N[id].lv*150),...rlSktRw(id)};rlCampBox(st,id,rw);rlScene({card:1,t:'Camp cleared',s:RL_N[id].n+' is safe',d:'It is now a rest stop. The camp chest is yours to open.'});
     if(id==='g1'&&st.tut===5){rlScene('miller',{ask:'charm',end:()=>{st.tut='done';if(!rlCallGo(p))rlCallOver()}})}}
-  else if(re){if(today)st.raid.c=1;rlScene({card:1,t:'Camp taken back',s:RL_N[id].n+' is safe again',d:'The people there cheer for you. There is something new in the camp chest.'});rlCampBox(st,id,{gems:15,gold:1200,tomes:1,['sk'+rlSktRoll('g')]:1})}
+  else if(re){if(today)st.raid.c=1;rlScene({card:1,t:'Camp taken back',s:RL_N[id].n+' is safe again',d:'The people there cheer for you. There is something new in the camp chest.'});rlCampBox(st,id,{gold:1200,tomes:1,['sk'+rlSktRoll('g')]:1})}
   else{rlScene({card:1,t:'Camp cleared again',s:RL_N[id].n+' is quiet for a while',d:'There is something in the camp chest.'});rlCampBox(st,id,{gold:rlGoldAt(id,200+lv*60),...(RL_N[id].t==='elite'?{tomes:1}:{})})}
   if(goal){rlCampBox(st,id,goal.rw);const q=RLSC.q.concat(RLSC.on||[]).filter(x=>x.card&&/^Camp (cleared|taken)/.test(x.t)).pop();if(q)q.d=goal.s+' '+(q.d||'')}
   rlStoryTick(p);rlSave(ui.sId);rl3dPush();rlSceneShow();return''}
@@ -316,7 +316,7 @@ function rlMazeDo(id,act,arg){const p=P_(),z=rlMazeSt(p,id),done=m=>{rlSave(ui.s
   if(act==='ask'){if(z.door)return{ok:false};if(z.ask)return{ok:false,msg:'The door is asleep. It will ask again after your next win.'};
     const s=S(ui.sId),q=genQuestion((C(s.classId)||{level:2}).level);
     rlScene({q,end:ok=>{p.math.tot++;if(ok){p.math.ok++;rlQ(p,'math',{});z.door=1}else z.ask=1;rlSave(ui.sId);rl3dPush();rl3dSay(ok?'The stone door grinds open.':'Wrong. The door falls asleep until your next win.')}});rlSceneShow();return{ok:true}}
-  if(act==='loot'){const k='loot_'+arg;if(z[k])return{ok:false};z[k]=1;const t=z.tier||0,rw=arg==='chest'?{gear:'rare',set:rlRand(RL_DUNGEON[id].sets),gold:800*(t+1)}:arg==='hidden'?{gems:z.tier==null?40:10,tomes:1,gold:1000*(t+1)}:arg==='loft'?{gear:z.tier==null?'epic':'rare',set:'thornwood',gems:z.tier==null?30:10}:{gold:250*(t+1)};
+  if(act==='loot'){const k='loot_'+arg;if(z[k])return{ok:false};z[k]=1;const t=z.tier||0,rw=arg==='chest'?{gear:'rare',set:rlRand(RL_DUNGEON[id].sets),gold:800*(t+1)}:arg==='hidden'?{...z.tier==null&&{stones:1},tomes:1,gold:1000*(t+1)}:arg==='loft'?{gear:z.tier==null?'epic':'rare',set:'thornwood'}:{gold:250*(t+1)};
     if(arg.startsWith('gold'))return done('Found '+250*(t+1)+' gold.');rlScene({card:1,t:arg==='hidden'?'The walled room':arg==='loft'?'The feather loft':'Treasure room',d:arg==='hidden'?'On the wall someone wrote: “The Blank was a story once. Nobody finished it.”':arg==='loft'?'A note under the chest: “I walked on air to hide this. The owls laughed at me.”':'',got:rlReward(p,rw)});rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}}
   return{ok:false}}
 const rl3dSay=t=>{try{RL3.f.contentWindow.__rlSay(t)}catch(e){toast(t)}};
@@ -372,8 +372,8 @@ function rlEquipTo(p,hid,g){rlEquip(p,hid,g.i);rlQ(p,'equip',{})}
 
 /* ---------- buttons ---------- */
 Object.assign(REALM_ACTIONS,{
-  rlBegin(){const s=S(ui.sId),p=P_(),c=rlCfg();if(p.started)return;p.started=true;p.gems+=c.startGems;p.energy=c.energyMax;p.st=null;const st=rlSt(p);st.tut=1;st.main=0;RL3.cmd={k:'start'};rlVisit(p,'g0');rlSave(s.id);rlUI().v='world';render()},
-  rlTutSkip(){const s=S(ui.sId),p=P_(),c=rlCfg();if(!c.tutSkip)return;if(!p.started){p.started=true;p.gems+=c.startGems;p.energy=c.energyMax}rlSt(p);
+  rlBegin(){const s=S(ui.sId),p=P_(),c=rlCfg();if(p.started)return;p.started=true;p.stones+=c.startStones;p.energy=c.energyMax;p.st=null;const st=rlSt(p);st.tut=1;st.main=0;RL3.cmd={k:'start'};rlVisit(p,'g0');rlSave(s.id);rlUI().v='world';render()},
+  rlTutSkip(){const s=S(ui.sId),p=P_(),c=rlCfg();if(!c.tutSkip)return;if(!p.started){p.started=true;p.stones+=c.startStones;p.energy=c.energyMax}rlSt(p);
     rlFirstTen(p);const g=rlPickGear(p,'gift',0);rlEquipTo(p,'fox',g);p.st.tut='done';p.clr.g1=p.clr.g1||1;RLSC.q=[];RLSC.on=null;rlSceneDraw();rlVisit(p,'g0');rlVisit(p,'g1');rlSave(s.id);rlUI().v='world';render()},
   rlScNext(){const c=RLSC.on;if(!c)return;if(c.talk&&c.i<c.talk.length-1){c.i++;rlSceneDraw();if(rlRoadDrawn())rl3dPush();return}rlSceneEnd()},
   rlScOpt(d){const c=RLSC.on;if(!c||!c.opts)return;const f=c.opts[+d.v][1];rlSceneEnd();f()},
@@ -445,7 +445,7 @@ function rlQuestView(s,p){const st=rlSt(p),N=rlNext(p),tut=rlTut(p),side=Object.
   // after the last boss the daily quests come first
   const over=st.main>=RL_MAIN.length,day=tut?'':rlDailyHTML(p);
   return`<div class="rl-qs${over?'':' day'}"><div><div class="panel rl-now">${rlQuestPic({...N,talk:M&&M.talk,all:SQ&&SQ.d})}<div><p class="rl-kicker">${SQ?'Side quest':'Next step'}</p><h2>${esc(N.n)}</h2><p>${esc(N.d)}</p>${M?pay(M,(M.pick?'<span>1 gear piece</span>':'')+(M.item?`<span>${esc(M.item)}</span>`:'')):SQ?pay(SQ):''}<div class="row">${N.wait||N.look&&!N.go?'':`<button class="btn pri" data-a="rlTutGo">${RL_ARROW} Go there</button>`}${SQ||N.side==='want'?'<button class="btn" data-a="rlFollow" data-v="">Main story</button>':''}</div></div></div>
-   ${over?day:''}${side.length||re?`<div class="panel stack"><h3>Side quests</h3>${side.map(k=>{const Q=RL_SIDE[k],W=rlSideNow(p,k);return`<div class="rl-quest qp">${rlQuestPic({at:W.at,d:W.d,all:Q.d})}<div class="stack" style="gap:4px"><b>${esc(Q.n)}</b><span class="muted">${esc(W.d)}</span>${pay(Q)}</div><button class="btn sm" data-a="rlFollow" data-v="${k}">${W.look&&!W.go?'Follow':RL_ARROW+' Go there'}</button></div>`}).join('')}${re?`<div class="rl-quest qp">${rlQuestPic({at:re,d:''})}<div class="stack" style="gap:4px"><b>Free ${esc(RL_N[re].n)} again</b>${pay({rw:{gems:15,gold:1200,tomes:1}})}</div><button class="btn sm" data-a="rlMapShow" data-v="${re}">${RL_ARROW} Show it</button></div>`:''}</div>`:''}</div>
+   ${over?day:''}${side.length||re?`<div class="panel stack"><h3>Side quests</h3>${side.map(k=>{const Q=RL_SIDE[k],W=rlSideNow(p,k);return`<div class="rl-quest qp">${rlQuestPic({at:W.at,d:W.d,all:Q.d})}<div class="stack" style="gap:4px"><b>${esc(Q.n)}</b><span class="muted">${esc(W.d)}</span>${pay(Q)}</div><button class="btn sm" data-a="rlFollow" data-v="${k}">${W.look&&!W.go?'Follow':RL_ARROW+' Go there'}</button></div>`}).join('')}${re?`<div class="rl-quest qp">${rlQuestPic({at:re,d:''})}<div class="stack" style="gap:4px"><b>Free ${esc(RL_N[re].n)} again</b>${pay({rw:{gold:1200,tomes:1}})}</div><button class="btn sm" data-a="rlMapShow" data-v="${re}">${RL_ARROW} Show it</button></div>`:''}</div>`:''}</div>
   <div>${over?'':day}${items.length?`<div class="panel stack">${rlStorySort(items).map(([n,L])=>`<h3>${n}</h3><div class="rl-sit">${L.map(x=>`<div>${rlStoryPic(x[0])}${esc(x[1])}</div>`).join('')}</div>`).join('')}</div>`:''}${tut?'':rlMoreQuests(p)}</div></div>${tut?'':rlRecordsHTML(p)}`}
 /* ---------- the bridge to the 3D world ---------- */
 const _rl3dData=rl3dData;

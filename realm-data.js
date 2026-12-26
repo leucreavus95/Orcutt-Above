@@ -176,31 +176,31 @@ const RL_REG={
 const rlNode=(id,n,x,y,t,o)=>Object.assign({id,n,x,y,t,reg:id[0]},o||{});
 const RL_NODES=[
  rlNode('g0','Orcutt Village',190,1250,'town'),rlNode('g1','Meadow Path',310,1175,'battle',{lv:1}),rlNode('g2','Whispering Brook',440,1265,'battle',{lv:2}),
- rlNode('g3','Old Windmill',330,1050,'chest',{loot:{gems:60,gold:1500,gear:'rare'}}),rlNode('g4','Sprout Grove',580,1168,'battle',{lv:4}),
+ rlNode('g3','Old Windmill',330,1050,'chest',{loot:{stones:1,gold:1500,gear:'rare'}}),rlNode('g4','Sprout Grove',580,1168,'battle',{lv:4}),
  rlNode('g5','Hilltop Shrine',470,1010,'shrine',{buff:['hpP',4]}),rlNode('g6','Gale Hollow',640,1030,'dungeon'),rlNode('g7','Bramble Thicket',699,1216,'elite',{lv:7}),
  rlNode('g8','Thornback Den',788,1061,'boss',{lv:8,boss:['treant','wind','Thornback the Elder']}),
  rlNode('e0','Cinder Gate',960,1160,'battle',{lv:9}),rlNode('e1','Ashfall Road',1110,1260,'battle',{lv:10}),rlNode('e2','Smolder Camp',1180,1100,'town'),
- rlNode('e3','Lava Steps',1310,1250,'battle',{lv:11}),rlNode('e4','Obsidian Cache',1250,975,'chest',{loot:{gems:80,gold:4000,gear:'epic'}}),
+ rlNode('e3','Lava Steps',1310,1250,'battle',{lv:11}),rlNode('e4','Obsidian Cache',1250,975,'chest',{loot:{stones:1,gold:4000,gear:'epic'}}),
  rlNode('e5','Flame Shrine',1430,1100,'shrine',{buff:['atkP',4]}),rlNode('e6','Magma Forge',1530,1265,'dungeon'),rlNode('e7','Scorchwing Roost',1610,1060,'elite',{lv:12}),
  rlNode('e8','Pyre Colossus',1772,1125,'boss',{lv:13,boss:['golem','fire','The Pyre Colossus']}),
  rlNode('t0','Shoreline Trail',430,870,'battle',{lv:9}),rlNode('t1','Saltwind Docks',250,790,'town'),rlNode('t2','Coral Shallows',430,705,'battle',{lv:10}),
- rlNode('t3','Sunken Bell',220,620,'chest',{loot:{gems:80,gold:4000,gear:'epic'}}),rlNode('t4','Kelp Maze',580,620,'battle',{lv:11}),
+ rlNode('t3','Sunken Bell',220,620,'chest',{loot:{stones:1,gold:4000,gear:'epic'}}),rlNode('t4','Kelp Maze',580,620,'battle',{lv:11}),
  rlNode('t5','Tide Shrine',380,540,'shrine',{buff:['defP',4]}),rlNode('t6','Abyss Grotto',660,770,'dungeon'),rlNode('t7','Stormcaller Reef',620,470,'elite',{lv:12}),
  rlNode('t8',"Leviathan's Maw",528,363,'boss',{lv:13,boss:['leviathan','water','The Leviathan']}),
  rlNode('l0','Dawn Stair',1647,782,'battle',{lv:19}),rlNode('l1','Radiant Terrace',1500,700,'battle',{lv:20}),rlNode('l2','Sunspire',1720,620,'town'),
- rlNode('l3','Prism Garden',1340,610,'chest',{loot:{gems:120,gold:9000,gear:'legendary'}}),rlNode('l4','Choir of Glass',1560,500,'battle',{lv:21}),
+ rlNode('l3','Prism Garden',1340,610,'chest',{loot:{stones:1,gold:9000,gear:'legendary'}}),rlNode('l4','Choir of Glass',1560,500,'battle',{lv:21}),
  rlNode('l5','Light Shrine',1800,450,'shrine',{buff:['spd',3]}),rlNode('l6','Gleaming Vault',1380,420,'dungeon'),rlNode('l7',"Seraph's Watch",1640,300,'elite',{lv:23}),
  rlNode('l8','The Gilded Arbiter',1443,147,'boss',{lv:24,boss:['arbiter','light','The Gilded Arbiter']}),
  rlNode('d0','Gloomwood Edge',480,330,'battle',{lv:19}),rlNode('d1','Lantern Hamlet',290,300,'town'),rlNode('d2','Whisper Bog',630,255,'battle',{lv:20}),
- rlNode('d3','Forgotten Crypt',170,180,'chest',{loot:{gems:120,gold:9000,gear:'legendary'}}),rlNode('d4','Moonless Path',420,170,'battle',{lv:21}),
+ rlNode('d3','Forgotten Crypt',170,180,'chest',{loot:{stones:1,gold:9000,gear:'legendary'}}),rlNode('d4','Moonless Path',420,170,'battle',{lv:21}),
  rlNode('d5','Shadow Shrine',650,110,'shrine',{buff:['cr',3]}),rlNode('d6','Night Archive',290,75,'dungeon'),rlNode('d7',"Hollow Knight's Rest",774,208,'elite',{lv:23}),
  rlNode('d8','The Eraser Wraith',527,10,'boss',{lv:24,boss:['wraith','dark','The Eraser Wraith']}),
  rlNode('s0','Frostgate Pass',900,70,'battle',{lv:28}),rlNode('s1','Icicle Hollow',1060,60,'battle',{lv:29}),rlNode('s2','Hearthfrost',980,-60,'town'),
- rlNode('s3','Frozen Cache',1200,60,'chest',{loot:{gems:150,gold:14000,gear:'legendary'}}),rlNode('s4','Snowdrift Trail',1132,-67,'battle',{lv:30}),
+ rlNode('s3','Frozen Cache',1200,60,'chest',{loot:{stones:2,gold:14000,gear:'legendary'}}),rlNode('s4','Snowdrift Trail',1132,-67,'battle',{lv:30}),
  rlNode('s5','Aurora Shrine',850,-110,'shrine',{buff:['defP',3]}),rlNode('s6','Glacier Vault',1000,-210,'dungeon'),rlNode('s7','Howling Ridge',1217,-167,'elite',{lv:32}),
  rlNode('s8','Frostfang the Snowbound',1122,-220,'boss',{lv:34,boss:['frostfang','water','Frostfang the Snowbound']}),
  rlNode('a0','Archive Steps',1000,830,'battle',{lv:34}),rlNode('a1','Hall of Records',875,710,'battle',{lv:36}),rlNode('a2','Scriptorium',1110,700,'town'),
- rlNode('a3','Vault of Lost Pages',1000,600,'chest',{loot:{gems:200,gold:20000,gear:'legendary'}}),rlNode('a4','Index Corridors',880,520,'battle',{lv:38}),
+ rlNode('a3','Vault of Lost Pages',1000,600,'chest',{loot:{stones:2,gold:20000,gear:'legendary'}}),rlNode('a4','Index Corridors',880,520,'battle',{lv:38}),
  rlNode('a5','Great Shrine',1120,520,'shrine',{buff:['hpP',3]}),rlNode('a6','Tower of Trials',1012,420,'tower'),rlNode('a7',"Librarian's Sentinel",900,340,'elite',{lv:41}),
  rlNode('a8','The Blank',1154,313,'boss',{lv:45,boss:['papergolem','dark','The Blank']}),rlNode('a9','The Unwritten Wing',1230,440,'dungeon'),
 ];
@@ -225,14 +225,14 @@ const RL_DUNGEON_TIERS=[{n:'Floor I',lv:6},{n:'Floor II',lv:14},{n:'Floor III',l
 
 /* ---------- quests ---------- */
 const RL_QUESTS=[
- {id:'q16',at:'a2',n:'Climb the Tower',d:'Reach floor 10 of the Tower of Trials.',goal:{t:'tower',n:10},rw:{gems:250,find:['a',6]}},
+ {id:'q16',at:'a2',n:'Climb the Tower',d:'Reach floor 10 of the Tower of Trials.',goal:{t:'tower',n:10},rw:{stones:3,find:['a',6]}},
 ];
 const RL_DAILY=[
- {id:'dw',n:'Win 3 battles',goal:{t:'winAny',n:3},rw:{gems:20}},
- {id:'dm',n:'Answer 5 questions right',goal:{t:'math',n:5},rw:{gems:25}},
- {id:'da',n:'Win an arena battle',goal:{t:'arena',n:1},rw:{gems:20}},
+ {id:'dw',n:'Win 3 battles',goal:{t:'winAny',n:3},rw:{tomes:1}},
+ {id:'dm',n:'Answer 5 questions right',goal:{t:'math',n:5},rw:{stones:1}},
+ {id:'da',n:'Win an arena battle',goal:{t:'arena',n:1},rw:{tomes:1}},
  {id:'ds',n:'Summon a champion',goal:{t:'summon',n:1},rw:{gold:2000}},
- {id:'du',n:'Upgrade gear twice',goal:{t:'upgrade',n:2},rw:{gems:15}},
+ {id:'du',n:'Upgrade gear twice',goal:{t:'upgrade',n:2},rw:{tomes:1}},
  {id:'dd',n:'Clear a labyrinth',goal:{t:'dungeon',n:1},rw:{tomes:2}},
  {id:'dk',n:'Defeat 15 monsters',goal:{t:'killAny',n:15},rw:{gold:3000}},
 ];

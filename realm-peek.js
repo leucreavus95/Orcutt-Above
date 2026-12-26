@@ -2,7 +2,7 @@
 /* ================================================================
    WHAT IS THIS? (Albert, Dec 25, 2026)
    "i should be able to hover or click the gear/items to see what they are. This should be throughout and consistent with the entire game"
-   One card for every piece of gear, material, meal, tome and gem that is drawn anywhere in the Realm.
+   One card for every piece of gear, material, meal, tome and stone that is drawn anywhere in the Realm.
      mouse: point at the picture or its name     finger: tap it or hold it. On a button a tap does what the button does, so there only holding shows the card
    Nothing has to be done for a new place. The picture itself says what it is: art/items/<key>.webp, or data-it, which
    rlGearIcon, rlMatIcon and rlStoryPic write:  g|... one piece (rlPeekGear)   p|set|slot a kind of piece   f|set any starter piece   any|wood   q|key a quest item
@@ -19,7 +19,7 @@ if(site){
   const from=(set,s)=>{const S=RL_SETS[set],t=rlType(s);if(S.reg)return`Made at a workbench, from ${RL_REG[S.reg].n} materials`;if(!S.find)return RL_JEWEL[set]?'Made at a workbench, or found in labyrinths':'Found in labyrinths';
     const L=[...Object.keys(S.drop).filter(m=>S.drop[m].includes(t)).map(m=>RL_MON[m].n)];return L.length?`From ${list(L)} in ${RL_REG[S.find].n}`:`From quests in ${RL_REG[S.find].n}`};
   const mat=k=>{const M=RL_MAT[k];return{pic:rlMatIcon(k),n:M.n,tag:{wood:'Wood',ore:'Ore',plant:'Plant',part:'From enemies',shard:'Crystal',made:'Workbench item',core:'Boss material',food:'Food'}[M.t]||'Material',c:M.c,t:rlMatUse(k),w:rlMatFrom(k)+(M.t==='core'?` or ${RB7[M.reg][0]}`:''),h:P()?have(rlMatHave(P(),k)):''}};
-  const other={gem:p=>({n:'Gems',tag:'Currency',t:'Call new champions with them.',h:p&&have(p.gems)}),coin:p=>({n:'Gold',tag:'Currency',t:'Pays for gear upgrades, crafting and the trading stand.',h:p&&have(p.gold)}),
+  const other={coin:p=>({n:'Gold',tag:'Currency',t:'Pays for gear upgrades, crafting and the trading stand.',h:p&&have(p.gold)}),
     energy:p=>({n:'Energy',tag:'Currency',t:'Starts battles. It fills up again by itself.',h:p&&have(p.energy)}),
     tome:p=>({n:'Experience Tome',tag:'Tome',t:`${rlNum(RL_TOME)} XP for one champion. Use it on the champion’s page.`,h:p&&have(p.tomes||0)}),
     'key-gold':()=>({n:'Gold key',tag:'Key',t:'Opens a boss floor of the Tower. New ones come at midnight.'}),'key-silver':()=>({n:'Silver key',tag:'Key',t:'Opens one floor of the Tower. New ones come at midnight.'}),
@@ -51,9 +51,9 @@ button,[data-it],img[src*="art/items/"]{-webkit-touch-callout:none;-webkit-user-
 @media(prefers-reduced-motion:reduce){.rlpk{animation:none}}`;document.head.appendChild(css);
 
 /* ---------- what lies under the pointer ---------- */
-const THING='[data-it],img[src*="art/items/"],.rl-gem,.rl-gold,.rl-en,.rl-tome',MONEY=/^(gem|coin|energy)$/;
+const THING='[data-it],img[src*="art/items/"],.rl-gold,.rl-en,.rl-tome',MONEY=/^(coin|energy)$/;
 const key=e=>{if(e.closest('.rlpk,.rl-qpic'))return'';if(e.dataset.it)return e.dataset.it;if(e.tagName==='IMG'){const m=/art\/items\/([\w-]+)\.webp/.exec(e.getAttribute('src'));return m&&!/^(fx-|letter)/.test(m[1])?m[1]:''}
-  const c=e.classList;return c.contains('rl-gem')?'gem':c.contains('rl-gold')?'coin':c.contains('rl-en')?'energy':(/\bk([1-5])\b/.exec(e.className)||[])[1]?'skt'+/\bk([1-5])\b/.exec(e.className)[1]:'tome'};
+  const c=e.classList;return c.contains('rl-gold')?'coin':c.contains('rl-en')?'energy':(/\bk([1-5])\b/.exec(e.className)||[])[1]?'skt'+/\bk([1-5])\b/.exec(e.className)[1]:'tome'};
 // the thing itself, or the only one in the small box around the pointer: its name and its number belong to it. Money only by its own picture, because it stands on many buttons
 function find(t){if(!t||!t.closest)return null;const own=t.closest(THING);if(own){const k=key(own);return k?{e:own,k}:null}
   for(let n=t,i=0;n&&i<5&&n!==document.body;n=n.parentElement,i++){if(n.matches('.modal,.scrim,[role=dialog]'))return null;const L=[...n.querySelectorAll(THING)].filter(key);if(L.length>1)return null;

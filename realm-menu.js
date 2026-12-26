@@ -21,7 +21,7 @@ const RL_MENUS={
   quests:{n:'Quests',k:'KeyJ',i:'<path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H19v17H7.5A2.5 2.5 0 0 0 5 21.5z"/><path d="M5 21.5A2.5 2.5 0 0 0 7.5 22H19M9 7h6M9 11h4"/>',
     view:(s,p)=>rlQuestView(s,p),sub:(s,p)=>{const n=rlClaimable(p);return n?`${rlPlural(n,'reward')} to claim`:'Story and daily'},dot:(s,p)=>rlClaimable(p)>0},
   summon:{n:'Summon',k:'KeyU',i:'<path d="M12 2l2.6 6.4L21 11l-6.4 2.6L12 20l-2.6-6.4L3 11l6.4-2.6z"/><path d="M19 17v4M17 19h4"/>',
-    view:(s,p)=>rlSummonView(s,p),sub:(s,p)=>{const c=rlCfg().summonCost,n=(c>0?Math.floor(p.gems/c):0)+rlStonesOf(p).reduce((v,k)=>v+p[k],0);return n?`${rlPlural(n,'summon')} ready`:`${rlNum(Math.max(0,c-p.gems))} more gems for a summon`},dot:(s,p)=>p.gems>=rlCfg().summonCost||rlStonesOf(p).length>0},
+    view:(s,p)=>rlSummonView(s,p),sub:(s,p)=>{const n=rlStonesOf(p).reduce((v,k)=>v+p[k],0),c=rlStoneNext(s);return n?`${rlPlural(n,'summon')} ready`:c?`Next stone in ${rlPlural(c,'class point')}`:'No summon stones'},dot:(s,p)=>rlStonesOf(p).length>0},
   arena:{n:'Arena',k:'KeyP',i:'<path d="M4 3l10.5 10.5M20 3L9.5 13.5M12.5 15.5l3-3M8.5 12.5l3 3M16 15l4.5 4.5M8 15l-4.5 4.5"/>',
     view:(s,p)=>rlArenaView(s,p),sub:(s,p)=>{if(!rlCfg().arena)return'Closed right now';const n=rlArenaLeft(s.id);return`${rlTier(rlArena(s.id).r).n} · ${n===Infinity?'battle classmates':rlPlural(n,'battle')+' left today'}`}},
   map:{n:'Map',k:'KeyM',i:'<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/>',
@@ -62,7 +62,7 @@ const rlSoundBtn=()=>{if(rlCfg().sound===false)return'';const on=RLSO.on&&RLSO.v
 /* ---------- what sits on the world ---------- */
 // the connection is lost (body.noline, lineCheck in index.html): beside the pills in the world and the windows, and at the top of a fight
 const rlLineTag=()=>`<span class="rl-noline" role="img" aria-label="No internet connection" title="No internet connection. Keep this page open, and what you do is saved when it's back.">${rlMenuIcon('<path d="M4 4l16 16M8.8 12.6a5.5 5.5 0 0 1 1.7-1M15.6 13a5.5 5.5 0 0 0-1.3-1M5.4 9.4a10 10 0 0 1 2.6-1.8M18.6 9.4a10 10 0 0 0-6.9-2.5"/><circle cx="12" cy="17" r="1.1" fill="currentColor"/>')}<b>No internet</b></span>`;
-const rlPills=p=>`<div class="rl-res">${rlLineTag()}${rlCfg().energy?`<span class="rl-pill" title="Energy. 1 more every ${rlCfg().energyMin} min">${RL_ICON.energy}<b class="num">${p.energy}</b><span class="muted">/${rlCfg().energyMax}</span></span>`:''}<span class="rl-pill" title="Gold">${RL_ICON.gold}<b class="num">${rlNum(p.gold)}</b></span><span class="rl-pill" title="Gems">${RL_ICON.gems}<b class="num">${rlNum(p.gems)}</b></span><span class="rl-pill" title="Experience Tomes">${RL_ICON.tomes}<b class="num">${p.tomes}</b></span></div>`;
+const rlPills=p=>`<div class="rl-res">${rlLineTag()}${rlCfg().energy?`<span class="rl-pill" title="Energy. 1 more every ${rlCfg().energyMin} min">${RL_ICON.energy}<b class="num">${p.energy}</b><span class="muted">/${rlCfg().energyMax}</span></span>`:''}<span class="rl-pill" title="Gold">${RL_ICON.gold}<b class="num">${rlNum(p.gold)}</b></span><span class="rl-pill" title="White summon stones">${RL_ICON.stones}<b class="num">${rlNum(p.stones)}</b></span><span class="rl-pill" title="Experience Tomes">${RL_ICON.tomes}<b class="num">${p.tomes}</b></span></div>`;
 const rlFace=(p,id)=>{const n=esc(crName(id,p.heroes[id].st)),w=rlGearWaits(p,id)?': gear to put on':rlTomeWaits(p,id)?': a tome to use':'';return`<button class="rlm-face" data-a="rlHero" data-v="${id}" title="${n}${w}" aria-label="${n}, level ${p.heroes[id].lv}${w.replace(':',',')}"><div class="rl-pframe r${RL_H[id].r}">${rlHeroSVG(id,{motes:false})}</div><span class="num">${p.heroes[id].lv}</span>${w?'<i class="rlm-dot"></i>':''}</button>`};
 function rlHudHTML(s,p){
   const any=Object.values(RL_MENUS).some(M=>M.dot&&M.dot(s,p)),quick=id=>{const M=RL_MENUS[id];return`<button class="rlm-b" data-a="rlMenu" data-v="${id}" title="${M.n} (${rlKeyName(M.k)})" aria-label="${M.n}">${rlMenuIcon(M.i)}<kbd>${rlKeyName(M.k)}</kbd>${M.dot&&M.dot(s,p)?'<i class="rlm-dot"></i>':''}</button>`};
@@ -70,7 +70,7 @@ function rlHudHTML(s,p){
   return`<div class="rlm-tl"><button class="rlm-b rlm-main" data-a="rlMenu" data-v="menu">${rlMenuIcon('<path d="M4 6h16M4 12h16M4 18h16"/>')}<b>Menu</b><kbd>Esc</kbd>${any?'<i class="rlm-dot"></i>':''}</button>${rlPills(p)}</div>
   <div class="rlm-tr${rlUI().node?' place':''}">${rlSoundBtn()}${typeof rlPassNow==='function'&&rlPassNow()?quick('pass'):''}${quick('mail')}${quick('quests')}${quick('bag')}</div>${track?`<div class="rlm-track">${track}</div>`:''}
   <div class="rlm-team" role="group" aria-label="Your team">${p.team.filter(id=>p.heroes[id]).map(id=>rlFace(p,id)).join('')}</div>`}
-// gold, gems and dots change while the student walks around, without a full redraw
+// gold, stones and dots change while the student walks around, without a full redraw
 function rlHudSync(){const el=document.getElementById('rl-hud'),s=S(ui.sId),p=s&&P_();if(!el||!p)return;const h=rlHudHTML(s,p);if(h!==RLU.hud){RLU.hud=h;el.innerHTML=h}}
 
 /* ---------- the windows ---------- */

@@ -38,7 +38,7 @@ function rlGuidePiece(p,g){const R=rlUI(),M=R.modal,id=rlOwner(p,g.i)||p.team[0]
 // Calling a champion: Summon, then the new one's window for the team and the tome, and out again
 function rlGuideCall(p){const q=rlCallQ(p),R=rlUI();if(!q||RLPULL.el)return null;const k=rlCallStep(p,q);
   if(!k)return R.v==='world'?null:{q:'.rlm-h [data-a="rlMenuX"]',t:'Back to Odette',k:'Escape'};
-  if(k==='call')return rlGuideTo('summon')||(R.stone&&document.querySelector('.sm-pay [aria-pressed=true]:not([data-v=""])')?{q:'.sm-pay [data-v=""]',t:'Pick gems'}:{q:'#rlm-body [data-a="rlSummon"][data-v="1"]',t:'Call a champion'});
+  if(k==='call')return rlGuideTo('summon')||(document.querySelector('.sm-pay [aria-pressed=true]:not([data-v=stones])')?{q:'.sm-pay [data-v=stones]',t:'Pick white stones'}:{q:'#rlm-body [data-a="rlSummonStone"][data-n="1"]',t:'Call a champion'});
   const id=rlCallWho(p,q);
   if(R.modal&&R.modal.t==='room')return{q:'.rl-room',t:'Choose who makes room',many:true};
   return rlGuideTo('heroes')||(R.hero&&R.hero!==id?{q:'[data-a="rlHeroBack"]',t:'Back to all champions',k:'Escape'}:!R.hero?{q:`#rlm-body [data-a="rlHero"][data-v="${id}"]`,t:'Pick '+RL_H[id].n}

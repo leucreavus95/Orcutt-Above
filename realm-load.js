@@ -12,7 +12,10 @@
    switch or removes a student. While the Realm is closed, students don't load them. A teacher's page never asks for them by itself.
    This file holds what the rest of the site needs to know about the Realm without them.
    ================================================================ */
-const RL_SET_DEFAULT={on:true,gemsPerPoint:3,startGems:300,summonCost:100,odds:{1:40,2:30,3:20,4:9,5:1},pity:60,energy:true,energyMax:60,energyMin:3,arena:true,arenaDaily:6,arenaScope:'class',market:true,island:false,breaks:[],live:true,sound:true,mathSkills:true,mathTime:30,auto:true,tutSkip:false,maint:true,tester:'',maintMsg:'We\u2019re adding updates to the Realm. It will be back soon.'};
+const RL_SET_DEFAULT={on:true,pointsPerStone:30,startStones:3,odds:{1:40,2:30,3:20,4:9,5:1},pity:60,energy:true,energyMax:60,energyMin:3,arena:true,arenaDaily:6,arenaScope:'class',market:true,island:false,breaks:[],live:true,sound:true,mathSkills:true,mathTime:30,auto:true,tutSkip:false,maint:true,tester:'',maintMsg:'We\u2019re adding updates to the Realm. It will be back soon.'};
+// class points fill s.gemBank, 100 for one white summon stone (it held gems before). What pts points add to it, and how many points are missing for the next stone (0: points give none)
+const rlBankFor=pts=>rlCfg().pointsPerStone>0?pts*100/rlCfg().pointsPerStone:0,
+  rlStoneNext=s=>Math.ceil(Math.max(0,100-((s.gemBank||0)%100))*rlCfg().pointsPerStone/100-.001);
 const rlCfg=()=>({...RL_SET_DEFAULT,...((typeof state!=='undefined'&&state&&state.settings&&state.settings.realm)||{}),odds:{...RL_SET_DEFAULT.odds,...(((typeof state!=='undefined'&&state&&state.settings&&state.settings.realm)||{}).odds||{})}});
 // a class's island: its own id, or the one the teacher linked it to (realm-home.js)
 const rlHmIsle=cid=>{const c=C(cid);return c&&c.isle||cid};
@@ -37,7 +40,7 @@ function rlMaintNote(){const m=rlCfg().maintMsg;return(m&&String(m).trim())||RL_
 function rlMaintView(){
   return`<div class="panel rl-maint"><div class="rl-maint-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.3"/><path d="M12 2.5v2.6M12 18.9v2.6M21.5 12h-2.6M5.1 12H2.5M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8M18.7 18.7l-1.8-1.8M7.1 7.1L5.3 5.3"/></svg></div>
   <h3>The Realm is closed for updates</h3><p>${esc(rlMaintNote())}</p>
-  <p class="muted">Your gems keep adding up from class points while it is down, and your champions and progress are safe.</p></div>`;
+  <p class="muted">Your summon stones keep adding up from class points while it is down, and your champions and progress are safe.</p></div>`;
 }
 let rlGL=null;
 const rl3dOn=()=>{if(rlGL==null)try{const c=document.createElement('canvas');rlGL=!!(c.getContext('webgl2')||c.getContext('webgl'))}catch(e){rlGL=false}return rlGL};
