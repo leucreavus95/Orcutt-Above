@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Kick Pool. What happens in the game is decided in pool-rules.js; this draws it. */
-import * as P from './play-kit.js?v=202612260724';
-import * as Y from './play-yard.js?v=202612260724';
-import {newGame,W,L,BR,HOLES,HEARTS,POWERS,FOES,bot,SKILL} from './pool-rules.js?v=202612260724';
+import * as P from './play-kit.js?v=202612260738';
+import * as Y from './play-yard.js?v=202612260738';
+import {newGame,W,L,BR,HOLES,HEARTS,POWERS,FOES,bot,SKILL} from './pool-rules.js?v=202612260738';
 const {THREE,V,clamp,mix,ease,PI,TAU,noise,scene,part,box,rod,slab,mesh,solid,shiny,mark,puff,burst,sound,tone,hiss,say,pop,teach,men,kid,wear,run,K,I,SIZE,$}=P;
 const COL=['#ff7a2f','#2f8be8','#ffc928','#ffffff'],LOW=-.6;
 
