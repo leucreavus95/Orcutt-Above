@@ -9,9 +9,9 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {decoder} from './renbattle/brontos3d.js';
-import * as props from './realm-props3d.js?v=202612252332';
-import {softCircle} from './realm-rounds.js?v=202612252332';
-import {fitPictures,freshBones,easyShadows,keptStep} from './realm-light.js?v=202612252332';
+import * as props from './realm-props3d.js?v=202612260046';
+import {softCircle} from './realm-rounds.js?v=202612260046';
+import {fitPictures,freshBones,easyShadows,keptStep} from './realm-light.js?v=202612260046';
 easyShadows();   // before the first material is drawn
 
 const BASE=new URL('.',import.meta.url).href,VER='?3';
@@ -55,7 +55,7 @@ async function build(kind){
       `attribute vec3 ib;uniform float time,sway;uniform vec3 sunC,skyC,soilC,sunD;varying vec2 v;varying vec3 k;varying float d;
 void main(){v=uv;vec4 p=instanceMatrix*vec4(position,1.);vec3 n=normalize(mat3(instanceMatrix)*normal);float y=max(0.,p.y-ib.x);
 float b=y*y*.0032*sway;p.x+=b*(sin(time*1.1+ib.y)+.5*sin(time*2.7+ib.y*2.3+y));p.z+=b*.6*sin(time*.9+ib.y*1.7);
-k=(sunC*max(0.,dot(n,sunD))+mix(soilC,skyC,n.y*.5+.5))*ib.z*mix(.55,1.,clamp(y/3.5,0.,1.));vec4 q=viewMatrix*p;d=-q.z;gl_Position=projectionMatrix*q;}`,
+k=(sunC*max(0.,dot(n,sunD))+mix(soilC,skyC,n.y*.5+.5))*ib.z*mix(.55,1.,clamp(y/3.5,0.,1.));p.z+=modelMatrix[3].z;vec4 q=viewMatrix*p;d=-q.z;gl_Position=projectionMatrix*q;}`,
       'uniform sampler2D t;varying vec2 v;varying vec3 k;varying float d;void main(){vec3 c=texture2D(t,v).rgb;c=pow(pow(c,vec3(2.2))*k,vec3(.4545))*1.1;gl_FragColor=vec4(fogged(c,d),1.);}'),L.length),ib=new Float32Array(L.length*3),q=new THREE.Quaternion(),T=new THREE.Matrix4();
     L.forEach(([,x,y,z,s,r],i)=>{o.setMatrixAt(i,T.compose(V(x,y,z),q.setFromAxisAngle(V(0,1,0),r),V(s,s,s)).multiply(m.matrixWorld));ib.set([y,(x*1.7+z*.9)%6.28,.9+.2*Math.abs(Math.sin(x*3.1+z))],i*3)});
     if(m.material.map)m.material.map.colorSpace=THREE.NoColorSpace;geo.setAttribute('ib',new THREE.InstancedBufferAttribute(ib,3));o.frustumCulled=false;o.matrixAutoUpdate=false;g.add(o)}
@@ -73,9 +73,11 @@ async function hall(kind){const J=await fetch(BASE+'art/a3-'+kind+'.json'+VER).t
   return settle(kind,J,g,U,sh)}
 // the place on the height where the battle has its floor (BH.floor), and how that floor rises and falls under the fighters
 function settle(kind,J,g,U,sh){
-  const Y=J.floorY,F=Y.flat().filter(v=>v!=null).sort((a,b)=>a-b),mid=F[F.length>>1],n=Y.length,r=(n-1)/2*(J.step||2);g.position.y=BH.floor-mid;
-  const rise=(x,z)=>{const a=Math.max(0,Math.min(n-1.001,(x+r)/(J.step||2))),b=Math.max(0,Math.min(n-1.001,(z+r)/(J.step||2))),i=a|0,j=b|0,u=a-i,w=b-j,at=(p,q)=>Y[p][q]==null?mid:Y[p][q];return(at(j,i)*(1-u)+at(j,i+1)*u)*(1-w)+(at(j+1,i)*(1-u)+at(j+1,i+1)*u)*w-mid};
-  g.updateMatrixWorld(true);return{kind,group:g,U,rise,sun:V(...J.sunAt),shadow:sh,drop(){g.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(o.isInstancedMesh)o.dispose();for(const k in o.material.uniforms||{}){const t=o.material.uniforms[k].value;if(t&&t.isTexture)t.dispose()}o.material.dispose()}})}}}
+  const Y=J.floorY,F=Y.flat().filter(v=>v!=null).sort((a,b)=>a-b),mid=F[F.length>>1],n=Y.length,r=(n-1)/2*(J.step||2),big=J.hall?1.25:1;g.scale.setScalar(big);g.position.y=BH.floor-mid*big;   // big: the hall's walls end where its painter saw their ends, so it is made larger for a camera further away
+  // heart: how far from its own zero the middle of the place is. shift() lays it halfway between the two teams
+  const heart=J.disc?J.disc[2]:0,shift=()=>{const[a,e]=bhRows();g.position.z=(a+e)/2-heart};shift();
+  const rise=(x,z)=>{x/=big;z=(z-g.position.z)/big;const a=Math.max(0,Math.min(n-1.001,(x+r)/(J.step||2))),b=Math.max(0,Math.min(n-1.001,(z+r)/(J.step||2))),i=a|0,j=b|0,u=a-i,w=b-j,at=(p,q)=>Y[p][q]==null?mid:Y[p][q];return(at(j,i)*(1-u)+at(j,i+1)*u)*(1-w)+(at(j+1,i)*(1-u)+at(j+1,i+1)*u)*w-mid};
+  g.updateMatrixWorld(true);return{kind,group:g,U,rise,shift,sun:V(...J.sunAt),shadow:sh,drop(){g.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(o.isInstancedMesh)o.dispose();for(const k in o.material.uniforms||{}){const t=o.material.uniforms[k].value;if(t&&t.isTexture)t.dispose()}o.material.dispose()}})}}}
 
 /* ---------- pictures lying in the place, under the fighters ---------- */
 const BLEND={transparent:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,depthTest:false,depthWrite:false};
@@ -139,7 +141,7 @@ export function leave(scene){if(arena.on){arena.on=false;if(arena.place)scene.re
 function enter(scene){if(arena.on)return;arena.on=true;scene.add(arena.place.group);if(!sheet){sheet=floorSheet();hits=floorSheet(6)}scene.add(sheet,hits);slow=0;then=0}
 // both cameras: where it rests, and where it is now (bhCamera). The canvas is a little larger than the stage
 function aim(box){const C=bhTall()?BH.tall:BH.wide,S=bhStage(),bw=box.offsetWidth,bh=box.offsetHeight,H=Math.max(S.height*1.04,S.width*1.04/C.asp),t=Math.tan(C.fov*Math.PI/360),E=BH_EYE;
-  if(!cam){cam=new THREE.PerspectiveCamera();rest=new THREE.PerspectiveCamera()}
+  arena.place.shift();if(!cam){cam=new THREE.PerspectiveCamera();rest=new THREE.PerspectiveCamera()}
   for(const[c,e]of[[cam,E],[rest,BH_REST]]){c.fov=Math.atan(t*bh/H)*360/Math.PI;c.aspect=bw/bh;c.near=3;c.far=330;c.position.set(e.x,C.pos[1]+e.y,C.pos[2]+e.z);c.lookAt(e.x,C.at[1],C.at[2]+e.a);c.updateProjectionMatrix();c.updateMatrixWorld()}
   view={S,bw,bh,k:H/2/t,x0:(S.width-bw)/2,y0:(S.height-bh)/2,right:V().setFromMatrixColumn(rest.matrixWorld,0),up:V().setFromMatrixColumn(rest.matrixWorld,1),ahead:V().setFromMatrixColumn(rest.matrixWorld,2).negate()}}
 const _v=V(),_e=new THREE.Euler();
