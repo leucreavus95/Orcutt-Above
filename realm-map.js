@@ -24,7 +24,9 @@ export function makeMap(A){
   .pin.mate{pointer-events:none;z-index:3}.pin.mate i{inset:10px;background:var(--c);border:3px solid #fff}.pin.mate b{display:block;left:auto;right:32px;top:12px;transform:none;color:#cfe4ff}.pin.mate.r b{left:32px;right:auto}
   .rname{position:absolute;left:0;top:0;transform:translate(-50%,-50%);text-align:center;pointer-events:none;font:900 21px/1.15 Georgia,serif;letter-spacing:.08em;color:#fff;text-shadow:0 0 8px #000,0 2px 6px #000;white-space:nowrap}.rname span{display:block;font:700 12px system-ui,sans-serif;letter-spacing:.04em}.rname.shut{opacity:.8}.wmap.close .rname{opacity:.45}.wmap:not(.close) .rname{z-index:3}.wmap:not(.close) .pin:not(.you,.mate){scale:.72}
   .mzoom{position:absolute;right:14px;bottom:14px;display:flex;flex-direction:column;gap:8px}.mzoom button{min-width:46px;height:46px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(18,16,30,.9);color:#fff;font:800 22px/1 system-ui,sans-serif;cursor:pointer}.mzoom button.t{font-size:13px;padding:0 9px}.mzoom button:hover{border-color:#ffd23f}
-  @media(prefers-reduced-motion:reduce){.pin.next::before{animation:none}}@media(max-width:700px){.rname{font-size:15px}.mzoom{bottom:auto;top:70px}}`;document.head.appendChild(css);
+  @media(prefers-reduced-motion:reduce){.pin.next::before{animation:none}}@media(max-width:700px){.rname{font-size:15px}.mzoom{bottom:auto;top:70px}}
+  /* sideways the card of a place fills the right side: the buttons stand in a row at the lower left, where nothing lies over them */
+  @media(max-height:500px) and (min-width:560px){.mzoom{top:auto;bottom:14px;right:auto;left:14px;flex-direction:row}}`;document.head.appendChild(css);
   const el=document.createElement('div');el.className='wmap';el.innerHTML='<div class="mzoom"><button data-z="-1" aria-label="Closer">+</button><button data-z="1" aria-label="Farther">−</button><button class="t" data-z="0">Find me</button></div>';document.body.appendChild(el);
   const layer=document.createElement('div');el.prepend(layer);
   const you=document.createElement('div');you.className='pin you';you.innerHTML='<i></i><b>You</b>';
