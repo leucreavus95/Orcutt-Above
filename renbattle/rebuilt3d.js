@@ -95,7 +95,7 @@ const HERO={
     {tip:[.029,.342,-.297],butt:[.029,-.332,-.297],dir:[0,1,0],palm:[.029,.005,-.038]},
     {tip:[.024,.39,-.345],butt:[.024,-.386,-.345],dir:[0,1,0],palm:[.024,.002,-.043]}]},
   // both hands hold his ice saw: tip is the end of its blade. charge (a gait, so not in `more`): the saw raised on his way to an enemy, glide: he glides home on open wings
-  kael:{K:[1.46,1.5,1.62],clips:[['talon',.45,.72],['shards',1.57,2.1],['ring',1.16,2.26]],more:{glide:2.05},down:2.6,grip:[
+  kael:{K:[1.46,1.5,1.62],clips:[['talon',.45,.72],['shards',1.57,2.1],['ring',1.16,2.52]],more:{glide:2.05},down:2.6,grip:[
     {tip:[.9075,.1004,-.1486],butt:[-.1503,-.1286,.0477],dir:[.9617,.2082,-.1785],palm:[.042,-.087,-.012]},
     {tip:[.9785,-.0248,.0814],butt:[-.1748,-.071,-.0339],dir:[.9942,.0398,.0994],palm:[.024,-.063,.014]},
     {tip:[1.113,.0494,.0318],butt:[-.1799,-.0799,-.007],dir:[.9946,.0995,.0298],palm:[.019,-.06,.001]}]}};
