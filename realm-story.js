@@ -482,7 +482,7 @@ rlbPanel=function(){_rlbPanel();const b=rlUI().b;if(!b||b.res||b.math)return;con
 .rl-saynext{justify-content:space-between}
 .rl-card{background:#1b1726;border:1px solid rgba(255,255,255,.16);border-radius:18px;padding:22px;width:min(700px,100%);text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center}
 .rl-card h3{margin:0;font-size:22px}.rl-card .choices{width:100%}
-.rl-tell{margin:0;font-size:16px;line-height:1.45;text-wrap:balance}
+.rl-tell{margin:0;font-size:16px;line-height:1.45;text-wrap:balance;white-space:pre-line}
 /* on a phone the rewards stand three in a row, so the button below them is always in sight */
 @media(max-width:560px){.rl-card .rl-ritems{align-self:stretch}.rl-card .rl-ritem{box-sizing:border-box;width:calc((100% - 16px)/3);min-width:0;padding:8px 4px;line-height:1.25}.rl-card .rl-ritem .muted{font-size:13px}}
 .rl-item{margin:0;padding:8px 16px;border-radius:10px;background:rgba(255,214,10,.12);border:1px solid rgba(255,214,10,.5);font-weight:700}

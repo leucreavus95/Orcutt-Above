@@ -204,8 +204,8 @@ function rl3dBridge(){
     near(id){const p=P_(),R=rlUI();if(!p)return;if(id&&rlNodeOpen(p,id)){if(!p.vis[id]){rlVisit(p,id);rl3dPush()}else p.pos=id;rlSave(ui.sId)}R.node=id||null;rl3dPanel()},
     wild(o){return rlLaunchWild(o)},
     chest(id,r){return rl3dChest(id,r)},
-    find:id=>rl3dFind(id),read(id){rlScene({card:1,t:RL_FINDS[id].t,d:RL_FINDS[id].note()});rlSceneShow()},
-    tip:id=>rlDotSays(id==='pz-g'?`Listen, Keeper. I think the ${rlSong()[0]} rings first.`:id==='pz-t'?'Say it out loud while they sing. And if you wait a moment, I think the next one will shine for you.':id==='pz-l'?'Start at the end! Set the mirror next to the chest first, then work your way back to the lamp.':'The big bowls burn the longest. Light the biggest one first and the smallest one last!'),
+    find:id=>rl3dFind(id),read(id,x){rlScene({card:1,t:RL_FINDS[id].t,d:RL_FINDS[id].note(x)});rlSceneShow()},spell:()=>rl3dSpell(),
+    tip:id=>rlDotSays(id==='pz-g'?`Listen, Keeper. I think the ${rlSong()[0]} rings first.`:id==='pz-t'?'Say it out loud while they sing. And if you wait a moment, I think the next one will shine for you.':id==='pz-l'?'Start at the end! Set the mirror next to the chest first, then work your way back to the lamp.':id==='pz-d'?'Try this: pretend the key is under the sun stone, and count how many stones would be telling the truth. Wrong number? Pretend the next one!':'The big bowls burn the longest. Light the biggest one first and the smallest one last!'),
     openHere:rlOpenHere,
     sound:()=>rlSoundNow(),
     savePos(mx,my){const p=P_();if(!p)return;p.wpos=[Math.round(mx),Math.round(my)];rlSave(ui.sId)},
@@ -230,8 +230,8 @@ function rl3dChest(id,r){const p=P_();if(!p)return'';p.wch=p.wch||{};const w=p.w
   const all=got.map(g=>g.k==='gear'?`${g.g.r} ${rlGearName(g.g)}`:`${rlNum(g.v)} ${g.k}`).join(', '),f=rlHiddenFound(p,r);
   return'Hidden chest: '+all+(n?'':f<RL_HIDDEN?`. ${f} of ${RL_HIDDEN} found in ${RL_REG[r].n}`:`. You found all ${RL_HIDDEN} in ${RL_REG[r].n}!`)}
 const RL_HIDDEN=8,rlHiddenFound=(p,r)=>Object.keys(p.wch||{}).filter(k=>k.startsWith('h'+(r||''))).length;   // how many of a land's hidden chests (or of all) were found at least once
-/* What stands off the roads in the first four lands (realm-finds.js), paid once each. t: over the card, d: what Dot says, note: what the stone beside it says,
-   key: one of the three keys to the captain's chest.
+/* What stands off the roads in the first five lands (realm-finds.js), paid once each. t: over the card, d: what Dot says, note: what the stone beside it says,
+   key: one of the three keys to the captain's chest. letter: one of the four letters of the lost name.
    p.finds[id]: 1 when found or solved */
 const RL_FINDS={
   'lm-g':{t:'The giant turtle',d:'It lay down for a nap so long ago that trees grew on its back. Shh, let it sleep. You can see all of Greenhollow from here!',rw:{gold:200,gems:5}},
@@ -252,15 +252,31 @@ const RL_FINDS={
   'r2-l':{t:'The singer’s bench',d:'It sat on the music stand as if it could read the notes. Now it is off to the shore south of Sunspire. Something shiny stands there.',rw:{gold:500,gems:3}},
   'r3-l':{t:'The mirror by the sea',d:'It thought it had found a friend, but it was only a mirror. Now it flies north, past the Light Shrine, to the big lens on the shore.',rw:{gold:500,gems:3}},
   'r4-l':{t:'The great lens',d:'For a moment it was as big as the sun! I think it is looking for its lamp. There is a dark one on the west shore, between the Prism Garden and the Gleaming Vault.',rw:{gold:500,gems:3}},
-  'ch-l':{t:'The light comes home',d:'Look, the lamp burns again! It never ran away. It was lost, and you walked it all the way home.',note:()=>rlStrayTold(),rw:{gold:5000,gems:20,find:['l']}}};
+  'ch-l':{t:'The light comes home',d:'Look, the lamp burns again! It never ran away. It was lost, and you walked it all the way home.',note:()=>rlStrayTold(),rw:{gold:5000,gems:20,find:['l']}},
+  'lm-d':{t:'The lantern tree',d:'Somebody hung a lantern in it for every name they did not want to forget. From up here all of Hollowmere looks a little less dark!',rw:{gold:1500,gems:10}},
+  'pz-d':{t:'The whispering stones',d:'You found the key by thinking! Now the stones have nobody left to fool.',note:x=>`A key lies under these stones, in three pieces${x.round?`, and you have ${x.round} of them`:''}. Listen to all four, then dig under one. ${x.rule}`+x.said.map(([k,t])=>`\nThe ${k} stone: “${t}”`).join(''),rw:{gold:6000,gems:20}},
+  'n1-d':{t:'A chair by the sea',letter:0,d:'Somebody liked to read here, with the sea right behind them. They scratched a letter into the wood!',rw:{gold:500,gems:3}},
+  'n2-d':{t:'The forgotten soup',letter:1,d:'It still cooks, and nobody comes to eat it. I would not either. But look, there is a letter on the spoon!',rw:{gold:500,gems:3}},
+  'n3-d':{t:'The forgotten globe',letter:2,d:'Hollowmere is missing on it. Somebody wrote a letter there instead.',rw:{gold:500,gems:3}},
+  'n4-d':{t:'The boat with no name',letter:3,d:'Boats always have a name on the side. On this one, only a single letter is left.',rw:{gold:500,gems:3}},
+  'ch-d':{t:'A name comes home',d:'That is it! The letterbox has a name again, and tomorrow there will be mail in it. I will write the first letter myself!',note:()=>rlLettersTold(),rw:{gold:5000,gems:20,find:['d']}}};
 // where the runaway light of Lumen Spires waits, for the stone beside its lamp
 const RL_STRAY={'r1-l':'at the giant sundial','r2-l':'at a singer’s bench on the south shore, past Dawn Stair','r3-l':'at a mirror on the shore south of Sunspire','r4-l':'at a big lens on the shore north of the Light Shrine'};
 const rlStrayTold=()=>{const F=P_().finds||{},k=Object.keys(RL_STRAY).find(k=>!F[k]);return k?'The light of this lamp has run away, and without it the chest stays shut. It was last seen '+RL_STRAY[k]+'.':'The light is home, and the chest is open to whoever brought it.'};
 const RL_KEYS={'k1-t':'where fish hang up to dry, on the northwest shore, behind the Tide Shrine','k2-t':'in the mouth of the giant shell, on the west shore','k3-t':'under the flag, among the palms between Coral Shallows and the Abyss Grotto'};
 const rlKeysTold=()=>{const F=P_().finds||{},L=Object.keys(RL_KEYS).filter(k=>!F[k]);return L.length?'Three keys for three locks. '+(L.length<3?'Still missing: ':'')+L.map((k,i)=>(i||L.length<3?'one ':'One ')+RL_KEYS[k]).join('; ')+'.':'You have all three keys. The chest is waiting.'};
+/* The lost name of Hollowmere: every student has their own, in mixed letters. Only names whose letters make no other name */
+const RL_LOSTNAMES=['HUGO','OTIS','NOAH','LUCY','RUBY','THEO','JUNE','HOPE','IVAN'];
+const rlLost=()=>{const r=rlSeed('name '+ui.sId),name=RL_LOSTNAMES[r()*RL_LOSTNAMES.length|0];let L;do{L=[...name];for(let i=4;i>1;){const k=r()*i--|0;[L[i],L[k]]=[L[k],L[i]]}}while(L.join('')===name);return{name,mix:L}};
+const RL_LETTERS={'n1-d':'on a chair on the north shore, between the Forgotten Crypt and the Night Archive','n2-d':'by a kettle that still steams, on the west shore, south of the Forgotten Crypt','n3-d':'by a globe in the woods between the Moonless Path and the Shadow Shrine','n4-d':'in a boat on the east shore, past Hollow Knight’s Rest'};
+const rlLettersTold=()=>{const F=P_().finds||{},L=Object.keys(RL_LETTERS).filter(k=>!F[k]),M=rlLost().mix.filter((_,i)=>F[`n${i+1}-d`]);return'The Wraith wiped the name off this letterbox, and the chest opens only for its owner’s name. '+(M.length?`Your letters: ${M.join(', ')}. `:'Four things still hold a letter each. ')+(L.length?'Look '+L.map(k=>RL_LETTERS[k]).join('; ')+'.':'Now put them in the right order.')};
+// the letters are put in order one by one, s: what stands on the letterbox so far. The last one falls into place by itself
+function rl3dSpell(s=''){const{name,mix}=rlLost(),left=mix.filter(c=>!s.includes(c));if(left.length===1)s+=left.pop();
+  if(!left.length){if(s===name)return rl3dFind('ch-d');RL3.spelt=(RL3.spelt||0)+1;rlScene({talk:[['dot',`“${s[0]+s.slice(1).toLowerCase()}”? The letters fade away again. That was not it.`+(RL3.spelt>1?` I have a feeling it starts with ${name[0]}.`:'')]]});return rlSceneShow()}
+  rlScene({quiz:1,talk:[['dot',s?`${[...s.padEnd(4,'_')].join(' ')}  And then?`:'Four letters and one name. Which letter comes first?']],opts:[...left.map(c=>[c,()=>rl3dSpell(s+c)]),['Not now',()=>{}]]});rlSceneShow()}
 function rl3dFind(id){const p=P_(),F=RL_FINDS[id];if(!p||!F)return;p.finds=p.finds||{};if(p.finds[id])return;p.finds[id]=1;
-  const n=Object.keys(RL_KEYS).filter(k=>p.finds[k]).length;
-  rlScene({card:1,t:F.t,s:'',d:'Dot: “'+F.d+'”'+(F.key?` You have ${n<3?n+' of the 3':'all three'} keys to the chest beside the great ship.`:''),got:rlReward(p,F.rw)});rlSave(ui.sId);rl3dPush();rlSceneShow()}
+  const n=Object.keys(RL_KEYS).filter(k=>p.finds[k]).length,m=Object.keys(RL_LETTERS).filter(k=>p.finds[k]).length;
+  rlScene({card:1,t:F.t,s:'',d:'Dot: “'+F.d+'”'+(F.key?` You have ${n<3?n+' of the 3':'all three'} keys to the chest beside the great ship.`:'')+(F.letter>=0?` You found the letter ${rlLost().mix[F.letter]}. ${m<4?`That is ${m} of 4.`:'That is all four! Take them to the letterbox by the lantern tree.'}`:''),got:rlReward(p,F.rw)});rlSave(ui.sId);rl3dPush();rlSceneShow()}
 // the order of Greenhollow's wind chimes: every student has their own. The stone tells it in three steps that fit one order only
 const rlSong=()=>{const r=rlSeed('song '+ui.sId),L=['sun','leaf','moon','star'];for(let i=4;i>1;){const k=r()*i--|0;[L[i],L[k]]=[L[k],L[i]]}return L};
 const rlSongTold=()=>{const[a,b,c,d]=rlSong();return`The ${d} rings last. The ${b} comes right after the ${a}. The ${c} waits for the ${b}.`};

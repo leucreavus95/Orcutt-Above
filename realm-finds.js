@@ -1,15 +1,17 @@
 /* ================================================================
-   FINDS: what a student meets who leaves the path in the first four
+   FINDS: what a student meets who leaves the path in the first five
    lands (Albert, Dec 25, 2026: "Zone 1 and zone 2 should be the hook.
    Fun, slightly challenging, and explorative. Zone 3 is where it should
    become challenging"). Used by realm3d.html.
-     landmarks   F at the giant turtle, the dragon skull, the great ship and the giant sundial lifts the camera over the land
+     landmarks   F at the giant turtle, the dragon skull, the great ship, the giant sundial and the lantern tree lifts the camera over the land
      puzzles     wind chimes to ring in the right order (g), five fire bowls that must burn at the same time (e), five shells
-                 that sing an order to remember, longer each time (t), four mirrors that carry a beam of light around a chest (l). Each keeps a chest shut until it is solved
+                 that sing an order to remember, longer each time (t), four mirrors that carry a beam of light around a chest (l), four stones that whisper
+                 where a key lies and don't all tell the truth (d). Each keeps a chest shut until it is solved
      scenes      a small place that tells something, with one look at it. The three of t (k1 to k3) each hold a key
      ch-t        the captain's chest beside the great ship. It opens with those three keys
      r1 to r4-l  a runaway light. It waits at one place, flies to the next when it is touched, and comes home at ch-l, to the dark
                  lamp beside its chest. Sparks lead to it instead of footsteps
+     n1 to n4-d  things somebody forgot, each with one letter. With all four the student writes the lost name on the letterbox at ch-d, and its chest opens
      prints      footsteps from the nearest road to every puzzle and scene not found yet
      near a hidden chest: a glint and a soft hum, never a mark on the map
    Only models of the camps, villages and labyrinths are used. Everything stands in the same place for every student.
@@ -22,8 +24,9 @@ import {fireBowl} from './realm-cold.js?v=202612252332';
 // where: x and z in metres. room: how far trees and rocks stay away. from: where on a road its footsteps begin, if not at the nearest point (k1: between two meadows of the roaming boss)
 export const SPOTS={'pz-g':{x:-91,z:166,room:5.6},'sc-g':{x:-57,z:84,room:2.7},'pz-e':{x:25,z:83,room:7},'sc-e':{x:106,z:170,room:3.6},
   'pz-t':{x:-165.5,z:61.5,room:6.3},'ch-t':{x:-169.4,z:3.5,room:2.2},'k1-t':{x:-179,z:-53,room:3.2,from:[-157,-28]},'k2-t':{x:-208.5,z:12,room:3.2},'k3-t':{x:-103,z:11,room:3},
-  'pz-l':{x:175,z:-42.5,room:6.3},'r1-l':{x:155,z:15,room:2.2},'r2-l':{x:167,z:61,room:2.6},'r3-l':{x:195,z:21,room:2.6},'r4-l':{x:205,z:-80,room:2.6},'ch-l':{x:70,z:-27,room:3.2}};
-const LANDMARKS={'lm-g':'g','lm-e':'e','lm-t':'t','lm-l':'l'},CHIMES=['sun','leaf','moon','star'];
+  'pz-l':{x:175,z:-42.5,room:6.3},'r1-l':{x:155,z:15,room:2.2},'r2-l':{x:167,z:61,room:2.6},'r3-l':{x:195,z:21,room:2.6},'r4-l':{x:205,z:-80,room:2.6},'ch-l':{x:70,z:-27,room:3.2},
+  'pz-d':{x:-150,z:-101,room:5.6},'n1-d':{x:-195,z:-141,room:2.4},'n2-d':{x:-214,z:-105,room:2.4},'n3-d':{x:-116,z:-136,room:2.4},'n4-d':{x:-34,z:-108,room:2.4},'ch-d':{x:-159,z:-129,room:2.8}};
+const LANDMARKS={'lm-g':'g','lm-e':'e','lm-t':'t','lm-l':'l','lm-d':'d'},CHIMES=['sun','leaf','moon','star'];
 // how long each bowl burns, in seconds, round the ring. The big ones burn longest, so whoever lights the biggest first and goes down in size gets all five
 const BURN=[13,5,10,3,7.5],RING=6;
 // the shells of t: how many sing in each round, how long each one sings, and how fast a student must be (1: a walk is just enough)
@@ -34,7 +37,17 @@ const KEYS=['k1-t','k2-t','k3-t'];
 const GRID=3.7,BEAM=1.25,TURN=.35,NUDGE=14,MIRRORS=[[-1,1,1],[-1,-1,0],[1,-1,3],[1,0,2]];
 // the stops of the runaway light, and how long it takes to fly off
 const STRAY=['r1-l','r2-l','r3-l','r4-l'],HOME='ch-l',FLY=1.7;
+// the whispering stones of d: what the student is told in each round, and how many of the four tell the truth in it. Then the forgotten things, one letter each
+const RULES=[['Only one of the four lies.',3],['Two of the four lie.',2],['Only one of the four tells the truth.',1]],LETTERS=['n1-d','n2-d','n3-d','n4-d'];
 const VISTA=5.6,EASE=1.1;   // the look over the land, and how much of it goes to rising and to coming back
+
+/* What the four stones say, so that the key can lie under one of them only: drawn again until just one place makes the right number of them tell the truth.
+   say: the four sentences, key: the stone it lies under */
+export function whispers(round,rnd=Math.random){const n=RULES[round][1],pick=L=>L[rnd()*L.length|0];
+  for(;;){const kind=[0,1,2,3].map(()=>rnd()*(round?6:5)|0),say=[],is=[];if(new Set(kind).size<3||kind.filter(k=>k===5).length>1)continue;
+    for(const i of[0,1,2,3].sort((a,b)=>(kind[a]===5)-(kind[b]===5))){const o=[0,1,2,3].filter(j=>j!==i),j=pick(o),l=pick(o.filter(q=>q!==j)),J='the '+CHIMES[j]+' stone';
+      [say[i],is[i]]=[['It is under me.',k=>k===i],['It is not under me.',k=>k!==i],[`It is under ${J}.`,k=>k===j],[`It is not under ${J}.`,k=>k!==j],[`It is under ${J} or the ${CHIMES[l]} stone.`,k=>k===j||k===l],[`${J[0].toUpperCase()+J.slice(1)} is lying.`,k=>!is[j](k)]][kind[i]]}
+    const fits=[0,1,2,3].filter(k=>is.filter(f=>f(k)).length===n);if(fits.length===1)return{say,key:fits[0]}}}
 
 export function makeFinds(A){
   const{THREE,scene,me,prop,propMat,partOf,heightAt,solidC,solidB,later}=A,places=[],spots={},trails={},ground=[];
@@ -98,6 +111,24 @@ export function makeFinds(A){
     for(const m of S.mirrors){const to=S.yaw+(m.k+.5)*Math.PI/2;m.q.rotation.y+=Math.min(to-m.q.rotation.y,dt*Math.PI/2/TURN);if(m.m)m.m.material=S.mats[+S.met.has(m)]}
     if(S.gem)S.gem.material=S.gems[+S.home];S.eye.rotation.y+=dt*(S.home?1.2:.25)}
 
+  // the whispering stones: a light floats over each one that still has something to say
+  function buildStones(S){const{x,z,yaw}=S,at=(u,v)=>[x+u*Math.cos(yaw)+v*Math.sin(yaw),z-u*Math.sin(yaw)+v*Math.cos(yaw)];S.round=S.miss=0;S.told=whispers(0);
+    S.stones=CHIMES.map((k,i)=>{const a=(i-1.5)*.76,[u,w]=at(Math.sin(a)*4.2,1-Math.cos(a)*4.2),y=heightAt(u,w),q=new THREE.Group(),b={i,k,x:u,z:w,heard:false},s=chimeSign(THREE,k);stand(S.g,'camp-grave',u,w,Math.atan2(at(0,2)[0]-u,at(0,2)[1]-w),{y:-.05,s:.75});solidC(u,w,.6);
+      q.position.set(u,y,w);s.scale.set(.8,.8,1);s.position.y=1.95;b.light=glow(.09);b.light.position.y=2.65;q.add(s,b.light);S.g.add(q);return b});
+    S.tab=at(2.5,2.4);stand(S.g,'maze-d-tablet',...S.tab,yaw,{y:-.05,s:.85});solidC(...S.tab,.6);S.chest=lockedChest(...at(0,-.4),yaw)}
+  function listen(S,b){const all=()=>S.stones.every(q=>q.heard),was=all();b.heard=true;A.hear('hum',1);const first=!was&&all()&&!S.dug;return{msg:`The ${b.k} stone whispers: “${S.told.say[b.i]}”`+(first?' That was the last one. The board in front has written it all down.':''),ms:first?6400:4200}}
+  function dig(S,b){S.dug=true;A.hear('lay',b.i);const right=b.i===S.told.key;if(right&&++S.round===RULES.length)return solve('pz-d',S);S.told=whispers(S.round);for(const q of S.stones)q.heard=false;
+    if(right){A.hear('chime',S.round);return{msg:`Piece ${S.round} of the key! The stones whisper something new. ${RULES[S.round][0]}`,ms:5600}}
+    S.miss++;return{msg:S.miss%3?'Only earth. The stones giggle and whisper something new.':A.B.tip('pz-d'),ms:S.miss%3?3200:7600}}
+
+  // the letterbox without a name, and what its owner left behind
+  function buildNameless(S){const{x,z,yaw}=S,at=(u,v)=>[x+u*Math.cos(yaw)+v*Math.sin(yaw),z-u*Math.sin(yaw)+v*Math.cos(yaw)],b=at(1.3,-.3);S.chest=lockedChest(x,z,yaw);stand(S.g,'camp-letterbox',...b,yaw-.15,{y:-.04});solidC(...b,.45);S.box=b;S.tab=at(-1.6,.2);stand(S.g,'maze-d-tablet',...S.tab,yaw+.25,{y:-.05,s:.75});solidC(...S.tab,.5)}
+  function buildThing(id,S){const{x,z,yaw}=S,at=(u,v)=>[x+u*Math.cos(yaw)+v*Math.sin(yaw),z-u*Math.sin(yaw)+v*Math.cos(yaw)];
+    if(id==='n1-d'){const b=at(-.2,-.6),l=at(1.1,-.8);stand(S.g,'fur-g-chair',...b,yaw+.2,{y:-.03});solidC(...b,.6);stand(S.g,'camp-readlamp',...l,yaw,{y:-.03});solidC(...l,.4)}
+    else if(id==='n2-d'){const k=at(0,-.5),c=at(1.5,-.2);stand(S.g,'camp-kettle',...k,yaw+.3,{y:-.03});solidC(...k,.6);stand(S.g,'camp-crate',...c,yaw-.4,{y:-.03});solidC(...c,.5)}
+    else if(id==='n3-d'){const g=at(-.5,-.6),b=at(1.2,-.3);stand(S.g,'camp-globe',...g,yaw,{y:-.03,s:.8});solidC(...g,.6);stand(S.g,'camp-bookheap',...b,yaw+.5,{y:-.04,s:.75});solidC(...b,.65)}
+    else{const b=at(.2,-.7);stand(S.g,'pc-rowboat',...b,yaw+1.2,{flat:1,y:-.12});solidB(...b,1.6,3.2,yaw+1.2)}}
+
   // what the runaway light has found at each stop. It hovers over the last thing
   function buildStray(id,S){const{x,z,yaw}=S,at=(u,v)=>[x+u*Math.cos(yaw)+v*Math.sin(yaw),z-u*Math.sin(yaw)+v*Math.cos(yaw)];let l;
     if(id==='r1-l'){const c=at(0,0);stand(S.g,'maze-l-candles',...c,yaw,{y:-.03,s:1.1});solidC(...c,.6);l=[...c,1.75]}
@@ -125,11 +156,11 @@ export function makeFinds(A){
   // a shoe's print, toes to +z: the sole and the heel
   const PRINT=(()=>{const s=new THREE.Shape(),h=new THREE.Shape();s.absellipse(0,-.07,.085,.14,0,Math.PI*2);h.absellipse(0,.15,.062,.065,0,Math.PI*2);return new THREE.ShapeGeometry([s,h],7).rotateX(-Math.PI/2)})(),SPARK=new THREE.CircleGeometry(.13,4).rotateX(-Math.PI/2),o3=new THREE.Object3D();
   // footsteps, left and right, one mesh for each trail. Trees and rocks keep off it
-  function buildTrail(id,S){const R=S.road,len=R.d-S.room-1.4,n=Math.floor((len-2.6)/.72);if(n<3||R.shut)return;const ux=(S.x-R.x)/R.d,uz=(S.z-R.z)/R.d,yaw=Math.atan2(ux,uz),e=id.endsWith('-e'),L=[];
+  function buildTrail(id,S){const R=S.road,len=R.d-S.room-1.4,n=Math.floor((len-2.6)/.72);if(n<3||R.shut)return;const ux=(S.x-R.x)/R.d,uz=(S.z-R.z)/R.d,yaw=Math.atan2(ux,uz),e=id.endsWith('-e'),D=id.endsWith('-d'),L=[];
     const bend=d=>Math.sin((d-2.6)/len*Math.PI)*Math.sin(d*.22)*.9;   // nobody walks in a straight line
     for(let i=0;i<n;i++){const d=2.6+i*.72,o=bend(d)+(i%2?.15:-.15);L.push([R.x+ux*d+uz*o,R.z+uz*d-ux*o,yaw])}
     for(let i=0;i<n;i+=2)A.room(L[i][0],L[i][1],i<n-12?1.1:2.6);   // toward the end the crowns keep off too, so the place is seen
-    const r=STRAY.includes(id),m=new THREE.InstancedMesh(r?SPARK:PRINT,new THREE.MeshBasicMaterial({color:r?'#fff0a0':e?'#2a120c':'#3d3218',transparent:true,opacity:r?.95:e?.7:.6,depthWrite:false}),n);
+    const r=STRAY.includes(id),m=new THREE.InstancedMesh(r?SPARK:PRINT,new THREE.MeshBasicMaterial({color:r?'#fff0a0':D?'#c9b8ff':e?'#2a120c':'#3d3218',transparent:true,opacity:r?.95:D?.55:e?.7:.6,depthWrite:false}),n);
     trails[id]={m,L,x:R.x+ux*R.d/2,z:R.z+uz*R.d/2};scene.add(m)}
   function layTrail(T){T.L.forEach(([x,z,a],i)=>{A.lean(o3,x,z,a);o3.position.set(x,heightAt(x,z)+.045,z);o3.updateMatrix();T.m.setMatrixAt(i,o3.matrix)});T.m.instanceMatrix.needsUpdate=true;T.m.computeBoundingSphere()}
 
@@ -139,7 +170,7 @@ export function makeFinds(A){
 
   function look(id,r){const[x,z]=MARKS[r],P=A.data().regs[r].poly,q=P.reduce((a,p)=>[a[0]+p[0]/P.length,a[1]+p[1]/P.length],[0,0]),[cx,cz]=A.W2(...q);
     vista={id,t:0,x,z,y:heightAt(x,z),yaw:Math.atan2(cx-x,cz-z)};me.vx=me.vz=0;A.hold(true)}
-  function solve(id,S){S.solved=true;A.hear('chime',5);A.say(id==='pz-g'?'The song is whole. The chest clicks open!':id==='pz-t'?'You sang it all back to them. The chest clicks open!':id==='pz-l'?'The light reaches the crystal. The chest clicks open!':'All five burn. The chest clicks open!',3200)}
+  function solve(id,S){S.solved=true;A.hear('chime',5);A.say(id==='pz-g'?'The song is whole. The chest clicks open!':id==='pz-t'?'You sang it all back to them. The chest clicks open!':id==='pz-l'?'The light reaches the crystal. The chest clicks open!':id==='pz-d'?'The last piece of the key! It fits, and the chest clicks open!':'All five burn. The chest clicks open!',3200)}
   function ring(S,b){b.t=1;const n=CHIMES.indexOf(b.k);A.hear('chime',n);if(S.solved||done('pz-g'))return;const want=A.data().song||CHIMES;
     if(want[S.rung]===b.k){if(++S.rung===4)solve('pz-g',S);return}
     const was=S.rung;S.rung=want[0]===b.k?1:0;if(!was)return;S.miss++;return{msg:S.miss%3?'That one came too early. The chimes go quiet.':A.B.tip('pz-g'),ms:S.miss%3?2600:5200}}
@@ -166,7 +197,7 @@ export function makeFinds(A){
   return{
     SPOTS,
     build(){for(const id in SPOTS){const S=spots[id]={...SPOTS[id],id,reg:id.slice(-1),g:new THREE.Group()},R=S.road=S.from?{x:S.from[0],z:S.from[1],d:Math.hypot(S.from[0]-S.x,S.from[1]-S.z)}:roadTo(S.x,S.z,S.room);S.yaw=Math.atan2(R.x-S.x,R.z-S.z);scene.add(S.g);A.room(S.x,S.z,S.room+1.3);
-        id==='pz-g'?buildChimes(S):id==='pz-e'?buildBowls(S):id==='pz-t'?buildShells(S):id==='ch-t'?buildCaptain(S):id==='pz-l'?buildMirrors(S):id===HOME?buildHome(S):STRAY.includes(id)?buildStray(id,S):buildScene(id,S);buildTrail(id,S)}
+        id==='pz-g'?buildChimes(S):id==='pz-e'?buildBowls(S):id==='pz-t'?buildShells(S):id==='ch-t'?buildCaptain(S):id==='pz-l'?buildMirrors(S):id===HOME?buildHome(S):id==='pz-d'?buildStones(S):id==='ch-d'?buildNameless(S):LETTERS.includes(id)?buildThing(id,S):STRAY.includes(id)?buildStray(id,S):buildScene(id,S);buildTrail(id,S)}
       for(const id in trails)layTrail(trails[id]);this.sync()},
     // after something was saved
     sync(){for(const id in trails)trails[id].off=done(id)||STRAY.includes(id)&&stray()!==id;for(const id in spots){const S=spots[id];if(S.chest&&done(id)){S.solved=true;S.chest.userData.open=true}}},
@@ -175,14 +206,16 @@ export function makeFinds(A){
       for(const id in LANDMARKS){const r=LANDMARKS[id],[x,z]=MARKS[r];if(d.regs[r].open&&Math.hypot(me.x-x,me.z-z)<SIZE[id].R+1.7)return['Look over the land',()=>look(id,r)]}
       for(const id in spots){const S=spots[id];if(!d.regs[S.reg].open||Math.hypot(me.x-S.x,me.z-S.z)>S.room+2.5)continue;
         // the nearest of them all has the button
-        const c=S.chest&&!done(id)&&S.chest.position,all=[...c?[c]:[],...S.tab&&!S.solved?[{x:S.tab[0],z:S.tab[1]}]:[],...S.bells||[],...S.bowls||[],...S.shells||[],...S.mirrors||[]].sort((p,q)=>Math.hypot(me.x-p.x,me.z-p.z)-Math.hypot(me.x-q.x,me.z-q.z)),by=(p,r)=>p===all[0]&&Math.hypot(me.x-p.x,me.z-p.z)<r;
+        const c=S.chest&&!done(id)&&S.chest.position,all=[...c?[c]:[],...S.tab&&!S.solved?[{x:S.tab[0],z:S.tab[1]}]:[],...S.bells||[],...S.bowls||[],...S.shells||[],...S.mirrors||[],...S.stones||[],...S.box&&!done(id)?[{x:S.box[0],z:S.box[1]}]:[]].sort((p,q)=>Math.hypot(me.x-p.x,me.z-p.z)-Math.hypot(me.x-q.x,me.z-q.z)),by=(p,r)=>p===all[0]&&Math.hypot(me.x-p.x,me.z-p.z)<r;
         if(id==='ch-t'&&c&&by(c,1.9)){const n=keys();return n<KEYS.length?['Try the chest',()=>({msg:n?`Three locks. You have ${n} of the 3 keys.`:'Three locks, and no key. The stone beside it knows where they went.',ms:3400})]:['Open the three locks',()=>{S.chest.userData.open=true;A.B.find(id)}]}
         if(id===HOME&&c&&by(c,1.9))return stray()?['Try the chest',()=>({msg:'It has no lock, only a dark lamp beside it. The stone knows where its light went.',ms:3800})]:['Open the chest',()=>{S.chest.userData.open=true;A.B.find(id)}];
+        if(S.box&&all[0]&&all[0].x!==S.tab[0]&&by(all[0],1.9)){const n=LETTERS.filter(done).length;return n<LETTERS.length?['Look at the letterbox',()=>({msg:n?`The chest waits for a name. You have ${n} of its 4 letters.`:'A chest that opens to a name, and a letterbox with no name on it. The board beside it knows more.',ms:3800})]:['Write the name',()=>{A.B.spell()}]}
         if(S.ball){if(stray()===id&&!S.fly&&Math.hypot(me.x-S.rest.x,me.z-S.rest.z)<2.3)return['Touch the light',()=>{S.fly=.001;A.hear('chime',3)}];continue}
-        if(c&&by(c,1.9))return S.solved?['Open the chest',()=>{S.chest.userData.open=true;A.B.find(id)}]:['Try the chest',()=>({msg:id==='pz-g'?'It is shut. The stone beside it knows a song.':id==='pz-t'?'It is shut. The stone beside it tells about the shells.':id==='pz-l'?'It is shut, and the crystal over it is dark. The stone tells about the light.':'It is shut. The stone beside it tells how to open it.',ms:3400})];
-        if(all[0]&&S.tab&&all[0].x===S.tab[0]&&by(all[0],1.9)){if(S.shells&&S.sea!=='rest')return null;return S.shells&&S.read?['Listen to the shells',()=>sing(S)]:['Read the stone',()=>{S.read=true;A.B.read(id)}]}
+        if(c&&by(c,1.9))return S.solved?['Open the chest',()=>{S.chest.userData.open=true;A.B.find(id)}]:['Try the chest',()=>({msg:id==='pz-g'?'It is shut. The stone beside it knows a song.':id==='pz-t'?'It is shut. The stone beside it tells about the shells.':id==='pz-l'?'It is shut, and the crystal over it is dark. The stone tells about the light.':id==='pz-d'?'It is shut. The key lies under the stones, in three pieces.':'It is shut. The stone beside it tells how to open it.',ms:3400})];
+        if(all[0]&&S.tab&&all[0].x===S.tab[0]&&by(all[0],1.9)){if(S.shells&&S.sea!=='rest')return null;return S.shells&&S.read?['Listen to the shells',()=>sing(S)]:[S.reg==='d'?'Read the board':'Read the stone',()=>{S.read=true;A.B.read(id,S.stones&&{rule:RULES[S.round][0],round:S.round,said:S.stones.filter(q=>q.heard).map(q=>[q.k,S.told.say[q.i]])})}]}
         if(S.shells&&S.sea==='go')for(const b of S.shells)if(by(b,2.1)&&!(S.order.indexOf(b.i)<S.at&&S.order.includes(b.i)))return['Touch the shell',()=>touch(S,b)];
         if(S.mirrors&&!S.solved&&!(S.wait>0))for(const b of S.mirrors)if(by(b,2.1))return['Turn the mirror',()=>turn(S,b)];
+        if(S.stones&&!S.solved)for(const b of S.stones)if(by(b,1.9))return S.stones.every(q=>q.heard)?['Dig at the '+b.k+' stone',()=>dig(S,b)]:['Listen to the '+b.k+' stone',()=>listen(S,b)];
         if(S.bells)for(const b of S.bells)if(by(b,1.7))return['Ring the '+b.k+' chime',()=>ring(S,b)];
         if(S.bowls&&!S.solved)for(const b of S.bowls)if(!b.left&&by(b,1.9))return['Light the bowl',()=>light(S,b)];
         if(!S.chest&&!done(id)&&Math.hypot(me.x-S.x,me.z-S.z)<3.4)return[id==='k3-t'?'Dig here':'Look closer',()=>{A.B.find(id)}]}
@@ -198,7 +231,7 @@ export function makeFinds(A){
     step(dt,now,hidden,free){
       for(const id in spots){const S=spots[id],D=Math.hypot(me.x-S.x,me.z-S.z);S.g.visible=D<95;if(D>70)continue;
         if(S.bells)for(let i=0;i<4;i++){const b=S.bells[i];b.t=Math.max(0,b.t-dt*.55);b.h.rotation.z=Math.sin(now*.011)*.3*b.t+Math.sin(now*.0013+i)*.02;if(b.m){const on=b.t>.35||!S.solved&&(A.data().song||[]).indexOf(b.k)<S.rung;b.m.material=b.mats[+on]}}
-        if(S.shells)stepShells(S,dt,D);if(S.mirrors)stepMirrors(S,dt);if(S.ball)stepStray(id,S,dt,now);if(S.lamp)S.lamp.visible=!stray();
+        if(S.shells)stepShells(S,dt,D);if(S.mirrors)stepMirrors(S,dt);if(S.ball)stepStray(id,S,dt,now);if(S.lamp)S.lamp.visible=!stray();if(S.stones)for(const b of S.stones){b.light.visible=!S.solved&&!b.heard;b.light.position.y=2.65+Math.sin(now*.002+b.i*1.7)*.08}
         if(S.bowls){let lit=0;for(const b of S.bowls){const u=b.b.userData;if(S.solved){if(!u.f.visible)u.lit(true);b.left=b.s}else if(b.left){b.left=Math.max(0,b.left-dt);if(!b.left){u.lit(false);S.out=(S.out||0)+1}}
             const k=S.solved?1:Math.min(1,.35+b.left/b.s*.75);u.f.visible=b.left>0;u.f.scale.setScalar(k);if(b.left)lit++}
           if(!lit&&S.out){if(S.out>1&&++S.miss%3===0)A.say(A.B.tip('pz-e'),5200);S.out=0}}}
@@ -206,9 +239,9 @@ export function makeFinds(A){
       let h=null,hd=13;if(free)for(const q of hidden)if(q.out&&q.g.visible){const d=Math.hypot(q.x-me.x,q.z-me.z);if(d<hd){hd=d;h=q}}
       glint.visible=!!h;if(h){glint.position.set(h.x,h.g.position.y+1.02,h.z);glint.rotation.y=Math.atan2(A.camera.position.x-h.x,A.camera.position.z-h.z);const w=Math.sin(now*.0021);glint.scale.setScalar(Math.max(.01,w*w*w*w));glint.children.forEach((q,i)=>{q.rotation.z=i*Math.PI/2+now*.0004});
         if((humT-=dt)<0){humT=2.6;A.hear('hum',1-hd/13)}}else humT=0},
-    // the look over the land: moves the camera's place (to) and what it looks at (aim) and gives how much of that counts, 0 to 1
+    // the look over the land (from in front of the lantern tree, which is too tall to look past): moves the camera's place (to) and what it looks at (aim) and gives how much of that counts, 0 to 1
     view(dt,to,aim){const V=vista;this.seen=0;if(!V)return 0;V.t+=dt;if(V.t>=VISTA){vista=null;A.hold(false);if(!done(V.id))A.B.find(V.id);return 0}
-      const k=Math.min(1,V.t/EASE,(VISTA-V.t)/EASE),a=V.yaw+(V.t/VISTA-.5)*1.9,s=Math.sin(a),c=Math.cos(a);to.set(V.x-s*9,V.y+15,V.z-c*9);aim.set(V.x+s*34,V.y,V.z+c*34);return this.seen=k*k*(3-2*k)},
+      const k=Math.min(1,V.t/EASE,(VISTA-V.t)/EASE),a=V.yaw+(V.t/VISTA-.5)*1.9,s=Math.sin(a),c=Math.cos(a),b=V.id==='lm-d'?-8:9;to.set(V.x-s*b,V.y+15,V.z-c*b);aim.set(V.x+s*34,V.y,V.z+c*34);return this.seen=k*k*(3-2*k)},
     // tests only
     spots,trails}
 }
