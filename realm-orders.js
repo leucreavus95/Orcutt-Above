@@ -48,8 +48,10 @@ setInterval(()=>{const p=ui.mode==='student'&&ui.sTab==='realm'&&P_(),w=p&&p.st&
   delete p.st.want;rlSave(ui.sId);rl3dPush();rl3dSay('The village orders have changed. New ones wait at the trading stand.')},5e3);
 setInterval(()=>{const e=document.getElementById('rlo-left');if(!e)return;const p=P_();if(p.ord&&p.ord.w!==rlOrdSlot())render();else e.textContent='New in '+rlOrdLeft()},5e3);
 Object.assign(REALM_ACTIONS,{
-  rlOrdGive(d){const p=P_(),M=rlUI().modal,s=S(ui.sId),i=+d.v,O=rlOrders(p,s.classId),o=O.l[i];if(!o||!rlOrdCan(p,o))return render();
-    const from=p.gold,c=rlOrdFill(p,s.classId,i,d.w);if(M)Object.assign(M,c?{note:`${o.who} thanks you and pays ${rlNum(c)} gold!${O.b&&c>o.c?' That includes the bonus for all three.':''}`,bad:false}:{note:'The orders have just changed. Take another look.',bad:true});rlSave(ui.sId);if(typeof rl3dPush==='function')rl3dPush();render();if(M)rlReceipt(c?{word:'Sold!',icon:rlMkIcon({k:'gold'}),name:`${o.who} thanks you!`,gold:c,from}:{word:'Not this time',name:M.note,bad:true})}
+  rlOrdGive(d){const p=P_(),M=rlUI().modal,s=S(ui.sId),i=+d.v,O=rlOrders(p,s.classId),o=O.l[i],from=p.gold;if(!o||!rlOrdCan(p,o))return render();
+    if(O.w!==d.w){const note='The orders have just changed. Take another look.';if(M)Object.assign(M,{note,bad:true});render();if(M)rlReceipt({word:'Not this time',name:note,bad:true});return}
+    return rlStep(p=>{const c=rlOrdFill(p,s.classId,i,d.w);return c&&{c,all:c>o.c}},({c,all})=>{if(M)Object.assign(M,{note:`${o.who} thanks you and pays ${rlNum(c)} gold!${all?' That includes the bonus for all three.':''}`,bad:false});
+      if(typeof rl3dPush==='function')rl3dPush();render();if(M)rlReceipt({word:'Sold!',icon:rlMkIcon({k:'gold'}),name:`${o.who} thanks you!`,gold:c,from})})}
 });
 (function(){const st=document.createElement('style');st.textContent=`
 .rlo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.rlo-o{display:flex;flex-direction:column;gap:9px;padding:14px;border-radius:14px;background:rgba(255,255,255,.05);border:1.5px solid rgba(255,210,63,.35)}.rlo-o.done{border-color:#5fe0b0}
