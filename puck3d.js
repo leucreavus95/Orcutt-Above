@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Glow Puck. What happens in the game is decided in puck-rules.js; this draws it. Shared parts: party-kit.js.
    Metres. The table lies around 0,0 with its top at height TOP; the student stands at +z, the rival at -z. */
-import {party,THREE,V,clamp,mix,ease,PI,TAU,J,$,SIZE,noise,COLORS,part,rod,bar,ball,cube,paint,canvas,texture,tone,hiss} from './party-kit.js?v=202612261049';
-import {newGame,TW,TL,PR,MR,ROUNDS,POWERS} from './puck-rules.js?v=202612261049';
+import {party,THREE,V,clamp,mix,ease,PI,TAU,J,$,SIZE,noise,COLORS,part,rod,bar,ball,cube,paint,canvas,texture,tone,hiss} from './party-kit.js?v=202612261055';
+import {newGame,TW,TL,PR,MR,ROUNDS,POWERS} from './puck-rules.js?v=202612261055';
 let k;const TOP=.82,ME='#3fe0ff',FOE='#ff5fa8',PUCK=['#c8ff4a','#ffb13d'];
 
 /* ---------- the games room ---------- */
