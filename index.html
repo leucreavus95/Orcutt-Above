@@ -1204,7 +1204,7 @@ function defaultState(){
     log:[],itemCfg:{},bosses:[],
     settings:{coinsPerPoint:5,penaltyCoins:false,shop:true,
       drops:{on:true,cost:100,rates:{common:60,rare:28,epic:10,legendary:2},pity:10,dupe:30},
-      games:{on:true,perCorrect:2,cap:60},arcade:{on:true,cost:25,daily:0,off:{},duelFee:10,rallySolo:5}}};
+      games:{on:true,perCorrect:2,cap:60},arcade:{on:true,cost:25,daily:0,off:{},duelFee:10}}};
 }
 // Demo data with fresh ids, so demo classes never collide between teachers on the live site.
 function demoFresh(){const d=defaultState(),m={};const nid=o=>{m[o]=uid();return m[o]};d.classes.forEach(c=>c.id=nid(c.id));d.students.forEach(s=>{s.id=nid(s.id);s.classId=m[s.classId]});d.bosses.forEach(b=>{b.id=uid();b.classId=m[b.classId];const dm={};for(const k in b.dmg)dm[m[k]]=b.dmg[k];b.dmg=dm});return d}
@@ -1218,7 +1218,7 @@ function migrate(s){
   if(!s.avMig2){s.avMig2=1;(s.students||[]).forEach(x=>{if(x.equip&&x.equip.skin!=null)x.equip.skin=[0,2,4,5,7,9][x.equip.skin]??3})}
   {const o=s.settings.arcade.off;for(const[a,b]of[['horde','horde3d'],['moto','rider3d'],['td','desk3d'],['flap','flap3d']])if(a in o){o[b]=o[a];delete o[a]}}   // these became 3D games with their own scores
   if(!s.arcNoLimit){s.settings.arcade.daily=0;s.arcNoLimit=1}
-  if(!s.rallyFee10){s.settings.arcade.duelFee=10;s.rallyFee10=1}   // Desk Rally 1v1 went from 5 to 10 coins
+  if(!s.rallyFee10){s.settings.arcade.duelFee=10;s.rallyFee10=1}   // a 1v1 went from 5 to 10 coins
   s.log=s.log||[];s.itemCfg=s.itemCfg||{};s.behaviors=s.behaviors||[];
   s.bosses=s.bosses||[];s.arena=s.arena||{};s.settings.realm=s.settings.realm||{};s.students.forEach(x=>{x.owned=x.owned||[];x.equip=x.equip||{};if(x.xp==null)x.xp=Math.max(0,x.points||0)*XP.point});
   return s;
@@ -1752,7 +1752,7 @@ function sDrops(s){
 const STILL=typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-motion:reduce)').matches;
 function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
 /* ============================================================ ARCADE (coin-op mini-games)
-   To add a game: write a function like pongGame(canvas, student, done) that returns a stop function
+   To add a game: write a function like dashGame(canvas, student, done) that returns a stop function
    and calls done(score) when the round ends, then add one line to ARCADE. */
 const ARCADE=[
  {id:'flap3d',s:'Ride a paper plane over giant desks, tap by tap.',name:'Paper Route',frame:'flap3d.html',unit:'points',hint:'Click the game first. Press Space or click to lift the plane; it sinks by itself. On a touchscreen, tap anywhere. That is the only button.',d:'You sit on a paper plane and bring the mail through a school week, from the math desk on Monday to the science desk on Friday. Every tap lifts you a little. Slip through the gaps between giant pencils, sliding rulers, book stacks, snipping scissors and test tubes, and fly right through the middle for extra points. Collect the letters on the way. After every day you pick a new fold for your plane, such as an eraser nose that bounces off a crash or a napkin parachute. You have three hearts. On the weekend it gets faster and faster: how far can you go?'},
@@ -1799,7 +1799,7 @@ const ARCADE=[
  {id:'pool3d',s:'Pool on a giant table: kick the white ball and sink yours.',name:'Kick Pool',frame:'pool3d.html',unit:'points',hint:'Click the game first. Aim with the mouse or A and D, hold the button or Space for power and let go. On a touchscreen, slide your left thumb sideways to aim, hold Kick and let go. Sink both orange balls, then the gold one.',d:'Somebody painted a pool table as big as a classroom on the playground, and you play it with your feet. Kick the white ball into your orange ones, and sink the gold ball last. A ball in the hole means another turn. Five opponents, each with a better eye than the last, and a power after every win.'},
  {id:'skate3d',s:'Jump, flip, spin and land straight in a giant half-pipe.',name:'Half-Pipe Heroes',frame:'skate3d.html',unit:'points',hint:'Click the game first. Press Space or click when the ring at the edge closes. In the air, A and D flip, W and S spin, and holding Space grabs the board. Let go before you land. On a touchscreen, slide your left thumb to turn and tap Jump.',d:'A half-pipe stands behind the school, and six skaters have set a score for you to beat. Time your jump at the edge, turn in the air and land straight. New tricks pay more than old ones, and clean landings in a row pay the most. Collect the letters S K A T E above the edge, and pick a power after each win.'},
  {id:'flag3d',s:'Steal their flag and run home before they catch you.',name:'Flag Raid',frame:'flag3d.html',unit:'points',hint:'Click the game first. Run with WASD or the arrow keys and dash with Space or a click. On a touchscreen, slide your left thumb to run and tap Dash. Whoever is caught in the other half waits in time out until a friend comes.',d:'Four against four on the school field. Sneak past the guards, grab the red flag and carry it over the white line. Somebody will try to take yours, so watch your own half too. Dash just before a guard grabs you and he will miss. After each win you pick a power, such as slime or spring shoes. Six teams, each quicker than the last.'},
- {id:'ping3d',s:'Aim, time your swing and beat the whole club.',name:'Ping Pong Club',frame:'ping3d.html',unit:'points',hint:'Click the game first. Move the yellow target with the mouse or WASD, and click or press Space when the ring closes around the ball. On a touchscreen, slide your left thumb to aim and tap Swing.',d:'It is club day in the gym. Six classmates stand at the other side of the table, each better than the last. Your student runs to the ball alone; you choose where it goes and when to swing. Perfect timing makes the ball fly. After each win you pick a power, such as a frying pan for a paddle. Can you beat Coach Paddle?'},
+ {id:'ping3d',s:'Aim, time your swing and beat the whole club, or a classmate.',name:'Ping Pong Club',frame:'ping3d.html',unit:'points',hint:'Click the game first. Move the yellow target with the mouse or WASD, and click or press Space when the ring closes around the ball. On a touchscreen, slide your left thumb to aim and tap Swing.',d:'It is club day in the gym. Six classmates stand at the other side of the table, each better than the last. Your student runs to the ball alone; you choose where it goes and when to swing. Perfect timing makes the ball fly. After each win you pick a power, such as a frying pan for a paddle. Can you beat Coach Paddle? In 1v1 you play a classmate live, first to 5 points.'},
  {id:'field3d',s:'Race seven classmates over a giant obstacle course.',name:'Field Day Dash',frame:'field3d.html',unit:'points',hint:'Click the game first. Run with WASD or the arrow keys and jump with Space or a click. On a touchscreen, slide your left thumb to run and tap Jump. If you fall into the ball pit, you start again at the last flag.',d:'Field day got out of hand. Eight classmates race over a giant obstacle course above a ball pit: hurdles, swinging foam balls, spinning arms, rolling belts, trampolines, and doors that may or may not open. Only the first few go on to the next race, and there are six. After every race you pick a power, like a superhero cape, a rocket backpack or a giant snack.'},
  {id:'pins3d',s:'Bowling in the hallway. Glue bottles, carts and puddles.',name:'Hallway Bowling',frame:'pins3d.html',unit:'points',hint:'Click the game first. Step sideways with A and D or the mouse. Press Space or click when the swinging arrow points at the bottles, then steer the rolling ball. On a touchscreen, slide your left thumb and tap Bowl.',d:'The hallway is a bowling lane today, and ten glue bottles are the pins. Two balls a round, twelve rounds, and the whole school is watching. Steer around library carts and wet floor signs, slide through puddles, and hit bottles that ride on a moving mat. Knock over enough of them or you lose a heart. Every second round you pick a power, like a triple ball, a boomerang ball or a burning comet ball.'},
  {id:'touch3d',s:'Flag football: throw, catch and run for it.',name:'Touchdown Recess',frame:'touch3d.html',unit:'points',hint:'Click the game first. Point where the ball should land, a little ahead of a friend, and click to throw. After the catch run with WASD or the arrows, Space spins past a hand. Without a mouse: the arrows move the target, Space throws. On a touchscreen: put a finger where the ball should land and let go; then the left thumb runs and Spin dodges.',d:'Schoolyard flag football. Three friends run the painted routes, the rusher counts to three, and you throw to the spot where a friend will be. After the catch you run with the ball yourself, until somebody pulls your flag. Four tries to reach the next line, six drives to the end zone, four hearts. After every touchdown you pick a power, like a rocket arm, a giant buddy or a boom ball.'},
@@ -1865,7 +1865,6 @@ const ARCADE=[
  {id:'pond3d',s:'Fish the school pond. The deeper you go, the odder it gets.',name:'Pond Day',frame:'pond3d.html',unit:'points',hint:'Click the game first. Click or press Space to cast when the needle is in the green. Steer with the mouse or the left and right arrow keys. Once you own the hand net, a click or Space throws it. On a touchscreen, tap to cast and slide your finger to steer.',d:'You are sitting on the dock of the school pond, and something odd lives down there. Drop your line, pick up pearls on the way down and steer into fish on the way up: pencil minnows, sticky note rays, a trumpet fish, maybe even the school bus whale. Sell the catch and buy longer lines, more hooks, a hand net, a bubble shield, a fish magnet and a diver duck. Watch out for jellyfish and the scissor shark. You have 15 casts, and the last one pays double. How much can you catch, and can you find all 20 kinds of fish?'},
  {id:'lights3d',s:'Two players, one dark school. Help each other out.',name:'Lights Out',frame:'lights3d.html',unit:'points',hint:'Click the game first. Two players: the lantern student uses A, D and W, the rain boots student uses the arrow keys. On your own: move with A, D and W and press Q to switch. R starts a room over. On a touchscreen, use the buttons.',d:'The power is out and the school is dark. Grab a friend and share the keyboard, or play both students yourself. The lantern crosses living shadows, the rain boots cross water, and nobody crosses slime. Stand on plates, flip switches, ride lifts, float on fans and push crates to open the way for each other. Reach both doors and the lights come back on. Every mistake costs one of your three hearts, and so does an empty battery. Pick up every bulb in a room to win a heart back. There are ten rooms in a night. How many can you light up?'},
  {id:'dash',s:'Jump your cube across the graph paper.',name:'Graph Dash',run:dashGame,unit:'blocks',hint:'Click, tap, or press Space or Up to jump. Hold to keep jumping. Tap mid-air on a glowing ring to jump again.',d:'Your cube races across graph paper on its own. Jump over pencil spikes, land on blocks, hit the yellow pads and rings. The course is the same every time, so you can learn it. The score is how many blocks you get.'},
- {id:'pong',s:'Eraser vs. eraser paper-wad rally.',name:'Desk Rally',run:pongGame,tall:true,unit:'points',hint:'Move your mouse (or W/S, arrow keys) to slide your pink eraser. On a phone, drag. Hit the paper wad near the end of your eraser for sharper angles, and move while you hit to add spin.',d:'Flick a crumpled paper wad across two pushed-together desks with your eraser, over the ruler and past your rival across the aisle. Every point you win makes your rival quicker and sharper, and every return speeds the wad up. Miss three and the match is over.'},
  {id:'rider3d',s:'Ride, flip and land a stunt bike.',name:'Recess Rider',frame:'rider3d.html',unit:'points',hint:'Click the game first. Hold W or the up arrow to ride, S or the down arrow to brake. In the air, A tips you back and D tips you forward. Space uses turbo. On a touchscreen, use the buttons.',d:'Take a stunt bike across the school grounds: over the school bus, up the book stairs, round the loop and off the trampoline. Land flips to earn points, seconds and turbo. Reach each arch before the clock runs out. You have three helmets.'},
  {id:'heist3d',s:'Sneak eggs out of rival classrooms and hatch class pets.',name:'Class Pet Heist',frame:'heist3d.html',unit:'points',hint:'Click the game first. Move with WASD or the arrow keys. Space dashes. Touch an egg to take it, and run into a thief to stop them. On a touchscreen, slide your left thumb to move and tap the blue button to dash.',d:'Your classroom has empty nests, and the other classes have eggs. Sneak in while nobody is looking, grab an egg and run it home. It hatches into a class pet that earns coins every second: a pencil hedgehog, a professor owl, maybe a book dragon. Spend the coins on faster shoes, more nests, a guard goose and a pencil gate. But the other classes want your pets too. Reach the goal before the bell each day. Or play live with one to three classmates: everyone gets a classroom, and the most coins after 4 minutes wins.'},
  {id:'desk3d',s:'Guard your backpack from marching homework.',name:'Desk Defense',frame:'desk3d.html',unit:'waves',hint:'Click the game first. Click a tool (or press 1 to 8), then a spot next to the paper. Click a tool on the desk to improve or sell it. Click homework to throw a paper airplane. Space starts the next wave, E turns on the desk fan, F plays at double speed. On a touchscreen, tap or drag.',d:'Living homework climbs out of the paper tray and marches to your backpack. Stop it with pencil cups, eraser catapults, glue, staplers, highlighters, chalk, bells and star jars. Every tool has two specials to choose from. Each desk ends with a boss: beat it to move on to the art table and the science lab. Your score is the number of waves you clear.'},
@@ -1987,12 +1986,6 @@ swing3d:`<image href="art/swing-card.webp" width="320" height="140" preserveAspe
   <path d="M150 108 L166 82 L182 108Z" fill="#ff5252" stroke="#b71c1c" stroke-width="2"/><path d="M182 108 L198 82 L214 108Z" fill="#ff5252" stroke="#b71c1c" stroke-width="2"/><rect x="250" y="76" width="32" height="32" fill="#7c4dff" stroke="#311b92" stroke-width="3"/>
   <circle cx="232" cy="46" r="10" fill="none" stroke="#ffd600" stroke-width="4"/><path d="M60 92 q40 -70 90 -40" stroke="#00bfa5" stroke-width="3" fill="none" stroke-dasharray="6 5"/>
   <g transform="translate(150 50) rotate(25)"><rect x="-14" y="-14" width="28" height="28" fill="#00e5ff" stroke="#006064" stroke-width="3"/><rect x="-6" y="-6" width="5" height="5" fill="#006064"/><rect x="3" y="-6" width="5" height="5" fill="#006064"/></g>`,
- pong:`<rect width="320" height="140" fill="#c49a6c"/>${Array.from({length:6},(_,i)=>`<path d="M0 ${12+i*24} Q160 ${4+i*24} 320 ${14+i*24}" stroke="#b0875b" stroke-width="2" fill="none"/>`).join('')}
-  <rect x="152" y="0" width="16" height="140" fill="#f7e27a" opacity=".85"/>${Array.from({length:14},(_,i)=>`<path d="M152 ${i*10} h6" stroke="#5d4037" stroke-width="1.5"/>`).join('')}
-  <rect x="18" y="36" width="20" height="60" rx="5" fill="#f48fb1" stroke="#ad1457" stroke-width="2"/><rect x="18" y="36" width="20" height="16" rx="4" fill="#90a4ae"/>
-  <rect x="282" y="52" width="20" height="60" rx="5" fill="#80deea" stroke="#00838f" stroke-width="2"/><rect x="282" y="96" width="20" height="16" rx="4" fill="#90a4ae"/>
-  <path d="M60 90 Q120 40 200 60" stroke="#fff" stroke-width="3" fill="none" stroke-dasharray="2 8" stroke-linecap="round" opacity=".9"/>
-  <g transform="translate(206 60)"><circle r="13" fill="#fafafa" stroke="#9e9e9e" stroke-width="2"/><path d="M-8 -4 L2 -9 L9 0 L1 8 L-7 4Z" fill="none" stroke="#bdbdbd" stroke-width="1.5"/></g>`,
  rider3d:`<image href="art/rider-card.webp" width="320" height="140" preserveAspectRatio="xMidYMid slice"/>`,
  heist3d:`<image href="art/heist-card.webp" width="320" height="140" preserveAspectRatio="xMidYMid slice"/>`,
  desk3d:`<image href="art/desk-card.webp" width="320" height="140" preserveAspectRatio="xMidYMid slice"/>`,
@@ -2009,13 +2002,13 @@ function modePrice(f){return f?`<span class="coin num">${f}</span>`:'<span class
 function modeRow(opts,note){
   return`<div class="arc-go"><div class="ropts">${opts.map(o=>`<div class="ropt"><button class="btn sm${o.pri?' pri':''}" data-a="${o.a}"${o.v?` data-v="${o.v}"`:''} ${o.on?'':'disabled'}>${o.label}</button>${modePrice(o.fee)}</div>`).join('')}</div>
      ${note?`<p class="muted rnote">${note}</p>`:''}</div>`}
-// Desk Rally: play the arcade version alone, or challenge a classmate live
-function rallyGo(s,g){
-  const left=arcLeft(s),sc=playCost(g.id),solo=s.coins>=payCost(g.id)&&left>0;
-  const live=typeof duelReady==='function'&&duelReady(),fee=duelFee('rally'),poor=s.coins<fee;
+// Ping Pong Club: play the club alone, or challenge a classmate live
+function pingGo(s,g){
+  const left=arcLeft(s),solo=s.coins>=payCost(g.id)&&left>0;
+  const live=typeof duelReady==='function'&&duelReady(),fee=duelFee('ping3d'),poor=s.coins<fee;
   const n=live?duelOnline().filter(x=>!x.busy&&duelMeets(s,x.sid)).length:0;
-  const note=isTeach()?'Students pay these prices. You play free.':left<=0?'You have used today\'s plays. Come back tomorrow.':!live?'1v1 needs the live class site.':poor?`You need ${fee-s.coins} more coins to play a classmate.`:fee?`In 1v1 you get <span class="coin num">1</span> back for every point you score.`:'';
-  return{n,html:modeRow([{a:'arcPlay',v:g.id,label:'Solo',fee:sc,on:solo,pri:true},{a:'rallyOpen',label:'1v1',fee:duelFee('rally',true),on:live&&!poor,pri:true}],note)};
+  const note=isTeach()?'Students pay these prices. You play free.':left<=0?'You have used today\'s solo plays. Come back tomorrow.':!live?'1v1 needs the live class site.':poor?`You need ${fee-s.coins} more coins to play a classmate.`:fee?`In 1v1 you get <span class="coin num">1</span> back for every point you score.`:'';
+  return{n,html:modeRow([{a:'arcPlay',v:g.id,label:'Solo',fee:playCost(g.id),on:solo,pri:true},{a:'pingOpen',label:'1v1',fee:duelFee('ping3d',true),on:live&&!poor,pri:true}],note)};
 }
 function rumbleCard(s){
   const a=state.settings.arcade,fee=duelFee('soccer3d'),live=typeof duelReady==='function'&&duelReady();
@@ -2332,19 +2325,19 @@ function arcButtons(s,g,again){
 /* ---------- live duels ---------- */
 // the games you can challenge someone to
 const DUEL_GAMES={
-  rally:{name:'Desk Rally',rule:'First to 5.'},
+  ping3d:{name:'Ping Pong Club',rule:'First to 5 points.'},
   soccer3d:{name:'Recess Rumble 3D',rule:'Red vs blue, first to 3 goals or the most after 5 minutes.'},
   heist3d:{name:'Class Pet Heist',rule:'Up to four classrooms. Most coins after 4 minutes wins, and the computer plays the empty rooms.'},
   chess:{name:'Chess 3D',rule:'5 minutes each, plus 2 seconds a move. Checkmate always wins, even with seconds left. Counts for your rating.'},
 };
-const duelGameOf=d=>DUEL_GAMES[(d&&d.game)||'rally']?((d&&d.game)||'rally'):'rally';
-// Desk Rally: pay the entry, get 1 coin back per point. Recess Rumble 3D: pay
+const duelGameOf=d=>DUEL_GAMES[(d&&d.game)||'ping3d']?((d&&d.game)||'ping3d'):'ping3d';
+// Ping Pong Club: pay the entry, get 1 coin back per point. Recess Rumble 3D: pay
 // the entry (10), and the winner gets a prize (5) back.
 const isTeach=()=>typeof LIVE!=='undefined'&&LIVE.role==='teacher';
 // list=true gives the price students pay, even when the teacher (who plays free) is looking
 const duelFee=(g,list)=>{if(!list&&isTeach())return 0;const a=state.settings.arcade||{},f=+(g==='soccer3d'?(a.rumbleFee??10):g==='heist3d'?(a.heistFee??10):g==='chess'?(a.chessFee??5):(a.duelFee??10));return f>0?Math.floor(f):0};
-// what one arcade play costs: Desk Rally solo has its own price, the rest share one
-const playCost=gid=>{const a=state.settings.arcade;if(gid==='pong'){const v=+(a.rallySolo??5);return v>0?Math.floor(v):0}return a.cost};
+// what one arcade play costs
+const playCost=()=>state.settings.arcade.cost;
 // what is actually taken: nothing when the teacher plays from Student preview
 const payCost=gid=>isTeach()?0:playCost(gid);
 const aiFee=list=>{if(!list&&isTeach())return 0;const v=+((state.settings.arcade||{}).rumbleAIFee??5);return v>0?Math.floor(v):0};
@@ -2677,9 +2670,11 @@ function duelMount(){
   if(duelGameOf(d)==='soccer3d')return soccerMount(host,s,d);
   if(duelGameOf(d)==='heist3d')return heistMount(host,s,d);
   if(duelGameOf(d)==='chess')return chessMountDuel(s,d);
-  if(AR.stop){host.appendChild(AR.cv);return}
-  AR.cv=document.createElement('canvas');host.appendChild(AR.cv);arcSee(host);
-  AR.stop=pongGame(AR.cv,s,res=>{AR.stop=null;duelFinish(res||{win:false,my:0,opp:0})},false,{ch:DUEL.ch,role:d.role,oppUid:d.oppUid,oppName:nameOf(d.oppSid)});
+  // Ping Pong Club: the arcade game's own page, told through window.__horde.match who the other one is and over which connection
+  if(AR.stop){soccerPlace();return}
+  const opp=peerOf(d.oppSid);frameMount(ARCADE.find(g=>g.id==='ping3d'),s,()=>{},()=>{});
+  Object.assign(window.__horde,{match:{ch:DUEL.ch,role:d.role,oppUid:d.oppUid,name:nameOf(d.oppSid),look:opp?lookOf(opp.equip):null},
+    done:res=>{if(AR.stop)AR.stop();AR.stop=null;duelFinish(res||{win:false,my:0,opp:0})}});
 }
 function duelFinish(res){
   const d=ui.duel;if(!d||d.phase!=='play')return;
@@ -2712,7 +2707,7 @@ function duelScreen(s){
   const d=ui.duel,nm=nameOf(d.oppSid);
   const G=DUEL_GAMES[duelGameOf(d)],soc=duelGameOf(d)==='soccer3d',team=d.role==='a'?'red':'blue';
   if(d.phase==='play'&&soc)return`<div class="arena"><div class="row" style="justify-content:space-between"><h3>${G.name} · You vs ${esc(first(d.oppSid))}</h3><div class="row"><button class="btn sm" data-a="soccerFull">Full screen</button><button class="btn sm" data-a="duelLeave">Leave match</button></div></div><div id="arcstage" class="stage arc soccerstage"></div><p class="muted" style="text-align:center">You're <b style="color:${team==='red'?'#ff5a68':'#4f9bff'}">${team.toUpperCase()}</b>. ${esc(G.rule)}${d.fee?` Win to get ${Math.min(d.fee,rumblePrize())} coins back.`:''} Click the game first, then W A S D to run, hold J to shoot, Space to jump, Shift to slide.${d.fee?` You paid ${d.fee} coins.`:''}</p></div>`;
-  if(d.phase==='play')return`<div class="arena"><div class="row" style="justify-content:space-between"><h3>Desk Rally · You vs ${esc(first(d.oppSid))}</h3><button class="btn sm" data-a="duelLeave">Leave match</button></div><div id="arcstage" class="stage arc tall"></div><p class="muted" style="text-align:center">You're the pink eraser on your side. First to 5 wins.${d.fee?` You paid ${d.fee} coins and get 1 back for every point you score.`:''}</p></div>`;
+  if(d.phase==='play')return`<div class="arena"><div class="row" style="justify-content:space-between"><h3>${G.name} · You vs ${esc(first(d.oppSid))}</h3><div class="row"><button class="btn sm" data-a="soccerFull">Full screen</button><button class="btn sm" data-a="duelLeave">Leave match</button></div></div><div id="arcstage" class="stage arc soccerstage"></div><p class="muted" style="text-align:center">${esc(G.rule)} Click the game first. Move the yellow target with the mouse or WASD, and click or press Space when the ring closes around the ball.${d.fee?` You paid ${d.fee} coins and get 1 back for every point you score.`:''}</p></div>`;
   const r=d.res||{},rec=s.duel||{w:0,l:0};
   const head=r.left==='me'?'You left the match':r.left==='lost'?DUEL_LOST:r.left?`${esc(first(d.oppSid))} left. You win!`:r.win?'You win!':`${esc(first(d.oppSid))} wins`;
   return`<div class="arena duelover ${r.win?'won':''}" style="text-align:center">${miniAv(d.oppSid)}<h3 class="muted">${esc(G.name)} vs ${esc(nm)}</h3><h2 class="${r.win?'good':''}" style="font-size:48px;margin:0">${head}</h2>${r.left?'':`<p class="big num">${r.my||0} – ${r.opp||0}</p>`}${r.fee?(soc?`<p class="duelcoins">${r.back?`Winner's prize <span class="coin num">+${r.back}</span> · `:''}${r.fee} coin entry · net <b class="num">−${r.fee-r.back}</b></p>`:`<p class="duelcoins"><span class="coin num">+${r.back}</span> back of your ${r.fee} entry${r.back===r.fee?' · you broke even':` · net <b class="num">−${r.fee-r.back}</b>`}</p>`):''}<p class="muted">Your duel record: <b class="num">${rec.w||0}</b> wins · <b class="num">${rec.l||0}</b> losses</p><div class="row" style="justify-content:center"><button class="btn pri" data-a="duelRematch" ${S(ui.sId).coins<duelFee(duelGameOf(d))?'disabled':''}>Rematch</button><button class="btn" data-a="duelBack">Back to the arcade</button></div></div>`;
@@ -2744,7 +2739,7 @@ function sArcade(s){
 }
 // The sections of the arcade, one row of buttons and one section at a time. A new game goes into a line here; one that is in none shows up under All
 const ARC_SECS=[
- ['friends','With friends','soccer3d chess heist3d pong'],
+ ['friends','With friends','soccer3d chess heist3d ping3d'],
  ['sports','Sports','hoops3d home3d touch3d golf3d volley3d dodge3d tether3d glide3d pool3d flag3d ping3d pins3d penalty3d puck3d tug3d field3d dunk3d dive3d'],
  ['run','Run and jump','hall3d late3d cross3d hop3d swing3d climb3d trick3d museum3d wall3d steps3d dino3d spiral3d fizz3d boing3d ruler3d orbit3d flip3d gate3d cannon3d hills3d dash3d flap3d dash'],
  ['race','Racing','kart3d drift3d rider3d skate3d sled3d snow3d skyline3d tube3d busrush3d route3d cup3d'],
@@ -2766,16 +2761,16 @@ function arcadePage(s){
 function arcadeCard(s,id){
   if(id==='abyss')return abyssCard(s);if(id==='soccer3d')return rumbleCard(s);if(id==='chess')return chessCard(s);if(id==='videos')return videoCard(s);
   const g=ARCADE.find(x=>x.id===id),top=arcTop(g.id,s.classId,1)[0];
-  return`<div class="panel arc-card"><div class="arc-frame">${arcArt(g.id)}${g.frame?`<span class="arc-new">3D${g.id==='heist3d'?' · 1 to 4 players':''}</span>`:''}${g.id==='pong'?'<span class="arc-new">Solo · 1v1</span>':''}<button class="arc-info" data-a="arcInfo" data-v="${g.id}" aria-label="About ${esc(g.name)} and class scores">i</button></div>
+  return`<div class="panel arc-card"><div class="arc-frame">${arcArt(g.id)}${g.frame?`<span class="arc-new">3D${g.id==='heist3d'?' · 1 to 4 players':g.id==='ping3d'?' · Solo or 1v1':''}</span>`:''}<button class="arc-info" data-a="arcInfo" data-v="${g.id}" aria-label="About ${esc(g.name)} and class scores">i</button></div>
      <h3>${esc(g.name)}</h3><p class="muted arc-s">${esc(g.s||'')}</p>
-     <p class="arc-best"><span>Best <b class="num">${arcBest(s,g.id)}</b></span>${g.id==='pong'?`<span>W–L <b class="num">${(s.duel||{}).w||0}</b>–<b class="num">${(s.duel||{}).l||0}</b></span>${rallyGo(s,g).n?`<span class="dot-on">${rallyGo(s,g).n} online</span>`:''}`:top&&arcBest(top,g.id)?`<span>Class <b class="num">${arcBest(top,g.id)}</b></span>`:''}${g.id==='heist3d'&&heistGo(s,g).n?`<span class="dot-on">${heistGo(s,g).n} online</span>`:''}</p>
-     ${g.id==='pong'?rallyGo(s,g).html:g.id==='heist3d'?heistGo(s,g).html:`<div class="arc-go">${arcButtons(s,g)}</div>`}</div>`;
+     <p class="arc-best"><span>Best <b class="num">${arcBest(s,g.id)}</b></span>${g.id==='ping3d'?`<span>W–L <b class="num">${(s.duel||{}).w||0}</b>–<b class="num">${(s.duel||{}).l||0}</b></span>${pingGo(s,g).n?`<span class="dot-on">${pingGo(s,g).n} online</span>`:''}`:top&&arcBest(top,g.id)?`<span>Class <b class="num">${arcBest(top,g.id)}</b></span>`:''}${g.id==='heist3d'&&heistGo(s,g).n?`<span class="dot-on">${heistGo(s,g).n} online</span>`:''}</p>
+     ${g.id==='ping3d'?pingGo(s,g).html:g.id==='heist3d'?heistGo(s,g).html:`<div class="arc-go">${arcButtons(s,g)}</div>`}</div>`;
 }
 function tArcade(){
   const a=state.settings.arcade;
   const num=(id,k,v,label,max)=>`<input type="number" id="${id}" data-c="set" data-k="arcade.${k}" data-t="int" value="${v}" min="0"${max?` max="${max}"`:''} aria-label="${label}">`,no='<span class="muted">—</span>';
   // solo (or against the computer), a match with a classmate, and what its winner gets back
-  const PRICE={pong:[num('set-rsolo','rallySolo',a.rallySolo??5,'Desk Rally: coins to play alone',50),num('set-dfee','duelFee',a.duelFee??10,'Desk Rally: coins to enter a match with a classmate',50),'<span class="muted small">1 a point, up to the entry</span>'],
+  const PRICE={ping3d:[`<span class="coin num" title="Coins per play, set above">${a.cost}</span>`,num('set-dfee','duelFee',a.duelFee??10,'Ping Pong Club: coins to enter a match with a classmate',50),'<span class="muted small">1 a point, up to the entry</span>'],
     soccer3d:[num('set-raifee','rumbleAIFee',a.rumbleAIFee??5,'Recess Rumble 3D: coins against the computer',50),num('set-rfee','rumbleFee',a.rumbleFee??10,'Recess Rumble 3D: coins to enter a match with classmates',50),num('set-rprize','rumblePrize',a.rumblePrize??5,'Recess Rumble 3D: coins the winner gets back',50)],
     heist3d:[`<span class="coin num" title="Coins per play, set above">${a.cost}</span>`,num('set-hfee','heistFee',a.heistFee??10,'Class Pet Heist: coins to enter a match with classmates',50),num('set-hprize','heistPrize',a.heistPrize??5,'Class Pet Heist: coins the winner gets back',50)],
     chess:[num('set-caifee','chessAIFee',a.chessAIFee??0,'Chess 3D: coins against the computer',50),num('set-cfee','chessFee',a.chessFee??5,'Chess 3D: coins to enter a match with a classmate',50),num('set-cprize','chessPrize',a.chessPrize??5,'Chess 3D: coins the winner gets back',50)],
@@ -2899,158 +2894,6 @@ function dashGame(cv,s,done){
   }
   raf=requestAnimationFrame(frame);
   return()=>{stopped=true;cleanup()};
-}
-/* ---------- Ping Pong vs CPU ---------- */
-function pongGame(cv,s,done,resume,P){
-  const c=cv.getContext('2d'),TAU=Math.PI*2,L=1.6,BR=.02,PH=.12,PX=.06;
-  let W=0,H=0,raf=0,last=performance.now(),stopped=false,horiz=true,scale=1,ox=0,oy=0;
-  let keyHold=0,me=.5,meV=0,meT=.5,cpu=.5,score=0,lives=3,rally=0,best=0,over=-1,serveT=1.1,hits=0;
-  let b={u:L/2,v:.5,vu:0,vv:0},trail=[],pops=[],keys={},flash=0,cpuErr=0,cpuErrT=0,rot=0,flecks=[],cflash=0;
-  // crumpled paper wad outline (fixed, so it keeps its shape while it spins)
-  const WAD=Array.from({length:13},(_,k)=>{const a=k/13*TAU;return[a,.82+((k*7919)%13)/13*.36]});
-  const fleck=(u,v,dir)=>{for(let k=0;k<7;k++){const a=(Math.random()-.5)*2.2+(dir>0?0:Math.PI);flecks.push({u,v,vu:Math.cos(a)*(.3+Math.random()*.5),vv:Math.sin(a)*(.3+Math.random()*.5),r:Math.random()*TAU,life:.5})}};
-  const say=(t,col)=>pops.push({t,c:col||'#ffd60a',life:1.1});
-  /* ---- two-player duel (P = {ch, role:'a'|'b', oppUid, oppName}) ---- */
-  const TO=5,clamp=(x,a,b2)=>Math.max(a,Math.min(b2,x));
-  let blend=null,shown=null,myS=0,opS=0,handled=-1,lastN=-1,held=0,sentFirst=false,countdown=0,pres=null,oppV=.5;
-  const mine=E=>P.role==='b'?{...E,u:L-E.u,vu:-E.vu}:{...E};
-  function traj(e,now){const dt=Math.max(0,(now-e.t)/1000),lo=BR,len=1-2*BR;const y=(e.v-lo)+e.vv*dt,m=((y%(2*len))+2*len)%(2*len);
-    const fwd=m<=len;return{u:e.u+e.vu*dt,v:fwd?lo+m:lo+2*len-m,vv:fwd?e.vv:-e.vv}}
-  function emit(x){const ev={...x};if(P.role==='b'){ev.u=L-ev.u;ev.vu=-ev.vu}ev.sa=P.role==='a'?myS:opS;ev.sb=P.role==='a'?opS:myS;P.ch.emit(ev)}
-  function serveMe(now,delay){const a=(Math.random()*.6-.3),sp=Math.min(1.3,1+.03*(myS+opS));emit({k:'serve',u:L/2,v:.5+(Math.random()*.2-.1),vu:-Math.cos(a)*sp,vv:Math.sin(a)*sp,t:now+delay})}
-  function pvpUpdate(dt){
-    P.ch.pad(me);oppV+=(P.ch.opp-oppV)*Math.min(1,dt*24);cpu=oppV;
-    const now=P.ch.now(),E=P.ch.ev;
-    if(P.ch.gone&&over<0){pres={win:true,left:true,my:myS,opp:opS};over=0;say((P.oppName||'Your rival')+' left','#ffd60a');return}
-    if(!E){if(P.role==='a'&&!sentFirst){sentFirst=true;serveMe(now,3200)}return}
-    const e=mine(E),pm=myS;
-    myS=P.role==='a'?E.sa:E.sb;opS=P.role==='a'?E.sb:E.sa;
-    if(E.n!==lastN){lastN=E.n;if(shown)blend={u:shown.u-traj(e,now).u,v:shown.v-traj(e,now).v};
-      if(E.k==='hit'&&e.vu<0){cflash=.14;fleck(L-PX-BR,e.v,-1);rally++;if(rally>best)best=rally}
-      if(E.k==='serve'){rally=0;trail=[];if(myS>pm)say('POINT!','#38d39f')}}
-    if(E.k==='end'){if(over<0){const win=E.w===P.ch.me;pres={win,my:myS,opp:opS};over=0;say(win?'YOU WIN!':'GOOD GAME',win?'#38d39f':'#ffd60a')}return}
-    countdown=e.t>now?Math.ceil((e.t-now)/1000):0;
-    let pos=traj(e,now);
-    if(e.vu<0){const X=PX+BR,tc=e.t+(X-e.u)/e.vu*1000;
-      if(handled!==E.n&&now>=tc){const at=traj(e,tc);
-        if(Math.abs(at.v-me)<PH/2+BR){
-          const sp=Math.hypot(e.vu,e.vv),off=(at.v-me)/(PH/2),ns=Math.min(2.8,sp*1.045+.015),ang=clamp(off*.85+clamp(meV*.1,-.3,.3),-.95,.95);
-          handled=E.n;rally++;hits++;flash=.14;fleck(X,at.v,1);if(rally>best)best=rally;
-          emit({k:'hit',u:X,v:at.v,vu:Math.cos(ang)*ns,vv:Math.sin(ang)*ns,t:tc});pos=traj(mine(P.ch.ev),now);
-        }else if(pos.u<-.08){handled=E.n;opS++;say('MISSED','#ff4d6d');
-          if(opS>=TO)emit({k:'end',w:P.oppUid,u:pos.u,v:pos.v,vu:0,vv:0,t:now});else serveMe(now,1100)}
-      }
-    }else{const X2=L-PX-BR,tc2=e.t+(X2-e.u)/e.vu*1000;
-      // the ball has reached the other player: while their answer is on its way over the network,
-      // keep it moving the way it most likely goes instead of freezing it at their paddle
-      if(now>tc2){const at=traj(e,tc2),wait=now-tc2;if(P.ch.dropped||!P.ch.online())held=0;else held+=dt;if(held>7&&over<0){held=0;P.ch.quiet()}
-        if(Math.abs(at.v-oppV)<PH/2+BR+.05){const sp=Math.hypot(e.vu,e.vv)*1.045;pos=traj({u:X2,v:at.v,vu:-Math.abs(e.vu)*1.045,vv:at.vv,t:tc2},Math.min(now,tc2+450))}
-        else if(wait>450)pos=traj(e,tc2+450)}else held=0}
-    if(blend){pos={...pos,u:pos.u+blend.u,v:pos.v+blend.v};const k=Math.exp(-dt*14);blend.u*=k;blend.v*=k;if(Math.abs(blend.u)+Math.abs(blend.v)<.002)blend=null}
-    shown={u:pos.u,v:pos.v};
-    b.u=pos.u;b.v=pos.v;b.vu=e.vu;b.vv=pos.vv||0;
-    if(countdown<=0){trail.push([b.u,b.v]);if(trail.length>8)trail.shift();rot+=Math.hypot(e.vu,e.vv)*dt*9*(e.vu>0?1:-1)}
-  }
-  function serve(){const a=(Math.random()*.6-.3);b={u:L*.62,v:.5+(Math.random()*.3-.15),vu:-Math.cos(a)*(1.15+score*.04),vv:Math.sin(a)*.8};rally=0;trail=[]}
-  const toScr=(u,v)=>horiz?[ox+u*scale,oy+v*scale]:[ox+v*scale,oy+(L-u)*scale];
-  function setFromPtr(e){const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;meT=horiz?(y-oy)/scale:(x-ox)/scale}
-  const pd=e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}setFromPtr(e)},pm=e=>{setFromPtr(e)};
-  const KM={arrowup:-1,w:-1,arrowleft:-1,a:-1,arrowdown:1,s:1,arrowright:1,d:1};
-  const kd=e=>{const k=e.key.toLowerCase();if(k in KM){e.preventDefault();keys[k]=1}},ku=e=>{delete keys[e.key.toLowerCase()]},blur=()=>{keys={}};
-  cv.addEventListener('pointerdown',pd);cv.addEventListener('pointermove',pm);window.addEventListener('keydown',kd);window.addEventListener('keyup',ku);window.addEventListener('blur',blur);
-  function cleanup(){cancelAnimationFrame(raf);window.removeEventListener('blur',blur);cv.removeEventListener('pointerdown',pd);cv.removeEventListener('pointermove',pm);window.removeEventListener('keydown',kd);window.removeEventListener('keyup',ku)}
-  function update(dt){
-    let kv=0;for(const k in keys)kv+=KM[k];
-    // calmer paddle: keys ramp up from a slow start, the mouse/finger is followed with a little easing
-    if(kv){keyHold+=dt;meT=me+Math.sign(kv)*.5}else keyHold=0;
-    meT=Math.max(PH*.6,Math.min(1-PH*.6,meT));
-    const prev=me,mx=(kv?1.1+Math.min(1,keyHold/.35)*1.0:2.4)*dt,want=kv?meT-me:(meT-me)*Math.min(1,dt*16);me+=Math.max(-mx,Math.min(mx,want));meV=(me-prev)/dt;
-    if(P){pvpUpdate(dt);return}
-    // CPU: tracks the ball with limited speed and a wobbling aim error; gets better as you score
-    const sk=Math.min(1,score/12),cs=1.05+sk*1.05;cpuErrT-=dt;if(cpuErrT<=0){cpuErrT=.5;cpuErr=(Math.random()*2-1)*PH*(.78-sk*.42)}
-    let tgt=.5;if(b.vu>0){const t=(L-PX-b.u)/b.vu;let pv=b.v+b.vv*t;pv=((pv%2)+2)%2;if(pv>1)pv=2-pv;tgt=b.vu>0&&b.u>L*.35?pv+cpuErr:.5+(b.v-.5)*.4}
-    else tgt=.5+(b.v-.5)*.3;
-    cpu+=Math.max(-cs*dt,Math.min(cs*dt,tgt-cpu));cpu=Math.max(PH*.6,Math.min(1-PH*.6,cpu));
-    if(serveT>0){serveT-=dt;if(serveT<=0)serve();return}
-    {const sp0=Math.hypot(b.vu,b.vv);if(Math.abs(b.vu)<sp0*.55){const su=Math.sign(b.vu)||-1;b.vu=su*sp0*.55;b.vv=Math.sign(b.vv)*sp0*Math.sqrt(1-.3025)}}
-    b.u+=b.vu*dt;b.v+=b.vv*dt;
-    if(b.v<BR){b.v=BR;b.vv=Math.abs(b.vv)}if(b.v>1-BR){b.v=1-BR;b.vv=-Math.abs(b.vv)}
-    trail.push([b.u,b.v]);if(trail.length>8)trail.shift();rot+=Math.hypot(b.vu,b.vv)*dt*9*(b.vu>0?1:-1);
-    const sp=Math.hypot(b.vu,b.vv);
-    if(b.vu<0&&b.u-BR<=PX&&b.u>PX-.05&&Math.abs(b.v-me)<PH/2+BR){
-      const off=(b.v-me)/(PH/2),ns=Math.min(3.4,sp*1.05+.02),ang=Math.max(-.95,Math.min(.95,off*.85+Math.max(-.3,Math.min(.3,meV*.1))));
-      b.vu=Math.cos(ang)*ns;b.vv=Math.sin(ang)*ns;b.u=PX+BR;rally++;hits++;flash=.14;fleck(b.u,b.v,1);if(rally>best)best=rally;
-      if(rally>0&&rally%10===0)say('RALLY '+rally+'!','#3df2e0')}
-    if(b.vu>0&&b.u+BR>=L-PX&&b.u<L-PX+.05&&Math.abs(b.v-cpu)<PH/2+BR){
-      const off=(b.v-cpu)/(PH/2),ns=Math.min(3.4,sp*1.03+.01),ang=Math.PI-Math.max(-.9,Math.min(.9,off*.8));
-      b.vu=Math.cos(ang)*ns;b.vv=Math.sin(ang)*ns;b.u=L-PX-BR;cflash=.14;fleck(b.u,b.v,-1)}
-    if(b.u>L+.08){score++;say('POINT!','#38d39f');serveT=.9}
-    if(b.u<-.08){lives--;say(lives>0?'MISSED':'GAME OVER','#ff4d6d');serveT=.9;if(lives<=0)over=0}
-  }
-  function frame(now){
-    if(stopped)return;const dt=Math.min(.033,(now-last)/1000);last=now;
-    const w=cv.clientWidth||700,h=cv.clientHeight||480,dpr=Math.min(2,window.devicePixelRatio||1);
-    if(w!==W||h!==H){W=w;H=h;cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
-    horiz=W>=H*1.05;const pad=14,top=46;
-    if(horiz){scale=Math.min((W-pad*2)/L,(H-top-pad)/1);ox=(W-L*scale)/2;oy=top+(H-top-pad-scale)/2}
-    else{scale=Math.min((W-pad*2)/1,(H-top-pad)/L);ox=(W-scale)/2;oy=top+(H-top-pad-L*scale)/2}
-    if(over<0)update(dt);else{over+=dt;if(over>1.6){stopped=true;cleanup();if(P)done(pres);else done(score,`Longest rally ${best} · ${hits} returns`);return}}
-    c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle='#16131c';c.fillRect(0,0,W,H);
-    // classroom floor tiles
-    c.fillStyle='rgba(255,255,255,.025)';const tile=44;for(let y=0;y<H;y+=tile)for(let x=((y/tile)%2)*tile;x<W;x+=tile*2)c.fillRect(x,y,tile,tile);
-    // two desks pushed together
-    const [tx,ty]=toScr(0,0),[tx2,ty2]=toScr(L,1),x0=Math.min(tx,tx2),y0=Math.min(ty,ty2),tw=Math.abs(tx2-tx),th=Math.abs(ty2-ty);
-    c.fillStyle='rgba(0,0,0,.45)';rr(c,x0+7,y0+10,tw,th,12);c.fill();
-    const wg=horiz?c.createLinearGradient(0,y0,0,y0+th):c.createLinearGradient(x0,0,x0+tw,0);wg.addColorStop(0,'#c99366');wg.addColorStop(.5,'#b98154');wg.addColorStop(1,'#a8703f');
-    c.fillStyle='#6e4426';rr(c,x0-5,y0-5,tw+10,th+10,12);c.fill();c.fillStyle=wg;rr(c,x0,y0,tw,th,8);c.fill();
-    c.save();rr(c,x0,y0,tw,th,8);c.clip();
-    c.strokeStyle='rgba(90,50,20,.22)';c.lineWidth=1.2;for(let k=0;k<9;k++){const v=.06+k*.11;c.beginPath();for(let t=0;t<=20;t++){const u=t/20*L,[x,y]=toScr(u,v+Math.sin(t*.9+k*1.7)*.012);t?c.lineTo(x,y):c.moveTo(x,y)}c.stroke()}
-    // pencil doodles on the desks
-    c.strokeStyle='rgba(40,30,60,.28)';c.fillStyle='rgba(40,30,60,.28)';c.lineWidth=1.6;c.lineCap='round';
-    const at=(u,v)=>toScr(u,v),sz=scale*.05;
-    {const[x,y]=at(L*.24,.22);c.beginPath();for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,r=k%2?sz*.45:sz;c.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r)}c.closePath();c.stroke()}
-    {const[x,y]=at(L*.3,.8);c.beginPath();c.arc(x,y,sz*.8,0,TAU);c.stroke();c.beginPath();c.arc(x,y+sz*.1,sz*.45,.2,Math.PI-.2);c.stroke();c.beginPath();c.arc(x-sz*.28,y-sz*.2,1.6,0,TAU);c.arc(x+sz*.28,y-sz*.2,1.6,0,TAU);c.fill()}
-    {const[x,y]=at(L*.74,.3);c.font=`${Math.round(sz*1.4)}px "Comic Sans MS",cursive`;c.textAlign='center';c.textBaseline='middle';c.fillText('A+',x,y)}
-    {const[x,y]=at(L*.8,.76);c.font=`${Math.round(sz*.9)}px "Comic Sans MS",cursive`;c.textAlign='center';c.fillText('2+2=4',x,y)}
-    c.restore();
-    // seam where the desks meet, with a ruler lying across it as the net
-    {const[a,b2]=at(L/2,0),[a2,b3]=at(L/2,1);c.strokeStyle='rgba(40,20,8,.6)';c.lineWidth=3;c.beginPath();c.moveTo(a,b2);c.lineTo(a2,b3);c.stroke()}
-    {const rw=.045;const[p1x,p1y]=at(L/2-rw/2,-.04),[p2x,p2y]=at(L/2+rw/2,1.04),rx=Math.min(p1x,p2x),ry=Math.min(p1y,p2y),rwid=Math.abs(p2x-p1x),rhei=Math.abs(p2y-p1y);
-      c.fillStyle='rgba(0,0,0,.35)';rr(c,rx+3,ry+4,rwid,rhei,3);c.fill();c.fillStyle='#ffd60a';rr(c,rx,ry,rwid,rhei,3);c.fill();c.strokeStyle='#b88a00';c.lineWidth=1;c.stroke();
-      c.strokeStyle='#3a2a10';c.lineWidth=1;c.beginPath();for(let k=1;k<40;k++){const v=-.04+k*(1.08/40),m=k%5===0?.6:.3;const[q1x,q1y]=at(L/2-rw/2,v),[q2x,q2y]=at(L/2-rw/2+rw*m,v);c.moveTo(q1x,q1y);c.lineTo(q2x,q2y)}c.stroke()}
-    // erasers
-    const eraser=(u,v,body,band,glow)=>{const ph=PH*scale,pw=.042*scale,[px,py]=toScr(u,v);c.save();c.translate(px,py);if(!horiz)c.rotate(Math.PI/2);
-      c.fillStyle='rgba(0,0,0,.35)';rr(c,-pw/2+3,-ph/2+4,pw,ph,pw*.3);c.fill();
-      if(glow){c.shadowColor=band;c.shadowBlur=20}
-      c.fillStyle=body;rr(c,-pw/2,-ph/2,pw,ph,pw*.3);c.fill();c.shadowBlur=0;
-      c.fillStyle=band;c.fillRect(-pw/2,-ph*.22,pw,ph*.44);
-      c.fillStyle='rgba(255,255,255,.85)';c.fillRect(-pw*.3,-ph*.12,pw*.6,ph*.24);
-      c.fillStyle=band;c.fillRect(-pw*.18,-ph*.07,pw*.36,ph*.03);c.fillRect(-pw*.18,ph*.03,pw*.36,ph*.03);
-      c.fillStyle='rgba(255,255,255,.25)';rr(c,-pw/2+2,-ph/2+3,pw*.3,ph*.18,2);c.fill();
-      c.strokeStyle='rgba(20,18,24,.6)';c.lineWidth=1.2;rr(c,-pw/2,-ph/2,pw,ph,pw*.3);c.stroke();c.restore()};
-    eraser(PX-.016,me,'#ff8fb3','#3d6bff',flash>0);eraser(L-PX+.016,cpu,'#f4f4fa','#d7263d',cflash>0);flash-=dt;cflash-=dt;
-    // paper flecks
-    flecks.forEach(f=>{f.life-=dt;f.u+=f.vu*dt;f.v+=f.vv*dt;f.r+=dt*8;const[x,y]=toScr(f.u,f.v);c.save();c.translate(x,y);c.rotate(f.r);c.globalAlpha=Math.max(0,f.life*2);c.fillStyle='#f4f1e8';c.fillRect(-2.5,-1.5,5,3);c.restore()});c.globalAlpha=1;flecks=flecks.filter(f=>f.life>0);
-    // the paper wad
-    const wad=(x,y,r,a)=>{c.save();c.translate(x,y);c.rotate(a);c.beginPath();WAD.forEach(([t,k],i)=>{const px=Math.cos(t)*r*k,py=Math.sin(t)*r*k;i?c.lineTo(px,py):c.moveTo(px,py)});c.closePath();
-      const g=c.createRadialGradient(-r*.35,-r*.35,r*.1,0,0,r*1.1);g.addColorStop(0,'#ffffff');g.addColorStop(.6,'#ece8de');g.addColorStop(1,'#c9c3b4');c.fillStyle=g;c.fill();c.strokeStyle='#8f8878';c.lineWidth=1;c.stroke();
-      c.strokeStyle='rgba(120,112,96,.7)';c.lineWidth=.9;c.beginPath();c.moveTo(-r*.6,-r*.1);c.lineTo(-r*.1,r*.15);c.lineTo(r*.2,-r*.35);c.moveTo(-r*.2,r*.55);c.lineTo(r*.05,r*.1);c.lineTo(r*.55,r*.3);c.moveTo(-r*.45,-r*.5);c.lineTo(-r*.15,-r*.25);c.stroke();
-      c.strokeStyle='rgba(74,168,255,.5)';c.beginPath();c.moveTo(-r*.7,r*.25);c.lineTo(-r*.2,r*.35);c.stroke();c.restore()};
-    if(P?!!P.ch.ev:(serveT<=0||over>=0)){trail.forEach((p,i)=>{const [x,y]=toScr(p[0],p[1]);c.globalAlpha=i/trail.length*.25;c.fillStyle='#f4f1e8';c.beginPath();c.arc(x,y,BR*scale*.7*(i/trail.length),0,TAU);c.fill()});c.globalAlpha=1;
-      const [bx,by]=toScr(b.u,b.v);c.fillStyle='rgba(0,0,0,.3)';c.beginPath();c.ellipse(bx+4,by+6,BR*scale*1.1,BR*scale*.8,0,0,TAU);c.fill();wad(bx,by,BR*scale*1.6,rot)}
-    // hud
-    c.textBaseline='middle';c.textAlign='left';c.font='22px Anton,Impact,sans-serif';c.fillStyle='#f4efe7';
-    if(P){c.fillStyle='#ff8fb3';c.fillText('YOU '+myS,14,24);c.textAlign='right';c.fillStyle='#f4f4fa';c.fillText(myS>=0?opS+' '+String(P.oppName||'RIVAL').split(' ')[0].toUpperCase():'',W-64,24);c.textAlign='center';c.fillStyle='#a69fb0';c.font='16px Anton,Impact,sans-serif';c.fillText(rally>1?'RALLY '+rally:'FIRST TO '+TO,W/2,24);
-      if(!P.ch.ev||countdown>0){c.font=`${countdown?Math.round(Math.min(W,H)*.22):Math.round(Math.min(W,H)*.06)}px Anton,Impact,sans-serif`;c.lineWidth=8;c.strokeStyle='#141218';const t=countdown?String(countdown):'GET READY…';c.strokeText(t,W/2,H/2);c.fillStyle='#ffd60a';c.fillText(t,W/2,H/2)}}
-    else{c.fillText('POINTS '+score,14,24);
-    c.textAlign='center';c.fillStyle='#a69fb0';c.font='16px Anton,Impact,sans-serif';c.fillText(rally>1?'RALLY '+rally:'RIVAL LEVEL '+(1+Math.min(14,score)),W/2,24);
-    c.textAlign='right';for(let i=0;i<3;i++){c.globalAlpha=i<lives?1:.2;wad(W-20-i*24,24,8,i*1.3)}c.globalAlpha=1}
-    if(!P&&serveT>0&&over<0&&score===0&&lives===3){c.textAlign='center';c.font=`${W<500?15:19}px Anton,Impact,sans-serif`;c.lineWidth=4;c.strokeStyle='#141218';const t2=horiz?'MOVE YOUR MOUSE (OR W / S) TO MOVE YOUR PINK ERASER':'DRAG LEFT AND RIGHT TO MOVE YOUR PINK ERASER';const[cx,cy]=toScr(L*.3,.5);c.fillStyle='#ffd60a';(c.measureText(t2).width>W-16?t2.split(/ (?=TO )/):[t2]).forEach((q,i)=>{c.strokeText(q,W/2,cy+i*22);c.fillText(q,W/2,cy+i*22)})}
-    pops.forEach((p,i)=>{p.life-=dt;c.globalAlpha=Math.min(1,p.life*3);c.textAlign='center';c.font=`${W<500?28:38}px Anton,Impact,sans-serif`;c.lineWidth=6;c.strokeStyle='#141218';const y=H*.45-(1.1-p.life)*30-i*44;c.strokeText(p.t,W/2,y);c.fillStyle=p.c;c.fillText(p.t,W/2,y)});c.globalAlpha=1;pops=pops.filter(p=>p.life>0);
-    if(over>=0){c.fillStyle=`rgba(15,13,20,${Math.min(.7,over)})`;c.fillRect(0,0,W,H)}
-    raf=requestAnimationFrame(frame)}
-  raf=requestAnimationFrame(frame);
-  return()=>{if(stopped)return;stopped=true;cleanup()};
 }
 function leaveGame(){ui.vids=false;if(ui.rumble){if(AR.stop){AR.stop();AR.stop=null}ui.rumble=null}if(ui.chess){if(AR.stop){AR.stop();AR.stop=null}ui.chess=null}if(ui.duel&&ui.duel.phase==='play'){if(DUEL.ch)DUEL.ch.leave();duelFinish({win:false,left:'me',my:0,opp:0})}arcStop();}
 
@@ -3242,7 +3085,7 @@ const A={
   onlineOpen(){ui.modal={type:'online'};renderModal()},
   duelOpen(){if(!duelReady())return;ui.modal={type:'duel'};renderModal()},
   duelGame(d){ui.duelGame=d.v;renderModal()},
-  rallyOpen(){if(!duelReady())return;ui.duelGame='rally';ui.duelMode='1v1';ui.modal={type:'duel'};renderModal()},
+  pingOpen(){if(!duelReady())return;ui.duelGame='ping3d';ui.duelMode='1v1';ui.modal={type:'duel'};renderModal()},
   rumbleOpen(d){if(!duelReady())return;ui.duelGame='soccer3d';ui.duelMode=d&&d.v==='2v2'?'2v2':'1v1';ui.modal={type:'duel'};renderModal()},
   heistOpen(){if(!duelReady())return;ui.duelGame='heist3d';ui.duelMode='1v1';ui.modal={type:'duel'};renderModal()},
   heistAgain(){ui.duel=null;render();A.heistOpen()},

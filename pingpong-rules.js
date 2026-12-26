@@ -2,6 +2,14 @@
    Metres and seconds. The net is at z 0, you play from +z; the table is HW to each side and HL long on each half. */
 export const HW=1.02,HL=1.85,TOP=.82,STAND=2.42,HITZ=2.12,HEARTS=3,WINDOW=.115,REACH=.24,BR=.055;
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+/* ---------- the ball and the feet, also used by a match between two students (pingpong-match.js) ---------- */
+// a flight: from the ball's place B to a spot (tx,tz), a bounce, and on to the one who waits there. T: seconds, far: how long their half is, y2: how high it arrives
+export function flight(B,side,tx,tz,T,far,y2,o={}){const s=side?-1:1,x0=B.x,y0=B.y,z0=B.z,d1=Math.abs(tz-z0),end=-s*HITZ*(side?1:far/HL),d2=Math.max(.25,Math.abs(end-tz)),k=d1/(d1+d2),bend=o.curve||0;return{x0,y0,z0,x1:tx,z1:tz,T1:T*k,T2:T*(1-k),x2:clamp(tx+(tx-x0)*(d2/d1)*.85+bend*.55,-1.75,1.75),z2:end,y2,bend,up:Math.max(.16,.5*T*T*k*k*3.2+(o.lob||0)),miss:o.miss||''}}
+export function ballAt(a,t){if(t<a.T1){const k=t/a.T1;return{x:a.x0+(a.x1-a.x0)*k+Math.sin(Math.PI*k)*-a.bend*.5,z:a.z0+(a.z1-a.z0)*k,y:a.y0+(TOP+BR-a.y0)*k+4*k*(1-k)*a.up}}const k=(t-a.T1)/a.T2;if(k<=1)return{x:a.x1+(a.x2-a.x1)*k,z:a.z1+(a.z2-a.z1)*k,y:TOP+BR+(a.y2-TOP-BR)*k+4*k*(1-k)*.2};const u=t-a.T1-a.T2;return{x:a.x2+(a.x2-a.x1)/a.T2*u,z:a.z2+(a.z2-a.z1)/a.T2*u,y:Math.max(BR,a.y2-.4*u-4.9*u*u)}}
+// where to stand, so that the ball passes beside the body: on the side of the paddle hand or as a backhand
+export function spot(m,x,late){const s=m.side?-1:1,f=x-s*.43*m.tall,b=x+s*.36*m.tall,fore=Math.abs(f-m.x)<=Math.abs(b-m.x)+.18;return{x:fore?f:b,fore,ball:x,late}}
+export function walk(m,x,z,sp,dt){const dx=x-m.x,dz=z-m.z,d=Math.hypot(dx,dz),q=clamp(d/.22),k=1-Math.exp(-dt*13);m.vx+=((d>.01?dx/d:0)*sp*q-m.vx)*k;m.vz+=((d>.01?dz/d:0)*sp*q-m.vz)*k;m.x+=m.vx*dt;m.z+=m.vz*dt}
+export const student=(i,side,x,z,tall=1)=>({i,side,x,y:0,z,vx:0,vz:0,tall,face:side?0:Math.PI,swing:-1,hand:1,hit:null,cool:0,stick:0,goal:null});
 export const POWERS={
   paddle:{n:'Frying pan',d:'Your paddle is as big as a frying pan. Bad timing? Still a hit.'},
   comet:{n:'Comet ball',d:'A perfect hit sets the ball on fire. It is much too fast to catch.'},
@@ -19,29 +27,25 @@ export const FOES=[
 export function newGame(R=Math.random,o={}){
   const G={phase:'intro',round:o.round||0,hearts:HEARTS,score:0,powers:new Set(o.powers||[]),events:[],offer:[],men:[],ball:{x:0,y:1,z:2,t:0,a:null,from:0,fire:false},aim:{x:.5,z:-1.2},pts:[0,0],need:4,serve:0,rally:0,t:0,wait:0,stats:{won:0,points:0,perfect:0,rally:0}};
   const B=G.ball,ev=(k,e={})=>G.events.push({k,...e}),rr=(a,b)=>a+(b-a)*R(),has=k=>G.powers.has(k);
-  const man=(i,side,x,z,tall=1)=>({i,side,x,y:0,z,vx:0,vz:0,tall,face:side?0:Math.PI,swing:-1,hand:1,hit:null,cool:0,stick:0,goal:null});
+  const man=student;
   function match(){G.foe=FOES[G.round];G.need=G.round<5?3:4;G.pts=[0,0];G.serve=0;G.men=[man(0,0,0,STAND),man(1,1,0,-STAND,G.foe.tall||1),man(2,0,.9,4.1)];G.me=G.men[0];G.op=G.men[1];G.far=has('wide')?HL*1.25:HL;G.phase='intro';G.wait=2.2;B.a=null;hold(0);ev('match',{f:G.foe})}
   function hold(s){B.a=null;B.from=s;B.fire=false;const m=G.men[s];B.x=m.x-(s?-1:1)*.2;B.y=1.12;B.z=m.z-(s?-1:1)*.42}
   function point(){G.phase='serve';G.rally=0;G.saved=false;G.wait=G.serve?rr(.7,1.2):0;for(const m of G.men){m.goal=null;m.swing=-1;m.hit=null}ev('serve',{side:G.serve})}
   G.start=()=>match();G.choose=k=>{G.powers.add(k);G.round++;ev('power',{p:k});match()};
   // the ball flies from where it is to a spot on the other half, bounces, and goes on to the one who waits there
-  function shoot(side,tx,tz,T,o={}){const s=side?-1:1,x0=B.x,y0=B.y,z0=B.z,d1=Math.abs(tz-z0),end=-s*HITZ*(side?1:G.far/HL),d2=Math.max(.25,Math.abs(end-tz)),k=d1/(d1+d2),bend=o.curve||0;B.a={x0,y0,z0,x1:tx,z1:tz,T1:T*k,T2:T*(1-k),x2:clamp(tx+(tx-x0)*(d2/d1)*.85+bend*.55,-1.75,1.75),z2:end,y2:rr(1.02,1.14),bend,up:Math.max(.16,.5*T*T*k*k*3.2+(o.lob||0))*1,miss:o.miss||''};B.t=0;B.from=side;B.fire=!!o.fire;B.bounced=false;G.rally++;G.stats.rally=Math.max(G.stats.rally,G.rally);
-    const r=G.men[1-side],a=B.a;if(!a.miss)r.goal=spot(r,a.x2);const w=G.men[side];w.goal={x:w.x*.35,late:.25};if(side===0&&has('gum'))G.op.stick=.24;if(side===0)foePlan();ev('shot',{side,T,fire:B.fire,curve:bend})}
-  // where to stand, so that the ball passes beside the body: on the side of the paddle hand or as a backhand
-  function spot(m,x){const s=m.side?-1:1,f=x-s*.43*m.tall,b=x+s*.36*m.tall,fore=Math.abs(f-m.x)<=Math.abs(b-m.x)+.18;return{x:fore?f:b,fore,ball:x,late:m.side?.16-G.foe.lv*.08:.06}}
+  function shoot(side,tx,tz,T,o={}){B.a=flight(B,side,tx,tz,T,G.far,rr(1.02,1.14),o);B.t=0;B.from=side;B.fire=!!o.fire;B.bounced=false;G.rally++;G.stats.rally=Math.max(G.stats.rally,G.rally);
+    const r=G.men[1-side],a=B.a;if(!a.miss)r.goal=spot(r,a.x2,r.side?.16-G.foe.lv*.08:.06);const w=G.men[side];w.goal={x:w.x*.35,late:.25};if(side===0&&has('gum'))G.op.stick=.24;if(side===0)foePlan();ev('shot',{side,T,fire:B.fire,curve:a.bend})}
   const tc=()=>B.a?B.a.T1+B.a.T2:0;G.tc=tc;
-  function at(t){const a=B.a;if(t<a.T1){const k=t/a.T1;return{x:a.x0+(a.x1-a.x0)*k+Math.sin(Math.PI*k)*-a.bend*.5,z:a.z0+(a.z1-a.z0)*k,y:a.y0+(TOP+BR-a.y0)*k+4*k*(1-k)*a.up}}const k=(t-a.T1)/a.T2;if(k<=1)return{x:a.x1+(a.x2-a.x1)*k,z:a.z1+(a.z2-a.z1)*k,y:TOP+BR+(a.y2-TOP-BR)*k+4*k*(1-k)*.2};const u=t-a.T1-a.T2;return{x:a.x2+(a.x2-a.x1)/a.T2*u,z:a.z2+(a.z2-a.z1)/a.T2*u,y:Math.max(BR,a.y2-.4*u-4.9*u*u)}}
-  G.at=at;
+  const at=t=>ballAt(B.a,t);G.at=at;
   const speed=(q,side)=>Math.max(side?.5-G.foe.fast*.5:.58,1.3-Math.min(14,G.rally)*.045-(side?G.round*.055:0)-(side?G.foe.fast+G.foe.lv*.3:q>.7?.3:q*.16));
   function foePlan(){// decides now if he will miss, so that nothing depends on luck later
     const F=G.foe,a=B.a,hard=clamp((1.05-a.T1-a.T2)*1.15)+(a.bend?.05:0);G.op.fail=R()<.01+(1-F.lv)*.09+hard*(.53-F.lv*.5)+G.rally*.004;G.op.off=rr(-.03,.05)}
   function mine(q){const e=(1-q)*.85*(has('paddle')?.75:1),fire=q>.72&&has('comet');let x=G.aim.x+rr(-e,e),z=G.aim.z+rr(-e,e);const miss=Math.abs(x)>HW+.02?'wide':z<-G.far-.02?'long':z>-.12?'net':'';if(q>.72){G.stats.perfect++;G.score+=5}ev('hit',{side:0,q,m:G.me,fire});shoot(0,miss==='net'?x*.6:x,miss==='net'?-.02:z,speed(q,0)*(fire?.72:1),{fire,miss,curve:has('curve')?(x>=G.op.x?1:-1)*.75:0})}
   function theirs(){const F=G.foe,q=.4+F.lv*.6;ev('hit',{side:1,q,m:G.op});if(G.op.fail){const net=R()<.5;shoot(1,net?B.x*.5:(R()<.5?-1:1)*(HW+rr(.15,.4)),net?.02:rr(1,1.7),1,{miss:net?'net':'wide'});return}const away=R()<.25+F.lv*.6?(G.me.x>0?-1:1):R()<.5?-1:1,x=away*rr(.25,.5+F.lv*.42);shoot(1,x,rr(.8,1.65),speed(q,1),{curve:F.curve&&R()<.6?(R()<.5?-1:1)*.6:0})}
   function score(s,why){if(G.phase!=='rally')return;G.pts[s]++;G.phase='point';G.wait=1.45;const n=s?0:15+Math.min(20,G.rally)*3;if(!s){G.score+=n;G.stats.points++}const over=G.pts[s]>=G.need;ev('point',{s,why,n,rally:G.rally,pts:[...G.pts],over});G.serve=1-G.serve;for(const m of G.men)m.goal=null}
-  function run(m,x,z,sp,dt){const dx=x-m.x,dz=z-m.z,d=Math.hypot(dx,dz),q=clamp(d/.22),k=1-Math.exp(-dt*13);m.vx+=((d>.01?dx/d:0)*sp*q-m.vx)*k;m.vz+=((d>.01?dz/d:0)*sp*q-m.vz)*k;m.x+=m.vx*dt;m.z+=m.vz*dt}
   G.step=(dt,I)=>{if(G.phase==='over'||G.phase==='pick')return;G.t+=dt;const go=!!(I.hit&&I.hit.act>0),me=G.me,op=G.op;
     if(I.target){G.aim.x=I.target.x;G.aim.z=I.target.z}else{G.aim.x+=(I.mx||0)*2.6*dt;G.aim.z+=(I.mz||0)*2.6*dt}G.aim.x=clamp(G.aim.x,-HW+.07,HW-.07);G.aim.z=clamp(G.aim.z,-G.far+.08,-.4);
-    for(const m of G.men){m.cool=Math.max(0,m.cool-dt);m.stick=Math.max(0,m.stick-dt);if(m.swing>=0&&(m.swing+=dt)>.5)m.swing=-1;const g=m.goal,sp=m.i===2?2.4:m.side?G.foe.run*1.05:2.3;let x=m.x,z=m.side?-STAND*(G.far/HL):STAND;if(m.i===2){x=g?g.x:.95;z=g?g.z:4.1}else if(g){g.late-=dt;if(g.late<=0&&!m.stick)x=g.x}else x=0;run(m,x,z,sp,dt)}
+    for(const m of G.men){m.cool=Math.max(0,m.cool-dt);m.stick=Math.max(0,m.stick-dt);if(m.swing>=0&&(m.swing+=dt)>.5)m.swing=-1;const g=m.goal,sp=m.i===2?2.4:m.side?G.foe.run*1.05:2.3;let x=m.x,z=m.side?-STAND*(G.far/HL):STAND;if(m.i===2){x=g?g.x:.95;z=g?g.z:4.1}else if(g){g.late-=dt;if(g.late<=0&&!m.stick)x=g.x}else x=0;walk(m,x,z,sp,dt)}
     if(G.phase==='intro'){G.wait-=dt;hold(0);if(G.wait<=0)point();return}
     if(G.phase==='serve'){hold(G.serve);G.wait-=dt;if(G.serve){if(G.wait<=0){op.swing=.1;op.hand=1;op.fail=false;G.phase='rally';ev('hit',{side:1,q:.5,m:op,serve:true});shoot(1,rr(-.7,.7),rr(.9,1.5),1.3-G.foe.fast*.6,{lob:.08})}}else if(go&&!me.cool){me.swing=.1;me.hand=1;G.phase='rally';ev('hit',{side:0,q:.5,m:me,serve:true});shoot(0,G.aim.x+rr(-.08,.08),Math.min(-.55,G.aim.z),1.2,{lob:.08});me.cool=.3}return}
     if(G.phase==='rally'||G.phase==='point'){const a=B.a;if(a){const t0=B.t;B.t+=dt;const p=at(B.t);
