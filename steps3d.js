@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Step Rush. What counts is decided in steps-rules.js; this draws it.
    Stair i lies at x = its column * DX and y = i * DY and leads away from you: Z(i) says how deep, measured from where the camera is. Everything is made in code. */
-import {kit,failed,THREE,K,PI,TAU,V,clamp,mix,ease,J,near,noise,turnTo,LOOK,HOST,part,rod,ring,box,orb,bar,slab,flat,star,solid,shiny,soft,mesh,texture} from './arcade-kit.js?v=202612261005';
-import {newGame,PLACES,PLACE,POWERS,HOP} from './steps-rules.js?v=202612261005';
+import {kit,failed,THREE,K,PI,TAU,V,clamp,mix,ease,J,near,noise,turnTo,LOOK,HOST,part,rod,ring,box,orb,bar,slab,flat,star,solid,shiny,soft,mesh,texture} from './arcade-kit.js?v=202612261027';
+import {newGame,PLACES,PLACE,POWERS,HOP} from './steps-rules.js?v=202612261027';
 const col=c=>new THREE.Color(c),DX=1.12,DY=.62,DZ=.56,SIZE=1.55;
 
 /* ---------- pictures for the bar on top ---------- */
