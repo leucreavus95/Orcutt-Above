@@ -396,6 +396,8 @@ export function makeFinds(A){
       if(wind)me.jv=Math.max(me.jv,-FLOAT);if(at>=0&&!me.jy&&at!==S.at)stand1(S,at);
       if(at<0&&me.jy<.02){floor=null;wind=false;if(S){if(S.at>=0&&!S.gone&&++S.falls%3===1)A.say('Watch for the small sparkle. It shows where the next step is.',4200);S.at=-1}return fl}
       floor=to;if(at>=0&&!me.jy)stood=to;return to-y},
+    // is a spot under the invisible steps? Bookshelves, which never make room for anything, stay away from there
+    under:(x,z)=>Object.keys(CLIMBS).some(id=>Math.hypot(x-SPOTS[id].x,z-SPOTS[id].z)<SPOTS[id].room),
     get up(){return floor!==null},
     // how high classmates see the student: on the step they jumped off until they land on the next one (the jump itself is seen anyway), or where they are when they fall
     high(fl){return floor===null?fl:Math.min(stood,floor+me.jy)-heightAt(me.x,me.z)},

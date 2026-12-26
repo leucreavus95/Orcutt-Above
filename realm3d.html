@@ -892,7 +892,7 @@ function buildDecor(){
       else if(r==='s'){if(k<.45)wood('snowpine');else if(k<.63)wood('frost');else if(k<.72)rock('icestone',s*1.1);else if(k<.83)ore('platinum');else stand('crystal',s*.8,'shard')}
       else if(r==='d'){if(k<.45)wood('twisted',s*1.1);else if(k<.75)wood('mushroom');else if(k<.91)rock('bogstone',s);else ore('cobalt')}
       else{if(k<.45)stand('column',s*1.1);else if(k<.7)stand('shelf',s);else if(k<.86)add('lamp',[x,y,z,s,rot]);else ore('star')}}
-  const lateIn=()=>{for(const[n,v,at,mine]of late.splice(0)){spots.splice(spots.indexOf(at),1);if(spots.some(p=>Math.hypot(p[0]-v[0],p[1]-v[2])<2.3))continue;add(n,v);if(mine)mine(v)}};lateIn();
+  const lateIn=()=>{for(const[n,v,at,mine]of late.splice(0)){spots.splice(spots.indexOf(at),1);if(spots.some(p=>Math.hypot(p[0]-v[0],p[1]-v[2])<2.3))continue;if(TREES[n].wall&&finds.under(v[0],v[2])){spots.push(at);continue}add(n,v);if(mine)mine(v)}};lateIn();
   // the lands without bushes get a plant of their own, Greenhollow gets more bushes (a full Thornwood set needs 18), and the Archive gets old
   // oaks, so every region gives wood, ore and a plant.
   // They go in after everything else, so nothing that was already there moves.
