@@ -353,7 +353,7 @@ function rl3dSync(){
 /* ---------- heroes ---------- */
 function rlHeroCard(p,id,o){const h=RL_H[id],m=p.heroes[id];const inTeam=p.team.indexOf(id);
   if(!m&&!o&&rlAdOn())return`<button class="rl-hcard r${h.r} unowned ad" data-a="rlAdGet" data-v="${id}"><div class="rl-pframe r${h.r}">${rlHeroSVG(id,{motes:false})}</div><div class="rl-hc-name"><b>${esc(h.n)}</b></div><div class="rl-hc-sub">${rlStars(h.r)}<b>Get</b></div></button>`;
-  return`<button class="rl-hcard r${h.r}${m?'':' unowned'}${o&&o.sel?' sel':''}${inTeam>=0&&m?' onteam':''}" data-a="${o&&o.act||'rlHero'}" data-v="${id}" ${m?'':'disabled'}${m&&!o?` data-drag="hero" data-id="${id}"`:''}><div class="rl-pframe r${h.r}">${m?rlHeroSVG(id,{motes:false}):`<div class="rl-sil">${rlHeroSVG(id,{motes:false})}</div>`}</div>${inTeam>=0&&m?`<span class="rl-tslot">${inTeam===0?'Leader':'Team'}</span>`:''}<div class="rl-hc-name">${rlElChip(h.el)}<b>${m?esc(crName(id,m.st)):'???'}</b></div><div class="rl-hc-sub">${m?`${rlStars(h.r)}<span class="num">Lv ${m.lv}</span>`:`${rlStars(h.r,'dim')}`}</div></button>`}
+  return`<button class="rl-hcard r${h.r}${m?'':' unowned'}${o&&o.sel?' sel':''}${inTeam>=0&&m?' onteam':''}" data-a="${o&&o.act||'rlHero'}" data-v="${id}" ${m?`title="${esc(crName(id,m.st))}"`:'disabled'}${m&&!o?` data-drag="hero" data-id="${id}"`:''}><div class="rl-pframe r${h.r}">${m?rlHeroSVG(id,{motes:false}):`<div class="rl-sil">${rlHeroSVG(id,{motes:false})}</div>`}</div>${inTeam>=0&&m?`<span class="rl-tslot">${inTeam===0?'Leader':'Team'}</span>`:''}<div class="rl-hc-name">${rlElChip(h.el)}<b>${m?esc(h.n):'???'}</b></div><div class="rl-hc-sub">${m?`${rlStars(h.r)}<span class="num">Lv ${m.lv}</span>`:`${rlStars(h.r,'dim')}`}</div></button>`}
 function rlHeroes(s,p){
   const R=rlUI(),owned=Object.keys(p.heroes);
   if(R.hero&&p.heroes[R.hero])return rlHeroDetail(s,p,R.hero);
@@ -774,18 +774,21 @@ const REALM_TCHANGE={
 .dragging{opacity:.3}
 .rl-ghost{position:fixed;left:0;top:0;width:90px;pointer-events:none;z-index:9999;filter:drop-shadow(0 10px 18px rgba(0,0,0,.55))}.rl-ghost .rl-pframe{width:90px;transform:rotate(-4deg) scale(1.05)}
 .rl-ghost i{display:none;position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);background:#d7263d;color:#fff;font:700 11px/1 system-ui,sans-serif;font-style:normal;letter-spacing:.06em;text-transform:uppercase;padding:4px 7px;border-radius:5px}.rl-ghost.out i{display:block}.rl-ghost.out .rl-pframe{opacity:.6}
-.rl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
+/* the collection: every card is one size, so the first name only; the whole name is on the champion's own page */
+.rl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
 .rl-hcard{background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.01)),#1a1721;border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:6px;display:flex;flex-direction:column;gap:5px;text-align:left;position:relative;transition:transform .18s}
 .rl-hcard:hover:not(:disabled){transform:translateY(-4px)}
 .rl-hcard.unowned{opacity:.55}.rl-sil svg{filter:brightness(.12) saturate(0) contrast(1.4)}
-.rl-hc-name{display:flex;gap:6px;align-items:center;font-size:14px;line-height:1.1}.rl-hc-sub{display:flex;justify-content:space-between;font-size:13px}
+.rl-hc-name{display:flex;gap:6px;align-items:center;font-size:14px;line-height:1.1}.rl-hc-name b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rl-hc-sub{display:flex;justify-content:space-between;align-items:center;font-size:13px;line-height:1.2;white-space:nowrap}
 .rl-tslot{position:absolute;top:10px;left:10px;background:#ffd60a;color:#17140a;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:1px 6px;border-radius:4px}
 .rl-hd{display:grid;grid-template-columns:minmax(240px,320px) 1fr;gap:20px;align-items:start}
 .rl-pframe.big{width:100%}
 .rl-hname{font-size:40px}
 .rl-hd-main{grid-column:2;grid-row:1/3}.rl-hd{grid-template-rows:auto 1fr}
 @media(max-width:900px){.rl-hd{grid-template-columns:minmax(0,1fr)}.rl-hd-art{max-width:300px;margin:0 auto}.rl-hd-main{display:contents}.rl-hd-main>*{order:3}.rl-hd-main>:first-child{order:1}.rl-gpanel{order:2}.rl-gpanel{max-width:420px;width:100%;margin:0 auto}}
-@media(max-width:600px){.rl-team{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.rl-slot{padding:4px;gap:3px;min-height:100px;font-size:13px}.rl-sbtn{gap:3px}.rl-sx{top:-5px;right:-5px;width:26px;height:26px}.rl-heroes .rl-sec h2{font-size:28px}.rl-heroes .rl-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.rl-heroes .rl-hcard{padding:5px}.rl-heroes .rl-hc-sub{flex-wrap:wrap;gap:0 6px;font-size:12.5px}.rl-heroes .rl-tslot{top:7px;left:7px}}
+@media(max-width:600px){.rl-team{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.rl-slot{padding:4px;gap:3px;min-height:100px;font-size:13px}.rl-sbtn{gap:3px}.rl-sx{top:-5px;right:-5px;width:26px;height:26px}.rl-heroes .rl-sec h2{font-size:28px}.rl-heroes .rl-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.rl-heroes .rl-hcard{padding:4px;gap:3px}.rl-heroes .rl-hc-sub{font-size:min(12px,3.1vw);gap:3px}.rl-heroes .rl-hc-sub .rl-stars{font-size:clamp(7px,2.3vw,12px);letter-spacing:-.06em}.rl-heroes .rl-tslot{top:6px;left:6px}}
+@media(max-height:800px) and (min-width:601px){.rl-grid{grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}.rl-hcard{padding:5px;gap:4px}}
+@media(max-height:500px) and (min-width:560px){.rl-heroes .rl-grid{grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}body .rl-heroes .rl-team{grid-template-columns:repeat(4,88px)}.rl-heroes .rl-slot{min-height:0;padding:5px}.rl-heroes .rl-hc-sub .rl-stars{font-size:10px}}
 .rl-stats{display:grid;gap:2px}.rl-srow{display:grid;grid-template-columns:1fr auto 60px;gap:8px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06)}.rl-srow span:last-child{text-align:right;font-size:13px}
 .rl-skill{border-left:3px solid #b970ff;padding:2px 0 2px 10px}.rl-skill.lead{border-color:#ffd60a}
 .rl-mathtag{display:inline-block;background:rgba(255,214,10,.15);color:#ffd60a;border-radius:4px;padding:0 6px;font-size:12px;font-weight:700}
