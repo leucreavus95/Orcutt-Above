@@ -1542,7 +1542,8 @@ const SLOWEST=100e3,coming=()=>!window.__rlSettled()&&(!!window.__line&&window._
 // a very slow computer still builds models long after their last file came: something was finished in the last 8 s
 const moved={n:'',t:0},moving=()=>{const n=[propGot,waitingTurns(),unpacking(),me.bare?1:0,foesDue.size].join(),now=performance.now();if(n!==moved.n){moved.n=n;moved.t=now}return now-moved.t<8000};
 window.__rlAbout=(r,ids)=>!wild.length||wild.some(w=>!w.tr&&w.r===r&&!w.off&&ids.includes(w.m.id));   // does one of these monsters wander in land r today
-window.__rlHold=v=>{hold=!!v;document.body.classList.toggle('held',hold);if(hold)me.vx=me.vz=0};window.__rlSay=t=>say(t,3400);
+window.__rlHold=v=>{hold=!!v;document.body.classList.toggle('held',hold);if(hold)me.vx=me.vz=0};window.__rlSay=t=>say(t,3400);window.__rlShot=()=>{if(visible)return null;renderer.render(scene,camera);return renderer.domElement};   // the world stands still: one more picture for a bug report (realm-bug.js)
+
 /* ---------- a jump to another place, or back from a battle ----------
    In the first moments the world sends its pictures to the graphics card and fetches what stands near, so it stutters. The loading picture
    stays over it until it runs evenly: as long as every picture stays (MIN in comic.js) and at most `most` ms, or 9 s for the very first arrival.
