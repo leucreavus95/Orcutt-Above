@@ -198,9 +198,9 @@ export function makeGather(A){
   function solidForge(b,o){const m=b.forge||(b.forge=(at=>at&&at.children[0])(o.room.getObjectByName('forge')));if(m)m.material=m.userData.looks[+(smith.on&&within(b)&&smith.st!=='lift'&&smith.st!=='show')]}
   // villagers bring what they gathered to the shop: its front wall beside the door
   const goods=[];
-  // the merchant behind the stall on the square trades too, over the front of the stall
+  // the merchant beside the stall on the square trades too: over the front of the stall, and from any side of the merchant (px, pz)
   const sellers=[];
-  function sellerIn(n){const a=A.stallOf(n.id),[cx,cz]=A.W2(n.x,n.y),x=cx+a.x,z=cz+a.z;sellers.push({id:'seller-'+n.id,node:n.id,job:'trade',verb:'Trade with the merchant',x,z,fx:x+Math.sin(a.yaw)*1.3,fz:z+Math.cos(a.yaw)*1.3,yaw:a.yaw,r:.6})}
+  function sellerIn(n){const a=A.stallOf(n.id),[cx,cz]=A.W2(n.x,n.y),x=cx+a.x,z=cz+a.z;sellers.push({id:'seller-'+n.id,node:n.id,job:'trade',verb:'Trade with the merchant',x,z,fx:x+Math.sin(a.yaw)*1.3,fz:z+Math.cos(a.yaw)*1.3,px:cx+a.mx,pz:cz+a.mz,yaw:a.yaw,r:.6})}
 
   // the ferry to the housing island leaves from Orcutt Village: a sign on a post, like the houses have. It takes the clearest spot around the square, out of the roads, off the houses and the paths to their doors
   const ferries=[];
@@ -298,7 +298,7 @@ export function makeGather(A){
     for(const q of A.VILLAGE){if(q.n.id!==n.id||!WORK[q.role])continue;const b=station(q);if(!b)continue;(b.job==='craft'?benches:b.job==='cook'?cook.fires:stands).push(b);
       if(b.job==='trade')goods.push({node:n.id,x:q.dx,z:q.dz,yaw:q.rot})}}
   function look(){near=null;if(forge.on||dig.on||!mats()||A.busy()||A.maze()||A.data().story&&A.data().story.calm)return;
-    {let bd=1.7;for(const b of[...stations(),...sellers,...ferries]){if(!within(b))continue;const d=Math.hypot(b.fx-me.x,b.fz-me.z);if(d<bd){bd=d;near=b}}if(near)return}
+    {let bd=1.7;for(const b of[...stations(),...sellers,...ferries]){if(!within(b))continue;const d=Math.min(Math.hypot(b.fx-me.x,b.fz-me.z),b.px===undefined?9:Math.hypot(b.px-me.x,b.pz-me.z));if(d<bd){bd=d;near=b}}if(near)return}
     // of the things within reach, the one the student is facing: a rock beside a tree can still be picked out
     let bs=9;const mx=me.x,mz=me.z;for(const t of things){const dx=t.x-mx,dz=t.z-mz,far=t.r+1.8;if(dx*dx+dz*dz>far*far)continue;const l=Math.hypot(dx,dz)||1,d=l-t.r;if(d>=1.7||down.has(t.id)||A.gone(t.id))continue;
       const s=d+(1-(dx*Math.sin(me.yaw||0)+dz*Math.cos(me.yaw||0))/l)*1.5;if(s<bs){bs=s;near=t}}}
