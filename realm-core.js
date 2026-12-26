@@ -221,13 +221,13 @@ const rlOwner=(p,gid)=>Object.keys(p.heroes).find(id=>p.heroes[id].g.includes(gi
 
 /* ---------- summoning ---------- */
 function rlFeatured(){const top=Math.max(...RL_HEROES.map(h=>h.r)),f=RL_HEROES.filter(h=>h.r===top);return f[rlWeek()%f.length].id}
-// rates: chances of its own, for a summon that isn't paid with gems. rates.least: the lowest rarity it can bring
+// rates: chances of its own, for a summon that isn't paid with gems
 // fresh: the first one is a champion the student doesn't have yet, as long as there is one (the guided call, realm-lesson.js)
 function rlSummon(p,n,rates,fresh){
-  const c=rlCfg(),out=[],R=rates||c.rates,tot=(+R[3]||0)+(+R[4]||0)+(+R[5]||0)||100,feat=rlFeatured(),from=RL_HEROES.filter(h=>h.r>=(R.least||0));
+  const c=rlCfg(),out=[],R=rates||c.rates,tot=(+R[3]||0)+(+R[4]||0)+(+R[5]||0)||100,feat=rlFeatured();
   for(let i=0;i<n;i++){
     p.pity++;p.pulls++;
-    let all=fresh&&!i?from.filter(h=>!p.heroes[h.id]):from;if(!all.length)all=from;
+    let all=fresh&&!i?RL_HEROES.filter(h=>!p.heroes[h.id]):RL_HEROES;if(!all.length)all=RL_HEROES;
     let x=Math.random()*tot,r=x<(+R[5]||0)?5:x<(+R[5]||0)+(+R[4]||0)?4:3;
     if(c.pity>0&&p.pity>=c.pity)r=5;
     if(n>=10&&i===n-1&&!out.some(o=>RL_H[o.id].r>=4)&&r<4)r=4;
@@ -633,7 +633,6 @@ function rlReward(p,rw,lv){const got=[];if(!rw)return got;
   if(rw.gold){p.gold+=rw.gold;got.push({k:'gold',v:rw.gold})}
   if(rw.tomes){p.tomes+=rw.tomes;got.push({k:'tomes',v:rw.tomes})}
   for(let r=1;r<=5;r++)if(rw['sk'+r]){rlSktGive(p,r,rw['sk'+r]);got.push({k:'sk'+r,v:rw['sk'+r]})}
-  for(const k in RL_STONES)if(rw[k]){p[k]=(p[k]||0)+rw[k];got.push({k:RL_STONES[k].n+'s',v:rw[k]})}
   if(rw.energy){p.energy+=rw.energy;got.push({k:'energy',v:rw.energy})}
   if(rw.xp){p.team.forEach(id=>rlGiveXp(p,id,rw.xp));got.push({k:'XP',v:rw.xp})}
   if(rw.find)got.push({k:'gear',g:rlFindPiece(p,rw.find[0],{slot:rw.find[1],r:'rare'})});

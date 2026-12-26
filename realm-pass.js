@@ -134,6 +134,7 @@ function passGive(p,R){
   if(R.wear){const s=S(ui.sId);if(s&&ITEM[R.wear]){s.owned.push(R.wear);save()}return[{k:'wear',id:R.wear}]}
   if(R.mount){p.mounts=[...rlMounts(p),R.mount];return[{k:'mount',n:R.n}]}
   if(R.piece)return[{k:'gear',g:rlFindPiece(p,passLand(p),{r:'rare'})}];
+  for(const k in RL_STONES)if(R[k]){p[k]=(p[k]||0)+R[k];return[{k:RL_STONES[k].n+'s',v:R[k]}]}
   return rlReward(p,R)}
 const passName=g=>g.k==='mount'?g.n:g.k==='wear'?ITEM[g.id].name:g.k==='gear'?rlGearName(g.g):rlSktK(g.k)?`${g.v} ${rlGotName(g.k,g.v)}`:g.k==='tomes'?rlPlural(g.v,'Experience Tome'):g.v===1?'1 '+g.k.replace(/s$/,''):`${g.v.toLocaleString('en-US')} ${g.k}`;
 function passTake(p,t){const P=rlPass(p),N=rlPassNow();if(!P||!N||!passWaits(P,N.S).includes(t))return[];P.got.push(t);return passGive(p,passR(N.S,t))}
@@ -170,15 +171,13 @@ function passCollect(L){const p=P_(),got=L.flatMap(t=>passTake(p,t)),sum={};if(!
   toast([...Object.entries(sum).map(([k,v])=>passName({k,v})),...got.filter(g=>!g.v).map(passName)].join(', '));render()}
 Object.assign(REALM_ACTIONS,{rlPassGet(d){passCollect([+d.v])},rlPassAll(){const N=rlPassNow(),P=rlPass(P_());if(N&&P)passCollect(passWaits(P,N.S))}});
 // Summon stones, one free summon each. k: where the student's own are counted. A plain one has the chances of a summon for gems;
-// the rare one has the same chances, but never brings a white or green champion (Albert, Dec 26, 2026; it thanks a student for a real bug);
-// the epic one always brings an epic champion or better (Albert, Dec 22, 2026). All count toward the promised legendary.
+// the epic one always brings an epic champion or better (Albert, Dec 22, 2026). Both count toward the promised legendary.
 const RL_STONES={
  stones:{n:'summon stone',pic:'summon'},
- rares:{n:'rare summon stone',pic:'summon-rare',get rates(){return{...rlCfg().rates,least:3}}},
  epics:{n:'epic summon stone',pic:'summon-epic',rates:{3:0,4:80,5:20}}};
 const _rlSummonViewPass=rlSummonView;
 rlSummonView=function(s,p){const L=Object.keys(RL_STONES).filter(k=>p[k]>0),h=_rlSummonViewPass(s,p);if(!L.length)return h;
-  return h.replace('<div class="rates">',`<div class="row">${L.map(k=>{const T=RL_STONES[k];return`<button class="btn pri" data-a="rlSummonStone" data-v="${k}"><img src="art/items/${T.pic}.webp" alt="" style="width:26px;height:26px"> ${T.n[0].toUpperCase()+T.n.slice(1).replace('ummon stone','tone').replace(' summon','')} (${p[k]})</button>`}).join('')}</div>${p.rares>0?'<p class="muted">Rare summon stone: always a rare champion or better.</p>':''}${p.epics>0?`<p class="muted">Epic summon stone: ${RL_STONES.epics.rates[4]}% epic, ${RL_STONES.epics.rates[5]}% legendary.</p>`:''}<div class="rates">`)};
+  return h.replace('<div class="rates">',`<div class="row">${L.map(k=>{const T=RL_STONES[k];return`<button class="btn pri" data-a="rlSummonStone" data-v="${k}"><img src="art/items/${T.pic}.webp" alt="" style="width:26px;height:26px"> ${T.n[0].toUpperCase()+T.n.slice(1).replace('ummon stone','tone').replace(' summon','')} (${p[k]})</button>`}).join('')}</div>${p.epics>0?`<p class="muted">Epic summon stone: ${RL_STONES.epics.rates[4]}% epic, ${RL_STONES.epics.rates[5]}% legendary.</p>`:''}<div class="rates">`)};
 REALM_ACTIONS.rlSummonStone=d=>{const p=P_(),T=RL_STONES[d.v];if(!T||!(p[d.v]>0))return;p[d.v]--;const out=rlSummon(p,1,T.rates);rlQ(p,'summon',{n:1});rlSave(ui.sId);render();rlPull(out)};
 // the road opens at the first reward that waits, or at the tier that comes next, and stays put while the window is open
 const _rlMenuMountPass=rlMenuMount;
