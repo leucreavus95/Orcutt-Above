@@ -303,6 +303,29 @@ service cloud.firestore {
       allow delete: if owns();
     }
 
+    // Bug reports from the Realm (realm-bug.js), named "{student}_{day}_{0..19}", so a student can send 20 a day. Only the teacher
+    // can read them. A student can't change or delete one.
+    match /bugs/{id} {
+      function reportOk() {
+        let d = request.resource.data;
+        let today = int(request.time.toMillis() / 86400000);
+        return d.keys().hasOnly(['owner', 'classId', 'sid', 'name', 't', 'day', 'n', 'say', 'pic', 'info', 'st'])
+          && d.day is int && d.day >= today - 1 && d.day <= today + 1 && d.n is int && d.n >= 0 && d.n < 20
+          && id == d.sid + '_' + string(d.day) + '_' + string(d.n)
+          && d.st == 'new' && d.t is int
+          && d.say is string && d.say.size() <= 500
+          && d.pic is string && d.pic.size() < 700000
+          && d.info is string && d.info.size() <= 2500;
+      }
+      function mineNew() {
+        let d = request.resource.data;
+        return isMe(d.sid) && inClass(d.classId) && d.owner == classOwner(d.classId) && d.name == nameOf(d.sid);
+      }
+      allow read, delete: if owns();
+      allow create: if reportOk() && (ownsNew() || mineNew());
+      allow update: if owns() && ownsNew() && changed().hasOnly(['st']);
+    }
+
     // Backups of a teacher's classes, with names and PINs in them: only the teacher who made one can open or delete it,
     // and nobody can change it. The pieces of its text are in backups/{id}/parts.
     match /backups/{doc=**} {
