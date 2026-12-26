@@ -7,7 +7,7 @@
 
 /* ---------- the card ---------- */
 // the card itself is in realm-load.js, so that the Play page can show it before the rest of the Realm is there. This is what the boss of a land drops
-const rbLoot=r=>[`${RL_ICON.gold} Gold`,`${rlMatIcon('core_'+r)} ${esc(RL_MAT['core_'+r].n)}`,`${rlGearIcon(6,rlFindSet(r))} Rare gear`];
+const rbLoot=r=>[`${RL_ICON.gold} Gold`,`${rlMatIcon('core_'+r)} ${esc(RL_MAT['core_'+r].n)}`,`${rlGearIcon(6,rlFindSet(r)).replace(/data-it="[^"]*"/,`data-it="f|${rlFindSet(r)}"`)} Rare gear`];
 // a land the student hasn't reached yet: the boss is shown, but not the way to it
 const rbFar=r=>{const p=RLS.cache[ui.sId];return!!p&&!!r&&!rlRegOpen(p,r)};
 function rbSay(s){const now=Date.now(),n=s.who.map(x=>x.split(' ')[0]);

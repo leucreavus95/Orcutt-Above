@@ -141,7 +141,7 @@ function rlCoGot(m){const L=RLCO.lob;
   if(m.s==='none')return rlCoEnd(c,{end:'lost'});
   const g=c.pals.find(q=>q.id===m.id);
   if(m.s==='gap'){if(g){const b=rlUI().b;g.away=!!m.on;g.back=performance.now()+CO.place*1000;if(!b.math&&b.phase!=='pick'&&!b.res)rlbPanel()}return}
-  if(m.s==='hit'){c.heard=m.r;const q=rlUI().b.math;if(q&&!q.done)rlbAnswer(null)}   // the round is over: a question that is still open came too late
+  if(m.s==='hit'){c.heard=m.r;if(m.end)c.fin=m;const q=rlUI().b.math;if(q&&!q.done)rlbAnswer(null)}   // the round is over: a question that is still open came too late
   if(m.s==='did'){c.did.add(m.id);if(g)g.no=m.no;rlCoMark();return rlCoNote()}
   if(m.s==='who'){if(g){rlCoClock(g);g.lost=m.w||0;rlCoMark()}c.who[m.id]=m.u;return rlCoSwap(m.id,m.u)}
   if(m.s==='q'){if(g){rlCoClock(g,true);if(m.b!=null){g.bk=m.b;rlCoMark()}}if(m.i!=null){c.call=c.call||{id:m.id,i:m.i};if(m.id===c.me)c.bad=!!m.g;const b=rlUI().b;if(b.phase==='pick'||b.math&&m.g&&m.id===c.me)rlbPanel()}return}
@@ -389,7 +389,8 @@ const rlCoRing=()=>{if(typeof rlSfx==='function')rlSfx('toll')};
 async function rlCoSea(c,m){const on=()=>rlCoOn()===c,X=c.boss,D=X.deep,fresh=m.was&&m.was!==m.ph;
   if(m.ph==='open'&&fresh)return rlCoCalled(c,m.n);
   const silent=c.root.alive&&!c.out;
-  if(m.ph==='under'&&fresh){D.open=0;await rlCoBoss(c,{i:1});if(!on())return;X.fx=[];c.last=false;c.ph='under';c.sh=m.n;rlCoBells(c);for(const r of c.roots){const q=r.alive&&fxSpot(r.uid);if(q)kaiSplash(q,1.3,q.m*1.2,9)}
+  // no stun stops the dive: for the referee he is under water now, on every screen
+  if(m.ph==='under'&&fresh){D.open=0;X.fx=[];await rlCoBoss(c,{i:1});if(!on())return;X.fx=[];c.last=false;c.ph='under';c.sh=m.n;rlCoBells(c);for(const r of c.roots){const q=r.alive&&fxSpot(r.uid);if(q)kaiSplash(q,1.3,q.m*1.2,9)}
     return rlCoSay('He dives!','Ring your bell to call him up',2000)}
   if(m.fall){await rlCoSay('He comes up by himself!',silent?'Your bell was silent: the full tide hits your team':c.out?'':'Your bell warned your team: half the damage',2000);if(!on())return;
     D.under=0;D.up=1;await rlCoBoss(c,{i:2,power:silent?1:.5});if(!on())return;X.fx=[]}
@@ -565,8 +566,16 @@ RLLV.also=()=>{const L=RLCO.lob;if(L){if(!RLLV.me){RLCO.cut=L.P.length>1;RLCO.lo
 .co-pal .rlb-tag::after{content:'Current champion';font-size:13px;font-weight:700;line-height:1;color:#fff;text-shadow:0 1px 3px #000,0 0 6px rgba(0,0,0,.6);white-space:nowrap;align-self:center}.co-pal.co-lost .rlb-tag::after{content:attr(data-lost);color:#d6c6ff}.co-pal.saying .rlb-tag::after,.co-pal.co-out .rlb-tag::after{visibility:hidden}
 .co-leaf .rlb-tag{width:max-content;min-width:78px;opacity:1}.co-leaf .rlb-hp,.co-leaf .rlb-chips{display:none}.co-leaf .rlb-tag::after{content:attr(data-lock);order:2;font-size:13px;font-weight:700;line-height:1.1;color:#e9dfc6;text-shadow:0 1px 3px #000,0 0 6px rgba(0,0,0,.7);white-space:nowrap;align-self:center}.co-leaf.dead .rlb-tag::after{color:#8be39a}.co-leaf.co-next .rlb-tag::after{color:#ffb38a}
 .co-pens{display:flex;gap:3px;height:8px;order:1}.co-pens i{flex:1;border-radius:4px;background:rgba(0,0,0,.55);border:1px solid color-mix(in srgb,var(--pc) 60%,transparent);overflow:hidden}.co-pens u{display:block;height:100%;background:var(--pc);transition:width .4s}
+/* a dark backing: white letters alone are hard to read on grass, snow and pale stone */
+.co-lock .rlb-tag[data-lock]:not([data-lock=""])::before,.co-tell .rlb-tag[data-lock]:not([data-lock=""])::before,.co-pal .rlb-tag::after,.co-leaf .rlb-tag[data-lock]::after,.rlb.co .rlb-say small{padding:2px 7px;border-radius:9px;background:#0c0912a6}
+.rlb.co .rlb-say small{margin-top:3px}
+/* the big words stand beside the boss, or on an upright phone above him, not on his name, bar and face */
+.rlb.co .rlb-ult span{font-size:clamp(26px,2.9vw,40px);background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--uc) 45%,#0c0912) 22% 78%,transparent)}
+@media(min-width:701px) and (min-height:501px){.rlb.co .rlb-ult{top:56px;left:auto;right:0}.rlb.co .rlb-ult.foe{left:0;right:auto}.rlb.co .rlb-ult span{padding:5px 22px 5px 56px;background:linear-gradient(270deg,color-mix(in srgb,var(--uc) 45%,#0c0912) 70%,transparent)}.rlb.co .rlb-ult.foe span{padding:5px 56px 5px 22px;background:linear-gradient(90deg,color-mix(in srgb,var(--uc) 45%,#0c0912) 70%,transparent)}}
+@media(max-width:700px) and (min-height:501px){.rlb.co .rlb-ult{top:84px}.rlb.co .rlb-ult span{font-size:24px}}
+@media(max-height:500px){.rlb.co .rlb-ult span{font-size:24px}}
 .co-tell .rlb-tag::before{white-space:pre!important;text-align:center;line-height:1.25;text-shadow:0 1px 3px #000,0 0 5px #000,0 0 9px rgba(0,0,0,.8)!important}
-@media(max-width:500px){.rlb:has(.co-root) .rlb-top>div:first-child{white-space:nowrap;font-size:.85em}}
+@media(max-width:500px){.rlb:has(.co-root) .rlb-top>div:first-child{white-space:nowrap;font-size:.85em}}@media(max-width:380px){.rlb:has(.co-root) .rlb-top>div:first-child b{font-size:14.5px}}
 .co-lock.co-act .rlb-tag::before,.co-tell.co-act .rlb-tag::before{visibility:hidden}
 .rlb-sk.co-off{opacity:.62;border-color:#ffffff24!important}.rlb-sk.co-set{border-color:#ffd76a!important;box-shadow:0 0 14px #ffcf5a80}.rlb-sk.co-set .st{color:#ffe08a!important}.rlb-sk.co-off .st{color:#ffcf6b!important;display:flex;align-items:center;gap:5px;white-space:nowrap}.rlb-sk.co-off .st .rlb-fx{--c:18px;flex:none;position:relative;inset:auto}
 .rlb.co-open .co-root .rlb-tag{opacity:0}
