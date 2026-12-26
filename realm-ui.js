@@ -617,7 +617,10 @@ const REALM_ACTIONS={
   rlTier(d){rlUI().tier=+d.v;render()},
   rlChest(d){const p=P_(),n=RL_N[d.v];if(p.chests[d.v])return;p.chests[d.v]=1;const got=rlReward(p,n.loot);rlSave(ui.sId);rlUI().flash='Found: '+got.map(g=>g.k==='gear'?`${g.g.r} ${rlGearName(g.g)}`:`${rlNum(g.v)} ${rlGotName(g.k,g.v)}`).join(', ');render()},
   rlShrine(d){const p=P_(),n=RL_N[d.v];if(p.shr[d.v])return;p.shr[d.v]=1;rlSave(ui.sId);rlUI().flash=`Blessing received: +${n.buff[1]}${RL_STAT[n.buff[0]].p?'%':''} ${RL_STAT[n.buff[0]].n} for every champion.`;render()},
-  rlBuy(d){const p=P_(),c={tome:2500,energy:1500,crate:7000}[d.v];if(p.gold<c||d.v==='tome'&&rlShopTomes(p)>=RL_SHOPTOMES)return;const from=p.gold;let icon=RL_SHOPPIC[d.v],name='Experience Tome';p.gold-=c;let msg='';if(d.v==='tome'){p.tomes++;p.shop={d:rlDay(),b:rlShopDone(p),t:rlShopTomes(p)+1};msg='You bought an Experience Tome!'}else if(d.v==='energy'){p.energy+=20;name='Trail rations: +20 energy';icon=`<span class="rl-mi rlk-big">${RL_ICON.energy}</span>`;msg='You bought trail rations: +20 energy'}else{const g=rlGearNew(p,{r:rlDropRarity(20,25)});name=`${rlGearName(g)}, ${g.r}`;icon=rlGearTile(g);msg=`In the crate: ${g.r==='epic'?'an':'a'} ${g.r} ${rlGearName(g)}!`}rlSave(ui.sId);const M=rlUI().modal;if(M&&M.t==='market')Object.assign(M,{note:msg,bad:false});else rlUI().flash=msg;render();rlReceipt({word:'Bought!',icon,name,gold:-c,from})},   // the stand's window covers the note of the world
+  rlBuy(d){const c={tome:2500,energy:1500,crate:7000}[d.v],from=P_().gold;return rlStep(p=>{if(p.gold<c||d.v==='tome'&&rlShopTomes(p)>=RL_SHOPTOMES)return null;p.gold-=c;
+      if(d.v==='tome'){p.tomes++;p.shop={d:rlDay(),b:rlShopDone(p),t:rlShopTomes(p)+1}}else if(d.v==='energy')p.energy+=20;else return{g:rlGearNew(p,{r:rlDropRarity(20,25)})};return{}},({g})=>{
+      const[msg,name,icon]=g?[`In the crate: ${g.r==='epic'?'an':'a'} ${g.r} ${rlGearName(g)}!`,`${rlGearName(g)}, ${g.r}`,rlGearTile(g)]:d.v==='tome'?['You bought an Experience Tome!','Experience Tome',RL_SHOPPIC.tome]:['You bought trail rations: +20 energy','Trail rations: +20 energy',`<span class="rl-mi rlk-big">${RL_ICON.energy}</span>`];
+      const M=rlUI().modal;if(M&&M.t==='market')Object.assign(M,{note:msg,bad:false});else rlUI().flash=msg;render();rlReceipt({word:'Bought!',icon,name,gold:-c,from})})},   // the stand's window covers the note of the world
   rlHero(d){const R=rlUI();R.hero=d.v;R.v='heroes';render()},
   rlHeroBack(){rlUI().hero=null;render()},
   rlHf(d){rlUI().hf=d.v;render()},
@@ -632,8 +635,8 @@ const REALM_ACTIONS={
   rlGShut(){rlUI().gsel=rlUI().upd=null;render()},
   rlEquipG(d){const p=P_(),R=rlUI();rlEquip(p,R.hero,+d.v,R.modal&&R.modal.slot);rlQ(p,'equip',{});rlSave(ui.sId);R.modal=null;render()},
   rlUnequip(d){const p=P_();for(const id in p.heroes){const h=p.heroes[id];h.g=h.g.map(x=>x===+d.v?0:x)}rlSave(ui.sId);render()},
-  // saved at once, so closing the page can't undo a failure
-  rlUp(d){const p=P_(),g=p.gear.find(x=>x.i===+d.v);if(!g)return;const r=rlUpgrade(p,g,!!d.safe);if(['max','gold','stone'].includes(r))return;rlUI().upd={i:g.i,r,safe:!!d.safe};rlQ(p,'upgrade',{});rlSave(ui.sId);rlFlush(ui.sId);render()},
+  // stored before it is shown, so nothing can undo a failure
+  rlUp(d){const i=+d.v,safe=!!d.safe;return rlStep(p=>{const g=p.gear.find(x=>x.i===i),r=g&&rlUpgrade(p,g,safe);if(!r||['max','gold','stone'].includes(r))return null;rlQ(p,'upgrade',{});return r},r=>{rlUI().upd={i,r,safe};render()})},
   rlSetDef(){const s=S(ui.sId),p=P_(),a=rlArena(s.id);a.def=rlSnapshot(p,p.team);rlArenaSign(s);save();rlUI().flash='Defense team saved';render()},
   rlArenaGo(d){const s=S(ui.sId),p=P_();if(rlArenaLeft(s.id)<=0||!p.team.length)return;
     const opp=d.v.startsWith('bot')?rlBots().find(b=>b.id===d.v):{id:d.v,name:rlArenaName(d.v),r:rlArena(d.v).r,def:rlArena(d.v).def&&rlDefTeam(rlArena(d.v).def)};if(!opp||!opp.def)return;

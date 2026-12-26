@@ -40,7 +40,7 @@ function rlGiftHero(p,g){const[id,f]=String(g).split('@');if(!RL_H[id])return nu
 function rlAddHero(p,id){if(p.heroes[id])return false;p.heroes[id]={lv:1,xp:0,st:1,sk:[1,1,1],g:Array(12).fill(0)};return true}
 
 /* ---------- storage: one document per student ---------- */
-const RLS={cache:{},timers:{},busy:{},again:{},job:{},bad:{},unsure:{},paid:false};   // unsure: a trade was sent, and the line broke before the answer (rlSafe)
+const RLS={cache:{},timers:{},busy:{},again:{},job:{},bad:{},unsure:{},held:{},paid:false};   // held: a trade or a step is on its way (rlSafe). unsure: it was sent, and the line broke before the answer
 // Fails when the save can't be read: a new, empty one in its place would soon be written over the real one.
 // again: read it even if this page has a copy (that one stays if it fails, or if this page still has something of its own to save)
 function rlLoad(sid,again){
