@@ -1700,8 +1700,8 @@ function step(dt,now){
   const tx=au?au.x:wx*go,tz=au?au.z:wz*go,k=au?1:1-Math.pow(.0005,dt);
   me.vx=lerp(me.vx,tx,k);me.vz=lerp(me.vz,tz,k);API.want.x=tx;API.want.z=tz;
   right.x=rx;right.z=rz;
-  // a long step is walked in parts of .0375 s at most, so nobody gets through a wall or misses a step in the air
-  for(let part=dt>.05?Math.ceil(dt/.0375-1e-6):1,h=dt/part;part--;){if(!still()){const ox=me.x,oz=me.z,nx=me.x+me.vx*h,nz=me.z+me.vz*h;
+  // a long step is walked in parts of .034 s at most, so nobody gets through a wall or misses a step in the air, and a rider slides along a villager (past: less than .4 m a part) at any speed
+  for(let part=dt>.036?Math.ceil(dt/.034-1e-6):1,h=dt/part;part--;){if(!still()){const ox=me.x,oz=me.z,nx=me.x+me.vx*h,nz=me.z+me.vz*h;
     if(walkable(nx,nz)){me.x=nx;me.z=nz}else{
       const lr=nx<FAR&&lockedAt(nx+me.vx*.3,nz+me.vz*.3);if(lr&&now-(me.lockSay||0)>2500){me.lockSay=now;say(`${D.regs[lr].n} is sealed. Defeat ${D.regs[lr].req} to open it.`,3200)}
       if(walkable(nx,me.z)){me.x=nx;me.vz=0}else if(walkable(me.x,nz)){me.z=nz;me.vx=0}else me.vx=me.vz=0}   // nobody runs on the spot at the water or a sealed land
