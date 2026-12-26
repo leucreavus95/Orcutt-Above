@@ -88,8 +88,8 @@ rlOrdFill=function(p,...a){const c=_rlOrdFillPass(p,...a);if(c)passDo(p,'quest')
 // bosses: a land's own, the Tower's, a group boss and a roaming boss
 const _rlFinishPass=rlFinish;
 rlFinish=function(p,ctx,won,team){const r=_rlFinishPass(p,ctx,won,team);if(won&&(ctx.kind==='boss'||ctx.kind==='tower'&&TW_FLOOR[ctx.floor].b))passDo(p,'boss');return r};
-const _rlCoEndPass=rlCoEnd;
-rlCoEnd=function(c,m){const was=c.done;_rlCoEndPass(c,m);const b=rlUI().b,me=m.P&&m.P.find(q=>q[0]===c.me);if(!was&&c.done&&b&&b.res&&b.res.won&&!(me&&me[3])){passDo(P_(),'boss');rlSave(ui.sId)}};
+const _rlCoPrizePass=rlCoPrize;
+rlCoPrize=function(p,c,m){const r=_rlCoPrizePass(p,c,m),me=m.P&&m.P.find(q=>q[0]===c.me);if(m.end==='win'&&!(me&&me[3]))passDo(p,'boss');return r};
 const _rlRbPayPass=rlRbPay;
 rlRbPay=function(F,m){_rlRbPayPass(F,m);const r=m.rows.find(r=>r.id===(F.live?RLLV.me:'me')),p=RLS.cache[ui.sId];if(m.won&&r&&r.gold&&p){passDo(p,'boss');rlSave(ui.sId)}};
 const _rlBridgePass=rl3dBridge;

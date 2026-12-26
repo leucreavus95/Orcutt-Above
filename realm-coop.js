@@ -82,6 +82,10 @@ const rlCoUnits=(p,bare)=>{const q=rlCoP(p,bare);return rlCoIds(p).map(id=>{cons
 const rlCoTeam=()=>{const p=P_(),q=p&&rlCoP(p);return p?rlCoIds(p).map(id=>{const st=rlHeroStats(q,id),h=p.heroes[id];return[id,h.lv,h.st,st.hp,st.atk,st.def,st.spd,0,h.sk,[st.cr,st.cd,st.acc,st.res,st.steal||0].map(rlR1),st.bs||{}]}):[]};
 const rlCoRead=t=>(Array.isArray(t)?t:[]).slice(0,4).filter(q=>Array.isArray(q)&&typeof q[0]==='string'&&Object.hasOwn(RL_H,q[0])).map(rlMateUnit).filter(Boolean);
 const rlCoHits=s=>!s.pas&&s.m>0&&(s.tg==='e1'||s.tg==='eA');
+// a skill for friends hits nobody, but its answer counts too: a bit less than an average attack, as a share of the student's own part
+const rlCoHelp=(K,ok)=>.8/K.hits*(ok?1:RL_QA.weak/RL_QA.right);
+// whom a skill goes for when the student didn't choose: a first skill for one friend goes to the weakest of them (rlCbFoe)
+const rlCoWhom=(c,u,i,t)=>u.sk[i].tg==='a1'?rlCbFoe(c.B,u):t.uid;
 // what a right answer does to the root on average, over the team's attacks
 function rlCoHit(defs,root){const B=rlBattle(defs,[[root]]),t=B.side[1][0];B.status='co';let sum=0,n=0;
   for(const u of B.side[0])u.sk.forEach((s,i)=>{if(rlCoHits(s))for(let k=0;k<8;k++){t.maxHp=1e7;t.hp=9e6;t.fx=[];u.fx=[];u.cds=[0,0,0];rlAct(B,u,i,t.uid,RL_QA.right);sum+=9e6-t.hp;n++}});return n?sum/n:1}
@@ -138,10 +142,11 @@ function rlCoGot(m){const L=RLCO.lob;
   if(m.s==='go'){RLCO.lob=null;rlCoDraw();if(rlUI().b)return rlLvSay({k:'co',s:'out'});RLCO.b=m.b||'g8';return rlCoStart(m.P,m.nr)}
   const c=rlCoOn();if(!c)return;
   if(m.nr){if(m.nr<=c.nr)return;c.nr=m.nr}   // after a broken line the referee tells again what this page missed
-  if(m.s==='none')return rlCoEnd(c,{end:'lost'});
+  if(m.s==='none')return rlCoEnd(c,c.fin||{end:'lost'});
   const g=c.pals.find(q=>q.id===m.id);
   if(m.s==='gap'){if(g){const b=rlUI().b;g.away=!!m.on;g.back=performance.now()+CO.place*1000;if(!b.math&&b.phase!=='pick'&&!b.res)rlbPanel()}return}
-  if(m.s==='hit'){c.heard=m.r;if(m.end)c.fin=m;const q=rlUI().b.math;if(q&&!q.done)rlbAnswer(null)}   // the round is over: a question that is still open came too late
+  if(m.end&&!c.fin){c.fin=m;rlCoPay(c,m)}   // paid now. The boss still falls on the screen, and the page may be closed before he is down
+  if(m.s==='hit'){c.heard=m.r;const q=rlUI().b.math;if(q&&!q.done)rlbAnswer(null)}   // the round is over: a question that is still open came too late
   if(m.s==='did'){c.did.add(m.id);if(g)g.no=m.no;rlCoMark();return rlCoNote()}
   if(m.s==='who'){if(g){rlCoClock(g);g.lost=m.w||0;rlCoMark()}c.who[m.id]=m.u;return rlCoSwap(m.id,m.u)}
   if(m.s==='q'){if(g){rlCoClock(g,true);if(m.b!=null){g.bk=m.b;rlCoMark()}}if(m.i!=null){c.call=c.call||{id:m.id,i:m.i};if(m.id===c.me)c.bad=!!m.g;const b=rlUI().b;if(b.phase==='pick'||b.math&&m.g&&m.id===c.me)rlbPanel()}return}
@@ -195,7 +200,7 @@ function rlCoStart(P,nr){const s=S(ui.sId),p=P_(),me=RLLV.me,R=rlUI();if(!s||!p|
 const rlCoTell=(c,o)=>{o={k:'co',...o};c.said=c.said.filter(q=>q.r==null||q.r>=o.r-1);c.said.push(o);rlLvSay(o)};
 function rlCoLine(c){if(RLLV.me){if(c.line===RLLV.me)return;c.line=RLLV.me;c.gap=0;rlLvSay({k:'co',s:'back',id:c.me,nr:c.nr});for(const o of c.said)rlLvSay(o);rlCoNoLine(c);return rlCoLinePanel()}
   if(!c.gap){c.gap=performance.now();c.line='';rlCoNoLine(c);rlCoLinePanel()}
-  if(!RLLV.key||RLLV.taken||performance.now()-c.gap>CO.back*1000)rlCoEnd(c,{end:'lost'})}
+  if(!RLLV.key||RLLV.taken||performance.now()-c.gap>CO.back*1000)rlCoEnd(c,c.fin||{end:'lost'})}
 // says that the line is gone, for as long as it is, also over a question
 const rlCoLinePanel=()=>{const b=rlUI().b;if(b&&!b.math&&b.phase!=='pick'&&!b.res)rlbPanel()};   // the line broke or is back: the panel says other things
 function rlCoNoLine(c){let e=document.getElementById('co-line');if(!c.gap||c.done)return e?.remove();if(!e){e=document.createElement('p');e.id='co-line';e.setAttribute('role','status');e.textContent='No connection. Trying to get you back in…';document.body.append(e)}}
@@ -218,11 +223,11 @@ async function rlCoRound(c,m){const b=rlUI().b;if(c.done)return;c.r=m.r;if(c.out
   b.actor=u.uid;rlCoTell(c,{s:'who',r:c.r,u:c.mine.indexOf(u),...c.K.pages?{w:rlCoLost(c).length}:{}});rlbSync();rlCoMark();
   if(!t){b.pick=null;return rlCoAsk({n:rlCoTwo(c.K)?'your next attack':'your last attack'},-1,null)}   // nothing to hit: a right answer is kept for the end
   b.phase='pick';b.pick=null;c.end=performance.now()+CO.skill*1000;rlbPanel();const r=c.r;
-  setTimeout(()=>{if(rlCoOn()!==c||c.r!==r||b.phase!=='pick'||c.heard>=r)return;document.querySelectorAll('[id^="rlu-"]').forEach(x=>x.classList.remove('targetable'));const I=[0,1,2].filter(i=>rlCoHits(u.sk[i])&&rlUsable(u,i)),i=I.find(i=>!rlCoOff(c,u,i))??I[0]??0;b.phase='busy';rlbUse(i,t.uid)},CO.skill*1000)}
+  setTimeout(()=>{if(rlCoOn()!==c||c.r!==r||b.phase!=='pick'||c.heard>=r)return;document.querySelectorAll('[id^="rlu-"]').forEach(x=>x.classList.remove('targetable'));const I=[0,1,2].filter(i=>rlCoHits(u.sk[i])&&rlUsable(u,i)),i=I.find(i=>!rlCoOff(c,u,i))??I[0]??0;b.phase='busy';rlbUse(i,rlCoWhom(c,u,i,t))},CO.skill*1000)}
 // before the Arbiter: the classmate whose pick set this round's skill, and whether the skill i would make the champion u guilty (not if he can't use the one that was set)
 const rlCoCaller=c=>c.K.law&&c.call&&c.call.id!==c.me?rlCoFirst(rlCoName(c.call.id)):'',rlCoOff=(c,u,i)=>!!rlCoCaller(c)&&i!==c.call.i&&rlUsable(u,c.call.i);
 const _rlbUseCo=rlbUse;rlbUse=function(i,tid){const c=rlCoOn();if(!c)return _rlbUseCo(i,tid);if(c.K.tale&&!c.last&&c.root.alive){const k=c.roots.findIndex(r=>r.uid===tid);c.bk=c.L[k]<1?k:rlCoLeafTip(c);rlCoAim(c);if(tid==null||k>=0)tid=c.roots[c.bk].uid}rlCoAsk(rlUI().b.B.find(rlUI().b.actor).sk[i],i,tid)};
-function rlCoAsk(sk,i,tid){const c=rlCoOn(),b=rlUI().b,lv=(C(S(ui.sId).classId)||{level:2}).level;let q=genQuestion(lv);for(let k=0;q.slow&&k<40;k++)q=genQuestion(lv);   // everybody has the same time, so no long ones
+function rlCoAsk(sk,i,tid){const c=rlCoOn(),b=rlUI().b,lv=(C(S(ui.sId).classId)||{level:2}).level,q=genShortQuestion(lv);   // everybody has the same time, so no long ones
   let done;c.shown=new Promise(f=>done=f);b.math={q,sk,i,tid,secs:CO.ask,t0:Date.now(),done:false,go:()=>{b.math=null;b.phase='go';b.pick=null;rlCoNote();done()}};b.phase='math';rlbPanel();const u=c.B.find(b.actor);rlCoTell(c,{s:'q',r:c.r,...c.K.tale&&c.bk!=null?{b:c.bk}:{},...c.K.law&&i>=0?{i,o:rlCoCaller(c)&&!rlUsable(u,c.call.i)?1:0}:{}});
   const tick=()=>{const m=b.math;if(!m||m.done||rlUI().b!==b)return;const left=m.secs-(Date.now()-m.t0)/1000,el=document.getElementById('rlb-mt'),n=document.getElementById('rlb-ms');if(el)el.style.width=Math.max(0,left/m.secs*100)+'%';if(n){const t=String(Math.max(0,Math.ceil(left)));if(n.textContent!==t){n.textContent=t;n.closest('.rlb-mh').dataset.t=t<=5?'low':t<=10?'mid':''}}if(left<=0)rlbAnswer(null);else setTimeout(tick,100)};tick()}
 const _rlbAnswerCo=rlbAnswer;rlbAnswer=function(i){const c=rlCoOn(),b=rlUI().b,m=b&&b.math;if(!c||!m||m.done)return _rlbAnswerCo(i);
@@ -230,11 +235,11 @@ const _rlbAnswerCo=rlbAnswer;rlbAnswer=function(i){const c=rlCoOn(),b=rlUI().b,m
   if(v&&(ok==null||m.i<0))v.textContent=ok==null?'Out of time: no hit this round':ok?'Right! Power stored':'Wrong: nothing stored';
   rlCoSend(c,m,ok)};
 // the skill is worked out now and shown when everybody has answered
-function rlCoSend(c,m,ok){const b=rlUI().b,u=c.B.find(b.actor),t=rlCoTgt(c),miss=ok===0&&m.i>0,i=miss?0:m.i,tid=miss&&t?t.uid:m.tid;let f=0;c.mine_={u,i,ok};   // miss: a wrong answer plays the first skill instead (realm-combo.js)
+function rlCoSend(c,m,ok){const b=rlUI().b,u=c.B.find(b.actor),t=rlCoTgt(c),miss=ok===0&&m.i>0,i=miss?0:m.i,tid=miss&&t?rlCoWhom(c,u,0,t):m.tid;let f=0;c.mine_={u,i,ok};   // miss: a wrong answer plays the first skill instead (realm-combo.js)
   if(ok!=null&&t&&m.i>=0){const before=rlCoSnap(c.B),h0=t.hp,ev=[];rlCoAim(c);
     // what still burns on the root counts for the student who lit it
     if(t===c.root){rlTurnStart(c.B,t).ev.forEach(e=>{if(e.k!=='die'&&e.k!=='skip')ev.push(e)});rlTick(t,ev);t.alive=true;t.hp=Math.max(1,t.hp)}
-    const pw=ok?RL_QA.right+(rlBs(u,'archivist')?.1:0):RL_QA.weak;ev.push(...rlAct(c.B,u,i,tid,pw));f=(h0-t.hp)/(rlCoTwo(c.K)?c.root.maxHp:t.maxHp);t.alive=true;
+    const pw=ok?RL_QA.right+(rlBs(u,'archivist')?.1:0):RL_QA.weak;ev.push(...rlAct(c.B,u,i,tid,pw));{const max=rlCoTwo(c.K)?c.root.maxHp:t.maxHp;f=(h0-t.hp)/max;if(!rlCoHits(u.sk[i]))f+=rlCoHelp(c.K,ok)*c.root.maxHp/max}t.alive=true;
     c.mine_.ev=ev.filter(e=>!(e.k==='die'&&e.u===t.uid));c.mine_.post=rlCoSnap(c.B).filter(q=>q[0]===t||c.mine.includes(q[0]));rlCoBack(before)}
   rlCoTell(c,{s:'a',r:c.r,u:c.mine.indexOf(u),i,...c.K.tale&&c.bk!=null?{b:c.bk}:{},ok,f:Math.round(f*1e4)/1e4});c.did.add(c.me)}
 function rlCoNote(){const c=rlCoOn();if(!c||c.done)return;const W=c.pals.filter(g=>!g.out&&!c.did.has(g.id)).map(g=>g.n);
@@ -273,6 +278,8 @@ async function rlCoPlay(c,m){const b=rlUI().b,B=c.B,alive=()=>rlCoOn()===c;
     ev=rlCoScale(ev,t,h.d*t.maxHp);
     if(t===c.boss){bossHp=Math.max(0,bossHp-h.d);t.hp=Math.round(bossHp*t.maxHp)}else if(h.b!=null)t.hp=Math.round(rlCoGap(c,h.b)*t.maxHp);else t.hp=Math.round((h.hp+h.x)*t.maxHp);
     t.alive=true;if(h.d>0)t.hp=Math.max(1,t.hp);
+    // a skill for friends: it plays first, then its light flies on to the part or the boss
+    if(h.i>=0&&!rlCoHits(u.sk[h.i])){const H=ev.filter(e=>e.k==='hit'&&e.u===t.uid);await rlbPlay(ev.filter(e=>!H.includes(e)));if(!alive())return;const p=H.length&&rlbPt(u.uid),q=p&&rlbPt(t.uid);if(q)await vfxShot(p.x,p.y,q.x,q.y,u.el,false);if(!alive())return;ev=H}
     await rlbPlay(ev);if(!alive())return;await rlbSettle();if(!alive())return;
     if(h.b!=null)await rlCoLeaves(c,h,mine,g);else if(t!==c.boss&&h.hp+h.x<=0)await rlCoBroke(c,t,mine,g);if(mine&&h.ok&&(c.K.fire||c.K.tale))await rlCoThaw(c);if(c.K.law)await rlCoJudge(u,h.g,mine);if(c.K.pages&&h.ok)await rlCoWrite(c,g);if(!alive())return}
   if(m.all&&(!c.last||m.x>0))await rlCoAll(c,m,order);if(!alive())return;
@@ -296,10 +303,10 @@ async function rlCoQuiet(c,id,t,note,only){const mine=id===c.me,g=c.pals.find(q=
 async function rlCoExposed(c){if(c.K.sea)return rlCoCalled(c,2);if(c.K.fire)return rlCoChoke(c,2);if(c.K.law)return rlCoHeard(c,2);if(c.K.pages)return rlCoReads(c,2);if(c.K.tale)return rlCoStory(c,2);c.last=true;if(c.K.shell)rlCoKneel(c);rlCoMark();await rlCoSay(c.K.open,c.K.shell?'He kneels. Hit him with everything you have!':c.K.N+' is exposed!',2000)}
 async function rlCoLeft(c,m){const g=c.pals.find(q=>q.id===m.id);if(c.done)return;if(g){g.out=true;rlCoNote()}if(g)await rlCoQuiet(c,m.id,m.why==='down'?`${g.n}’s team has fallen`:m.why==='lost'?`${g.n} lost the connection`:`${g.n} left the fight`,g.root.alive?'':'The others go on');if(m.end)return rlCoEnd(c,m);if(m.last&&!c.last)await rlCoExposed(c);rlCoNote()}
 async function rlCoFell(c){c.out=true;rlCoTell(c,{s:'down',r:c.r});c.root.quiet=c.root.alive;c.root.alive=false;rlbSync();rlCoMark();await rlCoSay('Your team has fallen','You can stay and watch',2200);rlCoNote()}
-// everyone was right: one champion of each student strikes at the same moment, each with their own attack
+// everyone was right: one champion of each student strikes at the same moment, each with their first attack. A champion who has none (Aurelle) plays for herself, and her light flies at the target
 async function rlCoAll(c,m,order){const b=rlUI().b,B=c.B,n=order.length,J=order.map(h=>{const mine=h.id===c.me,g=c.pals.find(q=>q.id===h.id),u=mine?c.mine_&&c.mine_.u&&c.mine_.u.alive?c.mine_.u:c.mine.find(x=>x.alive):g&&g.U[g.cur],r=mine?c.root:g&&g.root;return{u,t:c.last?c.boss:h.x>0?r:null,v:h.x,hp:h.hp}}).filter(j=>j.u&&j.t);if(!J.length)return;
   await rlCoSay(n===3?'All three right!':'Both right!','Combined attack',1500);if(rlCoOn()!==c)return;
-  await Promise.all(J.map(async j=>{const e={k:'act',u:j.u.uid,s:0,t:[j.t.uid],p:1};if(typeof rlSfxEvent==='function')rlSfxEvent(e,B);const s=rlbPt(e.u),p=rlbPt(e.t[0]);if(!(await rlArenaSkill(j.u,e,[]))&&s&&p)await vfxShot(s.x,s.y,p.x,p.y,j.u.el,true)}));
+  await Promise.all(J.map(async j=>{const at=j.u.sk.findIndex(rlCoHits),e={k:'act',u:j.u.uid,s:Math.max(0,at),t:[at<0?j.u.uid:j.t.uid],p:1};if(typeof rlSfxEvent==='function')rlSfxEvent(e,B);const s=rlbPt(e.u),p=rlbPt(j.t.uid);if((!(await rlArenaSkill(j.u,e,[]))||at<0)&&s&&p)await vfxShot(s.x,s.y,p.x,p.y,j.u.el,true)}));
   if(rlCoOn()!==c)return;rlbShake(true);const hit=(t,v)=>({k:'hit',u:t.uid,v:Math.max(1,Math.round(v*t.maxHp)),crit:1,now:1});
   if(c.last){c.boss.hp=Math.max(1,Math.round(m.boss*c.boss.maxHp));await rlbPlay([hit(c.boss,m.x)])}else{for(const j of J)j.t.hp=Math.max(1,Math.round(j.hp*j.t.maxHp));await rlbPlay(J.map(j=>hit(j.t,j.v)))}
   await rlbDelay(300);await rlbSettle()}
@@ -313,7 +320,8 @@ async function rlCoBoss(c,will){const b=rlUI().b,B=c.B,X=c.boss,pals=c.pals.filt
   if(rlCoOn()===c)rlCoAim(c)}
 
 /* ---------- the end ---------- */
-function rlCoEnd(c,m){const b=rlUI().b,p=P_(),s=S(ui.sId);if(c.done||!b)return;c.done=true;rlCoNoLine(c);const won=m.end==='win',mine=m.P&&m.P.find(q=>q[0]===c.me),[ok,tot,out]=mine?[mine[1],mine[2],mine[3]]:[c.ok,c.tot,1],W=rlCoWeek(p);
+// what the end brings the student's save p: {items, why, ok, tot}
+function rlCoPrize(p,c,m){const won=m.end==='win',mine=m.P&&m.P.find(q=>q[0]===c.me),[ok,tot,out]=mine?[mine[1],mine[2],mine[3]]:[c.ok,c.tot,1],W=rlCoWeek(p);
   // the chest: from one's own answers. The big one once a week, and three small ones at most
   let items=[],why='';if(m.end==='lost')why='The connection to the class was lost, so the fight ended. It cost you nothing.';
   else if(!won)why=c.K.N+' was too strong this time. It cost you nothing, so you can try again right away.';
@@ -321,13 +329,22 @@ function rlCoEnd(c,m){const b=rlUI().b,p=P_(),s=S(ui.sId);if(c.done||!b)return;c
   else if(ok*2>=tot&&!W[rlCoBig()]){W[rlCoBig()]=1;why='This week’s big chest, for your own right answers.';items=rlReward(p,{stones:1,gold:4000,tomes:2,sk4:1,core:[RLCO.b[0],2],find:[RLCO.b[0],12*Math.random()|0]})}
   else if(W.small<3){W.small++;why=W[rlCoBig()]?'You already opened this week’s big chest, so this is a small one.':'A small chest. Answer at least half of your questions right to win the big one this week.';items=rlReward(p,{gold:800})}
   else why='You have opened all of this week’s chests. Thank you for helping.';
-  if(typeof rlSfxEnd==='function')rlSfxEnd(won);if(won&&!out){rlQ(p,'winAny',{})}
-  b.math=null;b.phase='go';b.actor=null;b.res={won,items,xp:{},ups:{},co:{P:m.P||[],why,ok,tot}};rlSave(s.id);rlbSync();rlCoMark();rlbPanel();const q=document.querySelector('.rlb-top [data-a="rlbQuit"]');if(q)q.textContent='Leave'}
+  if(won&&!out)rlQ(p,'winAny',{});
+  return{items,why,ok,tot}}
+// once for each fight, as soon as the referee has said how it ended
+function rlCoPay(c,m){if(!c.paid){c.won=rlOnce(p=>rlCoPrize(p,c,m));if(m.end==='win')c.paid=rlEarn(ui.sId,c.won);else{c.won.run(P_());c.paid=Promise.resolve()}}return c.paid}
+async function rlCoEnd(c,m){if(c.done||!rlUI().b)return;c.done=true;rlCoNoLine(c);
+  // stored before it is shown. On a bad line it is shown after a while anyway: it is stored as soon as the line is back
+  await Promise.race([rlCoPay(c,m),wait(5000)]);const b=rlUI().b;if(!b||b.co!==c)return;
+  const won=m.end==='win',{items,why,ok,tot}=c.won.out||{items:[],why:won?'Your connection is slow. Your reward comes as soon as it is back.':'',ok:c.ok,tot:c.tot};
+  if(typeof rlSfxEnd==='function')rlSfxEnd(won);
+  b.math=null;b.phase='go';b.actor=null;b.res={won,items,xp:{},ups:{},co:{P:m.P||[],why,ok,tot}};rlbSync();rlCoMark();rlbPanel();const q=document.querySelector('.rlb-top [data-a="rlbQuit"]');if(q)q.textContent='Leave'}
 const _rlbResultCo=rlbResult;rlbResult=function(b){if(!b.co)return _rlbResultCo(b);const r=b.res,T=r.co.P.slice().sort((a,z)=>(z[0]===b.co.me)-(a[0]===b.co.me));
   let h=_rlbResultCo({...b,ctx:{...b.ctx,node:null,friend:null},res:r.won?r:{...r,arenaD:null}});
   const box=document.createElement('div');box.innerHTML=h;const o=box.querySelector('.rlb-res'),head=o.querySelector('h2');if(!r.won)o.querySelector('h2+p')?.remove();if(r.won&&!r.items.length)o.querySelector('.rl-ritems')?.remove();
   head.textContent=r.won?b.co.K.N+' is defeated':'Not this time';head.insertAdjacentHTML('afterend',`${T.length?`<ul class="co-score">${T.map(q=>`<li><b>${q[0]===b.co.me?'You':esc(q[4]||rlCoName(q[0]))}</b><span>${q[1]} of ${q[2]} right${q[3]?', out':''}</span></li>`).join('')}</ul>`:''}<p>${esc(r.co.why)}</p>`);return box.innerHTML};
-const _rlbQuitCo=REALM_ACTIONS.rlbQuit;REALM_ACTIONS.rlbQuit=function(...a){const c=rlCoOn();if(!c||rlUI().b.res)return _rlbQuitCo(...a);confirmBox('Leave the fight?',(c.K.tale?'The':'Your '+c.K.part+' goes quiet and the')+' others go on without you. You get no chest from this fight.','Leave',()=>{if(rlCoOn()!==c)return;rlLvSay({k:'co',s:'out'});rlUI().b=null;render()})};
+const _rlbQuitCo=REALM_ACTIONS.rlbQuit;REALM_ACTIONS.rlbQuit=function(...a){const c=rlCoOn();if(!c||rlUI().b.res)return _rlbQuitCo(...a);if(c.fin)return void rlCoEnd(c,c.fin);   // it is over already: straight to the result
+  confirmBox('Leave the fight?',(c.K.tale?'The':'Your '+c.K.part+' goes quiet and the')+' others go on without you. You get no chest from this fight.','Leave',()=>{if(rlCoOn()!==c)return;if(c.fin)return void rlCoEnd(c,c.fin);rlLvSay({k:'co',s:'out'});rlUI().b=null;render()})};
 REALM_ACTIONS.rlCoOpen=d=>rlCoOpen(null,d&&d.v);
 
 /* ---------- how it looks ---------- */

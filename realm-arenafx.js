@@ -111,7 +111,11 @@ const fxTeam=u=>rlUI().b.B.side[u.side].filter(x=>x.hp>0).map(x=>fxSpot(x.uid)).
 // live: a skill with its own 3D effects (fxLive): he runs on into the blow without slowing down, and goes home when his move is over
 // from which side he strikes the one at t, and how far away he stops: at `least`, further away when his body would touch somebody's,
 // and from another side when a fire or a bell stands where he would
-function fxStop(u,k,t,least,face,to){const T=bhThings(u,to),F=RlFig3d,at=(f,g)=>{const[x,z]=bhVec(f);return[t[0]-x*g,t[1]-z*g]},own=T.length&&to!=null&&RlProp3.things().find(o=>o.uid==to);let best=null,low=1e9;
+function fxStop(u,k,t,least,face,to){const T=bhThings(u,to),F=RlFig3d;
+  // on a phone the champions stand close together, and the big weapon of the one beside his target can hold an enemy back, so that his blow falls short: then he comes from a slightly different side
+  if(!T.length&&u.side&&to!=null){const from=f=>{const v=bhVec(f),gap=Math.max(least,F.room(u.uid,k,t,v,to));return{face:f,gap,short:gap-Math.max(least,F.room(u.uid,k,t,v,to,null,true))}};let best=from(face),low=best.gap;
+    if(best.short>.08*M_)for(const o of[.15,-.15,.3,-.3,.45,-.45,.6,-.6]){const b=from(face+o),s=b.gap+Math.abs(o)*.2*M_;if(s<low){low=s;best=b}}return best}
+  const at=(f,g)=>{const[x,z]=bhVec(f);return[t[0]-x*g,t[1]-z*g]},own=T.length&&to!=null&&RlProp3.things().find(o=>o.uid==to);let best=null,low=1e9;
   for(const o of T.length?[0,.15,-.15,.3,-.3,.45,-.45,.6,-.6,...bhTall()?[]:[.8,-.8,1,-1]]:[0]){const f=face+o,room=F.room(u.uid,k,t,bhVec(f),to,own);
     // where it is tight he comes as close as his body allows
     for(const gap of T.length&&room&&room<least?[least,room]:[Math.max(least,room)]){const d=bhInto(T,at(f,gap))+Math.abs(o)*(bhTall()?.5:.1)+(gap<least?.1:0);if(d<low){low=d;best={face:f,gap}}}if(low<=Math.abs(o)*.1+.01)break}return best}
@@ -125,8 +129,9 @@ async function fxRunIn(u,tgt,k,{reach,lead,early=0,run='run',after=.5,own=false,
   const back=L&&live.run.own,home=async()=>{if(back)fxLater(1.2,()=>fxClose(null));await(L?Promise.race([L.end,rlbDelay(back?9000:4000)]):rlbDelay(after*1000));const way=!live&&!F.down(uid)&&F.wayHome&&fxOwnWay(u);if(way){fxLater(.7,()=>fxClose(null));unit.style.zIndex='';await Promise.race([way.end,rlbDelay(6000)])}
     else if(!F.down(uid)&&!back){const b=bhRun(u,to,p);if(fly){L.leg('back',b.time);rlSfxWay(uid,'paper-home',b.time)}fxLater(b.time*.4,()=>fxClose(null));unit.style.transition=`z-index ${b.time/vSp()}s linear`;unit.style.zIndex='';await b.done}if(fly)L.home();
     fxClose(null);bhRest(uid);if(!F.down(uid))F.idle(uid,.2);ring.style.visibility=unit.style.transition=unit.style.zIndex=''};
+  // off: after a blow that throws the target up he goes r metres back within s seconds, out of the way of its weapon, in a hop h metres high (uneven ground takes up to .1 of it; 0: his own move already lifts his feet). Call it before home()
   // `back` tells his next skill when he is home; the damage numbers do not wait for it
-  return{q,d,home(){rlArenaBack[uid]=home()}}}
+  return{q,d,off(r,s,h=0){const o=[...to];to[0]-=hx*r*M_;to[1]-=hz*r*M_;bhStep(u,o,to,t=>fxSoft(t/s),s);A.way.up=k=>4*h*M_*k*(1-k)},home(){rlArenaBack[uid]=home()}}}
 
 /* ---------- a way home of his own ----------
    For the champions whose skills are drawn here: instead of running back, he plays the clip "ride" while something of his carries him home. He faces the enemy all the way.
@@ -146,12 +151,17 @@ async function fxHome(u,a,{way,up,down,end,start,land}){fxClose(null);const F=Rl
    old: what is drawn instead while the battle has no 3D arena, or the effects are not here yet. The battle goes on when the blow lands. */
 const fxLive=(k,old)=>async(u,e,st,after)=>{const F=RlFig3d,uid=u.uid,S=F.liveSkill&&F.liveSkill(uid,k);if(!S)return old(u,e,st,after);
   const T=[...new Set(e.t)],foes=T.filter(t=>BH_AZ[t]&&BH_AZ[t].side!==u.side),team=T.filter(t=>BH_AZ[t]&&BH_AZ[t].side===u.side);if(S.others)foes.push(...fxOthers(e,after).map(q=>q.uid));const given=(t,f)=>after.some(x=>x.k==='fx'&&x.f===f&&x.u===t);
+  // who is struck, blow by blow, for skills whose blows jump about (S.each)
+  given.hits=after.filter(x=>x.k==='hit'&&!x.dot&&foes.includes(x.u)).map(x=>x.u);
   if(S.at&&!foes.length)return old(u,e,st,after);
   if(S.team)team.push(...rlUI().b.B.side[u.side].filter(x=>x.hp>0).map(x=>x.uid));
   if(S.run){const R=await fxRunIn(u,foes[0],k,{reach:S.run.reach,lead:S.beat,own:true,run:S.run.loop,mid:S.run.mid?foes:null,live:{run:S.run,start:wait=>F.live(uid,k,foes,team,given,wait)}});if(!R)return false;R.home();return true}
   const L=F.live(uid,k,foes,team,given);if(!L)return old(u,e,st,after);
   // S.gap: seconds from one blow to the next, so the numbers come up as each one lands
   if(S.gap)after.filter(x=>x.k==='hit'&&foes.includes(x.u)&&!x.dot).slice(0,-1).forEach(x=>x.gap=S.gap*1000);
+  // S.each: every number waits until its own blow lands, and what else the blows bring does not hold up the next one
+  if(S.each){const H=after.filter(x=>x.k==='hit'&&foes.includes(x.u)&&!x.dot);H.forEach((x,i)=>{if(i&&L.blows[i])x.till=L.blows[i].p;if(i<H.length-1)x.now=1});
+    after.slice(0,after.indexOf(H[H.length-1])).forEach(x=>{if(x.k==='fx'||x.k==='strip'||x.k==='resist')x.now=1})}
   rlArenaBack[uid]=L.end;await Promise.race([L.hit,rlbDelay(4000)]);return true};
 const fxLives=l=>l.map((f,k)=>fxLive(k,f));
 
@@ -977,8 +987,8 @@ function solHeal(s,K){const m=s.m;solRing(s,.85*K,m,.7);for(let i=0;i<24;i++){co
 
 const RL_ARENA={fox:[renSlash,renBolt,renWard],turtle:fxLives([kaiThrust,kaiWave,kaiCurrent]),ram:fxLives([cragSeismic,cragCrystal,cragBulwark]),moth:fxLives([nyxDash,nyxVolley,nyxNightfall]),tree:fxLives([fernSnare,fernSeeds,fernBloom]),
   ice:fxLives([arloCleave,arloLances,arloWard]),mole:fxLives([digJab,digToss,digBurrow]),bell:fxLives([chimeSound,chimeShards,chimeBurst]),thun:fxLives([brCleave,brVolley,brTempest]),wick:[wickGlob,wickSpit,wickFlick],beav:[burlWhack,burlToss,burlWall],crab:[brkGuard,brkSnap,brkLunge],lynx:[voltFist,voltChain,voltStorm],glass:[lysShard,lysSnare,lysFall],phx:[solArrow,solVolley,solRain],
-  // Origa, Garrow, Tink, Vexis, Pip, Sage, Thorne, Milo, Brenna, Kestran, Ignis, Corvin, Aster, Kael, Kasim, Rowan, Aurelle, Marla, Maren, Bruna and Mirelle have only their 3D effects: without them the battle plays its usual version
-  crane:fxLives([0,0,0].map(()=>()=>false)),tort:fxLives([0,0,0].map(()=>()=>false)),bug:fxLives([0,0,0].map(()=>()=>false)),bas:fxLives([0,0,0].map(()=>()=>false)),shroom:fxLives([0,0,0].map(()=>()=>false)),herb:fxLives([0,0,0].map(()=>()=>false)),stag:fxLives([0,0,0].map(()=>()=>false)),lance:fxLives([0,0,0].map(()=>()=>false)),med:fxLives([0,0,0].map(()=>()=>false)),pan:fxLives([0,0,0].map(()=>()=>false)),sal:fxLives([0,0,0].map(()=>()=>false)),raven:fxLives([0,0,0].map(()=>()=>false)),star:fxLives([0,0,0].map(()=>()=>false)),frowl:fxLives([0,0,0].map(()=>()=>false)),jack:fxLives([0,0,0].map(()=>()=>false)),flag:fxLives([0,0,0].map(()=>()=>false)),deer:fxLives([0,0,0].map(()=>()=>false)),marsh:fxLives([0,0,0].map(()=>()=>false)),otter:fxLives([0,0,0].map(()=>()=>false)),badger:fxLives([0,0,0].map(()=>()=>false)),cham:fxLives([0,0,0].map(()=>()=>false)),
+  // Origa, Garrow, Tink, Vexis, Pip, Sage, Thorne, Milo, Brenna, Kestran, Ignis, Corvin, Aster, Kael, Kasim, Rowan, Aurelle, Marla, Maren, Bruna, Mirelle, Varek, Bram, Sable, Thalos, Rio, Wren and Tavi have only their 3D effects: without them the battle plays its usual version
+  crane:fxLives([0,0,0].map(()=>()=>false)),tort:fxLives([0,0,0].map(()=>()=>false)),bug:fxLives([0,0,0].map(()=>()=>false)),bas:fxLives([0,0,0].map(()=>()=>false)),shroom:fxLives([0,0,0].map(()=>()=>false)),herb:fxLives([0,0,0].map(()=>()=>false)),stag:fxLives([0,0,0].map(()=>()=>false)),lance:fxLives([0,0,0].map(()=>()=>false)),med:fxLives([0,0,0].map(()=>()=>false)),pan:fxLives([0,0,0].map(()=>()=>false)),sal:fxLives([0,0,0].map(()=>()=>false)),raven:fxLives([0,0,0].map(()=>()=>false)),star:fxLives([0,0,0].map(()=>()=>false)),frowl:fxLives([0,0,0].map(()=>()=>false)),jack:fxLives([0,0,0].map(()=>()=>false)),flag:fxLives([0,0,0].map(()=>()=>false)),deer:fxLives([0,0,0].map(()=>()=>false)),marsh:fxLives([0,0,0].map(()=>()=>false)),otter:fxLives([0,0,0].map(()=>()=>false)),badger:fxLives([0,0,0].map(()=>()=>false)),cham:fxLives([0,0,0].map(()=>()=>false)),chain:fxLives([0,0,0].map(()=>()=>false)),boar:fxLives([0,0,0].map(()=>()=>false)),sab:fxLives([0,0,0].map(()=>()=>false)),ray:fxLives([0,0,0].map(()=>()=>false)),drum:fxLives([0,0,0].map(()=>()=>false)),bow:fxLives([0,0,0].map(()=>()=>false)),panda:fxLives([0,0,0].map(()=>()=>false)),
   'm:treant':[treSwat,treTimber]};
 const rlArenaBack={};   // uid -> when she is back on her own spot
 const rlArenaAway={};   // the same for fighters that others have to wait for, too

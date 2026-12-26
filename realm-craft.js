@@ -115,7 +115,7 @@ const rlMatFrom=k=>{if(RL_ANY[k])return RL_ANY[k].from;const M=RL_MAT[k];if(M.t=
 
 /* ---------- the piece in 3D on the crafting screen ---------- */
 // <rl-piece o="...">: shows its flat picture until the 3D one is ready, and keeps it where there is no 3D
-customElements.define('rl-piece',class extends HTMLElement{connectedCallback(){import('./realm-bench3d.js?v=202612262039').then(m=>this.isConnected&&m.showPiece(this,JSON.parse(this.getAttribute('o')))).catch(()=>{})}});
+customElements.define('rl-piece',class extends HTMLElement{connectedCallback(){import('./realm-bench3d.js?v=202612262221').then(m=>this.isConnected&&m.showPiece(this,JSON.parse(this.getAttribute('o')))).catch(()=>{})}});
 
 /* ---------- the workbench ---------- */
 const rlSt1=(k,v)=>`${RL_STAT[k].n} +${v}${RL_STAT[k].p?'%':''}`;
@@ -130,9 +130,9 @@ function rlBench(){const p=P_(),R=rlUI(),n=rlStow(p),reg=rlRegOpen(p,p.pos[0])?p
   if(p.pin&&rlRegOpen(p,p.pin.reg))Object.assign(M,{reg:p.pin.reg,s:p.pin.s,set:p.pin.set,tab:p.pin.set?'jewel':'craft',m:rlMains(p.pin.s)[0]});R.modal=M;render()}
 // what the scene needs to know: the piece, its set's colour and the colours of what goes into it
 function rlForgeOpt(o){const M=t=>RL_MAT[rlRegMat(o.reg,t)].c;return{...o,wood:M('wood'),metal:o.reg==='e'&&o.s===6?RL_MAT.obsidian.c:M('ore'),sew:o.s>=9||o.s===1,c:RL_SETS[rlMakeSet(o)].c,fast:(P_().made||0)>0,mats:o.kind==='raise'?o.cost.map(x=>RL_MAT[x.k].c):rlRecipe(o.reg,o.s).map(x=>RL_MAT[x.k].c)}}
-// the masterwork question, unless the teacher has questions turned off
-function rlBenchQ(){if(!rlCfg().mathSkills)return null;const s=S(ui.sId);return genQuestion((C(s.classId)||{level:2}).level)}
-function rlAsk(){const q=rlBenchQ();if(q){rlUI().modal={t:'ask',q,pick:null};render()}else(function go(){rlMade(null,rlLift).then(ok=>{const wait=()=>{const p=P_();if(!p||!p.bench||ui.sTab!=='realm'||rlUI().b)return;if(rlMkCut())return void setTimeout(wait,1000);go()};if(!ok)setTimeout(wait,1000)})})()}
+// the question of what lies on the bench or in the pot (job), unless the teacher has questions turned off. It stays with the job, so loading the page again doesn't bring an easier one
+function rlBenchQ(job){if(!rlCfg().mathSkills)return null;if(job.q)return job.q;const s=S(ui.sId);job.q=genQuestion((C(s.classId)||{level:2}).level);rlSave(ui.sId);return job.q}
+function rlAsk(){const q=rlBenchQ(P_().bench);if(q){rlUI().modal={t:'ask',q,pick:null};render()}else(function go(){rlMade(null,rlLift).then(ok=>{const wait=()=>{const p=P_();if(!p||!p.bench||ui.sTab!=='realm'||rlUI().b)return;if(rlMkCut())return void setTimeout(wait,1000);go()};if(!ok)setTimeout(wait,1000)})})()}
 // the answer is in (null: there was no question): the piece is finished, stored and only then shown, and the student lifts it off the bench
 function rlMade(ok,then){return rlStep(p=>{const h=p.bench&&p.bench.hits;if(ok!=null&&p.bench){p.math.tot++;if(ok){p.math.ok++;rlQ(p,'math',{})}}const g=rlCraftDone(p,ok!==false);return g&&{g:g.i,ok,hits:h>=3}},x=>{rlUI().fresh=x;then()})}
 function rlLift(){const R=rlUI(),p=P_(),g=R.fresh&&p.gear.find(x=>x.i===R.fresh.g),F=rlForge();if(!g)return;R.modal=null;
