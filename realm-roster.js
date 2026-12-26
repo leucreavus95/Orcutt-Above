@@ -171,7 +171,7 @@ const RL_ROSTER=[
    hero:{n:'Aurelle',r:5,role:'sup',spd:112,it:'staff',o:'robe',hg:'',lk:[4,9,1,4,1,2,1,1,3,4],ld:{s:'hp',v:20},
      ev:['Aurelle','Aurelle Dewhorn','Aurelle, the Moon Harpist'],
      sk:[rlSk('Moonwell Mend',{tg:'a1',fx:[['heal',32],['cleanse'],['shield',10,1]]}),
-         rlSk('Dewfall Blessing',{cd:3,tg:'aA',fx:[['heal',18],['regen',2]]}),
+         rlSk('Dewfall Blessing',{cd:3,tg:'aA',fx:[['heal',18],['regen',2],['atkUp',2]]}),
          rlSk('Sanctuary Bloom',{cd:5,tg:'aA',fx:[['revive',35],['heal',12],['shield',15,2],['immune',1]]})]}},
   // Brenna, the lantern healer. LEGENDARY. No staff: a huge lantern on a pole, swung with both hands. Kindled Swing hits one enemy and the
   // light it knocks loose heals her side, Hearthlight Rally lights up everyone (heal, cleanse, DEF Up), and Second Dawn raises one fallen ally
