@@ -1,6 +1,6 @@
 /* The look, the sound and the controls of Treasure Claw. Where things lie, what they are worth and how fast the claw goes is decided in claw-rules.js; this draws it. Everything is made in code. */
-import {THREE,K,V,clamp,mix,ease,near,PI,TAU,J,any,seeded,FEET,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,moved,canvas,texture,matte,solid,shiny,wait,wave,myLook,classmate,arcade} from './grow-kit.js?v=202612260612';
-import {newGame,SHOP,DAYS,TOP,HOME,KIND} from './claw-rules.js?v=202612260612';
+import {THREE,K,V,clamp,mix,ease,near,PI,TAU,J,any,seeded,FEET,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,moved,canvas,texture,matte,solid,shiny,wait,wave,myLook,classmate,arcade} from './grow-kit.js?v=202612260618';
+import {newGame,SHOP,DAYS,TOP,HOME,KIND} from './claw-rules.js?v=202612260618';
 
 const tallNow=()=>innerWidth/innerHeight<.85,size=()=>tallNow()?[4.3,10.4]:[7,7.4];
 const A=await arcade({id:'claw3d',test:'CLAW',name:'Treasure Claw',intro:'There is treasure at the bottom of the school lake! Drop the claw at the right moment, pull up gold, and reach the goal of all four days.',go:'Cast off',dark:'8,48,84',sky:'#a9e2f7',fog:[60,140],light:['#ffffff','#7fb4d8',2.1,'#fff4da',1.9],shade:9,music:{speed:104,seed:41,calm:.34,chords:[[0,7,12,16],[5,12,17,21],[9,12,16,21],[7,11,14,19]]},

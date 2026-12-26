@@ -21,10 +21,10 @@
    Only models of the camps, villages and labyrinths are used, and a shovel made in code. Everything stands in the same place for every student.
    What is found is saved by the page around the world (rl3dFind in realm-ui.js), which also pays for it, once.
    ================================================================ */
-import {MARKS,SIZE} from './realm-pieces.js?v=202612260612';
-import {chimeSign} from './realm-mazegale.js?v=202612260612';
-import {fireBowl} from './realm-cold.js?v=202612260612';
-import {shovel} from './realm-dig.js?v=202612260612';
+import {MARKS,SIZE} from './realm-pieces.js?v=202612260618';
+import {chimeSign} from './realm-mazegale.js?v=202612260618';
+import {fireBowl} from './realm-cold.js?v=202612260618';
+import {shovel} from './realm-dig.js?v=202612260618';
 
 // where: x and z in metres. room: how far trees and rocks stay away. from: where on a road its footsteps begin, if not at the nearest point (k1: between two meadows of the roaming boss)
 export const SPOTS={'pz-g':{x:-91,z:166,room:5.6},'sc-g':{x:-57,z:84,room:2.7},'pz-e':{x:25,z:83,room:7},'sc-e':{x:106,z:170,room:3.6},
@@ -396,6 +396,8 @@ export function makeFinds(A){
       if(wind)me.jv=Math.max(me.jv,-FLOAT);if(at>=0&&!me.jy&&at!==S.at)stand1(S,at);
       if(at<0&&me.jy<.02){floor=null;wind=false;if(S){if(S.at>=0&&!S.gone&&++S.falls%3===1)A.say('Watch for the small sparkle. It shows where the next step is.',4200);S.at=-1}return fl}
       floor=to;if(at>=0&&!me.jy)stood=to;return to-y},
+    // is a spot under the invisible steps? Bookshelves, which never make room for anything, stay away from there
+    under:(x,z)=>Object.keys(CLIMBS).some(id=>Math.hypot(x-SPOTS[id].x,z-SPOTS[id].z)<SPOTS[id].room),
     get up(){return floor!==null},
     // how high classmates see the student: on the step they jumped off until they land on the next one (the jump itself is seen anyway), or where they are when they fall
     high(fl){return floor===null?fl:Math.min(stood,floor+me.jy)-heightAt(me.x,me.z)},
