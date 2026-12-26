@@ -19,7 +19,7 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {MeshoptDecoder} from './three-meshopt.js';
-import {sample,place} from './realm-moves.js?v=202612262221';
+import {sample,place} from './realm-moves.js?v=202612262314';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),soft=(a,b,v)=>ease(clamp((v-a)/(b-a),0,1));
 const RAR=['#e8e8ee','#4aa8ff','#b970ff','#ff8a1f'];
 const HEAD=.205,TIP=.2;   // how far up the handle the hammer's head sits. Longer, and the hands end so close to the chest at the blow that the arms come through the sleeves. TIP: how far the head leans forward on it, so the face comes down flatter
@@ -216,10 +216,12 @@ export function makeForge(A,K){
   function toss(){const from=V(me.x,me.g.position.y+TALL*.5,me.z),n=F.o.mats.length;for(let i=0;i<n*2;i++){const c=F.o.mats[i%n],raise=F.o.kind==='raise',q=new THREE.Mesh(F.o.tome?box(.1,.032,.13):raise?new THREE.OctahedronGeometry(.055):i%n===0?cyl(.03,.03,.13,7).rotateZ(1.57):new THREE.IcosahedronGeometry(.045,0),L(c,{flatShading:true,...(raise&&!F.o.tome?{emissive:c,emissiveIntensity:.5}:{})}));q.castShadow=true;q.visible=false;scene.add(q);
       drops.push({q,c,t:-.1-i*.11,a:from.clone().add(V((Math.random()-.5)*.3,0,(Math.random()-.5)*.3)),b:F.at.clone().add(V((Math.random()-.5)*.2,.05,(Math.random()-.5)*.1))})}}
   const beat=()=>{const n=Math.max(0,Math.ceil((F.s-GOOD[1]-WIND-DROP)/LOOP));return{n,t:F.s-(WIND+DROP+n*LOOP)}};
-  function press(){if(!F)return;if(F.st==='ask'){B.bench();return}if(F.st==='cool'){const t=F.t-DIP;if(F.shut===9||t>GOOD[1])return;F.shut=9;F.good=t>=GOOD[0];ring.className='on '+(F.good?'yes':'no');return}if(F.st==='tap'){tap();return}if(F.st!=='work')return;const b=beat();if(b.n>=F.need||F.shut===b.n||b.t<-LEAD)return;F.shut=b.n;const ok=b.t>=GOOD[0]&&b.t<=GOOD[1];if(ok)F.good=true;ring.className='on '+(ok?'yes':'no')}
-  function hit(){const g=F.good,o=F.o;F.good=false;if(A.sound)A.sound(o.sew&&(o.tome||o.kind!=='raise')?'sew':F.P.cast?'carve':'forge',g,F.hit);F.hit++;if(g)F.clean++;F.P.want=o.kind==='raise'&&!o.stone?1:F.way?(o.sew?2/3+F.hit*.06:F.P.cast?lerp(1/3,.5,F.hit/F.need):F.hit/F.need*(o.s===6?2/3:1/3)):F.hit/F.need;F.P.bump=1;const at=F.at.clone().add(V(0,.06,0));
+  function press(){if(!F)return;if(F.st==='ask'){B.bench();return}if(F.st==='cool'){const t=F.t-DIP;if(F.shut===9||t>GOOD[1])return;F.shut=9;F.good=t>=GOOD[0];ring.className='on '+(F.good?'yes':'no');return}if(F.st==='tap'){tap();return}if(F.st!=='work')return;const b=beat();if(b.n>=F.need||F.shut===b.n||b.t<-LEAD)return;F.shut=b.n;const ok=b.t>=GOOD[0]&&b.t<=GOOD[1];if(ok){if(F.hit>b.n)clean();else F.good=true}ring.className='on '+(ok?'yes':'no')}
+  function hit(){const g=F.good,o=F.o;F.good=false;if(A.sound)A.sound(o.sew&&(o.tome||o.kind!=='raise')?'sew':F.P.cast?'carve':'forge',g,F.hit);F.hit++;F.P.want=o.kind==='raise'&&!o.stone?1:F.way?(o.sew?2/3+F.hit*.06:F.P.cast?lerp(1/3,.5,F.hit/F.need):F.hit/F.need*(o.s===6?2/3:1/3)):F.hit/F.need;F.P.bump=1;const at=F.at.clone().add(V(0,.06,0));
     if(F.P.cast){F.P.bump=.25;spark(at,g?12:5,g?1.1:.7,glowOf(o.metal||'#ffe08a'))}else if(o.sew)spark(at,(g?14:7)+F.hit*4,g?1.3:.8,glowOf(o.c));else{spark(at,(g?30:14)+F.hit*6,g?2.6:1.7);F.P.heat=Math.max(F.P.heat,g?1:.85)}
-    if(g)K.float(at.clone().add(V(0,.35,0)),o.sew?'Neat stitch!':F.P.cast?'Fine detail!':'Clean hit!');if(o.kind==='raise')F.P.flash=1}
+    if(g)clean();if(o.kind==='raise')F.P.flash=1}
+  // a hit in time counts, also when the key came just after the ring had closed and the hammer was already down
+  function clean(){F.clean++;K.float(F.at.clone().add(V(0,.41,0)),F.o.sew?'Neat stitch!':F.P.cast?'Fine detail!':'Clean hit!')}
   // out of the fire: ok when it was let go at the right heat
   function hot(ok,say){if(ok){F.extra++;spark(F.at,22,2)}K.float(F.at.clone().add(V(0,.75,0)),ok?'Just right!':say);F.P.over=ok?0:F.P.over;F.free=false;if(A.sound&&ok&&!F.P.cast)A.sound('forge',1,0);go('bench',F.P.cast?'pour':'work')}
   // the next step in the same place

@@ -28,6 +28,9 @@ rlSummonView=function(s,p){return rlUI().see?rlSeeView():_rlSummonViewSee(s,p).r
 const _rlMenuOpenSee=rlMenuOpen;rlMenuOpen=function(id){if(!rlUI().b)rlUI().see=null;return _rlMenuOpenSee(id)};
 const _rlMenuKeySee=rlMenuKey;rlMenuKey=function(k){const R=rlUI();if(k==='Escape'&&(rlShowOn()||R.see&&R.v==='summon'&&!R.b)){REALM_ACTIONS[R.b?'rlbQuit':'rlSeeX']();return true}return _rlMenuKeySee(k)};
 
+// a mouse wheel slides the row of faces too
+addEventListener('wheel',e=>{const el=e.target.closest&&e.target.closest('.see-all');if(el&&!e.ctrlKey&&el.scrollWidth>el.clientWidth&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){el.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
+
 /* ---------- in the arena ---------- */
 const rlShowOn=()=>{const b=rlUI().b;return b&&b.ctx.show?b:null};
 // line: the skills to play, one after another
@@ -76,7 +79,7 @@ const _rlbSkillSee=REALM_ACTIONS.rlbSkill,_rlbQuitSee=REALM_ACTIONS.rlbQuit,_rlK
 rlKey=function(ev){const n=rlShowOn()&&!ev.repeat?'qwe'.indexOf(ev.key.toLowerCase()):-1;if(n>=0&&ev.key.length===1){REALM_ACTIONS.rlbSkill({v:n});return true}return _rlKeySee(ev)};
 Object.assign(REALM_ACTIONS,{
   rlSee(d){const R=rlUI(),old=document.querySelector('.see-all'),x=old?old.scrollLeft:0,y=(document.querySelector('.see')||{}).parentNode;R.see={id:d.v||rlFeatured(),st:R.see?R.see.st:1};const t=y?y.scrollTop:0;render();const el=document.querySelector('.see-all');
-    if(old)el.scrollLeft=x;const b=el.querySelector('[aria-pressed=true]');if(!old)el.scrollLeft=b.offsetLeft-el.clientWidth/2;if(y)document.querySelector('.see').parentNode.scrollTop=t;b.focus({preventScroll:true})},
+    if(old)el.scrollLeft=x;const b=el.querySelector('[aria-pressed=true]');if(!old)el.scrollLeft=b.offsetLeft-el.clientWidth/2;else if(b.offsetLeft<el.scrollLeft+50||b.offsetLeft+b.offsetWidth>el.scrollLeft+el.clientWidth-50)el.scrollLeft=b.offsetLeft-el.clientWidth/2;if(y)document.querySelector('.see').parentNode.scrollTop=t;b.focus({preventScroll:true})},
   rlSeeSt(d){rlUI().see.st=+d.v;render()},
   rlSeeX(){rlUI().see=null;render()},
   rlSeeGo(d){const{id,st}=rlUI().see;rlSfxOn();rlShow(id,st,d.v==null?[0,1,2].filter(i=>!RL_H[id].sk[i].pas):[+d.v])},
@@ -91,10 +94,12 @@ Object.assign(REALM_ACTIONS,{
 .see-sk{display:grid;grid-template-columns:46px 1fr 26px;gap:2px 10px;align-items:center;width:100%;padding:10px;text-align:left;color:#fff;font:inherit;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:12px}.see-sk:hover:not(:disabled),.see-sk:focus-visible{border-color:#ffd60a}
 .see-sk .rl-skic{grid-row:1}.see-sk b{font-size:17px;line-height:1.15}.see-sk small{grid-column:1/-1;font-size:14px;line-height:1.4;color:#d6d0e4;margin-top:4px}.see-sk em{font-style:normal;color:#ffe27a}.see-play svg{display:block;width:26px;fill:#ffd60a}
 .see .sm-hall{left:calc(50cqw - 175px);top:43%;height:max(108cqh,56cqw)}.see .sm-stage::after{content:'';position:absolute;inset:auto 0 0;height:26%;background:linear-gradient(transparent,rgba(11,9,24,.9) 45%);pointer-events:none}
-.see-all{position:absolute;z-index:1;left:0;right:350px;bottom:0;display:grid;grid-template-columns:repeat(14,minmax(0,56px));justify-content:center;gap:6px;padding:0 14px 18px}
+.see-all{position:absolute;z-index:1;left:0;right:350px;bottom:0;display:grid;grid-template-columns:repeat(16,minmax(0,56px));justify-content:center;gap:6px;padding:0 14px 18px}
 .see-all button{padding:0;border:0;background:none;border-radius:12px}.see-all .rl-pframe{display:block;width:100%;box-sizing:border-box}.see-all button[aria-pressed=true]{outline:3px solid #ffd23f;outline-offset:1px}.see-all button:focus-visible{outline:3px solid #fff}
 .rlb.show .rlb-order{display:none}.rlb.show .rlb-who{max-width:330px;flex:1 1 300px}.rlb.show .rlb-hint span{font-size:14px;line-height:1.35;color:#e8e4f0}.rlb.show .rlb-skills{flex:2 1 400px}
 @media(max-width:700px) and (min-height:501px){.rlb.show :is(.rlb-who,.rlb-skills){flex:none;max-width:none}.rlb.show .rlb-who{min-height:54px}}
-@media(max-width:820px),(max-height:500px){.see-all{right:0;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:56px;justify-content:start;overflow-x:auto;padding:4px 10px 10px}.see .sm-stage::after{height:46%}.see .sm-name{bottom:72px;z-index:1;background:none}.see .sm-name .see-st{margin:4px 0 0}}
+/* no room for rows of faces under the champion: one row that slides sideways */
+@media(max-width:820px),(max-height:800px){.see-all{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:56px;justify-content:start;overflow-x:auto;padding:4px 10px 10px}}
+@media(max-width:820px),(max-height:500px){.see-all{right:0}.see .sm-stage::after{height:46%}.see .sm-name{bottom:72px;z-index:1;background:none}.see .sm-name .see-st{margin:4px 0 0}}
 @media(max-width:820px) and (min-height:501px){.see .sm-stage{flex-basis:430px}.see .sm-hall{left:50%;top:31%;height:max(100cqh,42cqw)}.see .sm-side{top:auto;bottom:auto}.see-sks{overflow:visible}}
 @media(max-height:500px){.see .sm-hall{left:calc(50cqw - 150px);top:39%;height:max(112cqh,56cqw)}.see .sm-name{left:12px;right:auto;top:10px;bottom:auto;width:130px;padding:0;display:block;text-align:left}.see .sm-name h3{font-size:21px;line-height:1.1}.see .sm-name p{display:none}.see-all{right:300px;grid-auto-columns:46px}.see .sm-side{top:8px;bottom:8px;max-height:none}}`;document.head.appendChild(e)})();

@@ -6,7 +6,7 @@
    the meal out, and the site says what it does (B.served).
    It has the same shape as the crafting scene in realm-forge.js.
    ============================================================ */
-import {makeFire} from './realm-fire.js?v=202612262221';
+import {makeFire} from './realm-fire.js?v=202612262314';
 import * as THREE from './three.module.min.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),soft=(a,b,v)=>ease(clamp((v-a)/(b-a),0,1));
 const FIRST=1.1,LOOP=1.5,GOOD=[-.26,.14],LEAD=.85,LAY=1.35,LIFT=1.5,NEED=3;   // one stir is one turn around the pot
@@ -68,8 +68,10 @@ export function makeCook(A,K){
   function toss(){const from=V(me.x,me.g.position.y+TALL*.5,me.z),C=F.o.mats;for(let i=0;i<9;i++){const c=C[i%4===3?1%C.length:0],stick=i%4===3&&C.length>1,q=new THREE.Mesh(stick?cyl(.022,.022,.2,6).rotateZ(1.57):new THREE.SphereGeometry(.036,9,7),L(c));q.castShadow=true;q.visible=false;scene.add(q);const a=Math.random()*6.3;
       drops.push({q,c,stick,t:-.12-i*.1,a:from.clone().add(V((Math.random()-.5)*.25,0,(Math.random()-.5)*.25)),b:stick?F.at.clone().add(V(Math.sin(a)*.2,-.55,Math.cos(a)*.2)):F.at.clone().add(V(Math.sin(a)*.09,0,Math.cos(a)*.09))})}}
   const beat=()=>{const n=Math.max(0,Math.ceil((F.s-GOOD[1]-FIRST)/LOOP));return{n,t:F.s-(FIRST+n*LOOP)}};
-  function press(){if(!F)return;if(F.st==='ask'){B.cook();return}if(F.st!=='work')return;const b=beat();if(b.n>=NEED||F.shut===b.n||b.t<-LEAD)return;F.shut=b.n;const ok=b.t>=GOOD[0]&&b.t<=GOOD[1];if(ok)F.good=true;ring.className='on '+(ok?'yes':'no')}
-  function hit(){const g=F.good;F.good=false;F.hit++;if(g)F.clean++;chips(F.at.clone().add(V(0,.03,0)),F.o.c,g?10:4,g?1.5:.9,.035);puff(F.at,g?5:2);if(g)K.float(F.at.clone().add(V(0,.45,0)),'Good stir!')}
+  function press(){if(!F)return;if(F.st==='ask'){B.cook();return}if(F.st!=='work')return;const b=beat();if(b.n>=NEED||F.shut===b.n||b.t<-LEAD)return;F.shut=b.n;const ok=b.t>=GOOD[0]&&b.t<=GOOD[1];if(ok){if(F.hit>b.n)clean();else F.good=true}ring.className='on '+(ok?'yes':'no')}
+  function hit(){const g=F.good;F.good=false;F.hit++;chips(F.at.clone().add(V(0,.03,0)),F.o.c,g?10:4,g?1.5:.9,.035);puff(F.at,g?5:2);if(g)clean()}
+  // a stir in time counts, also when the key came just after the ring had closed and the stir was already over
+  function clean(){F.clean++;K.float(F.at.clone().add(V(0,.45,0)),'Good stir!')}
   function asked(){F.st='ask';F.t=0;F.mix=1;ring.className='';B.cooked(F.o.resume?null:F.clean)}
   // n: how many meals came out
   function finish(n){if(!F||F.st==='lift'||F.st==='show')return;if(F.st==='go'){me.x=F.spot.x;me.z=F.spot.z}F.mix=1;F.st='lift';F.t=0;for(let i=0;i<Math.max(1,Math.min(2,n));i++){const d=DISH[F.o.meal](F.o.c);d.scale.setScalar(.01);scene.add(d);F.dish.push(d)}puff(F.at,9,'#fff1d8',.45)}

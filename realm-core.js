@@ -525,8 +525,10 @@ function rlApplyFx(B,src,tgt,f,power,ev,isEnemy){
 }
 function rlResist(src,tgt){return Math.random()*100<rlClamp(tgt.stats.res-src.stats.acc,15,90)}
 function rlUsable(u,i){const s=u.sk[i];if(!s||s.pas)return false;if(i>0&&(rlHas(u,'seal')||u.miss))return false;return u.cds[i]<=0}
+// the veil hides a fighter only while a teammate is still in sight. Without this rule nobody could be hit when the last one standing is veiled, and the student was stuck with no target to tap
+const rlVeiled=(B,x)=>rlHas(x,'veil')&&B.side[x.side].some(y=>y.alive&&!rlHas(y,'veil'));
 function rlTargets(B,u,s,tid){
-  const foes=B.side[1-u.side].filter(x=>x.alive&&!rlHas(x,'veil')),mine=B.side[u.side].filter(x=>x.alive); // Veiled units can't be targeted at all
+  const foes=B.side[1-u.side].filter(x=>x.alive&&!rlVeiled(B,x)),mine=B.side[u.side].filter(x=>x.alive);
   if(s.tg==='e1'&&!s.bounce){const tn=u.fx.find(f=>f.k==='taunt'),T=tn&&foes.find(x=>x.uid===tn.src);if(T)return[T]}
   if(s.bounce&&foes.length)return Array.from({length:s.bounce},()=>foes[Math.floor(Math.random()*foes.length)]); // Ricochet: random enemy per hit
   if(s.tg==='eA')return foes;if(s.tg==='aA')return s.fx.some(f=>f[0]==='revive')?B.side[u.side]:mine;if(s.tg==='self')return[u];
@@ -626,7 +628,7 @@ function rlCheck(B,ev){
 }
 /* simple tactical AI, used for enemies, arena defense and auto-battle */
 function rlAI(B,u){
-  const mine=B.side[u.side].filter(x=>x.alive),foes=B.side[1-u.side].filter(x=>x.alive&&!rlHas(x,'veil')),dead=B.side[u.side].some(x=>!x.alive&&!x.revived);
+  const mine=B.side[u.side].filter(x=>x.alive),foes=B.side[1-u.side].filter(x=>x.alive&&!rlVeiled(B,x)),dead=B.side[u.side].some(x=>!x.alive&&!x.revived);
   // against someone who dodges, skills for every enemy come first
   const L=[2,1,0];if(foes.length&&foes.every(x=>x.dodge))L.sort((a,b)=>(u.sk[a]&&u.sk[a].tg==='e1')-(u.sk[b]&&u.sk[b].tg==='e1'));
   for(const i of L){if(!rlUsable(u,i))continue;const s=u.sk[i];

@@ -11,7 +11,7 @@ const LIVE_CFG={
   // Google accounts allowed into the teacher panel (must match the list in firestore.rules)
   teachers:['aarguijo2@orcutt-schools.net'],
 };
-const LIVE={taken:new Set(),rr:{},drift:{},healed:new Set(),undo:{},gap:false,again:0,
+const LIVE={taken:new Set(),rr:{},zero:new Set(),drift:{},healed:new Set(),undo:{},gap:false,again:0,
   on:false,role:null,uid:null,email:'',name:'',sess:null,owner:null,err:'',
   base:{},remote:{},hashes:{},unsub:[],ready:false,onChange:null,
 };
@@ -27,8 +27,8 @@ const L_COLL=['classes','students','pins','bosses','arena','log','codes','logins
 const L_INC={students:['coins','points','xp','gemBank'],arena:['r','w','l']};
 // Table points and behavior buttons are lists, and a list is written whole. So two windows changing one at the same moment don't undo each other,
 // this window's change is made to what the database has then. adds: [field, before, after]. Like any other write, it waits for the connection.
-// Table points add up. All of them at 0 is a reset, and stays 0 when two devices do it
-const lSumList=(now,a,b)=>Array.isArray(now)&&now.length===b.length&&b.some(v=>v)?b.map((v,i)=>now[i]+v-a[i]):b;
+// Table points add up. After a reset (before is null) they are written as they are, and stay 0 when two devices do it
+const lSumList=(now,a,b)=>a&&Array.isArray(now)&&now.length===b.length?b.map((v,i)=>now[i]+v-a[i]):b;
 // Things with an id: only those this window added, removed or changed are touched
 function lIdList(now,a,b){
   if(!Array.isArray(now))return b;const by=l=>new Map(l.map(x=>[x.id,x])),A=by(a),B=by(b),N=by(now);
@@ -90,7 +90,7 @@ function lProject(st){
   return out;
 }
 // Linked classes meet in the Realm arena. A student can't read another class's students, so an arena
-// record carries its name (n) and island (isle). The teacher's page keeps both right after a rename or a new link.
+// record carries its name (n) and island (isle), and the student's best arcade scores (arc, see arcShare in index.html). The teacher's page keeps both right after a rename or a new link.
 function lArenaTag(st,s,a){if(!a.isle)return{};const c=(st.classes||[]).find(c=>c.id===s.classId);return{isle:c&&c.isle||s.classId,n:s.name}}
 // The school-wide chess ladder. Students can only read their own class, so the
 // teacher's page keeps a short public list of the best players in its config.
@@ -224,7 +224,7 @@ async function lFlush(st){
   for(const id in LIVE.undo){const u=LIVE.undo[id],s=st.students.find(x=>x.id===u.sid);if(!u.saved||LIVE.base['log/'+id])continue;
     delete LIVE.undo[id];if(s){for(const k in u.d)s[k]=(s[k]||0)-u.d[k];twice.push('students/'+u.sid)}}
   const cur=lProject(st),FV=firebase.firestore.FieldValue,FP=firebase.firestore.FieldPath;
-  const jobs=[];
+  const jobs=[],zero=LIVE.zero;LIVE.zero=new Set();   // zero: whose table points were reset here (tReset)
   const paths=new Set([...Object.keys(cur),...Object.keys(LIVE.base)]),teacher=LIVE.role==='teacher';
   // An award taken back leaves the log in one step with its points. If another device took it back first, the entry is gone and the step is refused.
   const back={};
@@ -243,7 +243,7 @@ async function lFlush(st){
       const a=o[k],b=n[k];if(lSame(a,b))continue;
       if(!(k in n)){args.push(new FP(k),FV.delete());continue}
       if(inc.includes(k)&&typeof a==='number'&&typeof b==='number'){const by=b-a-(undone[k]||0);if(by)args.push(new FP(k),FV.increment(by));continue}
-      if(coll==='classes'&&k==='tpts'&&Array.isArray(b)){add.push([[k],from0(a,b),b]);continue}
+      if(coll==='classes'&&k==='tpts'&&Array.isArray(b)){add.push([[k],zero.has(p.slice(8))?null:from0(a,b),b]);continue}
       if(coll==='configs'&&k==='behaviors'&&Array.isArray(a)&&Array.isArray(b)&&b.length){add.push([[k],a,b]);continue}
       // things bought on two devices at the same moment: each adds its own to the list
       if(coll==='students'&&k==='owned'&&Array.isArray(a)&&Array.isArray(b)&&a.every(x=>b.includes(x))){args.push(new FP(k),FV.arrayUnion(...b.filter(x=>!a.includes(x))));continue}
@@ -252,7 +252,7 @@ async function lFlush(st){
         // one group of settings, or one thing in the shop: only what changed in it, so its price can change here and its sale there
         // (homeroom keeps its table points in the settings)
         if(coll==='configs'&&isMap(b[sk])&&(isMap(a[sk])||Array.isArray(b[sk].tpts))){const h=a[sk]||{},m=b[sk];
-          for(const x of new Set([...Object.keys(h),...Object.keys(m)])){if(lSame(h[x],m[x]))continue;if(x==='tpts'&&Array.isArray(m[x]))add.push([[k,sk,x],from0(h[x],m[x]),m[x]]);else args.push(new FP(k,sk,x),x in m?m[x]:FV.delete())}continue}
+          for(const x of new Set([...Object.keys(h),...Object.keys(m)])){if(lSame(h[x],m[x]))continue;if(x==='tpts'&&Array.isArray(m[x]))add.push([[k,sk,x],zero.has('hr')?null:from0(h[x],m[x]),m[x]]);else args.push(new FP(k,sk,x),x in m?m[x]:FV.delete())}continue}
         args.push(new FP(k,sk),sk in b?b[sk]:FV.delete())}continue}
       args.push(new FP(k),b);
     }
@@ -303,7 +303,7 @@ function lListenDoc(path){
     LIVE.unsub.push(un);
   });
 }
-function lStop(){LIVE.unsub.forEach(u=>{try{u()}catch(e){}});LIVE.unsub=[];clearTimeout(LIVE.heal);clearTimeout(LIVE.again);LIVE.again=0;LIVE.gap=false;LIVE.drift={};LIVE.undo={};LIVE.base={};LIVE.remote={};LIVE.ready=false}
+function lStop(){LIVE.unsub.forEach(u=>{try{u()}catch(e){}});LIVE.unsub=[];clearTimeout(LIVE.heal);clearTimeout(LIVE.again);LIVE.again=0;LIVE.gap=false;LIVE.zero=new Set();LIVE.drift={};LIVE.undo={};LIVE.base={};LIVE.remote={};LIVE.ready=false}
 
 async function lStartTeacher(user){
   lStop();LIVE.role='teacher';LIVE.uid=user.uid;LIVE.owner=user.uid;LIVE.email=user.email||'';LIVE.name=user.displayName||'';

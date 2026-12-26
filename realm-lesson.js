@@ -44,7 +44,7 @@ function rlCraftStep(p){const q=rlCraftQ(p),g=q.g,left=['chop','mine','pick'].fi
   if(!q.cook){const M=RL_MEAL.g,x=M.need.find(x=>rlMatHave(p,x.k)<x.n);
     return x?{k:'food',go:RL_MAT[x.k].t==='wood'?'chop':'pick',d:`${RL_MAT[x.k].t==='wood'?'Chop a tree for firewood':'Pick bushes for berries'}: you have ${rlMatHave(p,x.k)} of ${x.n}.`}:{k:'cook',go:'fire',d:'Cook a berry pie in Orcutt Village’s bakery.'}}
   return{k:'eat',go:'fire',d:`Eat a berry pie before your next fight. ${rlByHand()?'Open Inventory in the menu, then':'Press I and open'} Meals.`}}
-function rlCraftGo(p){const st=rlSt(p);st.side.craft={s:1,g:{}};st.follow='craft';rlSave(ui.sId);rl3dPush()}
+function rlCraftGo(p){const st=rlSt(p);st.side.craft={s:1,g:{}};st.follow='craft';rlQuestOn(p,'craft');rlSave(ui.sId);rl3dPush()}
 // called after anything that could finish a step
 function rlTeach(p){const q=rlCraftQ(p);if(!q)return;const was=JSON.stringify(q);
   // a piece that was sold or broken down again counts as learned, so the quest can't get stuck
@@ -63,7 +63,7 @@ function rlEdgeStep(p){const u=rlEdgeQ(p).u||0,g=rlEdgePiece(p);
   const c=rlUpCost(g);if(p.gold<c)return{d:`Fight monsters for your next upgrade: Gold ${rlNum(p.gold)}/${rlNum(c)}`,go:'fight:'+rlMatLand(p,'coins')};
   return{look:true,d:u?`Upgrade gear until it works ${RL_EDGEUPS} times: ${u}/${RL_EDGEUPS}.`:`Open Champions${rlByHand()?' in the menu':' (C)'}, pick a champion and tap a piece of gear they wear. Then press Upgrade.`}}
 const _rlUpgradeL=rlUpgrade;rlUpgrade=function(p,g,safe){const r=_rlUpgradeL(p,g,safe),q=rlEdgeQ(p);if(q&&/ok|fail|down/.test(r)){q.i=g.i;if(r==='ok')q.u=(q.u||0)+1}return r};
-function rlEdgeGo(p){const st=rlSt(p);st.side.edge={s:1};st.follow='edge';rlScene('edgehow');rlSave(ui.sId);rlTeachShow()}
+function rlEdgeGo(p){const st=rlSt(p);st.side.edge={s:1};st.follow='edge';rlQuestOn(p,'edge');rlScene('edgehow');rlSave(ui.sId);rlTeachShow()}
 // looked at when the student is back in the world, so Bram never talks over an upgrade
 function rlEdgeCheck(p){const q=p&&rlEdgeQ(p),u=q&&q.u||0;if(!u||u<RL_EDGEUPS&&q.a)return;q.a=1;
   if(u<RL_EDGEUPS)rlScene('edgeone');else{q.done=1;rlScene('edgedone');rlSidePay(p,'edge')}
@@ -141,7 +141,27 @@ Object.assign(REALM_ACTIONS,{rlFollow(d){const p=P_(),st=rlSt(p);if(d.v&&RL_SIDE
 const RL_TELLS={marta:'flame','free-farmer':'fold',hazel:'fold'};
 const _rlTouchL=rlTouch;rlTouch=function(id){const p=P_(),st=rlSt(p),run=k=>!!(st.side[k]||{}).s&&!st.side[k].done,on=Object.keys(RL_SIDE).filter(run),M=rlMainNow(st),t=RL_TELLS[id],told=t&&rlSideOpen(p,t)&&!(M&&M.talk===id),
     r=_rlTouchL(id),k=Object.keys(RL_SIDE).find(k=>run(k)&&!on.includes(k))||(r.ok&&told&&!run(t)&&rlSideOpen(p,t)?t:'');
-  if(k&&st.follow!==k){st.follow=k;rlSave(ui.sId);rl3dPush()}return r};
+  if(k){const f=st.follow;st.follow=k;if(rlQuestOn(p,k)||f!==k){rlSave(ui.sId);rl3dPush()}}return r};
+/* ---------- "The Last Passenger started!" (Albert, Dec 26, 2026) ----------
+   A side quest a student accepts says so once, with a sound, as soon as the talk is over, and stands under Active quests in the quest log.
+   st.side[k].on: it was accepted. Quests that somebody only tells about (RL_TELLS, Bram's footprints) have no s yet, so s alone can't say it */
+const RLSTART={q:[],el:null,t:0},rlQuestHas=(st,k)=>{const D=st.side[k]||{};return!D.done&&!!(D.s||D.on)};
+function rlQuestOn(p,k){const st=rlSt(p),D=st.side[k]||(st.side[k]={});if(D.on||D.done)return false;D.on=1;RLSTART.q.push(k);if(!RLSTART.t)RLSTART.t=setInterval(rlQuestSay,250);return true}
+function rlQuestSay(){if(!RLSTART.q.length){clearInterval(RLSTART.t);RLSTART.t=0;return}
+  if(!rlSceneOk()){if(ui.mode!=='student'||ui.sTab!=='realm')RLSTART.q=[];return}
+  if(RLSC.on||RLSC.q.length||rlSceneCovered()||rlUI().modal||rlMenuOn()||RLSTART.el)return;
+  const k=RLSTART.q.shift(),Q=RL_SIDE[k],W=rlSideNow(P_(),k),el=RLSTART.el=document.createElement('div');el.className='rl-qstart';el.setAttribute('role','status');
+  el.innerHTML=`${rlQuestPic({at:W.at,d:W.d,all:Q.d})}<div><b>${esc(Q.n)} started!</b><span>You can find it in your quest log.</span></div>`;document.body.append(el);
+  if(window.rlPressTap)rlPressTap('quest');setTimeout(()=>{el.classList.add('off');setTimeout(()=>{el.remove();RLSTART.el=null},300)},4200)}
+document.head.insertAdjacentHTML('beforeend',`<style>
+.rl-qstart{position:fixed;z-index:2147480500;top:max(76px,env(safe-area-inset-top));left:50%;translate:-50% 0;pointer-events:none;box-sizing:border-box;width:max-content;max-width:min(460px,calc(100vw - 24px));display:flex;align-items:center;gap:12px;padding:10px 18px 10px 10px;border-radius:16px;background:#1b1626;border:2px solid #ffd23f;box-shadow:0 12px 34px rgba(0,0,0,.5);color:#fff;animation:rlQst .35s ease-out}
+.rl-qstart .rl-qpic{flex:none}.rl-qstart b{display:block;font-size:19px;line-height:1.2;color:#ffe27a}.rl-qstart span{display:block;margin-top:3px;font-size:14px;color:#dcd9e8}
+.rl-qstart.off{opacity:0;transition:opacity .28s}@keyframes rlQst{from{opacity:0;transform:translateY(-22px) scale(.94)}}
+@media(max-width:600px){.rl-qstart{top:192px;width:calc(100vw - 24px)}.rl-qstart b{font-size:17px}}
+@media(max-height:480px){.rl-qstart{top:58px;padding:6px 14px 6px 6px}.rl-qstart .rl-qpic{zoom:.7}.rl-qstart b{font-size:16px}.rl-qstart span{font-size:13px}}
+@media(prefers-reduced-motion:reduce){.rl-qstart{animation:none}}
+.rl-qfol{align-self:center;padding:3px 10px;border-radius:20px;background:rgba(255,210,63,.16);color:#ffe27a;font-size:13px;font-weight:700}
+</style>`);
 const _rlTutGoL=REALM_ACTIONS.rlTutGo;REALM_ACTIONS.rlTutGo=function(d){if(rlNext(P_()).side&&rlUI().v!=='map'){rlMenuClose();return}_rlTutGoL(d)};
 
 /* ---------- Bram, and the bridge to the 3D world ---------- */
@@ -153,7 +173,7 @@ RL_TOUCH.bram=(p,st)=>{if(rlEdgeQ(p)){rlEdgeCheck(p);if(!RLSC.q.length)rlSays(p,
   else if(rlCraftQ(p))rlSays(p,'bram','miller');
   else if(rlSideOpen(p,'edge'))rlEdgeAsk(p);
   else if(rlSideOpen(p,'craft'))rlShopAsk(p);
-  else if(rlSideOpen(p,'miller')&&st.follow!=='miller'&&!(st.side.miller||{}).s)rlScene('tools',{end:()=>{st.follow='miller';rlSave(ui.sId);rl3dPush()}});
+  else if(rlSideOpen(p,'miller')&&st.follow!=='miller'&&!(st.side.miller||{}).s)rlScene('tools',{end:()=>{st.follow='miller';rlQuestOn(p,'miller');rlSave(ui.sId);rl3dPush()}});
   else rlSays(p,'bram','miller');
   rlSceneShow();return{ok:true}};
 // the cellar gives the tools, and Bram goes straight on to what they are for

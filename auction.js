@@ -99,7 +99,7 @@ const AUC_ACTIONS={
     aucDo(()=>aucPut({id:uid(),title:n.title,pic:n.pic,photo:n.photo||null,classes:n.classes,min:n.min,t:Date.now(),st:'open',top:0,n:0}),'Auction started',()=>{ui.aucNew=null});
   },
   aucShow(d){ui.aucShow=ui.aucShow===d.v?null:d.v;render()},
-  aucDrop(d){const[id,sid]=d.v.split(':');aucDo(()=>aucRemove(id,sid),'Bid removed')},
+  aucDrop(d){const[id,sid]=d.v.split(':');let r;aucDo(async()=>{r=await aucRemove(id,sid)},()=>'Bid removed'+aucGone(r))},
   aucClose(d){
     const a=aucGet(d.v);if(!a)return;const w=aucBids(a).find(([sid,amt])=>S(sid).points>=amt);
     confirmBox(`Close ${a.title}?`,w?`${w[1]} points are taken from the winner, and their name is shown to the class.`:'There is no winner, so this auction is removed.','Close auction',()=>{
@@ -109,7 +109,7 @@ const AUC_ACTIONS={
   // one that closed because its class was deleted opens again for the classes there are now
   aucReopen(d){const a=aucGet(d.v);if(!a||!a.end)return;const g=a.end.g,here=a.classes.filter(C),classes=here.length?here:state.classes.map(c=>c.id);
     if(!classes.length)return toast('Add a class first');
-    aucDo(async()=>{await aucAgain(a.id,classes);if(g)undoGroup(g)},'Auction open again')},
+    let r;aucDo(async()=>{r=await aucAgain(a.id,classes);if(g)undoGroup(g)},()=>'Auction open again'+aucGone(r))},
 };
 const AUC_CHANGE={
   aucMin(el){el.value=Math.max(1,parseInt(el.value,10)||1)},
@@ -167,12 +167,22 @@ async function aucPlace(id,s,v){
 }
 // the teacher's page read the bidders before a newer bid came in
 const aucFresh=(a,seen)=>{if(a.top!==seen)throw aucErr('low')};
+// Somebody else leads after a bid went away: the highest bidder whose points aren't already in another auction they lead.
+// Higher bids that can't be paid go too, or one student's points would be promised twice. Gives back whose
+function aucNextTop(a,B,id,pts){
+  const gone=[],left=Object.keys(B).filter(i=>B[i].amt[id]).sort((x,y)=>B[y].amt[id]-B[x].amt[id]);
+  const free=i=>pts(i)-aucAll().filter(x=>x.id!==id&&aucLeads(x,i)).reduce((n,x)=>n+x.top,0);
+  while(left[0]&&free(left[0])<B[left[0]].amt[id]){const i=left.shift();gone.push(i);delete B[i].amt[id];aucHold(B[i],id,0)}
+  a.n=left.length;a.top=left[0]?B[left[0]].amt[id]:0;
+  if(left[0]&&B[left[0]].held[id]!==a.top)aucHold(B[left[0]],id,a.top);
+  return{gone};
+}
+const aucGone=r=>r&&r.gone&&r.gone.length?`. ${r.gone.map(i=>S(i)?S(i).name:'').filter(Boolean).join(' and ')} no longer had the points for their bid, so it was removed too`:'';
 // the teacher takes one bid away; the next highest leads again
-const aucRemove=(id,sid,seen=aucGet(id).top)=>aucTx(id,[...new Set([sid,...aucBids(aucGet(id)).map(x=>x[0])])],(a,B)=>{
+const aucRemove=(id,sid,seen=aucGet(id).top)=>aucTx(id,[...new Set([sid,...aucBids(aucGet(id)).map(x=>x[0])])],(a,B,pts)=>{
   aucFresh(a,seen);
   const m=B[sid];if(!m||!m.amt[id])return;delete m.amt[id];aucHold(m,id,0);
-  const left=Object.keys(B).filter(i=>B[i].amt[id]).sort((x,y)=>B[y].amt[id]-B[x].amt[id]);a.n=left.length;a.top=left[0]?B[left[0]].amt[id]:0;
-  if(left[0]&&B[left[0]].held[id]!==a.top)aucHold(B[left[0]],id,a.top);
+  return aucNextTop(a,B,id,pts);
 });
 // the highest bidder who still has the points wins and pays. With nobody, the auction is removed.
 async function aucFinish(id){
@@ -188,10 +198,9 @@ async function aucFinish(id){
 async function aucPut(a){if(aucLive())await LIVE.db.doc('auctions/'+a.id).set({...aucDoc(a),owner:LIVE.owner});else{aucAll().push(a);save()}}
 const aucEdit=(id,o)=>aucTx(id,[],a=>{Object.assign(a,o)});
 // open again with the bids that are still there: the winner may have been removed from the class since
-const aucAgain=(id,classes)=>aucTx(id,aucBids(aucGet(id)).map(x=>x[0]),(a,B)=>{
-  const left=Object.keys(B).filter(i=>B[i].amt[id]).sort((x,y)=>B[y].amt[id]-B[x].amt[id]);
-  Object.assign(a,{st:'open',end:null,given:false,classes,n:left.length,top:left[0]?B[left[0]].amt[id]:0});
-  if(left[0]&&B[left[0]].held[id]!==a.top)aucHold(B[left[0]],id,a.top);
+const aucAgain=(id,classes)=>aucTx(id,aucBids(aucGet(id)).map(x=>x[0]),(a,B,pts)=>{
+  const was=a.end||{};Object.assign(a,{st:'open',end:null,given:false,classes});
+  return aucNextTop(a,B,id,i=>pts(i)+(i===was.sid?was.amt:0));   // the winner gets those points back right after this
 });
 async function aucDo(fn,msg,then){
   if(AUC.busy)return;AUC.busy=true;
