@@ -6,7 +6,7 @@
    The copies are made beside the page (realm-thin.js). Until they are ready, and where that does not work, everything is drawn as before.
    Call it once the student wears the whole look (after set). A later set() needs a new one. */
 import * as THREE from './three.module.min.js';
-import {copies} from './realm-light.js?v=202612262241';
+import {copies} from './realm-light.js?v=202612262252';
 const SHADE=[[7000,.003]],FAR=[[0,.0022]];
 // the shapes that only the shadow sees: three.js notes what is in the picture before it comes to the shadows, so what shows in between is seen by them alone
 export function shadowShapes(renderer){const S=renderer.shadowMap,draw=S.render,L=new Set();S.render=function(...a){for(const m of L)m.visible=true;try{draw.apply(this,a)}finally{for(const m of L)m.visible=false}};return L}

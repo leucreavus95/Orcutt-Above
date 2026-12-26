@@ -7,7 +7,7 @@
    here; the rules and the saves are in realm-mere.js, the dark itself
    in realm-dark.js.
    ================================================================ */
-import {darkOf,hushModel} from './realm-dark.js?v=202612262241';
+import {darkOf,hushModel} from './realm-dark.js?v=202612262252';
 const T=2,N=8;
 const LOOKAT=[.3,2.6];   // on an upright phone the camera looks this far right of and below the middle of the big page, so that the buttons and the message lie beside it
 const LAY={in:[0,0,'soft',4.3,3.5,5],hush:[0,19,'hall'],guard:[0,39,'six',4.4],ink:[-21,39,'page'],chest:[-21,19,'round',3.6,3.6],red:[21,0,'round',4.3,3.9],fire:[42,-1,'clover'],
