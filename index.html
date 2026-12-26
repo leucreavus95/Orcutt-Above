@@ -1380,6 +1380,15 @@ function claimBosses(s){let got=0;state.bosses.forEach(b=>{if(b.classId!==s.clas
 
 /* ============================================================ RENDER */
 const $app=()=>document.getElementById('app');
+// Where a student's page stands: another page opens at its top, and the way back from a game or the videos leads to the same place in the list
+const PLACE={k:'',list:0};
+function pagePlace(at){
+  if(ui.mode!=='student'){PLACE.k='';return}
+  const sub=ui.sTab!=='play'?'':ui.duel?'duel '+ui.duel.phase:ui.rumble?'rumble '+ui.rumble.phase:ui.chess?'chess '+ui.chess.phase:ui.arc?'arc '+ui.arc.phase:ui.vids?'vids':'',k=[ui.sId,ui.sTab,sub].join('|'),was=PLACE.k,list=ui.sId+'|play|';
+  if(k===was)return;
+  if(was===list&&sub)PLACE.list=at;
+  PLACE.k=k;scrollTo({top:k===list&&was.startsWith(list)?PLACE.list:0,behavior:'instant'});
+}
 function render(){
   if(store.kind==='live')return liveRender();
   const stu=ui.mode==='student';
@@ -1388,7 +1397,7 @@ function render(){
     <div id="status" class="${statusCls()}">${statusText()}</div></header>
     <div class="proto">Prototype: both sides are open here so you can test them. A live version puts the teacher side behind your own login.</div>`;
   h+=stu?renderStudent():renderTeacher();
-  $app().innerHTML=h;renderModal();arcMount();if(RLUP.on)rlMount();rbSync();tFit();annSync();
+  const at=scrollY;$app().innerHTML=h;pagePlace(at);renderModal();arcMount();if(RLUP.on)rlMount();rbSync();tFit();annSync();
 }
 
 /* ---------- the small version number under the name ----------
@@ -3163,7 +3172,7 @@ const A={
   arcSec(d){ui.arcSec=d.v;render()},
   arcInfo(d){ui.modal={type:'arcinfo',id:d.v};renderModal()},
   arcPlay(d){const s=S(ui.sId),a=state.settings.arcade,gm=ARCADE.find(x=>x.id===d.v);if(!s||!gm||a.off[gm.id]||s.coins<payCost(gm.id)||arcLeft(s)<=0||gm.frame&&netGone())return;
-    arcStop();const paid=payCost(gm.id);s.coins-=paid;arcCount(s);s.arc=s.arc||{};const r=s.arc[gm.id]=s.arc[gm.id]||{best:0,plays:0};if(r.save)delete r.save;r.plays++;save();ui.arc={id:gm.id,phase:'play',m:d.m,paid};render()},
+    arcStop();const paid=payCost(gm.id);s.coins-=paid;arcCount(s);s.arc=s.arc||{};const r=s.arc[gm.id]=s.arc[gm.id]||{best:0,plays:0};if(r.save)delete r.save;const sec=document.querySelector('.arc-secs [aria-pressed=true]');if(sec)ui.arcSec=sec.dataset.v;r.plays++;save();ui.arc={id:gm.id,phase:'play',m:d.m,paid};render()},
   arcQuit(){arcStop();ui.arc=null;render()},
 };
 // once the Realm's code is there (realm-load.js), its buttons work like all the others
@@ -3311,7 +3320,7 @@ function liveRender(){
   if(teacher&&typeof tpSync==='function'){TP.onChange=tpChanged;tpSync(state.classes.map(c=>c.id))}
   if(teacher&&!stu&&L.first&&!state.classes.length)h+=`<div class="proto">Welcome! Go to Setup to add your first class and your students. Each student gets a username and PIN to sign in with your class code.</div>`;
   h+=stu?renderStudent():renderTeacher();
-  $app().innerHTML=h;renderModal();arcMount();if(RLUP.on)rlMount();rbSync();tFit();
+  const at=scrollY;$app().innerHTML=h;pagePlace(at);renderModal();arcMount();if(RLUP.on)rlMount();rbSync();tFit();
   if(!teacher){duelSetBusy(duelIsBusy());duelAt(ui.sTab)}
   annSync();
 }

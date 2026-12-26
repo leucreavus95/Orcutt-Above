@@ -173,10 +173,13 @@ async function rlBugSend(say,pic,info){const s=S(ui.sId),t=Date.now(),day=Math.f
   return'You sent a lot of reports today. Tell your teacher about this one.'}
 
 /* ---------- the teacher's list ---------- */
-async function rlBugLoad(){if(RLBUG.load)return;RLBUG.load=true;RLBUG.err='';
+async function rlBugLoad(){if(RLBUG.load)return;RLBUG.load=true;RLBUG.err='';const seen=RLBUG.list&&rlBugSeen();
   try{RLBUG.list=store.kind!=='live'?RLBUG.local:(await LIVE.db.collection('bugs').where('owner','==',LIVE.owner).get({source:'server'})).docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>b.t-a.t)}
   catch(e){console.warn('Bug reports',e);RLBUG.list=RLBUG.list||[];RLBUG.err='The reports did not load.'}
-  RLBUG.load=false;if(document.getElementById('rl-bugs'))render()}
+  RLBUG.load=false;if(document.getElementById('rl-bugs')&&rlBugSeen()!==seen)render()}   // nothing new: the page stays as it is, so no press is lost
+const rlBugSeen=()=>RLBUG.err+RLBUG.list.map(b=>b.id+b.st).join();
+// opening the Realm row asks for new reports; the ones from before stay until the answer comes (without any, rlBugTeach asks)
+{const fold=A.tFold;A.tFold=function(){const r=fold.apply(this,arguments);if(ui.tOpen==='realm'&&RLBUG.list)rlBugLoad();return r}}
 const rlBugSay={new:'New',ok:'Fix approved, thanked',no:'Nothing wrong'};
 function rlBugTeach(){if(!RLBUG.list&&!RLBUG.load)setTimeout(rlBugLoad);const L=RLBUG.list||[],n=L.filter(b=>b.st==='new').length;
   return`<div class="panel stack" id="rl-bugs"><div class="row" style="justify-content:space-between"><h3>Bug reports${n?` <span class="pill">${n} new</span>`:''}</h3><button class="btn sm" data-a="rlBugAgain">Refresh</button></div>${RLBUG.err?`<p class="bad">${RLBUG.err}</p>`:''}
@@ -221,5 +224,7 @@ function rlBugMail(s,p){if(!Array.isArray(s.bugMail)||!s.bugMail.length)return;l
 .sn-say{display:flex;flex-direction:column;gap:10px;flex:none}.sn-say textarea{box-sizing:border-box;width:100%;resize:none;padding:10px 12px;border-radius:9px;border:1px solid rgba(255,255,255,.25);background:#0c0a14;color:#fff;font:500 16px/1.35 var(--body,system-ui,sans-serif);user-select:text;-webkit-user-select:text}.sn-say textarea:focus{outline:2px solid #ffd23f}.sn-say p{margin:0}.sn-say .btn{align-self:flex-end;min-width:130px;padding:11px 18px}
 @media(max-width:700px),(max-height:500px){#rl-bug{padding:8px 4px}#rl-bug span{display:none}body:has(.rlm-win,.rl-game>.scrim) #rl-bug{opacity:.6}#rl-snip.edit{padding:0}.sn-win{width:100%;height:100%;border:0;border-radius:0}.sn-bar b{font-size:15px}.sn-say .btn{align-self:stretch}}
 @media(max-height:500px){.sn-win header{padding:5px 12px}.sn-win h2{font-size:19px}.sn-in{flex:1;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(210px,1fr);grid-template-rows:auto minmax(0,1fr);gap:8px 12px;padding:8px 12px}.sn-art{grid-row:1/3}.sn-art canvas{max-height:calc(100vh - 66px)}.sn-tools{gap:5px}.sn-tools .btn{padding:5px 7px}.sn-pen{font-size:0;gap:0}.sn-say textarea{flex:1;min-height:60px}}
+/* a phone held sideways, during a question: up in the corner and no wider than the edge of the card, so it lies on no answer, title or clock */
+@media(max-height:500px){body:has(.rlb-mathov) #rl-bug{top:2px;transform:none;padding:9px 1px;border-radius:0 8px 8px 0}body:has(.rlb-mathov) #rl-bug .rlm-i{width:18px;height:18px}}
 .bug-list{display:grid;gap:12px;max-height:70vh;overflow:auto}.bug{display:grid;grid-template-columns:minmax(120px,260px) minmax(0,1fr);gap:14px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--surface2)}.bug.new{border-color:var(--accent)}.bug-pic{padding:0;border:0;background:none;cursor:zoom-in;align-self:start}.bug-pic img{display:block;width:100%;max-height:190px;object-fit:contain;border-radius:7px;background:#000}.bug-t{display:flex;flex-direction:column;gap:5px;min-width:0;grid-column:-2/-1}.bug-t p{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}.bug-t pre{margin:6px 0 0;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}.bug-t summary{cursor:pointer;color:var(--muted);font-size:14px}
 @media(max-width:560px){.bug{grid-template-columns:1fr}}#bug-big{position:fixed;inset:0;z-index:9000;display:grid;place-items:center;padding:20px;border:0;background:rgba(0,0,0,.85);cursor:zoom-out}#bug-big img{max-width:100%;max-height:calc(100vh - 40px)}`;document.head.append(st)}
