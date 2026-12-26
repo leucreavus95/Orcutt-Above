@@ -2,10 +2,10 @@
    Each game has its own rules file and its own picture file, and calls play({...}) at the end. Metres; one step of the rules is 1/60 s. The page brings #view, #start, #go, #load and #bar; the rest of the screen is made here. */
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
-import {makeStudent} from './student3d.js?v=202612260127';
-import {early,programs,breath,fetchLooks,lighter as unshaded,nextStep} from './arcade-fast.js?v=202612260127';
-import {shadowShapes,lightStudent} from './student-light.js?v=202612260127';
-import * as K from './rumble-pose.js?v=202612260127';
+import {makeStudent} from './student3d.js?v=202612260133';
+import {early,programs,breath,fetchLooks,lighter as unshaded,nextStep} from './arcade-fast.js?v=202612260133';
+import {shadowShapes,lightStudent} from './student-light.js?v=202612260133';
+import * as K from './rumble-pose.js?v=202612260133';
 export {THREE,K};
 export const QS=new URLSearchParams(location.search),HOST=(()=>{try{return parent!==window&&parent.__horde||null}catch(e){return null}})();
 if(HOST)void HOST.name;   // tells the site that the page has arrived
