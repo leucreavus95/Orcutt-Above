@@ -11,6 +11,8 @@
        Everything said to a student in a match is numbered (nr) and kept, so the page that comes back says how much it has heard
        ('back') and gets the rest, the result too, up to LAST after the end. Whoever doesn't come back keeps the rating, the other one wins.
        p.id is who they were when the match began, p.at the line they are on now.
+     - A page that an update sends out has neither left nor lost its line: the match is called off for both at once ('update').
+       The other page may hear of the update much later, or be back first, and must not win by that.
    Matches live in memory only: the timers keep the room awake, and one that is lost to a restart costs nobody anything. */
 const MOVE = 62e3, REST = 60e3, FIRST = 120e3, ASK = 40e3, TEAMS = 15e3, MISS = 3, MAX_TEAM = 1200, HOLD = 30e3, HOLDS = 60e3, LAST = 60e3, AGAIN = 6e3;
 const num = (v, a, b) => typeof v === 'number' && isFinite(v) ? Math.max(a, Math.min(b, v)) : a, whole = (v, a, b) => Math.round(num(v, a, b));
@@ -86,6 +88,8 @@ export class Pvp {
     this.unline(id); const F = this.of.get(id); if (!F) return; this.of.delete(id); const p = F.P.find(p => p.at === id); p.at = null; p.gone = true; this.end(F, F.on ? 1 - F.P.indexOf(p) : 'void', 'left');
   }
   unline(id) { if (this.line.delete(id)) this.queue(); this.drop(id); for (const [by, a] of this.asks) if (a.to === id) { this.drop(by); this.tell(by, { s: 'no', id }); } }
+  // an update sent this page out of the Realm (realm-leave.js)
+  sent(id) { const F = this.of.get(id); if (F) { const p = F.P.find(p => p.at === id); this.of.delete(id); p.at = null; p.gone = true; this.end(F, 'void', 'update'); } this.unline(id); }
   // a line broke. Once both teams are there the place is kept for a while
   away(id) {
     const F = this.of.get(id), p = F && F.P.find(p => p.at === id), ms = p ? Math.min(HOLD, HOLDS - p.held) : 0; if (!F || !F.on || p.key === undefined || ms < 1e3) return F && F.on ? (this.unline(id), this.of.delete(id), p.at = null, this.part(F, p)) : this.leave(id);
