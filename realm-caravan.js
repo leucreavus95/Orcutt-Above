@@ -86,7 +86,8 @@ export function makeCaravan(A){
     if(!w.bar){const c=document.createElement('canvas');c.width=256;c.height=76;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const s=A.shy(new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:false})),false);s.renderOrder=6;s.center.set(.5,0);w.bar={c,t,s,hp:-1};A.scene.add(s)}
     const B=w.bar;if(B.hp!==S.hp){B.hp=S.hp;const x=B.c.getContext('2d');x.clearRect(0,0,256,76);x.font='800 27px system-ui,sans-serif';x.textAlign='center';x.lineJoin='round';x.lineWidth=7;x.strokeStyle='rgba(10,14,24,.9)';x.strokeText('Traveler',128,29);x.fillStyle='#fff';x.fillText('Traveler',128,29);
       x.fillStyle='rgba(10,14,24,.9)';x.beginPath();x.roundRect(18,42,220,28,14);x.fill();if(S.hp>0){x.fillStyle=S.hp>.5?'#5fce6c':S.hp>.25?'#f0b429':'#e4523c';x.beginPath();x.roundRect(23,47,Math.max(18,210*S.hp),18,9);x.fill();x.fillStyle='rgba(255,255,255,.28)';x.beginPath();x.roundRect(28,49,Math.max(8,200*S.hp),5,3);x.fill()}B.t.needsUpdate=true}
-    const k=Math.max(1.15,dm*.075);B.s.visible=true;B.s.scale.set(k,k*76/256,1);B.s.position.set(w.x,A.ground(w.x,w.z)+1.86,w.z)}
+    // 104 points wide from close by, on every screen, so the name can be read on a small phone too. It shrinks from 14 m on
+    const c=A.camera,far=Math.hypot(c.position.x-w.x,c.position.z-w.z),wide=104*Math.min(1,14/Math.max(1,dm)),k=Math.max(1.15,dm*.075,wide/innerHeight*2*far*Math.tan(c.fov*Math.PI/360));B.s.visible=true;B.s.scale.set(k,k*76/256,1);B.s.position.set(w.x,A.ground(w.x,w.z)+1.86,w.z)}
 
   /* ---------- the pack on the ground ---------- */
   function bag(w,now){const S=w.S,on=S.st==='dead'&&S.pack;if(!on){if(w.bag){w.bag.g.visible=w.bag.ring.visible=false}return}
@@ -153,7 +154,7 @@ export function makeCaravan(A){
   function carried(){const want=new Map();if(A.door&&A.door.pack()&&!A.heavy())want.set('me',{b:mine(),yaw:me.yaw||0,on:!!me.g&&me.g.visible});for(const o of A.mates())if(o.pack&&o.bones&&o.g.visible)want.set(o.id,{b:o.bones.Spine02,yaw:o.turn.rotation.y,on:true});
     for(const[id,g]of packs)if(!want.has(id)){P.unload(g);packs.delete(id)}
     for(const[id,{b,yaw,on}]of want){let g=packs.get(id);if(!g){packs.set(id,g=P.goods('road'));A.scene.add(g)}g.visible=on&&!!b;if(!b)continue;b.updateWorldMatrix(true,false);b.getWorldPosition(v);const d=.13+(g.userData.deep||.4)*.42;g.position.set(v.x-Math.sin(yaw)*d,v.y-.03,v.z-Math.cos(yaw)*d);g.rotation.set(0,yaw,0)}}
-  let box=null;function hud(on){if(!box){if(!on)return;box=document.createElement('div');box.className='flm trv hudbar';box.innerHTML='<b>Traveler’s pack</b><span></span><br><button type="button"></button>';box.children[1].textContent='Open it in a village';box.children[1].style.display='block';
+  let box=null;function hud(on){if(!box){if(!on)return;box=document.createElement('div');box.className='flm trv hudbar';box.innerHTML='<b>Traveler’s pack</b><span></span><button type="button"></button>';box.children[1].textContent='Open it in a village';box.children[1].style.display='block';
       const b=box.querySelector('button');b.onclick=()=>{if(!b.sure){b.sure=setTimeout(()=>{b.sure=0;b.textContent='Leave it behind'},3000);b.textContent='Really leave it?';return}clearTimeout(b.sure);b.sure=0;A.door.leave()};b.textContent='Leave it behind';document.querySelector('.hud').appendChild(box)}
     const d=on?'':'none';if(box.style.display!==d)box.style.display=d}
   let bone=null,boneOf=null;const mine=()=>{const M=me.g&&me.g.userData.model;if(M!==boneOf||!bone){boneOf=M;bone=null;if(M)M.piv.traverse(o=>{if(o.isBone&&o.name==='Spine02')bone=o})}return bone};
