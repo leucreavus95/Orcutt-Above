@@ -47,6 +47,12 @@ const RL_TIPHOW={dark:['🏮','You fought in the dark. Light the lamp first.'],c
   horn:['📯','The whole camp came. Fight one group at a time.']};
 // lost while Auto was on: skills then have half their power (RL_QA.auto), except for a teacher who tests
 const RL_TIPAUTO=['✋','Auto fights at half power. Try playing by hand.'];
+// what the lost camp itself offers. Its goal, while that isn't done and makes the monsters stronger (RL_GOALS, feed); in the dark or the cold the line above already asks for the light.
+// last: the pack that is far easier as the last one, because the lamp can only be turned on it when the others are gone; it works once (lamp in the camp's save)
+function rlTipCamp(p,b){const c=b.ctx,id=c.camp,G=id&&rlGoal(p,id),K=id&&RL_CAMPS[id],out=[];if(!G||rlTipEarly(p))return out;
+  if(G.feed&&rlGoalPart(p,id)<1&&!(G.k==='lights'&&/^(dark|cold)$/.test(c.how)))out.push(['🎯',`${G.tip||G.n} first. It makes them weaker.`]);
+  if(K.last!=null&&(c.packs||[]).join()===''+K.last&&!rlCampSt(p,id).lamp)out.push(['🔦',rlPackLeft(p,id).length>1?`Fight the ${K.packs[K.last].n.toLowerCase()} last. Turn the lamp on them.`:`Turn the lamp on the ${K.packs[K.last].n.toLowerCase()}.`]);
+  return out}
 /* ---------- a team that has nothing quick left ----------
    The game fights the lost fight again in its head, with a champion from the bench or a full crafted set of any open land, and shows what really won.
    When no single step wins well, it tries a champion from the bench together with a set, and shows both. */
@@ -105,7 +111,7 @@ Object.assign(REALM_ACTIONS,{rlSetOn(){const p=P_(),m=rlUI().made;if(!m||!p.hero
 // A camp that came all at once asks for another way in, not for a set: its groups are far easier one by one.
 // An upgrade is left out beside a set, which needs the gold
 function rlLossTips(p,b){if(b.tips)return;const horn=b.ctx.how==='horn';b.piece=horn?null:rlLossPiece(p,b);b.tips=rlTipList(p,b);if(!horn&&!b.tips.some(t=>t.k!=='summon'&&t.k!=='up')){const W=rlWayOut(p,b);if(W.length){b.tips=[...W,...b.tips.filter(t=>t.k!=='up'||!W.some(w=>w.k==='set'))];b.piece=null}}
-  const why=[RL_TIPHOW[b.ctx.how],b.auto&&!rlFullAuto()&&RL_TIPAUTO].filter(Boolean),max=RL_TIPS-why.length;
+  const why=[RL_TIPHOW[b.ctx.how],b.auto&&!rlFullAuto()&&RL_TIPAUTO,...rlTipCamp(p,b)].filter(Boolean).slice(0,2),two=b.tips[1]&&b.tips[0].k==='train'&&b.tips[1].k==='set',max=Math.max(RL_TIPS-why.length,two?2:1);   // a champion and a set belong together
   if(b.tips.length){b.tips.length=Math.min(b.tips.length,max-(b.piece?1:0));if(b.piece){const q=b.piece,set=rlRegSet(q.r);b.tips.push({k:'craft',ic:rlTipIcon(rlGearIcon(q.s,set)),n:`Craft the ${esc(rlPieceName(set,q.s))}`,v:`<span class="good">+${rlNum(Math.round(q.v))}</span>`,act:'craft'})}}
   b.facts=rlTipFacts(p,b).slice(0,b.piece&&!b.tips.length?1:Math.max(why.length?0:1,max-b.tips.length));
   b.facts.unshift(...why.map(([i,n])=>({k:'how',ic:rlTipIcon(i),n,v:''})))}
