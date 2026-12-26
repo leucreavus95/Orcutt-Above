@@ -53,7 +53,7 @@ Object.assign(RL_CAMPS,{
    {n:'Gate guards',at:[-3.4,8],face:60,lv:38,m:[['inkling','dark'],['imp','dark'],['wolf','dark']]},
    {n:'Campfire crew',at:[6.2,-6.4],face:-30,lv:38,m:[['golem','wind'],['drake','fire'],['treant','wind'],['owl','wind']]},
    {n:'The captain',at:[-6.6,-5.7],face:35,lv:39,cap:'The Bookworm',m:[['drake','dark'],['specter','light'],['wisp','water']]}]},
- a7:{r:14.5,cost:6,goal:'Free Philippa and take her key',who:'philippa',tower:0,wheels:[[-3.8,8.4],[7.6,-4.8]],slides:[[-2.8,4,2.8,4,4.2,0,1],[-6.2,-2.6,-6.2,2.6,3.8,1,1],[5.2,3.4,5.2,-1.4,3.8,1,1]],beams:[{at:[0,-2],a:0,sw:0,sp:.42}],voids:[[-3.4,-8.2,4,-8.2,1.2,1.15]],packs:[
+ a7:{r:14.5,cost:6,goal:'Free Philippa and take her key',who:'philippa',tower:0,last:0,wheels:[[-3.8,8.4],[7.6,-4.8]],slides:[[-2.8,4,2.8,4,4.2,0,1],[-6.2,-2.6,-6.2,2.6,3.8,1,1],[5.2,3.4,5.2,-1.4,3.8,1,1]],beams:[{at:[0,-2],a:0,sw:0,sp:.42}],voids:[[-3.4,-8.2,4,-8.2,1.2,1.15]],packs:[
    {n:'Gate guards',at:[4.2,7],face:-40,lv:40,m:[['papergolem','dark'],['owl','dark'],['wolf','light']]},
    {n:'Campfire crew',at:[9.4,1],face:-90,lv:40,m:[['drake','fire'],['wolf','fire'],['wisp','fire'],['specter','dark']]},
    {n:'The night shift',at:[-9.2,-.6],face:90,lv:41,lead:0,m:[['wolf','water'],['specter','light'],['drake','water']]},

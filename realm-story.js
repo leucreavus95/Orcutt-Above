@@ -155,7 +155,7 @@ function rlCampFight(id,idx,how){const s=S(ui.sId),p=P_(),C=RL_CAMPS[id];if(!p||
   if(!p.team.length)return{ok:false,msg:rlNoTeam()};
   const st=rlCampSt(p,id);idx=idx.filter(i=>!st.k[i]);if(!idx.length)return{ok:false};
   const packs=idx.map(i=>C.packs[i]),lv=Math.max(...packs.map(q=>q.lv)),wild=rlWildUp(p,id,lv),up=st.re?Math.max(0,rlTeamLv(p)-lv):wild||rlUp(p,id[0]),burnt=how==='boom',dazed=how==='dazzle',blind=how==='dark',stiff=how==='cold';
-  rlUI().node=null;if(burnt&&id==='e0')rlSt(p).flags.boom=1;   // Marta talks about it
+  if(dazed)st.lamp=1;rlUI().node=null;if(burnt&&id==='e0')rlSt(p).flags.boom=1;   // Marta talks about it
   const team=rlTeamUnits(p).map(u=>blind||stiff?{...u,fx0:[[blind?'blind':'chill',2]]}:u),foes=packs.map((q,i)=>{const U=rlPackUnits(q,up,st.re||wild?'re':id+'/'+idx[i]);if(burnt)U.forEach(u=>{u.hp0=.65;u.fx0=[['burn',2]]});if(dazed)U.forEach(u=>{u.fx0=[['blind',2]]});return U});
   rlGoalFight(p,id,foes,team);
   rlStartBattle(s,p,{lv:lv+up,kind:packs.some(q=>q.cap)?'elite':'battle',camp:id,packs:idx,how,xpx:idx.length,reg:id[0],title:idx.length>1?'The whole camp':packs[0].cap||packs[0].n,el:RL_REG[id[0]].el,loseNote:'You wake up outside the gate. Packs you beat stay beaten.'},team,rlHorn(foes.map((U,i)=>rlLeadMid(packs[i],U))),{first:how==='sneak'||burnt||dazed?'a':how==='horn'||blind||stiff?'e':null,bar:how==='horn'?0:blind?RL_DARK_BAR:stiff?RL_COLD_BAR:0});
