@@ -34,9 +34,9 @@ function rlLampCamp(o){const p=P_();if(!p)return;const L=rlLamps(p),W=rlLampId[o
   if(o.kind==='thief'&&L.c[o.key]===o.T)return talk('You again! We are not giving it back.',[['Take it back',fight],bye]);
   ask(o.kind==='duel'?L.w[o.key]===o.T?'That was a good match! We still feel it.':'You look strong, Keeper. How about a friendly match?':shy?'Oh. It is you.':'Hello, Keeper. There is room at our fire.')}
 
-// everyone at the fire, and nobody else. The more they are, the weaker each of them is
+// everyone at the fire, and nobody else. The more they are, the weaker each of them is. Four take a fifth less, or they win far more often than the wild monsters of their land
 function rlLampFight(o){const s=S(ui.sId),p=P_(),c=rlCfg(),cost=2;if(!p.team.length)return{msg:rlNoTeam()};if(c.energy&&rlEnergy(p)<cost)return{msg:`Not enough energy to fight. It refills 1 every ${c.energyMin} minutes.`};
-  const n=o.who.length,el=RL_REG[o.reg].el,lv=Math.max(1,(o.lv|0)+2-n),wave=rlHarden(o.who.map((id,i)=>rlMonUnit(id,el,Math.max(1,lv-(i?1:0)))),rlHardWild(lv));if(c.energy)p.energy-=cost;if(o.kind==='story')rlLamps(p).no[o.reg]=1;rlSave(s.id);rlUI().node=null;
+  const n=o.who.length,el=RL_REG[o.reg].el,lv=Math.max(1,(o.lv|0)+2-n),wave=rlHarden(o.who.map((id,i)=>rlMonUnit(id,el,Math.max(1,lv-(i?1:0)))),rlHardWild(lv)*(n>3?.8:1));if(c.energy)p.energy-=cost;if(o.kind==='story')rlLamps(p).no[o.reg]=1;rlSave(s.id);rlUI().node=null;
   rlStartBattle(s,p,{lv,fee:c.energy?cost:0,kind:'battle',lamp:{key:o.key,T:o.T,kind:o.kind,item:o.item},reg:o.reg,title:o.kind==='duel'?'Friendly match':o.kind==='thief'?'Caught!':'Lantern people',el},p.team.map(id=>rlHeroUnit(p,id)),[wave]);return{}}
 // after the fight (rlbFinish in realm-ui.js)
 function rlLampEnd(p,ctx,won){const C=ctx.lamp,L=rlLamps(p),r=ctx.reg,k={g:1,e:2,t:2,l:3,d:3,s:3,a:4}[r]||1;if(!won)return;
