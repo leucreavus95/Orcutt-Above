@@ -534,7 +534,12 @@ function rlbPanel(){const R=rlUI(),b=R.b,el=document.getElementById('rlb-panel')
    <div class="rlb-skills">${u.sk.map((k,i)=>{if(k.pas)return`<div class="rlb-sk pas"><b>${esc(k.n)}</b><span class="st">Passive</span></div>`;const ok=rlUsable(u,i),st=!ok?(u.fx.some(f=>f.k==='erased'&&f.i===i)?'Erased':rlHas(u,'seal')&&i>0?'Sealed':u.miss&&!(u.cds[i]>0)?'🔒 Locked':`Ready in ${u.cds[i]}`):cb?rlCbAsks(B,i)?'⚡ Question':rlCbSt(B,i):i===0?'Basic':rlCfg().mathSkills?'⚡ Question':'Skill';
      return`<button class="rlb-sk${pk===i?' on':''}${ok?'':' cd'}${rlSkIcon(u.id,u.lv,i)?' ic':''}" data-a="rlbSkill" data-v="${i}" ${ok?'':'disabled'} aria-label="${esc(k.n)}: ${tip(i)}">${rlSkIcon(u.id,u.lv,i)}<kbd>${'QWE'[i]}</kbd><b>${esc(k.n)}</b><span class="st">${st}</span>${rlSkFx(k)}<span class="tip" role="tooltip">${tip(i)}</span></button>`}).join('')}</div>`;
 }
-function rlbDelay(ms){const b=rlUI().b;return new Promise(r=>setTimeout(r,STILL?0:ms/(b?b.speed:1)))}
+// On a slow computer a wait ends late, because a picture is still being drawn. rlbLate: by how many ms the wait did that has just ended. Whatever waits next, straight after it, is that much
+// shorter, or a round would take seconds longer than on the other screens and everyone in a group fight would wait. A lateness under 25 ms, as on any quick computer, doesn't count
+let rlbLate=0;
+function rlbDelay(ms){const b=rlUI().b;return rlbWait(STILL?0:ms/(b?b.speed:1))}
+function rlbWait(wait){const due=performance.now()+wait-rlbLate;
+  return new Promise(r=>setTimeout(()=>{const late=performance.now()-due;rlbLate=!wait||late<25?0:Math.min(250,late);r();setTimeout(()=>{rlbLate=0},0)},Math.max(0,wait-rlbLate)))}
 async function rlbStep(){
   const R=rlUI(),b=R.b;if(!b||b.res||b.busy)return;b.busy=true;
   try{

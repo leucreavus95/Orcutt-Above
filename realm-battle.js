@@ -254,8 +254,8 @@ const RL_BREATH=800;
 const rlbBusy=()=>!document.hidden&&!!window.RlFig3d&&RlFig3d.busy();
 async function rlbSettle(pause=RL_BREATH){if(STILL)return;const b=rlUI().b,sp=b&&b.speed||1;
   let home=typeof rlArenaBack==='undefined';if(!home)Promise.allSettled([...Object.values(rlArenaBack),...Object.values(rlArenaAway)]).then(()=>home=true);
-  await null;for(const t0=performance.now();(!home||rlbBusy())&&rlUI().b===b&&performance.now()-t0<9000;)await new Promise(r=>setTimeout(r,40)); // a figure that hangs must not hold up the battle
-  if(pause)await new Promise(r=>setTimeout(r,pause/Math.sqrt(sp)))}
+  await null;for(const t0=performance.now();(!home||rlbBusy())&&rlUI().b===b&&performance.now()-t0<9000;)await rlbWait(40); // a figure that hangs must not hold up the battle
+  if(pause)await rlbWait(pause/Math.sqrt(sp))}
 async function rlbPlay(ev){
   const b=rlUI().b;if(!b)return; // the player left in the middle of a turn
   const B=b.B;let lastEl='light';ev=bhAtOnce(ev,B);

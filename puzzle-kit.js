@@ -3,9 +3,9 @@
    makeKit(o): o.newGame() gives G {phase:'play'|'pick'|'over', score, events, step()}; o.draw(G,dt,t) places everything; o.happened(e) turns events into effects. */
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
-import {makeStudent} from './student3d.js?v=202612260944';
-import {early,programs,breath,fetchLooks,lighter,nextStep} from './arcade-fast.js?v=202612260944';
-import * as P from './rumble-pose.js?v=202612260944';
+import {makeStudent} from './student3d.js?v=202612261009';
+import {early,programs,breath,fetchLooks,lighter,nextStep} from './arcade-fast.js?v=202612261009';
+import * as P from './rumble-pose.js?v=202612261009';
 export {THREE,P,mergeGeometries};
 
 export const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*(3-2*t)},TAU=Math.PI*2;

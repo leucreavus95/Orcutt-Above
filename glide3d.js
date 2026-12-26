@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Glide Hockey. What happens in the game is decided in glide-rules.js; this draws it. */
-import * as P from './play-kit.js?v=202612260944';
-import * as Y from './play-yard.js?v=202612260944';
-import {newGame,W,L,GOAL,DISC,PUCK,GOALS,HEARTS,POWERS,FOES,bot,SKILL} from './glide-rules.js?v=202612260944';
+import * as P from './play-kit.js?v=202612261009';
+import * as Y from './play-yard.js?v=202612261009';
+import {newGame,W,L,GOAL,DISC,PUCK,GOALS,HEARTS,POWERS,FOES,bot,SKILL} from './glide-rules.js?v=202612261009';
 const {THREE,V,clamp,mix,ease,PI,TAU,noise,scene,part,box,rod,slab,mesh,solid,shiny,mark,puff,burst,sound,tone,hiss,say,pop,teach,men,kid,wear,run,K,I,SIZE,$}=P;
 const US='#ff7a2f',THEM='#2f8be8',LOW=-.55;
 

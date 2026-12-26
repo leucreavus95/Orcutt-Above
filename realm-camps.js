@@ -6,15 +6,15 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {rigSheep,stepSheep} from './realm-sheep.js?v=202612260944';
-import {makeFire} from './realm-fire.js?v=202612260944';
-import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612260944';
-import {GATEWAY,offLeaf} from './realm-village.js?v=202612260944';
-import {fuse,inTurn,waitingTurns,turnUsed,turnDone} from './realm-light.js?v=202612260944';
-import {darkOf,hushModel} from './realm-dark.js?v=202612260944';
-import {coldOf,fireBowl} from './realm-cold.js?v=202612260944';
-import {goalsOf} from './realm-campgoals.js?v=202612260944';
-import {shelvesOf} from './realm-shelves.js?v=202612260944';
+import {rigSheep,stepSheep} from './realm-sheep.js?v=202612261009';
+import {makeFire} from './realm-fire.js?v=202612261009';
+import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612261009';
+import {GATEWAY,offLeaf} from './realm-village.js?v=202612261009';
+import {fuse,inTurn,waitingTurns,turnUsed,turnDone} from './realm-light.js?v=202612261009';
+import {darkOf,hushModel} from './realm-dark.js?v=202612261009';
+import {coldOf,fireBowl} from './realm-cold.js?v=202612261009';
+import {goalsOf} from './realm-campgoals.js?v=202612261009';
+import {shelvesOf} from './realm-shelves.js?v=202612261009';
 // what the gate doors are dyed with, by land
 const DOOR={g:'#ffffff',e:'#b08a80',t:'#cfe0dc',l:'#ffe2ac',d:'#a99cc8',s:'#cfe0f0',a:'#e8b890'};
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -101,7 +101,7 @@ export function makeCamps(A,spots){
       else if(P.st==='alert'){P.w-=dt;if(P.w<=0)P.st='chase'}
       else if(P.st==='back'){const[tx,tz]=spot(),ex=tx-P.x,ez=tz-P.z,e=Math.hypot(ex,ez),v=BACK*dt;
         if(e<=v+.02){P.x=tx;P.z=tz;P.st='idle';P.cd=1.5}else if(!go(tx,tz,v)){P.lost=(P.lost||0)+dt;if(P.lost>4)P.home()}else P.lost=0}
-      else{const v=3.9*dt;P.ran+=dt;if(d>.4)go(me.x,me.z,v);if(d<1.5)hit='face';
+      else{const v=3.9*dt;P.ran+=dt;if(d>.4){if(dt>.075){go(me.x,me.z,v/2);go(me.x,me.z,v/2)}else go(me.x,me.z,v)}if(d<1.5)hit='face';
         else if(P.ran>LONG||Math.hypot(P.x-P.hx,P.z-P.hz)>FAR||leash&&!leash(me.x,me.z))P.st='back'}
       const mad=P.st==='alert'||P.st==='chase';P.bang.visible=mad;P.g.position.set(P.x,A.heightAt(P.x,P.z),P.z);if(P.cone){P.cone.rotation.y=P.yaw;P.cone.material.color.set(mad?'#ff5a3a':'#ffe27a');P.cone.visible=P.st==='idle'&&!P.sleep}
       for(const q of P.ms){const tx=P.x+q.ox,tz=P.z+q.oz,ex=tx-q.x,ez=tz-q.z,e=Math.hypot(ex,ez),mv=Math.min(e,(P.st==='chase'?4.9:2.4)*dt);if(e>.02){q.x+=ex/e*mv;q.z+=ez/e*mv}
