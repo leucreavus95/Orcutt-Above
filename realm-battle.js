@@ -198,15 +198,15 @@ function rlbTags(){const box=document.getElementById('rlb-units'),st=document.ge
 // The name of a skill stands above the health bar. Where the screen ends there, as over a guardian on a phone held sideways, it stands beside the bar; and it keeps clear of the
 // turn order, the buttons and, on a phone held sideways, the title (rlbTop: where those are on the stage)
 let rlbTop=[];
-function rlbBars(S){rlbTop=['#rlb-order','.rlb-top .row',S.height<=500?'.rlb-top>div:first-child':'',S.height<=500||bhTall()?'.tw-chips':''].map(q=>{const e=q&&document.querySelector(q),r=e&&e.getBoundingClientRect();return r&&r.width?[r.left-S.left,r.top-S.top,r.right-S.left,r.bottom-S.top]:null})}
+function rlbBars(S){rlbTop=['#rlb-order','.rlb-top .row',S.height<=500?'.rlb-top>div:first-child':'',S.height<=500||bhTall()?'.tw-chips':'','#rl-bug'].map(q=>{const e=q&&document.querySelector(q),r=e&&e.getBoundingClientRect();return r&&r.width?[r.left-S.left,r.top-S.top,r.right-S.left,r.bottom-S.top]:null})}
 // others: where the bars of the other fighters are. Their faces are right below, and the name slides aside so that it doesn't cover them
-function rlbSayAt(f,p,W,wide=f.offsetWidth,high=f.offsetHeight,others=[],H=0){const w=wide/2+6,[order,btns,title,signs]=rlbTop,on=(r,x,y)=>r&&x+w>r[0]&&x-w<r[2]&&y>r[1]&&y-high<r[3];let x=Math.max(w,Math.min(W-w,p[0])),y=p[1]-p[2]-2;
+function rlbSayAt(f,p,W,wide=f.offsetWidth,high=f.offsetHeight,others=[],H=0){const w=wide/2+6,[order,btns,title,signs,bug]=rlbTop,on=(r,x,y)=>r&&x+w>r[0]&&x-w<r[2]&&y>r[1]&&y-high<r[3];let x=Math.max(w,Math.min(W-w,p[0])),y=p[1]-p[2]-2;
   if(y-high<2){x=Math.min(W-w,p[0]+(p[3]||90)/2+w);y=Math.max(p[1]+2,high+2)}
   if(on(title,x,y))x=title[2]+w;
   if(on(btns,x,y))y=btns[3]+high+4;
   if(on(order,x,y)){if(order[2]+w-x<90)x=order[2]+w;else y=order[3]+high+4}
   if(on(btns,x,y))y=btns[3]+high+4;
-  const d=rlbAside(f,x,y,wide,high,others,H,W,(q,v)=>on(btns,q,v)||on(order,q,v)||on(title,q,v),(p[3]||90)/2);x+=d[0];y+=d[1];
+  const d=rlbAside(f,x,y,wide,high,others,H,W,(q,v)=>on(btns,q,v)||on(order,q,v)||on(title,q,v),(p[3]||90)/2);x+=d[0];y+=d[1];if(on(bug,x,y))x=bug[2]+w;   // clear of the Report Bug button at the left edge
   // the Tower's signs: a name goes past them when that is a small step, otherwise they fade for as long as it is there
   if(on(signs,x,y)&&signs[2]+w-x<40)x=signs[2]+w;
   f.style.left=x.toFixed(1)+'px';f.style.top=y.toFixed(1)+'px';return on(signs,x,y)}
