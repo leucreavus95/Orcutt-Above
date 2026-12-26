@@ -1,8 +1,8 @@
 /* The look, the sound and the controls of Shrink Day. The courses and the jumping are decided in shrink-rules.js; this draws them.
    The student always stays the same size here, and the room grows around them: `room` holds the science room in metres and is scaled up by how small the student is.
    Everything is made in code. */
-import {THREE,K,V,clamp,mix,ease,near,turnTo,PI,TAU,J,any,seeded,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,canvas,texture,matte,solid,shiny,FONT,myLook,arcade} from './grow-kit.js?v=202612261139';
-import {newGame,SIZES,POWERS,CLOCK,BENCH,ME,at,jet,swing,toRoom} from './shrink-rules.js?v=202612261139';
+import {THREE,K,V,clamp,mix,ease,near,turnTo,PI,TAU,J,any,seeded,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,canvas,texture,matte,solid,shiny,FONT,myLook,arcade} from './grow-kit.js?v=202612261141';
+import {newGame,SIZES,POWERS,CLOCK,BENCH,ME,at,jet,swing,toRoom} from './shrink-rules.js?v=202612261141';
 
 const JUMP='<svg viewBox="0 0 24 24"><path d="m3 15 9-11 9 11h-5v5H8v-5z"/></svg>';
 let held=false,want=false;const press=()=>{want=held=true};
