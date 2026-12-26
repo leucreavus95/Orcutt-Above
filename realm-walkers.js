@@ -12,6 +12,7 @@
    ================================================================ */
 import {dice,around,pass,turnTo,beside as next} from './realm-same.js?v=202612260805';
 const CELL=.6,HALF=52,SPEED=1.1,ROOM=.5,NEAR=78,FEW=2,MANY=4;   // metres; FEW: how many on a slow device
+const OUT=5,ASIDE=1.3;   // how far out from a door, and how far beside its middle, nobody stays
 const PATH=1.35,ROAD=1.3,ROADS_TO=34,YARD=7.4,DOOR=2.3,APART=1.6;   // half a walkway, half a road, how far along the roads, the square, how far from a door and from other people
 const SLOT=80,SPOTS=6;   // seconds from one place to stay to the next; how many spots each has
 const seg=(x,z,[ax,az,bx,bz])=>{const dx=bx-ax,dz=bz-az,t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1)));return Math.hypot(ax+dx*t-x,az+dz*t-z)};
@@ -24,13 +25,15 @@ export function makeWalkers(A){
 
   // where a village's people may walk: its square, the walkways of its houses and the start of its roads
   function plan(T){const lines=[],doors=[],id=(i,j)=>i*1000+j;T.cells=new Map();
-    for(const q of A.VILLAGE)if(q.n.id===T.id){doors.push([q.dx,q.dz]);q.walk.slice(1).forEach((p,i)=>lines.push([...q.walk[i],...p,PATH]))}
+    for(const q of A.VILLAGE)if(q.n.id===T.id){doors.push([q.dx,q.dz,Math.sin(q.rot),Math.cos(q.rot)]);q.walk.slice(1).forEach((p,i)=>lines.push([...q.walk[i],...p,PATH]))}
     for(const r of A.ROADS)if(r.a===T.id||r.b===T.id){const[x,z]=r.a===T.id?[r.bx,r.bz]:[r.ax,r.az],d=Math.hypot(x-T.x,z-T.z),k=Math.min(1,ROADS_TO/d);lines.push([T.x,T.z,T.x+(x-T.x)*k,T.z+(z-T.z)*k,ROAD])}
     T.lines=lines;T.doors=doors;const n=Math.round(HALF/CELL);
     for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++){const x=T.x+i*CELL,z=T.z+j*CELL;if(within(T,x,z))T.cells.set(id(i+n,j+n),[x,z])}
     T.key=(x,z)=>id(Math.round((x-T.x)/CELL)+n,Math.round((z-T.z)/CELL)+n)}
   const within=(T,x,z)=>(Math.hypot(x-T.x,z-T.z)<YARD||T.lines.some(l=>seg(x,z,l)<l[4]))&&!T.doors.some(d=>Math.hypot(d[0]-x,d[1]-z)<DOOR);
   const clear=(T,x,z,room=ROOM)=>within(T,x,z)&&A.room(x,z,room)&&!T.base.some(p=>Math.hypot(p[0]-x,p[1]-z)<APART);
+  // the way out of a house, where people may walk but nobody stops
+  const doorway=(T,x,z)=>T.doors.some(([a,b,s,c])=>{const u=x-a,v=z-b,f=u*s+v*c;return f>0&&f<OUT&&Math.abs(u*c-v*s)<ASIDE});
   const straight=(T,a,b)=>{const d=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.ceil(d/.3);for(let i=1;i<=n;i++)if(!clear(T,a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n))return false;return true};
 
   // the way from one spot to another, cell by cell, then pulled straight
@@ -55,10 +58,10 @@ export function makeWalkers(A){
     for(let n=0;n<40&&!r;n++){const d=k=>dice(T.id,j,n,k);let x,z;
       if(d(0)<.4){const a=d(1)*6.283,l=3.4+d(2)*3.2;x=T.x+Math.sin(a)*l;z=T.z+Math.cos(a)*l}
       else{const l=T.lines[d(1)*T.lines.length|0],t=d(2),s=(d(3)<.5?-1:1)*(.5+d(4)*.5),dx=l[2]-l[0],dz=l[3]-l[1],L=Math.hypot(dx,dz)||1;x=l[0]+dx*t+dz/L*s;z=l[1]+dz*t-dx/L*s}
-      if(!clear(T,x,z,.6))continue;let shut=false;for(let q=0;q<j&&!shut;q++){const o=spot(T,q);shut=!!o&&Math.hypot(o[0]-x,o[1]-z)<APART+.5}
+      if(!clear(T,x,z,.6)||doorway(T,x,z))continue;let shut=false;for(let q=0;q<j&&!shut;q++){const o=spot(T,q);shut=!!o&&Math.hypot(o[0]-x,o[1]-z)<APART+.5}
       if(!shut&&hub(T,[x,z]))r=[x,z]}
     T.spots.set(j,r);return r}
-  function beside(T,j){const k='b'+j;if(T.spots.has(k))return T.spots.get(k);const o=spot(T,j);let r=null;if(o)for(let n=0;n<12&&!r;n++){const a=dice(T.id,j,'b')*6.283+n*.524,x=o[0]+Math.sin(a)*1.35,z=o[1]+Math.cos(a)*1.35;if(clear(T,x,z,.5)&&hub(T,[x,z]))r=[x,z]}T.spots.set(k,r);return r}
+  function beside(T,j){const k='b'+j;if(T.spots.has(k))return T.spots.get(k);const o=spot(T,j);let r=null;if(o)for(let n=0;n<12&&!r;n++){const a=dice(T.id,j,'b')*6.283+n*.524,x=o[0]+Math.sin(a)*1.35,z=o[1]+Math.cos(a)*1.35;if(clear(T,x,z,.5)&&!doorway(T,x,z)&&hub(T,[x,z]))r=[x,z]}T.spots.set(k,r);return r}
   const mine=(T,i,k,m=0)=>i+MANY*(dice(T.id,i,k,m)*SPOTS|0);
   // where someone stays in the k-th part of the day. The second of two sometimes goes to the first, and they talk
   function stay(T,i,k){const j=mine(T,i,k);if(i%2&&dice(T.id,i,k,'chat')<.35){const f=mine(T,i-1,k),b=beside(T,f);if(b)return{p:b,face:spot(T,f)}}

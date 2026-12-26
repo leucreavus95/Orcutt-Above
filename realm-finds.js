@@ -308,7 +308,7 @@ export function makeFinds(A){
   let humT=0,vista=null;
 
   function look(id,r){const[x,z]=MARKS[r],P=A.data().regs[r].poly,q=P.reduce((a,p)=>[a[0]+p[0]/P.length,a[1]+p[1]/P.length],[0,0]),[cx,cz]=A.W2(...q);
-    vista={id,t:0,x,z,y:heightAt(x,z),yaw:Math.atan2(cx-x,cz-z)};me.vx=me.vz=0;A.hold(true)}
+    vista={id,t:0,x,z,y:heightAt(x,z),yaw:Math.atan2(cx-x,cz-z)};me.vx=me.vz=0;A.hold(true);document.body.classList.add('vista')}
   function solve(id,S){S.solved=true;A.hear('chime',5);A.say(id==='pz-a'?'Three lines, and not one page left blank. The chest clicks open!':id==='pz-g'?'The song is whole. The chest clicks open!':id==='pz-t'?'You sang it all back to them. The chest clicks open!':id==='pz-l'?'The light reaches the crystal. The chest clicks open!':id==='pz-d'?'The last piece of the key! It fits, and the chest clicks open!':id==='pz-s'?'You won all three rounds! The snowman bows, and the chest clicks open.':'All five burn. The chest clicks open!',3200)}
   function ring(S,b){b.t=1;const n=CHIMES.indexOf(b.k);A.hear('chime',n);if(S.solved||done('pz-g'))return;const want=A.data().song||CHIMES;
     if(want[S.rung]===b.k){if(++S.rung===4)solve('pz-g',S);return}
@@ -409,7 +409,7 @@ export function makeFinds(A){
     // the height the camera goes by
     eye(y,dt){if(floor===null&&eye===null)return y;const to=y+Math.max(0,me.jy-1.2);eye=eye===null?to:eye+(to-eye)*(1-Math.exp(-dt*7));const e=eye;if(floor===null&&Math.abs(e-y)<.03)eye=null;return e},
     // the look over the land (from in front of the lantern tree, which is too tall to look past): moves the camera's place (to) and what it looks at (aim) and gives how much of that counts, 0 to 1
-    view(dt,to,aim){const V=vista;this.seen=0;if(!V)return 0;V.t+=dt;if(V.t>=VISTA){vista=null;A.hold(false);if(!done(V.id))A.B.find(V.id);return 0}
+    view(dt,to,aim){const V=vista;this.seen=0;if(!V)return 0;V.t+=dt;if(V.t>=VISTA){vista=null;A.hold(false);document.body.classList.remove('vista');if(!done(V.id))A.B.find(V.id);return 0}
       const k=Math.min(1,V.t/EASE,(VISTA-V.t)/EASE),a=V.yaw+(V.t/VISTA-.5)*1.9,s=Math.sin(a),c=Math.cos(a),b=V.id==='lm-d'?-8:9;to.set(V.x-s*b,V.y+15,V.z-c*b);aim.set(V.x+s*34,V.y,V.z+c*34);return this.seen=k*k*(3-2*k)},
     // tests only
     spots,trails}

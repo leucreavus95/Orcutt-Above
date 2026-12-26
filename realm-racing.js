@@ -17,7 +17,7 @@ export const COURSES={
  d:[[-146,-83],[-98,-82],[-114,-116],[-104,-138],[-82,-160],[-64,-124],[-40,-116],[-50,-84]],
  s:[[6,-206],[48,-210],[64,-244],[14,-254],[14,-226],[26,-186],[69,-217],[34,-258],[6,-206]],
  a:[[25,-35],[46,-42],[15,-47],[8,-16],[66,-52],[69,-74],[27,-83],[32,-66],[25,-35]]};
-const REACH=4.2,TALLEST=240,ROCK=5,REACHES=3.6;   // how near a ring counts, and the seconds after which a race is over. ROCK: how far a keeper stands from a tree, rock or bush, REACHES: how far at the least
+const REACH=4.2,TALLEST=240,ROCK=5,REACHES=3.6,ASIDE=3.9,MINE=2.4;   // how near a ring counts, and the seconds after which a race is over. ROCK: how far a keeper stands from a tree, rock or bush, ASIDE: how far if that means a few steps behind the start line, REACHES: how far at the least. MINE: whoever stands this near a keeper gets the race, whatever grows beside them
 const tenths=ms=>Math.round(Math.max(0,ms)/100);
 export const raceTime=ms=>{const t=tenths(ms);return`${Math.floor(t/600)}:${(t%600/10).toFixed(1).padStart(4,'0')}`};
 const LANES=[0,1.7,-1.7,3.4,-3.4],JUMP=12;   // where racers stand on the start line, in metres to the side, so several can start at once. JUMP: nobody rides this far in one picture, so they traveled
@@ -33,6 +33,7 @@ export function makeRace(A){
   body:has(#race.on) .rb:not(.fight) .rb-top{visibility:hidden}
   /* the warmth, air or heat bar stands at the top too: the card goes under it */
   @media(min-width:601px),(max-height:480px){.hud:has(:is(.tide,.cold,.flm).hudbar:not([style*=none])) #race{top:calc(max(9%,62px) + 46px)}}
+  @media(min-width:601px),(max-height:480px){.hud:has(.trv.hudbar:not([style*=none])) #race{top:calc(max(16%,62px) + 80px)}}
   @media(max-width:760px){.hud:has(#race.on) .next{visibility:hidden}}
   /* a keeper's card (ask) on an upright phone stands below the quest box and the bars, so the student can still read what to do next */
   @media(max-width:760px) and (min-height:481px){.hud:has(#race.ask.on) .next{visibility:visible}#race.ask{top:var(--rbtop,150px)}body:not(.card) .hud:has(#race.ask.on) :is(.tide,.cold,.flm).hudbar{top:var(--rbtop,150px)!important}.hud:has(:is(.tide,.cold,.flm).hudbar:not([style*=none])) #race.ask{top:calc(var(--rbtop,150px) + 46px)}}`;document.head.append(st);
@@ -44,7 +45,7 @@ export function makeRace(A){
   /* ---------- the race keepers ---------- */
   function keeper(reg){const C=COURSES[reg],[x,z]=C[0],a=Math.atan2(C[1][0]-x,C[1][1]-z);let at=[x+Math.cos(a)*3.6,z-Math.sin(a)*3.6];
     // beside the start line, or a little behind it, with a clear step and a half all round, and away from trees, rocks, bushes and chests, which use F too
-    find:for(const[room,far,w]of[[1.5,ROCK,3.6],[1.5,ROCK,4.4],[1.5,REACHES,3.6],[1.5,REACHES,4.4],[1.5,0,3.6],[1,0,3.6],[.5,0,3.6]])for(const t of[0,.3,-.3,.6,-.6,.9,-.9])for(const s of[1,-1]){const b=a-t*s,p=[x+Math.cos(b)*w*s,z-Math.sin(b)*w*s],q=A.pushOut(...p,room);if(q&&!(room>.5&&A.chests.some(c=>Math.hypot(c.x-p[0],c.z-p[1])<5))&&!(far&&A.works.some(o=>Math.hypot(o.x-p[0],o.z-p[1])<far))&&Math.hypot(q[0]-p[0],q[1]-p[1])<.05){at=p;break find}}
+    find:for(const[room,far,w]of[[1.5,ROCK,3.6],[1.5,ROCK,4.4],[1.5,ASIDE,3.6],[1.5,ASIDE,4.4],[1.5,ASIDE,5.2],[1.5,ASIDE,6],[1.5,REACHES,3.6],[1.5,REACHES,4.4],[1.5,0,3.6],[1,0,3.6],[.5,0,3.6]])for(const t of[0,.3,-.3,.6,-.6,.9,-.9])for(const s of[1,-1]){const b=a-t*s,p=[x+Math.cos(b)*w*s,z-Math.sin(b)*w*s],q=A.pushOut(...p,room);if(q&&!(room>.5&&A.chests.some(c=>Math.hypot(c.x-p[0],c.z-p[1])<5))&&!(far&&A.works.some(o=>Math.hypot(o.x-p[0],o.z-p[1])<far))&&Math.hypot(q[0]-p[0],q[1]-p[1])<.05){at=p;break find}}
     const g=A.person(A.data().race.who[reg]),L=A.labelTex('Race','','#ffd96a'),lab=A.shy(new THREE.Sprite(new THREE.SpriteMaterial({map:L.t,transparent:true,depthTest:false})));lab.scale.set(2.2,2.2/L.a,1);lab.position.y=2.35;lab.renderOrder=5;g.add(lab);g.position.set(at[0],A.heightAt(...at),at[1]);g.rotation.y=Math.atan2(x-at[0],z-at[1]);scene.add(g);return{reg,g,x:at[0],z:at[1]}}
   function around(){const D=A.data();for(const reg in COURSES){const[x,z]=COURSES[reg][0],on=!!(D.race&&D.regs[reg]&&D.regs[reg].open)&&Math.hypot(x-me.x,z-me.z)<85,k=keepers.get(reg);if(on&&!k)keepers.set(reg,keeper(reg));else if(!on&&k&&!(R&&R.reg===reg)){k.g.removeFromParent();keepers.delete(reg)}}}
   /* ---------- one race ---------- */
@@ -90,6 +91,6 @@ export function makeRace(A){
   return{step,end,
     // for the classmates: the ring this student rides to, and for some seconds the time they finished in
     get telling(){if(R)return`R${R.reg}-${R.at==null?0:R.i+'-'+R.at}`;if(over&&Date.now()>over.till)over=null;return over?over.w:''},
-    // mine: how far off the tree, rock or bush F would work on is (gather.reach, 0 while working). Whichever is nearer gets the F button
-    use:(mine=9)=>near&&Math.hypot(near.x-me.x,near.z-me.z)<=mine?[ride.has?'Race':'About the race',()=>start(near)]:null,get on(){return!!R},// wandering monsters keep away from a racer and from the keepers
+    // mine: how far off the tree, rock or bush F would work on is (gather.reach, 0 while working). Whichever is nearer gets the F button, but the keeper always does within MINE metres
+    use:(mine=9)=>near&&Math.hypot(near.x-me.x,near.z-me.z)<=(mine&&Math.max(mine,MINE))?[ride.has?'Race':'About the race',()=>start(near)]:null,get on(){return!!R},// wandering monsters keep away from a racer and from the keepers
     get safe(){return!!R||[...keepers.values()].some(k=>Math.hypot(k.x-me.x,k.z-me.z)<12)},get R(){return R},spots,keepers,COURSES}}
