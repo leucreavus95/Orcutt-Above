@@ -24,7 +24,7 @@ function vfxLoop(now){
   if(!VFX.cv||!VFX.cv.isConnected){const n=document.getElementById('rlb-vfx');
     if(n){VFX.cv=n;VFX.c=n.getContext('2d');vfxSize()}
     else{vfxFlush();VFX.raf=0;VFX.parts=[];if(!rlUI().b)fx3Drop();return}}
-  const dt=Math.min(.05,(now-VFX.last)/1000);VFX.last=now;const c=VFX.c,W=VFX.W,H=VFX.H;
+  const dt=Math.min(.1,(now-VFX.last)/1000);VFX.last=now;const c=VFX.c,W=VFX.W,H=VFX.H;
   if(W<2||VFX.drawn!==VFX.fine){vfxSize()}
   // an empty canvas is left alone, so the browser doesn't have to paint it again
   const idle=!VFX.items.length&&!VFX.parts.length;if(!idle||!VFX.clean)c.clearRect(0,0,W,H);VFX.clean=idle;
