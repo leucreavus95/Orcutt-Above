@@ -1,6 +1,6 @@
 /* The rules of Box Car Bounce: no picture, no sound, steps of 1/60 second. A yard is W by H squares of S metres; # is a wall, c a cardboard box that one ball knocks over.
    Balls bounce off walls. Every rival shows for a moment that it is about to shoot. */
-export const W=15,H=10,S=1.2,LIVES=4,R=.46,BR=.15,TAU=Math.PI*2;
+export const W=15,H=10,S=1.2,LIVES=2,R=.46,BR=.15,TAU=Math.PI*2;
 export const X=c=>(c-(W-1)/2)*S,Z=r=>(r-(H-1)/2)*S,C=x=>Math.round(x/S+(W-1)/2),Q=z=>Math.round(z/S+(H-1)/2);
 export const YARDS=[
  {n:'Unpacking Day',d:'Shoot the boxes on wheels. Balls bounce once',m:['...............','...............','....#.....1....','....#..........','....#...#......','........#......','........#...1..','..P.....#......','...............','...............']},

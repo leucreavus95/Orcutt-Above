@@ -1,6 +1,6 @@
 /* What happens in Teacher's Looking: running while the giant teacher writes, standing still while she looks, crates, puddles, balls, shoves and points. Nothing here draws; freeze3d.js does.
    Metres and seconds. Students run from z 0 to z -L; the teacher stands behind the finish line. */
-export const HEARTS=5,ROUNDS=7,WIDE=6.6,SHOCK=.62,TIME=60;
+export const HEARTS=3,ROUNDS=7,WIDE=6.6,SHOCK=.62,TIME=60;
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export const POWERS={
   soles:{n:'Sticky soles',d:'You stop on the spot, even in a puddle.'},
@@ -23,7 +23,7 @@ export function newGame(R=Math.random,o={}){
   G.red=()=>G.T.s==='look';
   G.hidden=m=>G.boxes.some(b=>Math.abs(b.x-m.x)<.62&&m.z-b.z>.2&&m.z-b.z<1.9);
   function teacher(dt){const T=G.T,h=Math.min(1,G.round/6),boss=G.L.boss;T.t-=dt;
-    if(T.s==='write'){T.a=Math.max(0,T.a-dt*4);if(T.t<=0){T.s='turn';T.fake=!!G.L.fake&&R()<.28;T.dur=T.t=(T.quick?.42:.72-.26*h)*(boss?.9:1);T.quick=false;T.side=R()<.5?-1:1;ev('turn',{fake:T.fake})}}
+    if(T.s==='write'){T.a=Math.max(0,T.a-dt*4);if(T.t<=0){T.s='turn';T.fake=!!G.L.fake&&R()<.28;T.dur=T.t=(T.quick?.42:.6-.24*h)*(boss?.9:1);T.quick=false;T.side=R()<.5?-1:1;ev('turn',{fake:T.fake})}}
     else if(T.s==='turn'){const k=1-Math.max(0,T.t)/T.dur;T.a=T.fake?.42*Math.sin(Math.min(1,k)*Math.PI):k*k*(3-2*k);if(T.t<=0){if(T.fake){T.s='write';T.t=rr(.45,1.3)}else{T.s='look';T.a=1;T.t=T.dur=rr(1.3,2.2)+(boss?.5:0);T.on=0;ev('look')}}}
     else if(T.s==='look'){T.on+=dt;if(T.t<=0){T.s='back';T.t=T.dur=.4;ev('back')}}
     else if(T.s==='back'){T.a=Math.max(0,T.t)/T.dur;if(T.t<=0){T.s='write';T.quick=R()<.12+h*.2;T.t=T.quick?rr(.7,1.1):rr(1.7,3.9-h*.8);ev('write',{t:T.t})}}
