@@ -1140,9 +1140,9 @@ function hidesOf(r){const rnd=seed('hides-'+r),L=[],own=COVER.filter(c=>c[4]===r
   // the ones hardest to see, well apart, dealt out over the chests in a mixed order
   L.sort((a,b)=>a.v-b.v);if(HOOK[r])return dealt(L,rnd);const out=[];for(const q of L)if(out.length<CHESTS*HIDES&&!out.some(o=>Math.hypot(o.x-q.x,o.z-q.z)<9))out.push(q);
   return mix(out)}
-/* The first three lands are seen first, so there the eight chests lie far from each other: each has a part of the land to itself, and its
+/* The first four lands are seen first, so there the eight chests lie far from each other: each has a part of the land to itself, and its
    hiding places all lie in that part. The order is that of hides: chest k%CHESTS, round k/CHESTS */
-const HOOK={g:1,e:1,t:1};
+const HOOK={g:1,e:1,t:1,l:1};
 function dealt(L,rnd){const pool=[];for(const q of L)if(pool.length<CHESTS*HIDES*1.6&&!pool.some(o=>Math.hypot(o.x-q.x,o.z-q.z)<9))pool.push(q);
   const gap=(q,S)=>Math.min(1e9,...S.map(o=>Math.hypot(o.x-q.x,o.z-q.z))),best=(Q,f)=>Q.reduce((a,q)=>f(q)>f(a)?q:a),own=[];
   let a=pool[rnd()*pool.length|0];for(a=best(pool,q=>gap(q,[a]));own.length<CHESTS;a=best(pool,q=>gap(q,own.map(T=>T[0])))){own.push([a]);pool.splice(pool.indexOf(a),1);if(!pool.length)break}
@@ -1409,7 +1409,7 @@ if(PADS.some(P=>P.n.t==='town'&&Math.hypot(P.x-me.x,P.z-me.z)<40))for(const k of
 // a slow computer makes the drawing programs of all lands behind the first loading picture (realm-warm.js). Asked for before the land is built, so the graphics card makes them meanwhile
 const warm=makeWarm({renderer,camera,scene,me,seeThrough,tiled,cutMat,campMats:campMats({THREE,tiled,seeThrough,NEAR_CAMP}),houses:map=>[...new Set(VILLAGE.map(q=>q.k))].map(k=>{const was=houseMats[k];delete houseMats[k];const m=houseMat(k,{map});if(was)houseMats[k]=was;else delete houseMats[k];return m})});
 if(light)warm.start(12);
-// landmarks with a view, three puzzles, small scenes, the captain's chest and the footsteps to them, in the first three lands: realm-finds.js
+// landmarks with a view, four puzzles, small scenes, the captain's chest, a runaway light and the footsteps to them, in the first four lands: realm-finds.js
 const finds=makeFinds({pace:PACE.walk,THREE,scene,camera,me,mat,prop,partOf,propMat,makeFire,heightAt,lean,solidB,solidC,chestModel,ROADS,W2,B,open:(x,z)=>sampleLand(...M2(x,z))>.55&&!inVillage(x,z)&&!camps.clear(x,z),shrine:(x,z)=>PADS.some(P=>P.n.t==='boss'&&Math.hypot(P.x-x,P.z-z)<13),data:()=>D,later:(x,z,go)=>farTowns.push({x,z,go}),room:(x,z,r)=>FOOT.push([x,z,r]),say:(t,ms)=>say(t,ms),hold:v=>{hold=v},hear:(k,n)=>sound.hit(k,true,n)});
 buildTerrain();buildDecor();for(const c of CAMPS){const n=NODE[c.id];if(n.t==='elite')pieces.banners(c,D.el[D.regs[n.reg].el]||'#c2382e')}syncPlaces();loadTowns();buildLocks();buildHidden();
 // a save from before things were solid (or a new house) can leave the student inside something
