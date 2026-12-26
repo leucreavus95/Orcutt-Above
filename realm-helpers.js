@@ -11,8 +11,8 @@
    They are no students: no score, no gold, and the boss never aims at them.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {makeEmoter} from './realm-emotes.js?v=202612260643';
-import {nameTag} from './realm-crowd.js?v=202612260643';
+import {makeEmoter} from './realm-emotes.js?v=202612260701';
+import {nameTag} from './realm-crowd.js?v=202612260701';
 const RUN=4.6,WALK=1.5,OUT=8,CLEAR=4.6,BODY=2.4,GAP=1.9;   // metres a second; how far from the boss they stand, how near it may come, how wide it is, and how far they keep from the student and each other
 const SIDE=[.62,-.62,1.2,-1.2,1.85];   // where each has its place: turned from the line between the boss and the student
 const SAY={come:['We are with you!','Here to help!','You are not alone!'],right:['Nice one!','Great answer!','Keep going!','You can do it!'],fell:['Get up, friend!','Are you all right?','Shake it off!'],open:['Now! Go, go!','It is open!'],won:['We did it!','Hooray!','What a fight!'],lost:['Next time!','We will be back!']};
