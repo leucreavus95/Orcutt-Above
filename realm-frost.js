@@ -183,7 +183,7 @@ function rlIceOn(B,x,ev){const c=typeof rlCoOn==='function'&&rlCoOn();if(c&&c.K.
   else if(!n){x.fx.push({k:'chill',t:9});ev.push({k:'fx',u:x.uid,f:'chill'})}}
 function rlIceOff(x,ev){const i=x.fx.findIndex(f=>f.k==='chill');if(i>=0){x.fx=x.fx.filter((f,j)=>j!==i);ev.push({k:'fxgone',u:x.uid})}}
 const _rlAIS=rlAI;
-rlAI=function(B,u){const J=u.frost;if(!J)return _rlAIS(B,u);const foes=B.side[1-u.side].filter(x=>x.alive&&!rlHas(x,'veil')),low=foes.slice().sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];
+rlAI=function(B,u){const J=u.frost;if(!J)return _rlAIS(B,u);const foes=B.side[1-u.side].filter(x=>x.alive&&!rlVeiled(B,x)),low=foes.slice().sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0];
   if(rlHas(u,'windup')){J.k=0;u.fx=u.fx.filter(f=>f.k!=='windup');return{i:2}}
   if(J.k<2){J.k++;return{i:1}}u.fx.push({k:'windup',t:9});return{i:0,tid:low&&low.uid,warn:'Avalanche'}};
 const _rlActS=rlAct;
