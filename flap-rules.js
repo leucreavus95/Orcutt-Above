@@ -1,14 +1,14 @@
 /* The rules of Paper Route, without any picture: how the paper plane flies, what stands in its way on each day of the week, and which folds it can get.
    One button: every tap is a gust of wind under the wings. Five days of gates, then the weekend, which gets faster until the last heart is gone.
    flap3d.js draws this. The test players in tools/flap play it without a picture. */
-export const H=10,R=.5,GAP=4.2,BLOWN=1.5;   // how high the sky over the desk is, how big the plane and its rider are, the widest gap, seconds nothing can hurt after a crash
+export const H=10,R=.5,GAP=3.9,BLOWN=1.5;   // how high the sky over the desk is, how big the plane and its rider are, the widest gap, seconds nothing can hurt after a crash
 export const DAYS=[
-  {n:'Monday',sub:'Math desk',gates:12,kinds:['pencil'],v:5.3},
-  {n:'Tuesday',sub:'Art desk',gates:14,kinds:['pencil','slide'],v:5.7},
-  {n:'Wednesday',sub:'Library desk',gates:15,kinds:['books','pencil','slide'],v:6},
-  {n:'Thursday',sub:'Craft desk',gates:16,kinds:['snip','slide','books'],v:6.3},
-  {n:'Friday',sub:'Science desk',gates:18,kinds:['wind','snip','slide','pencil'],v:6.6},
-  {n:'Weekend',sub:'How far can you go?',gates:1e9,kinds:['pencil','slide','books','snip','wind'],v:6.9}];
+  {n:'Monday',sub:'Math desk',gates:12,kinds:['pencil'],v:5.8},
+  {n:'Tuesday',sub:'Art desk',gates:14,kinds:['pencil','slide'],v:6.4},
+  {n:'Wednesday',sub:'Library desk',gates:15,kinds:['books','pencil','slide'],v:6.8},
+  {n:'Thursday',sub:'Craft desk',gates:16,kinds:['snip','slide','books'],v:7.2},
+  {n:'Friday',sub:'Science desk',gates:18,kinds:['wind','snip','slide','pencil'],v:7.7},
+  {n:'Weekend',sub:'How far can you go?',gates:1e9,kinds:['pencil','slide','books','snip','wind'],v:8.1}];
 export const FOLDS={
   nose:{n:'Eraser nose',d:'Once a day, bounce off a crash without losing a heart'},
   small:{n:'Tiny fold',d:'A smaller plane slips through more easily'},
@@ -29,7 +29,7 @@ export function newGame(rnd=Math.random){
   G.speed=()=>{const D=DAYS[G.day];return D.v+(G.day===5?Math.min(4.5,G.passed*.075):0)};
   function plan(){const D=DAYS[G.day],far=G.gates.length?G.gates[G.gates.length-1].x:G.x+5;
     if(G.made>=D.gates||far>G.x+34)return;const n=G.made++,k=D.kinds[n<D.kinds.length?n:Math.floor(rnd()*D.kinds.length)];
-    const space=n?8.4+G.day*.12+(k==='slide'?.5:0)+rnd()*1.2:8.9,x=far+space,hard=G.day+(G.day===5?Math.min(8,n/9):n/D.gates),gap=GAP-hard*.17+(k==='slide'?.15:k==='snip'?.45:0);
+    const space=n?8.4+G.day*.12+(k==='slide'?.5:0)+rnd()*1.2:8.9,x=far+space,hard=G.day+(G.day===5?Math.min(8,n/9):n/D.gates),gap=Math.max(2.15,GAP-hard*.27)+(k==='slide'?.15:k==='snip'?.45:0);
     const last=G.gates.length?G.gates[G.gates.length-1].c:5,lo=gap/2+.95,hi=H-gap/2-.55;let c=0;for(let i=0;i<9;i++){c=lo+rnd()*(hi-lo);if(Math.abs(c-last)<3.7&&Math.abs(c-last)>.7)break}c=clamp(c,last-3.7,last+3.7);
     const g={k,x,c,gap,w:0,ph:rnd()*6,a:0,half:k==='books'?1.05:k==='snip'?.5:.55,n:G.day*100+n,look:Math.floor(rnd()*1e6),hit:0,done:false};
     if(k==='slide'){g.a=.65+hard*.09;g.w=1.25+hard*.08;g.c=clamp(c,lo+g.a,hi-g.a)}
@@ -45,7 +45,7 @@ export function newGame(rnd=Math.random){
     if(G.nose>0){G.nose--;say('boing',{g});return}
     G.hearts--;say('crash',{g,floor});if(G.hearts<=0){G.phase='down';G.wait=1.5;G.vy=3}}
   G.choose=k=>{if(!G.offer||!G.offer.includes(k))return false;G.offer=null;if(k==='heart')G.hearts=Math.min(5,G.hearts+1);else G.folds.add(k);if(k==='spike')G.charge=0;G.day++;dayStart();return true};
-  function home(){G.phase='home';G.wait=2.6;const b=250+G.day*150+G.hearts*50;G.score+=b;const fix=G.hearts<3;if(fix)G.hearts++;say('home',{b,d:G.day,fix});if(G.day===4)G.won=true}
+  function home(){G.phase='home';G.wait=2.6;const b=250+G.day*150+G.hearts*50;G.score+=b;say('home',{b,d:G.day});if(G.day===4)G.won=true}
   G.step=dt=>{G.t+=dt;if(G.phase==='wait'){G.y=5+Math.sin(G.t*2.4)*.16;return}
     if(G.phase==='pick'||G.phase==='over')return;
     if(G.phase==='down'){G.x+=2.2*dt;G.vy-=19*dt;G.y=Math.max(.4,G.y+G.vy*dt);if((G.wait-=dt)<=0){G.phase='over';say('over')}return}

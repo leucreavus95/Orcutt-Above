@@ -119,7 +119,7 @@ function event(e){const g=A.G,m=e.g&&(([a,b])=>(a+b)/2)(g.hole(e.g));switch(e.k)
   case'crash':A.sound('crash');shake=.8;spin=1;A.pop('Ouch!',g.x,Math.min(8.8,g.y+1.6),0,'#ffb0a6',1.3);A.burst(g.x+.5,g.y,0,['#fff','#dfe6f5',e.g?'#ffc62e':'#fff'],16,3,.17,-99);if(g.hearts<=0)A.sound('down');break;
   case'boing':A.sound('boing');spin=1;A.pop('Boing!',g.x,Math.min(8.8,g.y+1.6),0,'#ffc4d6',1.4);A.burst(g.x+.8,g.y,0,['#ff8fb0','#fff'],10,2.6,.15,-99);break;
   case'smash':A.sound('smash');shake=.5;A.pop('Smash!  +50',g.x+.5,Math.min(8.8,g.y+1.6),0,'#ffd23a',1.4);A.burst(e.g.x,g.y,0,['#ecd0a4','#ffc62e','#e9b77a','#fff'],30,4.2,.24,-99);break;
-  case'home':A.sound('home');A.say('Delivered!',(e.d===4?'The whole week is done! ':'')+'+'+e.b+' points'+(e.fix?' and one heart repaired':''),'good',2.3);for(let i=0;i<26;i++)A.crumb(g.house-1+J(2),3.6+J(1.5),J(1.5),any(['#fffdf4','#ffc62e','#ff7a5c','#6fb0f0']),2.8,.24,.05);break;
+  case'home':A.sound('home');A.say('Delivered!',(e.d===4?'The whole week is done! ':'')+'+'+e.b+' points','good',2.3);for(let i=0;i<26;i++)A.crumb(g.house-1+J(2),3.6+J(1.5),J(1.5),any(['#fffdf4','#ffc62e','#ff7a5c','#6fb0f0']),2.8,.24,.05);break;
   case'pick':A.cards('Pick a new fold',`${DAYS[g.day].n} is done. Next: ${DAYS[g.day+1].n}`,g.offer.map(k=>({k,pic:k,n:FOLDS[k].n,d:FOLDS[k].d})),k=>{if(A.G.offer){A.closeCards();A.sound('buy');A.G.choose(k)}});break}}
 
 try{const tapeG=join([part(ring(.6,.24,34),'#fff0c2',[0,0,0],[0,0,0],[1,1,1.7]),part(ring(.4,.07,30),'#ff8fb0',[0,0,0],[0,0,0],[1,1,6])]),pl=(line,s=1)=>join([wingG(1,line),wingG(-1,line),keelG(line)]).scale(s,s,s);
