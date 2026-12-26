@@ -260,7 +260,13 @@ const RL_FINDS={
   'n2-d':{t:'The forgotten soup',letter:1,d:'It still cooks, and nobody comes to eat it. I would not either. But look, there is a letter on the spoon!',rw:{gold:500,gems:3}},
   'n3-d':{t:'The forgotten globe',letter:2,d:'Hollowmere is missing on it. Somebody wrote a letter there instead.',rw:{gold:500,gems:3}},
   'n4-d':{t:'The boat with no name',letter:3,d:'Boats always have a name on the side. On this one, only a single letter is left.',rw:{gold:500,gems:3}},
-  'ch-d':{t:'A name comes home',d:'That is it! The letterbox has a name again, and tomorrow there will be mail in it. I will write the first letter myself!',note:()=>rlLettersTold(),rw:{gold:5000,gems:20,find:['d']}}};
+  'ch-d':{t:'A name comes home',d:'That is it! The letterbox has a name again, and tomorrow there will be mail in it. I will write the first letter myself!',note:()=>rlLettersTold(),rw:{gold:5000,gems:20,find:['d']}},
+  // the chests at the top of the steps that nobody can see: opened once, and then the steps are gone
+  'up-g':{t:'A chest in the air',d:'I saw you walk up into the sky! There was nothing under your shoes. Do it again! Oh, the steps are gone.',rw:{gold:800,gems:10}},
+  'up-e':{t:'The chest over the ashes',d:'Six steps made of nothing, and you trusted every one. I kept my eyes shut the whole time!',rw:{gold:3200,gems:15}},
+  'up-t':{t:'The chest over the coast',d:'Even the gulls looked confused. They have to flap to get up here, you know!',rw:{gold:3600,gems:15,find:['t']}},
+  'up-l':{t:'The chest in the light',d:'In a land full of light, somebody hid a whole staircase. And you climbed it one jump at a time!',rw:{gold:5000,gems:15,find:['l']}},
+  'up-d':{t:'The chest over the mist',d:'Somebody forgot these steps so hard that they turned invisible. Your feet remembered them anyway!',rw:{gold:5000,gems:15,find:['d']}}};
 // where the runaway light of Lumen Spires waits, for the stone beside its lamp
 const RL_STRAY={'r1-l':'at the giant sundial','r2-l':'at a singer’s bench on the south shore, past Dawn Stair','r3-l':'at a mirror on the shore south of Sunspire','r4-l':'at a big lens on the shore north of the Light Shrine'};
 const rlStrayTold=()=>{const F=P_().finds||{},k=Object.keys(RL_STRAY).find(k=>!F[k]);return k?'The light of this lamp has run away, and without it the chest stays shut. It was last seen '+RL_STRAY[k]+'.':'The light is home, and the chest is open to whoever brought it.'};
