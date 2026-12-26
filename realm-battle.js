@@ -298,7 +298,7 @@ async function rlbPlay(ev){
     else if(e.k==='bound'){rlbFloat(e.u,'Bound!','muted');await rlbDelay(120)}
     else if(e.k==='iced'){rlbFloat(e.u,'Frozen','debuff');await rlbDelay(340)}
     else if(e.k==='lost'){rlbFloat(e.u,'No target!','muted');await rlbDelay(300)}
-    else if(e.k==='miss'){if(e.dg){if(window.RlFig3d&&RlFig3d.slip)RlFig3d.slip(e.u);rlbFloat(e.u,'Dodged!','dodge');await rlbDelay(260)}else{rlbFloat(e.u,'Miss!','muted');await rlbDelay(140)}}
+    else if(e.k==='miss'){if(e.dg){if(window.RlFig3d&&RlFig3d.slip)RlFig3d.slip(e.u,true);rlbFloat(e.u,'Dodged!','dodge');await rlbDelay(260)}else{rlbFloat(e.u,'Miss!','muted');await rlbDelay(140)}}
     else if(e.k==='doze'){rlbFloat(e.u,'Zzz… dozed off','debuff');await rlbDelay(340)}
     else if(e.k==='tempo'){rlbFloat(e.u,e.v?('♪'.repeat(e.v)+' Tempo '+e.v):'Crescendo!',e.v?'buff':'crit');await rlbDelay(e.v?120:220)}
     else if(e.k==='frozen'){rlbFloat(e.u,'Frozen!','crit');const p=rlbPt(e.u);if(p&&!own){vfxP({x:p.x,y:p.y,life:.5,s:10,grow:240,c:'#bfe4ff',shape:'shock'});for(let i=0;i<22;i++){const a=Math.random()*6.283,v=vR(60,200);vfxP({x:p.x,y:p.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,drag:.9,life:vR(.4,.8),s:vR(3,6),c:rlRand(['#ffffff','#bfe4ff','#7cc4ff']),shape:'dia',vr:4})}}rlbShake(true);await rlbDelay(260)}

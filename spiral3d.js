@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Spiral Stairs. What is where and what counts is decided in spiral-rules.js; this draws it.
    The tower stands on the y axis and turns; the student is always in front, at z = SPOT. Everything is made in code. */
-import {kit,failed,THREE,K,PI,TAU,V,clamp,mix,ease,J,near,noise,turnTo,LOOK,HOST,part,ball,rod,ring,box,orb,bar,slab,star,shift,solid,shiny,soft,mesh,texture,FONT} from './arcade-kit.js?v=202612260108';
-import {newGame,GAP,N,SLICE,HOP,TOWERS,POWERS,floorsOf} from './spiral-rules.js?v=202612260108';
+import {kit,failed,THREE,K,PI,TAU,V,clamp,mix,ease,J,near,noise,turnTo,LOOK,HOST,part,ball,rod,ring,box,orb,bar,slab,star,shift,solid,shiny,soft,mesh,texture,FONT} from './arcade-kit.js?v=202612260116';
+import {newGame,GAP,N,SLICE,HOP,TOWERS,POWERS,floorsOf} from './spiral-rules.js?v=202612260116';
 const IN=1.72,OUT=4.1,SPOT=3.05,THICK=.36,col=c=>new THREE.Color(c);
 
 /* ---------- pictures for the bar on top and the cards ---------- */

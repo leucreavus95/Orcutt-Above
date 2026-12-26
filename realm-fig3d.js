@@ -7,10 +7,10 @@
    All figures share one hidden WebGL canvas (a sheet with one cell per figure).
    In a land with a 3D arena (realm-arena3d.js) they stand in the place itself instead: one picture of everything, drawn by fig.draw. */
 import * as THREE from './three.module.min.js';
-import * as A3 from './realm-arena3d.js?v=202612260108';
+import * as A3 from './realm-arena3d.js?v=202612260116';
 import * as LFX from './renbattle/live-fx.js';
 import {clear} from './renbattle/shelf.js';
-import {thinShadows,letGo} from './realm-light.js?v=202612260108';
+import {thinShadows,letGo} from './realm-light.js?v=202612260116';
 
 const CHAMP={fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick',beav:'burl',crab:'brakk',lynx:'voltan',glass:'lysa',phx:'solenne',crane:'origa',tort:'garrow',bug:'tink',bas:'vexis',shroom:'pip',herb:'sage',stag:'thorne',lance:'milo',med:'brenna',pan:'kestran',sal:'ignis',raven:'corvin',star:'aster'};
 // champions made in Tripo have their own file: it faces them the right way, turns their heads and knows their moves
@@ -367,9 +367,9 @@ export const fig={
   // brought to his knees: he drops, then breathes there until he rises or falls for good (needs the clips kneel, kneeling, jolt, rise and slump)
   kneel(uid){const F=byUid(uid);if(!F||F.dead||F.move==='kneel'||!(F.tripo&&F.tripo.kneel))return;F.api.play('kneel',{fade:.12,then:'kneeling'});F.move='kneel';F.rate=1;F.hitAt=Infinity},
   rise(uid){const F=byUid(uid);if(!F||F.dead||F.move!=='kneel')return;F.api.play('rise',{fade:.2,done:()=>{F.move=''}});F.move='rise';F.rate=1;F.hitAt=Infinity},
-  // the skill that is played now misses these: instead of flinching they slip aside, once, when the blow would land (or when the battle says that it missed)
+  // the skill that is played now misses these: instead of flinching they slip aside, once, when the blow would land (or when the battle says that it missed: landed). He comes back when it is over
   dodges(L){for(const F of figs.values())F.sly=L.includes(+F.unit.id.slice(4))?1:0},
-  slip(uid){const F=byUid(uid);if(!F||!F.sly)return false;if(F.sly===1){F.sly=2;if(full&&!F.dead&&!F.move)LFX.cast(F,0,[],[F],null,['capways','slip',[],1])}return true},
+  slip(uid,landed){const F=byUid(uid);if(!F||!F.sly)return false;if(F.sly===1){F.sly=2;if(full&&!F.dead&&!F.move)LFX.cast(F,0,[],[F],null,['capways','slip',[()=>F.sly===3],1])}if(landed)F.sly=3;return true},
   // knocked off his feet by something big: he plays his hit once and takes no other hits meanwhile. Then he just stands, or everyone would wait
   // for him (busy, below). stay: he is thrown or lifted, and whoever does that puts him down again with the next loop, idle or fall
   knock(uid,stay){const F=byUid(uid);if(fig.slip(uid))return;if(F&&!F.dead){F.api.play('hit',{fade:.06,done:()=>{if(F.move==='knock'&&!F.stay){F.move='';F.rate=1}}});F.move='knock';F.stay=!!stay;F.rate=1.2;F.hitAt=1e9}},

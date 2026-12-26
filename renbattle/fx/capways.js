@@ -229,10 +229,11 @@ export default E=>{const{MATES,add,later,HOME,HOMEZ,put,squash,shake,heat,clip,s
       add(new T.Object3D(),q=>{const t=q.t;if(E.dead()||t>END){E.show(true);E.cut();return false}
         if(t<IN)E.cut(I.h*(1.12-1.3*clamp((t-.06)/(IN-.06),0,1)),.2,.1,8,SMOKE[0]);else if(t<OUT){if(!part){part=1;E.show(false);E.cut(-.4)}if(t>.5&&part<2){part=2;for(const g of[.16,.34])later(g-.1,()=>puff(p.clone().add(V(rnd(.3),.3,rnd(.3))),.5,puffTex(...SMOKE2),.6,V(0,.4,0),.8))}}
         else{if(part<3){part=3;E.show(true)}E.cut(I.h*(1.3*clamp((t-OUT)/.28,0,1)-.1),.2,.1,8,SMOKE[0])}return true})},
-    /* The bandit dodges: he ducks under his cape and slips aside, and the blow lands in the smoke he leaves behind. He stays in sight all the way, then hops back onto his place */
-    slip(){const a=start().a,w=Math.random()<.5?1:-1,p=h.clone(),OUT=.17,STAY=.46,BACK=.8,END=.98,X=-.3,Z=1.3*w;clip('rise',.07);smoke(p,9,.55);later(.05,()=>smoke(p,5,.5));later(BACK-.02,()=>dust(p,4,soil('g'),.3,.6));let up=0;
-      go(t=>{const o=EO(clamp(t/OUT,0,1)),k=o*(1-sstep(t,STAY,BACK)),low=o*(1-sstep(t,STAY-.1,STAY+.12));if(t<STAY-.08)seek(.05+.12*t);if(t>STAY+.14&&!up){up=1;clip('idle',.2)}
-        I.lift(X*k,.2*Math.sin(Math.PI*clamp((t-STAY)/(BACK-STAY),0,1)),Z*k,.3*w*low);if(t<END)return true;I.lift();return false},.2)},
+    /* The bandit dodges: he ducks under his cape and slips aside, and the blow lands in the smoke he leaves behind. He stays in sight all the way, then hops back onto his place once the blow is over. landed(): has it landed yet? */
+    slip(landed){const a=start().a,w=Math.random()<.5?1:-1,p=h.clone(),OUT=.17,X=-.3,Z=1.3*w;clip('rise',.07);smoke(p,9,.55);later(.05,()=>smoke(p,5,.5));let up=0,STAY=9,BACK=9;
+      go(t=>{if(STAY>8&&(landed()||t>1.6)){STAY=t+.95;BACK=STAY+.34;later(BACK-t-.02,()=>dust(p,4,soil('g'),.3,.6))}
+        const o=EO(clamp(t/OUT,0,1)),k=o*(1-sstep(t,STAY,BACK)),low=o*(1-sstep(t,STAY-.1,STAY+.12));if(t<STAY-.08)seek(.05+.06*Math.min(t,.5)+.01*Math.sin(t*5));if(t>STAY+.14&&!up){up=1;clip('idle',.2)}
+        I.lift(X*k,.2*Math.sin(Math.PI*clamp((t-STAY)/(BACK-STAY),0,1)),Z*k,.3*w*low);if(t<BACK+.18)return true;I.lift();return false},.2)},
     /* Coins out of a pocket he has cut open */
     coins(){const Q=E.FOES&&E.FOES[0];if(Q)bits(Q.at(.75),7,GCOIN,MCOIN,.11,1,2.1,7,{life:1})},
     /* Vane: he rises on two beats of his wings, folds them over his place and drops into it, blade first. Where others stand close (an upright phone) the wings stay folded */
