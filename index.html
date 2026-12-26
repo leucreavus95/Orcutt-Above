@@ -599,7 +599,7 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 .arc-new{position:absolute;top:6px;left:6px;font:800 10px system-ui,sans-serif;letter-spacing:.06em;padding:3px 7px;border-radius:6px;background:#e23b4a;color:#fff;box-shadow:0 2px 0 rgba(0,0,0,.3)}
 .arc-card h3{margin:2px 0 0;font-size:20px;line-height:1.1}
 .arc-s{margin:0;font-size:14px;line-height:1.3;min-height:2.6em}
-.arc-best{margin:0;display:flex;gap:14px;justify-content:center;font-size:13px;color:var(--muted,#aaa)}.arc-best b{color:inherit;color:#fff}
+.arc-best{margin:0;display:flex;gap:14px;justify-content:center;font-size:13px;color:var(--muted,#aaa)}.arc-best b{color:inherit;color:#fff}.arc-best{flex-wrap:wrap;gap:2px 14px;max-width:100%}.arc-top{max-width:100%;overflow-wrap:anywhere}.arc-top.me b,.arc-hold b{color:var(--gold,#ffd60a)}
 .ropts{display:flex;justify-content:center;gap:8px;width:100%}.ropt{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}.ropt .btn{width:100%;white-space:nowrap}.ropt .coin,.ropt .rfree{font-size:13px}.rfree{font-weight:700;color:var(--good,#3ddc97)}.arc-go .rnote{margin:2px 0 0;font-size:12px;text-align:center;line-height:1.35}.rnote .coin{vertical-align:-2px}
 .arc-go{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:6px;width:100%}.arc-go p{margin:0;font-size:12px}
 .arc-info{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;border:2px solid #2a2433;background:rgba(255,255,255,.92);color:#2a2433;font:700 14px/1 Georgia,serif;cursor:pointer;display:grid;place-items:center;padding:0}
@@ -2331,6 +2331,26 @@ function arcLeft(s){const a=state.settings.arcade;return a.daily>0?Math.max(0,a.
 // a play that counts for today: the first one of a day starts from 0
 function arcCount(s){if(s.aDay!==today()){s.aDay=today();s.aPlays=0}s.aPlays=(s.aPlays||0)+1}
 const arcBest=(s,id)=>(s.arc&&s.arc[id]&&s.arc[id].best)||0;
+/* Who holds the high score of a game: everybody in the student's class and in the classes linked with it. A student can't read another class's
+   students, so everyone's best scores also stand in their own arena record (arc), which linked classes may read (live.js, lArenaTag). */
+function arcRows(id,s){
+  const isle=rlHmIsle(s.classId),L=state.students.filter(x=>rlHmIsle(x.classId)===isle).map(x=>({id:x.id,name:x.name,v:arcBest(x,id),far:x.classId!==s.classId}));
+  for(const sid in state.arena||{}){const a=state.arena[sid];if(!S(sid)&&a.arc&&a.n&&a.isle===isle)L.push({id:sid,name:String(a.n),v:+a.arc[id]||0,far:true})}
+  return L.filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
+}
+function arcHolder(id,s){
+  const L=arcRows(id,s);if(!L.length)return null;
+  const T=L.filter(x=>x.v===L[0].v).sort((a,b)=>(b.id===s.id)-(a.id===s.id)),me=T[0].id===s.id,n=me?'you':T[0].name;
+  return{v:L[0].v,me,who:T.length===1?n:T.length===2?n+' and '+T[1].name:`${n} and ${T.length-1} others`};
+}
+// puts a student's best scores into their arena record. Says whether something changed; whoever calls it saves
+function arcShare(s){
+  if(store.kind!=='live'||!s)return false;const arc={};for(const k in s.arc||{})if(arcBest(s,k)>0)arc[k]=arcBest(s,k);
+  const a=(state.arena||{})[s.id],same=a&&a.arc&&Object.keys(a.arc).length===Object.keys(arc).length&&Object.keys(arc).every(k=>a.arc[k]===arc[k]);
+  if(same&&a.isle&&a.n||!a&&!Object.keys(arc).length)return false;
+  state.arena=state.arena||{};const r=state.arena[s.id]=a||{r:1000,w:0,l:0,def:null,log:[],day:'',used:0};
+  r.arc=arc;if(!r.isle||!r.n){r.isle=rlHmIsle(s.classId);r.n=s.name}return true;
+}
 function arcStop(){if(AR.stop){AR.stop();AR.stop=null;save()}if(ui.arc&&ui.arc.phase==='play')ui.arc=null}
 // A game opens with its whole picture and the buttons above it (Give up) between the bar at the top and, on a phone, the one at the bottom.
 // Where there is no room for that, as on a phone held sideways, the game gets a little lower (--arcroom).
@@ -2348,7 +2368,7 @@ function arcMount(){
   const host=document.getElementById('arcstage'),s=S(ui.sId),a=ui.arc;if(!host||!s||!a||a.phase!=='play')return;
   const gm=ARCADE.find(x=>x.id===a.id);
   if(AR.stop){gm.frame?soccerPlace():host.appendChild(AR.cv);return}
-  let nb=false;const keep=score=>{const st=S(ui.sId);if(!st)return;st.arc=st.arc||{};const r=st.arc[gm.id]=st.arc[gm.id]||{best:0,plays:1};if(score>(r.best||0)){r.best=score;nb=true}save()};
+  let nb=false;const keep=score=>{const st=S(ui.sId);if(!st)return;st.arc=st.arc||{};const r=st.arc[gm.id]=st.arc[gm.id]||{best:0,plays:1};if(score>(r.best||0)){r.best=score;nb=true;arcShare(st)}save()};
   const over=(score,info)=>{AR.stop=null;if(!S(ui.sId)||!ui.arc)return;keep(score);ui.arc={id:gm.id,phase:'over',score,nb,info:info||''};render()};
   if(gm.frame)return frameMount(gm,s,over,keep);
   AR.cv=document.createElement('canvas');host.appendChild(AR.cv);arcSee(host);
@@ -2793,7 +2813,7 @@ function sArcade(s){
   if(ui.rumble)return rumbleScreen(s);
   if(ui.chess)return chessScreen(s);
   if(ui.arc&&ui.arc.phase==='play'){const gm=ARCADE.find(g=>g.id===ui.arc.id);return`<div class="arena"><div class="row" style="justify-content:space-between"><h3>${esc(gm.name)}</h3><div class="row">${gm.frame?'<button class="btn sm" data-a="soccerFull">Full screen</button>':''}<button class="btn sm" data-a="arcQuit">Give up</button></div></div><div id="arcstage" class="stage arc ${gm.frame?'soccerstage':gm.tall?'tall':''}"></div><p class="muted" style="text-align:center">${esc(gm.hint)}</p></div>`}
-  if(ui.arc&&ui.arc.phase==='over'){const gm=ARCADE.find(g=>g.id===ui.arc.id);return`<div class="arena" style="text-align:center"><h3 class="muted">${esc(gm.name)}</h3><p class="big num reveal">${ui.arc.score}</p><p class="muted">${esc(gm.unit)}${ui.arc.info?' · '+esc(ui.arc.info):''}</p><p class="${ui.arc.nb?'good':'muted'}">${ui.arc.nb?'New personal best':'Your best: '+arcBest(s,gm.id)}</p>${arcButtons(s,gm,true)}<div class="row" style="justify-content:center"><button class="btn" data-a="arcQuit">Back to games</button></div>${lim?`<p class="muted">${lim}</p>`:''}</div>`}
+  if(ui.arc&&ui.arc.phase==='over'){const gm=ARCADE.find(g=>g.id===ui.arc.id);return`<div class="arena" style="text-align:center"><h3 class="muted">${esc(gm.name)}</h3><p class="big num reveal">${ui.arc.score}</p><p class="muted">${esc(gm.unit)}${ui.arc.info?' · '+esc(ui.arc.info):''}</p><p class="${ui.arc.nb?'good':'muted'}">${ui.arc.nb?'New personal best':'Your best: '+arcBest(s,gm.id)}</p>${(t=>t?`<p class="arc-hold">${t.me&&t.who==='you'?'You hold the top score!':`Top score: <b class="num">${t.v}</b> by <b>${esc(t.who)}</b>`}</p>`:'')(arcHolder(gm.id,s))}${arcButtons(s,gm,true)}<div class="row" style="justify-content:center"><button class="btn" data-a="arcQuit">Back to games</button></div>${lim?`<p class="muted">${lim}</p>`:''}</div>`}
   return'';
 }
 // The sections of the arcade, one row of buttons and one section at a time. A new game goes into a line here; one that is in none shows up under All
@@ -2819,10 +2839,10 @@ function arcadePage(s){
 }
 function arcadeCard(s,id){
   if(id==='abyss')return abyssCard(s);if(id==='soccer3d')return rumbleCard(s);if(id==='chess')return chessCard(s);if(id==='videos')return videoCard(s);
-  const g=ARCADE.find(x=>x.id===id),top=arcTop(g.id,s.classId,1)[0];
+  const g=ARCADE.find(x=>x.id===id),top=arcHolder(g.id,s);
   return`<div class="panel arc-card"><div class="arc-frame">${arcArt(g.id)}${g.frame?`<span class="arc-new">3D${g.id==='heist3d'?' · 1 to 4 players':g.id==='ping3d'?' · Solo or 1v1':''}</span>`:''}<button class="arc-info" data-a="arcInfo" data-v="${g.id}" aria-label="About ${esc(g.name)} and class scores">i</button></div>
      <h3>${esc(g.name)}</h3><p class="muted arc-s">${esc(g.s||'')}</p>
-     <p class="arc-best"><span>Best <b class="num">${arcBest(s,g.id)}</b></span>${g.id==='ping3d'?`<span>W–L <b class="num">${(s.duel||{}).w||0}</b>–<b class="num">${(s.duel||{}).l||0}</b></span>${pingGo(s,g).n?`<span class="dot-on">${pingGo(s,g).n} online</span>`:''}`:top&&arcBest(top,g.id)?`<span>Class <b class="num">${arcBest(top,g.id)}</b></span>`:''}${g.id==='heist3d'&&heistGo(s,g).n?`<span class="dot-on">${heistGo(s,g).n} online</span>`:''}</p>
+     <p class="arc-best"><span>Best <b class="num">${arcBest(s,g.id)}</b></span>${g.id==='ping3d'?`<span>W–L <b class="num">${(s.duel||{}).w||0}</b>–<b class="num">${(s.duel||{}).l||0}</b></span>${pingGo(s,g).n?`<span class="dot-on">${pingGo(s,g).n} online</span>`:''}`:''}${top?`<span class="arc-top${top.me?' me':''}">Top score <b class="num">${top.v}</b> by <b>${esc(top.who)}</b></span>`:''}${g.id==='heist3d'&&heistGo(s,g).n?`<span class="dot-on">${heistGo(s,g).n} online</span>`:''}</p>
      ${g.id==='ping3d'?pingGo(s,g).html:g.id==='heist3d'?heistGo(s,g).html:`<div class="arc-go">${arcButtons(s,g)}</div>`}</div>`;
 }
 function tArcade(){
@@ -2974,7 +2994,7 @@ function renderSheet(){
     setTimeout(()=>{const i=document.getElementById('pw-1');if(i)i.focus()},50);return}
   if(m.type==='duel'||m.type==='invite'||m.type==='pend'){el.innerHTML=`<div class="scrim" data-a="scrim"><div class="modal duelm" role="dialog" aria-modal="true">${m.type==='duel'?duelListSheet():m.type==='pend'?pendSheet():inviteSheet()}</div></div>`;return}
   if(m.type==='chessLadder'){el.innerHTML=`<div class="scrim" data-a="scrim"><div class="modal duelm" role="dialog" aria-modal="true" aria-label="Chess ladder">${chessLadderSheet()}</div></div>`;return}
-  if(m.type==='arcinfo'){const g=ARCADE.find(x=>x.id===m.id),st=S(ui.sId),top=arcTop(g.id,st.classId,5);el.innerHTML=`<div class="scrim" data-a="scrim"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(g.name)}"><div class="row" style="justify-content:space-between"><h3>${esc(g.name)}</h3><button class="btn sm" data-a="close">Close</button></div><div class="arc-frame" style="margin:0">${arcArt(g.id)}</div><p>${esc(g.d)}</p><p class="muted small">${esc(g.hint)}</p>${g.id==='pong'?`<p class="muted small">Live 1-on-1 duels: first to 5. ${feeTxt()}</p>`:''}<h3 style="margin-top:6px">Class top 5</h3><div class="feed">${top.map((x,i)=>`<div><span><b class="num">${i+1}</b> &nbsp;${esc(x.name)}</span><b class="num">${arcBest(x,g.id)}</b></div>`).join('')||'<p class="muted">No scores in your class yet. Set the first one.</p>'}</div></div></div>`;return}
+  if(m.type==='arcinfo'){const g=ARCADE.find(x=>x.id===m.id),st=S(ui.sId),top=arcRows(g.id,st).slice(0,5);el.innerHTML=`<div class="scrim" data-a="scrim"><div class="modal" role="dialog" aria-modal="true" aria-label="${esc(g.name)}"><div class="row" style="justify-content:space-between"><h3>${esc(g.name)}</h3><button class="btn sm" data-a="close">Close</button></div><div class="arc-frame" style="margin:0">${arcArt(g.id)}</div><p>${esc(g.d)}</p><p class="muted small">${esc(g.hint)}</p>${g.id==='pong'?`<p class="muted small">Live 1-on-1 duels: first to 5. ${feeTxt()}</p>`:''}<h3 style="margin-top:6px">Top 5</h3><div class="feed">${top.map((x,i)=>`<div><span><b class="num">${i+1}</b> &nbsp;${esc(x.name)}${x.id===st.id?' <span class="muted small">(you)</span>':x.far?' <span class="muted small">(linked class)</span>':''}</span><b class="num">${x.v}</b></div>`).join('')||'<p class="muted">No scores yet. Set the first one.</p>'}</div></div></div>`;return}
   if(m.type==='ann'){const a=annLive();
     el.innerHTML=`<div class="scrim" data-a="scrim"><div class="modal" role="dialog" aria-modal="true" aria-label="Message students"><h3>📢 Message every student</h3>
       <p class="muted">It pops up on top of whatever they're doing, on every page and in every game, until they tap OK. Students who sign in later see it too, until you take it down.</p>
@@ -3302,13 +3322,13 @@ async function liveBoot(){
 }
 async function liveEnterTeacher(user){
   ui.live={phase:'loading',msg:'Loading your classes…'};render();
-  try{const r=await lStartTeacher(user);state=r.st;store.db=L_REALM_DB;ui.mode='teacher';ui.tTab=ui.tTab||'class';ui.classId=null;ui.sId=null;ui.live={phase:'in',first:r.first};await lPrepHashes(state);lineStart();render();save();setTimeout(bkDaily,8000);clearInterval(BK.tick);BK.tick=setInterval(bkDaily,36e5)}
+  try{const r=await lStartTeacher(user);state=r.st;store.db=L_REALM_DB;ui.mode='teacher';ui.tTab=ui.tTab||'class';ui.classId=null;ui.sId=null;ui.live={phase:'in',first:r.first};await lPrepHashes(state);lineStart();render();state.students.forEach(arcShare);save();setTimeout(bkDaily,8000);clearInterval(BK.tick);BK.tick=setInterval(bkDaily,36e5)}
   catch(e){console.error(e);ui.live={phase:'landing',terr:'Could not load your classes ('+esc(e.code||e.message||'error')+'). Check that the database rules were published.'};render()}
 }
 async function liveEnterStudent(sess,login){
   ui.live={phase:'loading',msg:'Signing in…'};render();
   try{const r=await lStartStudent(sess);state=r.st;store.db=L_REALM_DB;LIVE.bootReset=(state.settings||{}).resetId||'';LIVE.bootRl=lReset(sess.sid);ui.mode='student';ui.sId=sess.sid;ui.sTab='card';ui.live={phase:'in'};
-    if(!S(sess.sid))throw new Error('gone');seenStart(login);lineStart();render();try{DUEL.onChange=duelOnChange;duelStart()}catch(e){console.warn('Duels unavailable',e)}}
+    if(!S(sess.sid))throw new Error('gone');seenStart(login);lineStart();render();if(arcShare(S(sess.sid)))save();try{DUEL.onChange=duelOnChange;duelStart()}catch(e){console.warn('Duels unavailable',e)}}
   catch(e){console.error(e);try{await lSignOut(e&&e.message!=='gone')}catch(_){}ui.live={phase:'landing',serr:/unavailable|offline|network/i.test(String(e&&(e.code||e.message)))?'The internet connection was lost. Sign in again.':'Your sign-in ended. Sign in again, and ask your teacher if it keeps happening.'};render()}
 }
 async function liveLogin(){
