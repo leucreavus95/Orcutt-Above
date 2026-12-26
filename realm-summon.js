@@ -40,7 +40,7 @@ function rlSummonView(s,p){
   return`<div class="sm-win"><div class="sm-stage">${rlSumHall('sumF',f.id,1,`<button class="sm-tap" data-a="rlSumMove" title="Tap to see a move" aria-label="${esc(f.n)}: see a move"></button>`)}
     <div class="sm-name"><p class="rl-kicker">Featured this week</p><h3>${esc(f.n)}</h3>${rlStars(f.r)}<p>${RL_ROLE[f.role]} · ${esc(rlLeadText(f))}</p></div></div>
    <div class="sm-side"><div class="sm-pay" role="group" aria-label="Summon with">${L.map(k=>`<button data-a="rlSumPay" data-v="${k}" aria-pressed="${k===on}" aria-label="${rlGotName(k,p[k])}, ${p[k]}">${RL_ICON[k]}<b class="num">×${rlNum(p[k])}</b></button>`).join('')}${have.length||!next?'':`<p class="muted">Next stone in ${rlPlural(next,'class point')}</p>`}</div>
-    ${buy(1,rlStoneSay(on))}${on==='stones'?buy(10,'At least one 4★ or 5★'):''}
+    ${buy(1,rlStoneSay(on))}${buy(10,RL_STONES[on].r<4?'At least one 4★ or 5★':rlStoneSay(on))}
     <div class="rates">${rlSumOdds(rlStoneRates(on)).map(([r,v])=>`<div style="--c:${RL_RAR[r][1]}"><b class="num">${v}%</b><span class="rl-stars">${'★'.repeat(r)}</span></div>`).join('')}</div>
     ${c.pity>0&&RL_STONES[on].r<5?`<div class="sm-pity"><div><span>5★ guaranteed</span><b class="num">${left===1?'next summon':`within ${left}`}</b></div><div class="bar"><i style="width:${Math.min(100,(c.pity-left)/c.pity*100)}%"></i></div></div>`:''}</div></div>`;
 }
