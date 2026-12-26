@@ -80,7 +80,7 @@ function sRealm(s){
   if(!p){if(RLS.bad[s.id])return realmSorry('Your Realm did not load','Your progress is safe. Check your internet connection and try again.');
     const show=()=>{if(ui.mode==='student'&&ui.sTab==='realm')render()};rlLoad(s.id).then(show,show);return`<div class="loading">Opening the Realm…</div>`}
   // class points add up in the bank, 100 for a white stone (rlBankFor, realm-load.js). What is left over waits there for the next one
-  const got=Math.floor((s.gemBank||0)/100+.001);if(got>0){p.stones+=got;R.flash=`+${got} ${rlGotName('stones',got).toLowerCase()}`;s.gemBank=Math.max(0,s.gemBank-got*100);save();rlSave(s.id)}
+  rlBankTake(s);
   rlEnergy(p);rlDailies(p);
   if(!p.started)return rlStartView(s,p);
   if(Array.isArray(s.heroGift)&&s.heroGift.length){const got=s.heroGift.map(g=>rlGiftHero(p,g)).filter(Boolean);s.heroGift=[];save();rlSave(s.id);
@@ -584,7 +584,7 @@ function rlFought(p,b){const a=b.asked0||p.math;return rlCfg().mathSkills?{ok:p.
 function rlbEnd(){
   const R=rlUI(),b=R.b,s=S(ui.sId),p=RLS.cache[ui.sId];const won=b.B.status==='win';if(typeof rlSfxEnd==='function')rlSfxEnd(won);
   if(b.ctx.friend)b.res={won,items:[],xp:{},ups:{}};   // a friendly battle (realm-mate.js) changes nothing
-  else if(b.ctx.arenaVs){const opp=b.ctx.arenaVs,me=rlArena(s.id);me.used++;const d=rlArenaResult(s.id,opp,won);let items=[];if(won){items=rlReward(p,{...p.aWin!==rlDay()&&{stones:1},gold:1500});p.aWin=rlDay();rlQ(p,'arena',{})}b.res={won,items,xp:{},ups:{},arenaD:d,rating:me.r};save()}
+  else if(b.ctx.arenaVs){const opp=b.ctx.arenaVs,me=rlArena(s.id);me.used++;const d=rlArenaResult(s.id,opp,won);let items=[];if(won){items=rlReward(p,{...p.aWin!==rlDay()&&{stones:1},gold:1500});p.aWin=rlDay();rlQ(p,'arena',{})}b.res={won,items,xp:{},ups:{},arenaD:d,rating:me.r};save();flush()}
   else{const res=rlFinish(p,{...b.ctx,right:rlFought(p,b).ok,kills:b.kills,mons:b.mons,clean:b.B.side[0].every(u=>u.alive)},won,b.team);if(won&&b.ctx.tier!=null)p.clr[b.ctx.node+':'+b.ctx.tier]=1;b.res=res;if(b.ctx.wild){RL3.lastWild={key:b.ctx.wild,won};rlLvMonEnd(won)}if(b.ctx.lamp)rlLampEnd(p,b.ctx,won);if(b.ctx.trav)res.items.push(...rlTvEnd(p,won))}
   if(typeof rlStoryEnd==='function')rlStoryEnd(s,p,b,won);
   try{RL3.f.contentWindow.__rlRest(false)}catch(e){}   // the world makes itself ready while the result is read
@@ -615,7 +615,7 @@ const REALM_ACTIONS={
   rlNodeClose(){rlUI().node=null;render()},
   rlFight(d){rlLaunch(d.v)},
   rlTier(d){rlUI().tier=+d.v;render()},
-  rlChest(d){const p=P_(),n=RL_N[d.v];if(p.chests[d.v])return;p.chests[d.v]=1;const got=rlReward(p,n.loot);rlSave(ui.sId);rlUI().flash='Found: '+got.map(g=>g.k==='gear'?`${g.g.r} ${rlGearName(g.g)}`:`${rlNum(g.v)} ${g.k}`).join(', ');render()},
+  rlChest(d){const p=P_(),n=RL_N[d.v];if(p.chests[d.v])return;p.chests[d.v]=1;const got=rlReward(p,n.loot);rlSave(ui.sId);rlUI().flash='Found: '+got.map(g=>g.k==='gear'?`${g.g.r} ${rlGearName(g.g)}`:`${rlNum(g.v)} ${rlGotName(g.k,g.v)}`).join(', ');render()},
   rlShrine(d){const p=P_(),n=RL_N[d.v];if(p.shr[d.v])return;p.shr[d.v]=1;rlSave(ui.sId);rlUI().flash=`Blessing received: +${n.buff[1]}${RL_STAT[n.buff[0]].p?'%':''} ${RL_STAT[n.buff[0]].n} for every champion.`;render()},
   rlBuy(d){const p=P_(),c={tome:2500,energy:1500,crate:7000}[d.v];if(p.gold<c||d.v==='tome'&&rlShopTomes(p)>=RL_SHOPTOMES)return;const from=p.gold;let icon=RL_SHOPPIC[d.v],name='Experience Tome';p.gold-=c;let msg='';if(d.v==='tome'){p.tomes++;p.shop={d:rlDay(),b:rlShopDone(p),t:rlShopTomes(p)+1};msg='You bought an Experience Tome!'}else if(d.v==='energy'){p.energy+=20;name='Trail rations: +20 energy';icon=`<span class="rl-mi rlk-big">${RL_ICON.energy}</span>`;msg='You bought trail rations: +20 energy'}else{const g=rlGearNew(p,{r:rlDropRarity(20,25)});name=`${rlGearName(g)}, ${g.r}`;icon=rlGearTile(g);msg=`In the crate: ${g.r==='epic'?'an':'a'} ${g.r} ${rlGearName(g)}!`}rlSave(ui.sId);const M=rlUI().modal;if(M&&M.t==='market')Object.assign(M,{note:msg,bad:false});else rlUI().flash=msg;render();rlReceipt({word:'Bought!',icon,name,gold:-c,from})},   // the stand's window covers the note of the world
   rlHero(d){const R=rlUI();R.hero=d.v;R.v='heroes';render()},

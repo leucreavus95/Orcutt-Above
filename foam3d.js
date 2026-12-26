@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Foam Hand Fight. What happens in the game is decided in foam-rules.js; this draws it. */
-import * as P from './play-kit.js?v=202612261137';
-import * as Y from './play-yard.js?v=202612261137';
-import {newGame,RINGS,PIT,HEARTS,ROUNDS,WIND,DOWN,POWERS,TWISTS,BOSSES,bot,SKILL} from './foam-rules.js?v=202612261137';
+import * as P from './play-kit.js?v=202612261139';
+import * as Y from './play-yard.js?v=202612261139';
+import {newGame,RINGS,PIT,HEARTS,ROUNDS,WIND,DOWN,POWERS,TWISTS,BOSSES,bot,SKILL} from './foam-rules.js?v=202612261139';
 const {THREE,V,clamp,mix,ease,PI,TAU,J,SIZE,noise,scene,camera,part,box,bar,rod,slab,mesh,paint,solid,mark,puff,burst,sound,tone,hiss,say,pop,teach,men,kid,wear,run,$}=P;
 
 /* ---------- the yard, the foam pit and the platform ---------- */
