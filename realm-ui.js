@@ -329,7 +329,7 @@ function rl3dPanel(){if(!RL3.panel)return;const R=rlUI(),s=S(ui.sId),p=P_(),n=R.
 function rl3dPlace(){if(RL3.wrap)RL3.wrap.style.display=document.getElementById('rl3d')?'block':'none'}
 function rl3dKey(e){if(!RL3.f||RL3.wrap.style.display==='none'||rlMenuPauses())return;const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable))return;if(document.querySelector('.modal'))return;
   if(e.code==='Space'&&(RLSC.on||t&&t.closest&&t.closest('button,a,summary,[role=button]')))return;   // Space presses the button in focus, and turns the page of a scene
-  if(!/^(Key[WASDQEFRB]|Digit|Arrow|Shift|Space)/.test(e.code)||(e.code==='KeyF'&&(e.ctrlKey||e.metaKey)))return;if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault();try{RL3.f.contentWindow.__rlKey(e.code,e.type==='keydown')}catch(_){}}
+  if(!/^(Key[WASDQEFRB]|Digit|Arrow|Shift|Space)/.test(e.code)||(/^(KeyF|Digit)/.test(e.code)&&(e.ctrlKey||e.metaKey)))return;if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault();try{RL3.f.contentWindow.__rlKey(e.code,e.type==='keydown')}catch(_){}}
 // these windows cover the world. It goes on behind them, as behind the menu, and the student stands still (covered in realm3d.html), unless the scene at the bench or the pot is playing in it
 const rlModalPauses=()=>{const M=rlUI().modal;if(!M||!['craft','who','cook','market'].includes(M.t))return false;const F=rlForge();return!(F&&F.on)};
 function rl3dSync(){
@@ -570,7 +570,7 @@ function rlbUse(i,tid){const R=rlUI(),b=R.b,u=b.B.find(b.actor),s=u.sk[i],c=rlCf
   else go(1);
 }
 function rlbAnswer(i){const R=rlUI(),b=R.b,m=b&&b.math;if(!m||m.done)return;m.done=true;const p=RLS.cache[ui.sId];const ok=i!=null&&m.q.choices[i]===m.q.answer;
-  p.math.tot++;if(ok){p.math.ok++;rlQ(p,'math',{})}
+  p.math.tot++;if(ok){p.math.ok++;rlQ(p,'math',{})}rlSave(ui.sId);   // a page closed in the middle of the fight keeps its answers
   document.querySelectorAll('.rlb-math .choice').forEach((el,k)=>{el.disabled=true;if(m.q.choices[k]===m.q.answer)el.classList.add('right');else if(k===i)el.classList.add('wrong')});
   const fb=document.querySelector('.rlb-mh .rl-kicker');fb.className='rlb-verdict '+(ok?'good':'bad');
   // a miss on a strong skill: back to the choice, with only the first skill open
@@ -668,7 +668,7 @@ const REALM_ACTIONS={
 const REALM_CHANGE={
   rlGf(el){const R=rlUI();R.gf[el.dataset.k]=el.dataset.k==='s'?+el.value:el.value;render()},
 };
-function rlKey(ev){const b=ui.rl&&ui.rl.b;if(!b||ui.mode!=='student'||ui.sTab!=='realm')return false;
+function rlKey(ev){const b=ui.rl&&ui.rl.b;if(!b||ev.ctrlKey||ev.metaKey||ev.altKey||ui.mode!=='student'||ui.sTab!=='realm')return false;
   if(b.math&&'1234'.includes(ev.key)){rlbAnswer(+ev.key-1);return true}
   if(b.phase==='pick'&&'qwe'.includes(ev.key.toLowerCase())){REALM_ACTIONS.rlbSkill({v:String('qwe'.indexOf(ev.key.toLowerCase()))});return true}
   return false}
