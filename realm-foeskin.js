@@ -24,6 +24,18 @@ export const FOE_SKIN={golem:{lift:.8,tint:{g:'#3b5722',e:'#7a2113',l:'#28568f',
  // the paper golem: golden paper in the Archive, violet when his element is dark, as The Blank is (rlFoeSkin in realm-images.js); page edges stay pale
  papergolem:{pale:.33,plates:1,horn:[.5,.64],page:[.86,.8,.68],tint:{d:'#3a2470',any:'#9c6d1c'}}};
 
+// the lantern people (realm-lampfolk.js): their coats keep their own colors, only the light in their heads follows the land. [its color, its bright middle]
+const LAMP={g:['#ff9a1e','#ffe9ae'],e:['#ff4a10','#ffcf8a'],t:['#10a8d0','#d2fbff'],l:['#ffbe2e','#fff6d2'],d:['#8a3cf0','#ecd8ff'],s:['#3f9fe8','#eefaff'],a:['#ff8420','#ffe2ac']};
+FOE_SKIN.lamplighter=FOE_SKIN.lampkeeper={lamp:LAMP,tint:{any:'#ffffff'}};
+// the glass (white in his glow picture) burns in color c, whitest in its middle; when the light is out it is dark. (While a fight closes, his pictures are already gone)
+function lampSkin(m,c,mid){m.userData.lamp=[c,mid];m.customProgramCacheKey=()=>'lamp';m.onBeforeCompile=sh=>{sh.uniforms.uLamp={value:c};sh.uniforms.uMid={value:mid};
+  sh.vertexShader='varying float vTall;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvTall=position.y;');   // only his head holds glass: from afar the small pictures of the glass bleed into a seam of his coat
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uLamp,uMid;varying float vTall;float pane;').replace('#include <map_fragment>','#include <map_fragment>\n#ifdef USE_EMISSIVEMAP\npane=dot(texture2D(emissiveMap,vEmissiveMapUv).rgb,vec3(.3,.59,.11))*step(.2,vTall);diffuseColor.rgb*=1.-.8*smoothstep(.02,.3,pane);\n#endif')
+   .replace('#include <emissivemap_fragment>','totalEmissiveRadiance*=mix(uLamp,uMid,smoothstep(.3,.8,pane))*smoothstep(.0,.35,pane);')}}
+// one of them with a light of his own: gives f(seconds, how much of it burns), which lets it flicker a little and go out
+export function lampOwn(o){const L=[];o.traverse(q=>{const w=q.isMesh&&q.material.userData.lamp;if(!w)return;q.material=q.material.clone();lampSkin(q.material,...w);L.push(q.material)});const f0=Math.random()*9;
+  return(t,on)=>{const k=on*(1+.06*Math.sin(t*7.3+f0)+.05*Math.sin(t*11.9+f0*2));for(const m of L)m.emissiveIntensity=k}}
+
 // a burning core in a stone shell: the "fire" piece glows, hottest where it faces you; the stone piece keeps its light and dark, and its pale cracks glow too
 function fireShell(m,stone,fire){const F=m.name==='fire';m.customProgramCacheKey=()=>'fireshell'+(F?1:0);m.onBeforeCompile=sh=>{sh.uniforms.uTint={value:stone};sh.uniforms.uFire={value:fire};
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uTint,uFire;vec3 hot;').replace('#include <map_fragment>','#include <map_fragment>\nfloat lum=dot(diffuseColor.rgb,vec3(.3,.59,.11));'+(F?'hot=uFire*(.55+lum);diffuseColor.rgb=uFire*.12;':'float crack=smoothstep(.12,.3,lum);hot=uFire*crack*.85;diffuseColor.rgb=mix(uTint*min(pow(lum/.05,1.2),2.2),uFire*.2,crack);'))
@@ -39,7 +51,7 @@ function inkSkin(m,tint,pale){m.customProgramCacheKey=()=>'inkskin';m.onBeforeCo
 // give the model `o` the colors of region r. Color: three.js's own. dim: darkens the tint where the lights are strong
 export function foeSkin(Color,o,name,r,dim=1){const E=FOE_SKIN[name],c=E&&(E.tint[r]||E.tint.any);if(!c)return;
   const snow=E.snow&&E.snow[r],tint=new Color(c).multiplyScalar(dim);
-  o.traverse(q=>{if(!q.isMesh||q.material.name==='keep')return;q.material=q.material.clone();const book=q.material.name==='bookgolem';if(E.ink)return inkSkin(q.material,tint,E.ink);if(E.fire)return fireShell(q.material,tint,new Color(E.fire[r]||E.fire.any));
+  o.traverse(q=>{if(!q.isMesh||q.material.name==='keep')return;q.material=q.material.clone();const book=q.material.name==='bookgolem';if(E.lamp)return lampSkin(q.material,...(E.lamp[r]||E.lamp.g).map(v=>new Color(v)));if(E.ink)return inkSkin(q.material,tint,E.ink);if(E.fire)return fireShell(q.material,tint,new Color(E.fire[r]||E.fire.any));
     if(E.gloss)q.material.roughness=E.gloss;q.material.customProgramCacheKey=()=>'enemy'+(snow?'-snow':'')+(E.plates?'-plates':'')+(E.horn?'-horn':'')+(book?'-book':'')+(E.lift?'-lift':'');q.material.onBeforeCompile=sh=>{sh.uniforms.uTint={value:tint};sh.uniforms.uPale={value:E.pale||.3};if(E.horn){sh.uniforms.uHorn={value:E.horn};sh.uniforms.uPage={value:E.page||[.62,.64,.62]}}
     if(snow)sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vUp;').replace('#include <begin_vertex>','#include <begin_vertex>\nvUp=normal.y;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 uTint;uniform float uPale;'+(E.horn?'uniform vec2 uHorn;uniform vec3 uPage;':'')+(snow?'varying float vUp;':'')).replace('#include <map_fragment>',`#include <map_fragment>

@@ -635,7 +635,7 @@ function rlReward(p,rw,lv){const got=[];if(!rw)return got;
 // A lost fight pays a quarter of its experience (Albert, Dec 22, 2026), so every try moves the team forward. Losing on purpose doesn't pay:
 // it takes RL_LOSS.right right answer in that fight (a short fight asks only a few questions), and each place pays for RL_LOSS.most lost fights a day (all wandering monsters count as one).
 const RL_LOSS={part:.25,right:1,most:3};
-const rlLossKey=c=>c.camp?c.camp+'-'+(c.packs||[]).join(''):c.maze?c.maze+'-'+c.room:c.node||c.side||(c.wild?'wild':c.fold?'fold':c.tut?'tut':'other');
+const rlLossKey=c=>c.camp?c.camp+'-'+(c.packs||[]).join(''):c.maze?c.maze+'-'+c.room:c.node||c.side||(c.wild?'wild':c.lamp?'lamp':c.fold?'fold':c.tut?'tut':'other');
 // ctx.right: right answers in this fight. Returns 1 when it pays, else why not: 'right' or 'most'
 function rlLossPays(p,ctx){const L=p.lose&&p.lose.d===rlDay()?p.lose:p.lose={d:rlDay(),n:{}},k=rlLossKey(ctx);
   if((L.n[k]||0)>=RL_LOSS.most)return'most';if(!(ctx.right>=RL_LOSS.right))return'right';L.n[k]=(L.n[k]||0)+1;return 1}
