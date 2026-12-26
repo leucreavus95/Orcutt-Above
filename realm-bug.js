@@ -11,7 +11,7 @@
    "Approve fix and thank" puts a letter with RLBUG.prize in the student's mail (bugMail on the student's record, rlBugMail()).
    Reports are not part of the backups: their pictures are large and nobody needs them back.
    ================================================================ */
-const RLBUG={on:false,busy:false,list:null,load:false,err:'',errs:[],local:[],most:20,prize:{gems:25,tomes:1}};
+const RLBUG={on:false,busy:false,list:null,load:false,err:'',errs:[],local:[],most:20,prize:{rares:1}};
 addEventListener('error',e=>{if(e.message)RLBUG.errs=[...RLBUG.errs,`${e.message} (${String(e.filename||'').split('/').pop().split('?')[0]}:${e.lineno})`.slice(0,160)].slice(-4)});
 
 /* ---------- a picture of the screen ----------
@@ -178,11 +178,11 @@ async function rlBugLoad(){if(RLBUG.load)return;RLBUG.load=true;RLBUG.err='';
   catch(e){console.warn('Bug reports',e);RLBUG.list=RLBUG.list||[];RLBUG.err='The reports did not load.'}
   RLBUG.load=false;if(document.getElementById('rl-bugs'))render()}
 const rlBugSay={new:'New',ok:'Fix approved, thanked',no:'Nothing wrong'};
-function rlBugTeach(){if(!RLBUG.list&&!RLBUG.load)setTimeout(rlBugLoad);const L=RLBUG.list||[],n=L.filter(b=>b.st==='new').length,P=RLBUG.prize;
+function rlBugTeach(){if(!RLBUG.list&&!RLBUG.load)setTimeout(rlBugLoad);const L=RLBUG.list||[],n=L.filter(b=>b.st==='new').length;
   return`<div class="panel stack" id="rl-bugs"><div class="row" style="justify-content:space-between"><h3>Bug reports${n?` <span class="pill">${n} new</span>`:''}</h3><button class="btn sm" data-a="rlBugAgain">Refresh</button></div>${RLBUG.err?`<p class="bad">${RLBUG.err}</p>`:''}
    ${!RLBUG.list?'<p class="muted">Loading…</p>':L.length?`<div class="bug-list">${L.map(b=>{const ok=/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(b.pic||'');return`<article class="bug ${b.st==='new'?'new':''}" data-bug="${esc(b.id)}">${ok?`<button class="bug-pic" data-a="rlBugBig" data-v="${esc(b.id)}" aria-label="Open the picture"><img src="${b.pic}" alt="Picture from ${esc(b.name)}"></button>`:''}
      <div class="bug-t"><b>${esc(b.name)}</b><span class="muted">${new Date(b.t).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})} · ${rlBugSay[b.st]||''}</span><p>${b.say?esc(b.say):'<span class="muted">No comment</span>'}</p><details><summary>Details</summary><pre>${esc(rlBugNice(b.info))}</pre></details>
-     <div class="row">${b.st==='new'?`<button class="btn sm pri" data-a="rlBugOk" data-v="${esc(b.id)}" title="Sends ${P.gems} gems and ${P.tomes} Experience Tome by mail">Approve fix and thank ${esc(b.name)}</button><button class="btn sm" data-a="rlBugNo" data-v="${esc(b.id)}">Nothing wrong</button>`:`<button class="btn sm danger" data-a="rlBugDel" data-v="${esc(b.id)}">Delete</button>`}</div></div></article>`}).join('')}</div>`:'<p class="muted">No reports yet.</p>'}</div>`}
+     <div class="row">${b.st==='new'?`<button class="btn sm pri" data-a="rlBugOk" data-v="${esc(b.id)}" title="Sends 1 rare summon stone by mail">Approve fix and thank ${esc(b.name)}</button><button class="btn sm" data-a="rlBugNo" data-v="${esc(b.id)}">Nothing wrong</button>`:`<button class="btn sm danger" data-a="rlBugDel" data-v="${esc(b.id)}">Delete</button>`}</div></div></article>`}).join('')}</div>`:'<p class="muted">No reports yet.</p>'}</div>`}
 const rlBugNice=t=>{try{return JSON.stringify(JSON.parse(t),null,1).replace(/^[{}]\n?|\n[{}]$/g,'')}catch(e){return String(t||'')}};
 const rlBugOf=id=>(RLBUG.list||[]).find(b=>b.id===id);
 // gives back whether this page was the one that decided it, so that nobody is thanked twice
