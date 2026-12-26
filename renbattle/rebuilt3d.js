@@ -1,4 +1,4 @@
-// Kai, Fern, Crag, Nyx, Arlo, Digby, Chime, Origa, Garrow, Tink, Vexis, Pip, Sage, Thorne, Milo, Brenna, Brontos, Kestran, Ignis, Corvin, Aster, Kael, Kasim, Rowan, Aurelle, Marla, Maren, Bruna and Mirelle: one player for all twenty-nine. Same controls as every other fighter (used by realm-fig3d.js).
+// Kai, Fern, Crag, Nyx, Arlo, Digby, Chime, Origa, Garrow, Tink, Vexis, Pip, Sage, Thorne, Milo, Brenna, Brontos, Kestran, Ignis, Corvin, Aster, Kael, Kasim, Rowan, Aurelle, Marla, Maren, Bruna, Mirelle, Varek, Bram, Sable, Thalos, Rio, Wren and Tavi: one player for all thirty-six. Same controls as every other fighter (used by realm-fig3d.js).
 // Their models come from Tripo; their skeletons and every move were made for them in code and saved as clips, as in their approved 3D arena pages.
 // Files: models/<name>-<stage>.glb (model and all moves). What flies when they strike is in renbattle/fx/<name>.js.
 import * as THREE from '../three.module.min.js';
@@ -133,7 +133,42 @@ const HERO={
   mirelle:{K:[1.44,1.48,1.54],clips:[['stroke',.47,.84],['wet',1.25,1.96],['master',1.78,2.4]],more:{slide:2},down:2.6,grip:[
     {tip:[.6672,.3346,-.3146],butt:[-.0961,-.1222,.1422],dir:[.7633,.4568,-.4568],palm:[.0413,-.04,-.06]},
     {tip:[.8193,.1891,-.1278],butt:[-.1167,-.0781,.1012],dir:[.9361,.2671,-.229],palm:[.0518,-.03,-.06]},
-    {tip:[.8103,.1529,-.1258],butt:[-.1346,-.0945,.0886],dir:[.9449,.2474,-.2144],palm:[.0355,-.05,-.05]}]}};
+    {tip:[.8103,.1529,-.1258],butt:[-.1346,-.0945,.0886],dir:[.9449,.2474,-.2144],palm:[.0355,-.05,-.05]}]},
+  // both hands hold the pole of his furnace on its chain; every link has a bone of its own. charge (a gait, so not in `more`): his way to an enemy, blast: the furnace drops, and its blast throws him home
+  varek:{K:[1.52,1.56,1.62],clips:[['hook',.5,1.06],['cinder',1.52,2.44],['furnace',.63,1.2]],more:{blast:2},down:2.6,grip:[
+    {tip:[.8043,.2125,-.14],butt:[-.1225,-.1,.0683],dir:[.9268,.3125,-.2084],palm:[.0258,-.05,-.035]},
+    {tip:[.686,.4071,-.2137],butt:[-.1112,-.1192,.0824],dir:[.7971,.5263,-.296],palm:[.0164,-.035,-.035]},
+    {tip:[.7863,.2693,-.1421],butt:[-.1157,-.1168,.0509],dir:[.9021,.386,-.193],palm:[.0286,-.055,-.02]}]},
+  // his shield is as wide as he is; tip is its rim. charge (a gait, so not in `more`): his way to an enemy, roll: tucked in behind it he rolls home
+  bram:{K:[1.42,1.46,1.52],clips:[['bash',.35,.88],['brace',.62,1.95],['line',1.55,2.4]],more:{roll:1.95},down:2.6,grip:[
+    {tip:[.6614,.1282,-.0721],butt:[-.2922,-.1494,.0447],dir:[.9536,.2776,-.1169],palm:[.032,-.055,-.005]},
+    {tip:[.6706,.068,-.0889],butt:[-.2938,-.1259,.0912],dir:[.9643,.1939,-.1801],palm:[.0341,-.06,-.03]},
+    {tip:[.6364,.1616,-.1396],butt:[-.2767,-.1666,.1022],dir:[.9131,.3282,-.2418],palm:[.0338,-.055,-.02]}]},
+  // both hands hold his scissors, and each blade has a bone of its own. charge (a gait, so not in `more`): his way to an enemy, hide (a gait too): he runs as shade, shade: he glides home
+  sable:{K:[1.48,1.52,1.58],clips:[['cut',.37,.92],['twin',.7,1.86],['veil',.44,1.04]],more:{shade:1.75},down:2.6,grip:[
+    {tip:[.7752,.2259,-.1879],butt:[-.129,-.0984,.09],dir:[.9042,.3243,-.278],palm:[.0337,-.04,-.04]},
+    {tip:[.805,.1622,-.1393],butt:[-.1331,-.0905,.0976],dir:[.9381,.2527,-.2369],palm:[.0358,-.045,-.055]},
+    {tip:[.7371,.2901,-.2441],butt:[-.0951,-.1429,.1024],dir:[.8322,.433,-.3464],palm:[.0547,-.065,-.04]}]},
+  // both hands hold his anchor: tip is its crown. charge (a gait, so not in `more`): his way to an enemy, dive: he dives into the ground and swims home
+  thalos:{K:[1.5,1.54,1.62],clips:[['lance',.38,.96],['blades',.65,2.12],['current',1.24,2.24]],more:{dive:2.15},down:2.6,grip:[
+    {tip:[.6471,.296,-.3201],butt:[-.1334,-.1177,.1488],dir:[.7804,.4137,-.4689],palm:[.0227,-.035,-.055]},
+    {tip:[.7614,.2068,-.2188],butt:[-.1358,-.0642,.1297],dir:[.8973,.271,-.3485],palm:[.0436,-.01,-.06]},
+    {tip:[.7832,.171,-.0955],butt:[-.1583,-.1303,.0551],dir:[.9416,.3013,-.1506],palm:[.03,-.07,-.025]}]},
+  // a cymbal in each hand, each with a bone of its own. charge (a gait, so not in `more`): his way to an enemy, step: two spinning leaps home
+  rio:{K:[1.5,1.54,1.6],clips:[['lunge',.24,.84],['notes',.68,1.92],['burst',1.26,2.1]],more:{step:2},down:2.6,grip:[
+    {tip:[.6804,.0853,-.0753],butt:[-.2767,-.1197,.1297],dir:[.9571,.2049,-.2049],palm:[.0487,-.05,-.06]},
+    {tip:[.5746,.2096,-.1996],butt:[-.2634,-.1762,.1862],dir:[.838,.3858,-.3858],palm:[.0215,-.045,-.055]},
+    {tip:[.6591,.1098,-.0889],butt:[-.2877,-.1399,.114],dir:[.9468,.2498,-.2029],palm:[.0342,-.055,-.045]}]},
+  // both hands hold her slingshot; its pouch and the stone have bones of their own. She plays everything from her own spot
+  wren:{K:[1.48,1.52,1.58],clips:[['shot',1.29,2.1],['triple',1.04,1.9],['rain',1.87,2.2]],down:2.6,grip:[
+    {tip:[.8113,.2314,-.1909],butt:[-.0986,-.082,.0807],dir:[.9099,.3134,-.2716],palm:[.0379,-.035,-.04]},
+    {tip:[.7272,.2277,-.3438],butt:[-.1109,-.0696,.1136],dir:[.8381,.2973,-.4574],palm:[.0148,-.025,-.045]},
+    {tip:[.8244,.1867,-.1476],butt:[-.1126,-.0977,.0555],dir:[.937,.2844,-.2031],palm:[.028,-.055,-.025]}]},
+  // both hands hold his spyglass: three tubes, each with a bone of its own. charge (a gait, so not in `more`): his way to an enemy, spring: the tubes shoot open and throw him home
+  tavi:{K:[1.44,1.48,1.54],clips:[['jab',.37,.8],['chart',1.74,2.24],['fall',1.67,2.14]],more:{spring:1.95},down:2.6,grip:[
+    {tip:[.894,.1398,-.1025],butt:[-.0703,-.0766,.0503],dir:[.9643,.2164,-.1528],palm:[.0261,-.055,-.035]},
+    {tip:[.8703,.1728,-.161],butt:[-.075,-.0748,.0512],dir:[.9453,.2476,-.2122],palm:[.0195,-.05,-.03]},
+    {tip:[.8724,.2188,-.134],butt:[-.0647,-.0854,.0371],dir:[.9371,.3042,-.1711],palm:[.029,-.055,-.02]}]}};
 const MOVE=['slash','bolt','ward'],files=shelf();
 function load(name,stage){const k=name+'-'+stage;return files[k]||(files[k]=(async()=>{const L=new GLTFLoader();L.setMeshoptDecoder(await decoder());
   const g=await L.loadAsync(BASE+'models/'+k+'.glb'+(OWN[k.split('-')[0]]||VER));g.scene.traverse(m=>{if(m.isMesh)m.material.side=THREE.DoubleSide});return{scene:g.scene,clips:g.animations}})().catch(e=>{delete files[k];throw e}))}
