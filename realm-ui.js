@@ -230,8 +230,9 @@ const RL_HUNT=30*60e3;
 function rl3dChest(id,r){const p=P_();if(!p)return'';p.wch=p.wch||{};const w=p.wch[id],n=w?w.n||1:0;if(w&&rlNow()-(w.at||0)<RL_HUNT)return'';p.wch[id]={n:n+1,at:rlNow()};
   const tier={g:1,e:2,t:2,l:3,d:3,s:3,a:4}[r]||1,rw=n?{gold:150*tier*tier}:{gold:600*tier*tier,...rlHiddenFound(p,r)===RL_HIDDEN&&{stones:1}};if(Math.random()<(n?.1:.3))rw.find=[r];
   const got=rlReward(p,rw);rlSave(ui.sId);
-  const all=got.map(g=>g.k==='gear'?`${g.g.r} ${rlGearName(g.g)}`:`${rlNum(g.v)} ${rlGotName(g.k,g.v)}`).join(', '),f=rlHiddenFound(p,r);
-  return'Hidden chest: '+all+(n?'':f<RL_HIDDEN?`. ${f} of ${RL_HIDDEN} found in ${RL_REG[r].n}`:`. You found all ${RL_HIDDEN} in ${RL_REG[r].n}!`)}
+  // a card every time, also for one that came back (Albert, Dec 26, 2026: "should be a popup every time")
+  const f=rlHiddenFound(p,r),L=RL_REG[r].n;
+  rlScene({card:1,t:'Hidden chest',s:'',d:n?`You found this chest before. It came back in a new hiding place in ${L}.`:f<RL_HIDDEN?`${f} of ${RL_HIDDEN} found in ${L}.`:`You found all ${RL_HIDDEN} in ${L}!`,got});rl3dPush();rlSceneShow();return''}
 const RL_HIDDEN=8,rlHiddenFound=(p,r)=>Object.keys(p.wch||{}).filter(k=>k.startsWith('h'+(r||''))).length;   // how many of a land's hidden chests (or of all) were found at least once
 /* What stands off the roads in the seven lands (realm-finds.js), paid once each. t: over the card, d: what Dot says, note: what the stone beside it says,
    key: one of the three keys to the captain's chest. letter: one of the four letters of the lost name. ember: one of the three that melt the frozen chest. view: one of the three places in the picture book,
@@ -314,7 +315,7 @@ function rl3dSpell(s=''){const{name,mix}=rlLost(),left=mix.filter(c=>!s.includes
   rlScene({quiz:1,talk:[['dot',s?`${[...s.padEnd(4,'_')].join(' ')}  And then?`:'Four letters and one name. Which letter comes first?']],opts:[...left.map(c=>[c,()=>rl3dSpell(s+c)]),['Not now',()=>{}]]});rlSceneShow()}
 function rl3dFind(id){const p=P_(),F=RL_FINDS[id];if(!p||!F)return;p.finds=p.finds||{};if(p.finds[id])return;p.finds[id]=1;
   const n=Object.keys(RL_KEYS).filter(k=>p.finds[k]).length,m=Object.keys(RL_LETTERS).filter(k=>p.finds[k]).length,e=Object.keys(RL_EMBERS).filter(k=>p.finds[k]).length,w=Object.keys(RL_VIEWS).filter(k=>p.finds[k]).length;
-  rlScene({card:1,t:F.t,s:'',d:'Dot: “'+F.d+'”'+(F.key?` You have ${n<3?n+' of the 3':'all three'} keys to the chest beside the great ship.`:'')+(F.letter>=0?` You found the letter ${rlLost().mix[F.letter]}. ${m<4?`That is ${m} of 4.`:'That is all four! Take them to the letterbox by the lantern tree.'}`:'')+(F.ember?e<3?` That is ${e} of 3 embers for the frozen chest between Frostgate Pass and Hearthfrost.`:' That is all three! Go to the frozen chest between Frostgate Pass and Hearthfrost.':'')+(F.view?w<3?` That is ${w} of 3 pictures.`:' That is all three! Go back to the picture book beside the Tower of Trials.':''),got:rlReward(p,F.rw)});rlSave(ui.sId);rl3dPush();rlSceneShow()}
+  rlScene({card:1,t:F.t,s:'',d:'Dot: “'+F.d+'”'+(F.key?` You have ${n<3?n+' of the 3':'all three'} keys to the chest beside the great ship.`:'')+(F.letter>=0?` You found the letter ${rlLost().mix[F.letter]}. ${m<4?`That is ${m} of 4.`:'That is all four! Take them to the letterbox by the lantern tree.'}`:'')+(F.ember?e<3?` That is ${e} of 3 embers for the frozen chest between Frostgate Pass and Hearthfrost.`:' That is all three! Go to the frozen chest between Frostgate Pass and Hearthfrost.':'')+(F.view?w<3?` That is ${w} of 3 pictures.`:' That is all three! Go back to the picture book beside the Tower of Trials.':''),got:[...F.key?[{k:'bit',pic:'key-captain',b:`${n} of 3`,n:'captain’s keys'}]:F.letter>=0?[{k:'bit',ch:rlLost().mix[F.letter],b:`${m} of 4`,n:'letters'}]:F.ember?[{k:'bit',pic:'ember',b:`${e} of 3`,n:'embers'}]:[],...rlReward(p,F.rw)]});rlSave(ui.sId);rl3dPush();rlSceneShow()}
 // the order of Greenhollow's wind chimes: every student has their own. The stone tells it in three steps that fit one order only
 const rlSong=()=>{const r=rlSeed('song '+ui.sId),L=['sun','leaf','moon','star'];for(let i=4;i>1;){const k=r()*i--|0;[L[i],L[k]]=[L[k],L[i]]}return L};
 const rlSongTold=()=>{const[a,b,c,d]=rlSong();return`The ${d} rings last. The ${b} comes right after the ${a}. The ${c} waits for the ${b}.`};
@@ -441,7 +442,7 @@ function rlGearView(s,p){
 const rlLvTag=g=>`<span class="rl-lv${g.lv>9?' x':g.lv>6?' h':''}">+${g.lv}</span>`;
 // the upgrade box: the chance, what a success gives, what a failure does and the price, all before the student presses
 function rlUpBox(p,g){const L=rlUI().upd,o=L&&L.i===g.i?L:null,u=RL_STAT[g.m].p?'%':'';
-  const say=o?`<p class="rl-upsay ${o.r}" role="status">${o.r==='ok'?`Success! Now +${g.lv}`:o.r==='fail'?`Failed. Still +${g.lv}`:`Failed. Down to +${g.lv}${g.lv+2<=RL_UPMAX?` <small class="num">+${g.lv+2} guarantee ${(g.no&&g.no[g.lv+2])||0}/${rlUpPity(g.lv+2)}</small>`:''}`}</p>`:'';
+  const say=o?`<p class="rl-upsay ${o.r}" role="status"><i aria-hidden="true">${o.r==='ok'?'✓':'✕'}</i>${o.r==='ok'?`Success! Now +${g.lv}`:o.r==='fail'?`Failed. Still +${g.lv}`:`Failed. Down to +${g.lv}${g.lv+2<=RL_UPMAX?` <small class="num">+${g.lv+2} guarantee ${(g.no&&g.no[g.lv+2])||0}/${rlUpPity(g.lv+2)}</small>`:''}`}</p>`:'';
   if(g.lv>=rlGearMax(g))return`<div class="rl-up${o?' '+o.r:''}">${say}<b>Fully upgraded</b></div>`;
   const c=rlUpCost(g),n=g.lv+1,ch=rlUpOdds(g),falls=rlUpFalls(g),st=rlUpStones(g),has=rlMatHave(p,'pstone'),poor=p.gold<c,gold=`<span class="${poor?'bad':''}">${RL_ICON.gold}${rlNum(c)}</span>`;
   const pick=(safe,off,nm,cost,then,good)=>`<button class="btn${safe?'':' pri'} rl-upgo" data-a="rlUp" data-v="${g.i}" ${safe?'data-safe="1"':''} ${off?'disabled':''}><b>${nm}</b><span class="rl-upcost">${cost}</span>${then?`<small class="${good?'good':'bad'}">Fail: ${then}</small>`:''}</button>`;
@@ -614,7 +615,7 @@ const REALM_ACTIONS={
   rlNodeClose(){rlUI().node=null;render()},
   rlFight(d){rlLaunch(d.v)},
   rlTier(d){rlUI().tier=+d.v;render()},
-  rlChest(d){const p=P_(),n=RL_N[d.v];if(p.chests[d.v])return;p.chests[d.v]=1;const got=rlReward(p,n.loot);rlSave(ui.sId);rlUI().flash='Found: '+got.map(g=>g.k==='gear'?`${g.g.r} ${rlGearName(g.g)}`:`${rlNum(g.v)} ${rlGotName(g.k,g.v)}`).join(', ');render()},
+  rlChest(d){const p=P_(),n=RL_N[d.v];if(p.chests[d.v])return;p.chests[d.v]=1;const got=rlReward(p,n.loot);rlSave(ui.sId);rlScene({card:1,t:'Treasure chest',s:'',d:'',got});rlSceneShow();render()},
   rlShrine(d){const p=P_(),n=RL_N[d.v];if(p.shr[d.v])return;p.shr[d.v]=1;rlSave(ui.sId);rlUI().flash=`Blessing received: +${n.buff[1]}${RL_STAT[n.buff[0]].p?'%':''} ${RL_STAT[n.buff[0]].n} for every champion.`;render()},
   rlBuy(d){const c={tome:2500,energy:1500,crate:7000}[d.v],from=P_().gold;return rlStep(p=>{if(p.gold<c||d.v==='tome'&&rlShopTomes(p)>=RL_SHOPTOMES)return null;p.gold-=c;
       if(d.v==='tome'){p.tomes++;p.shop={d:rlDay(),b:rlShopDone(p),t:rlShopTomes(p)+1}}else if(d.v==='energy')p.energy+=20;else return{g:rlGearNew(p,{r:rlDropRarity(20,25)})};return{}},({g})=>{
@@ -635,7 +636,7 @@ const REALM_ACTIONS={
   rlEquipG(d){const p=P_(),R=rlUI();rlEquip(p,R.hero,+d.v,R.modal&&R.modal.slot);rlQ(p,'equip',{});rlSave(ui.sId);R.modal=null;render()},
   rlUnequip(d){const p=P_();for(const id in p.heroes){const h=p.heroes[id];h.g=h.g.map(x=>x===+d.v?0:x)}rlSave(ui.sId);render()},
   // stored before it is shown, so nothing can undo a failure
-  rlUp(d){const i=+d.v,safe=!!d.safe;return rlStep(p=>{const g=p.gear.find(x=>x.i===i),r=g&&rlUpgrade(p,g,safe);if(!r||['max','gold','stone'].includes(r))return null;rlQ(p,'upgrade',{});return r},r=>{rlUI().upd={i,r,safe};render()})},
+  rlUp(d){const i=+d.v,safe=!!d.safe;return rlStep(p=>{const g=p.gear.find(x=>x.i===i),r=g&&rlUpgrade(p,g,safe);if(!r||['max','gold','stone'].includes(r))return null;rlQ(p,'upgrade',{});return{r,g:{...g}}},({r,g})=>rlUpShow(g,r,()=>{rlUI().upd={i,r,safe};render()}))},
   rlSetDef(){const s=S(ui.sId),p=P_(),a=rlArena(s.id);a.def=rlSnapshot(p,p.team);rlArenaSign(s);save();rlUI().flash='Defense team saved';render()},
   rlArenaGo(d){const s=S(ui.sId),p=P_();if(rlArenaLeft(s.id)<=0||!p.team.length)return;
     const opp=d.v.startsWith('bot')?rlBots().find(b=>b.id===d.v):{id:d.v,name:rlArenaName(d.v),r:rlArena(d.v).r,def:rlArena(d.v).def&&rlDefTeam(rlArena(d.v).def)};if(!opp||!opp.def)return;
@@ -806,7 +807,7 @@ const REALM_TCHANGE={
 .rl-upbar{height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}.rl-upbar i{display:block;height:100%;background:var(--accent)}
 .rl-up .rl-mi{display:inline-block;width:20px;height:20px;vertical-align:-4px;margin-right:3px}.rl-up i{font-style:normal}.rl-uphead{font-size:20px}.rl-uppity{align-items:center;font-size:13px;color:var(--muted)}.rl-uppb{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}.rl-uppb i{display:block;height:100%;background:#7fd4ff}
 .rl-upgos{display:flex;gap:8px;margin-top:4px}.rl-upgo{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px 6px}.rl-upcost{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 8px}.rl-upcost>span{display:inline-flex;align-items:center;gap:3px}.rl-upcost .rl-mi,.rl-upcost svg,.rl-upcost img{margin:0;vertical-align:0;position:static}.rl-upgo{justify-content:flex-start}.rl-upgo small{font-size:12px;font-weight:700;text-transform:none;letter-spacing:0}.rl-upgo.pri small{color:#3a2c00}.rl-upgo.pri .bad{color:#8a0f1c;font-weight:800}.rl-upgo.pri:disabled{opacity:.6}.rl-upfind{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:13px}.rl-gain{float:right;font-size:15px;font-weight:700}.rl-gain.bad{color:#ff8f8f}.rl-upgo .good{color:#5fe3a1}
-.rl-upsay{font-weight:700}.rl-upsay small{margin-left:6px;font-size:13px;color:#7fd4ff;white-space:nowrap}.rl-upsay.ok{color:#5fe3a1}.rl-upsay.fail{color:#ffc266}.rl-upsay.down,.rl-up .bad{color:#ff8f8f}
+.rl-upsay{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;padding:6px 10px;border-radius:8px;background:rgba(95,227,161,.15);font-weight:800;font-size:16px}.rl-upsay i{font-weight:900}.rl-upsay.fail{background:rgba(255,194,102,.15)}.rl-upsay.down{background:rgba(255,90,90,.2)}.rl-upsay small{margin-left:6px;font-size:13px;color:#7fd4ff;white-space:nowrap}.rl-upsay.ok{color:#5fe3a1}.rl-upsay.fail{color:#ffc266}.rl-upsay.down,.rl-up .bad{color:#ff8f8f}
 .rl-up.ok{animation:rlUpOk .6s ease-out}.rl-up.fail,.rl-up.down{animation:rlUpNo .4s}
 @keyframes rlUpOk{0%{box-shadow:0 0 0 3px #5fe3a1,0 0 34px #5fe3a1}100%{box-shadow:0 0 0 0 transparent}}@keyframes rlUpNo{20%{transform:translateX(-6px)}50%{transform:translateX(5px)}80%{transform:translateX(-3px)}}
 @media(prefers-reduced-motion:reduce){.rl-up{animation:none!important}}
@@ -827,7 +828,7 @@ const REALM_TCHANGE={
 .rl-mini{width:54px;position:relative}.rl-mini span{position:absolute;bottom:2px;right:4px;font-size:11px;font-weight:800;text-shadow:0 1px 2px #000}
 .rl-opp{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;padding:8px;border-radius:10px;background:rgba(255,255,255,.03)}
 @media(max-width:600px){.rl-opp{grid-template-columns:1fr auto}.rl-opp .row{grid-column:1/-1}}
-.rl-qs{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:14px;align-items:start}.rl-qs>div{display:grid;gap:14px}.rl-morq{margin:0;padding:0 4px}
+.rl-bitch{display:grid;place-items:center;border-radius:10px;background:#f0e2bd;color:#3a2413;font:800 32px/1 Georgia,serif}.rl-qs{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:14px;align-items:start}.rl-qs>div{display:grid;gap:14px}.rl-morq{margin:0;padding:0 4px}
 .rl-recs>div{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.rl-recs p{margin:0;padding:9px 12px;border-radius:10px;background:rgba(255,255,255,.04);display:flex;flex-direction:column;line-height:1.25}.rl-recs b{font-size:19px}.rl-recs span{color:var(--muted);font-size:14px}
 /* on one column the daily quests come before the long list of side quests */
 @media(max-width:900px){.rl-qs{grid-template-columns:minmax(0,1fr)}.rl-qs.day>div{display:contents}.rl-qs.day>div:first-child>.panel:not(.rl-now){order:1}.rl-qs.day>div:last-child>:not(:first-child){order:2}.rl-recs>div{grid-template-columns:1fr 1fr}}
@@ -891,6 +892,6 @@ const REALM_TCHANGE={
 /* the smallest upright phones: all four answers in sight, fractions too */
 @media(max-width:700px) and (min-height:501px) and (max-height:620px){.rlb-mg>rl-pad{--ph:80px}.rlb-mathov .choice{padding:7px 8px}}
 .rlb-res{display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center}.rlb-res h2{font-size:56px}
-.rl-ritems{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.rl-ritem{display:flex;flex-direction:column;align-items:center;gap:2px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:8px 14px;min-width:90px;animation:rlReveal .5s both}.rl-ritem.gear{border-left:3px solid #6f6a7a}.rl-ritem.gear.rare{border-left-color:#4aa8ff}.rl-ritem.gear.epic{border-left-color:#b970ff}.rl-ritem.gear.legendary{border-left-color:#ff8a1f}
+.rl-ritem>.muted::first-letter{text-transform:uppercase}.rl-ritems{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.rl-ritem{display:flex;flex-direction:column;align-items:center;gap:2px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:8px 14px;min-width:90px;animation:rlReveal .5s both}.rl-ritem.gear{border-left:3px solid #6f6a7a}.rl-ritem.gear.rare{border-left-color:#4aa8ff}.rl-ritem.gear.epic{border-left-color:#b970ff}.rl-ritem.gear.legendary{border-left-color:#ff8a1f}
 @media(prefers-reduced-motion:reduce){.rl *{animation:none!important;transition:none!important}}
 `;document.head.appendChild(st)})();
