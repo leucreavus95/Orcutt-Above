@@ -18,7 +18,7 @@ import {ROUTES} from './realm-routes.js?v=0';
 const STEP=1.35,REST=6,LONG=200,BODY=84,LIVE=62,TRIPS=3;   // metres a second, seconds in a town; on ways longer than LONG metres there are three lanes, else two; where they get a body, and where it moves; on every so many trips a bandit waits
 const LOOM=1,GAP=1.24,DART=.28,BACK=.17,STICK=.35,FIRST=1.1,BLOW=1.5,BLOWS=30,LIFE=FIRST+(BLOWS-1)*BLOW;   // seconds for the bandit to come out of hiding; how far apart they fight; how far the bandit darts in for a blow, and how far the stick knocks him back; when in each beat the stick lands; when the first blow lands and how often, and how many the traveler can take
 const THANKS=4,LIES=180,FALL=.9,DROP=.3,LEFT=7,FIGHT=15*60;   // seconds: they get their breath back; how long the pack lies there; the fall, and when in it the pack slips off the back; when the body is gone; how long somebody's fight holds everything
-const LANE=.5,SIGHT=5.5,WIDE=1.3,APART=8,AFTER=240,TRIES=6,ENDS=3;   // metres: how far right of the middle they walk, from how far off they go round a monster or an attack, and how wide; two attacks closer together than APART are at least AFTER seconds apart; how many places are tried for that; over how many metres they turn off to their place in a town
+const LANE=.5,SIGHT=5.5,WIDE=1.3,APART=8,AFTER=240,TRIES=6,ENDS=3,BY=.95,TIGHT=.82,CORNER=.8,SHY=1.3,EASY=.8;   // metres: how far right of the middle they walk, from how far off they go round a monster or an attack, and how wide; two attacks closer together than APART are at least AFTER seconds apart; how many places are tried for that; over how many metres they turn off to their place in a town; how far round a student; how much closer to all of them where it is narrow; metres a second to the side at most, out and back; how far before and after a corner the lane turns
 const ease=x=>x*x*(3-2*x),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,k)=>a+(b-a)*k;
 export function makeCaravan(A){
   const{me,people:P,kit}=A,near=new Map(),mod=(n,m)=>((n%m)+m)%m;let scan=0;
@@ -57,7 +57,7 @@ export function makeCaravan(A){
       for(let k=g+1;k>g-6;k--){const q=person(W,l,k);if(k>g){const p=person(W,l,g);if(t<begins(p,p.last)+p.d/STEP)continue}else if(k<g-1&&!(A.door&&A.door.of(q.key)))continue;
         const S=state(q,t,T0);if(!S.st)continue;const p=P.along(S.way,S.d),d=far2(p.x,p.z);if(d>BODY*BODY)continue;seen.add(q.key);if(near.has(q.key))continue;
         if((S.st==='wait'||S.st==='rest'&&k<g)&&d<45*45&&!unseen(p.x,p.z)&&!S.foe)continue;   // nobody comes out of nowhere in front of a student
-        near.set(q.key,{q,key:q.key,job:'road',look:q.look,x:p.x,z:p.z,rot:p.rot,i:W.r*3+l,speed:0,sx:0,sz:0,ax:0,az:0,side:0,way:0,turns:0,shut:false,placed:false,at:t,S:{},hp:1,up:1})}}
+        near.set(q.key,{q,key:q.key,job:'road',look:q.look,x:p.x,z:p.z,rot:p.rot,i:W.r*3+l,speed:0,sx:0,sz:0,off:0,past:0,tight:false,ax:0,az:0,side:0,way:0,turns:0,shut:false,placed:false,at:t,S:{},hp:1,up:1})}}
     for(const w of near.values())if(!seen.has(w.key)&&(!w.S.st||far2(w.x,w.z)>(BODY+8)**2))drop(w)}
   function drop(w){P.bare(w);if(w.foe){A.scene.remove(w.foe.g);if(w.foe.mats)for(const m of w.foe.mats){m.material.dispose();m.userData.front.material.dispose()}}if(w.bar)A.scene.remove(w.bar.s);if(w.bag){P.unload(w.bag.g);A.scene.remove(w.bag.ring)}near.delete(w.key)}
 
@@ -96,19 +96,27 @@ export function makeCaravan(A){
   /* ---------- each frame ---------- */
   // where they walk beside the middle of the way: on its right side, so whoever comes the other way gets past, and around monsters, attacks and packs. In metres to the right
   let N=0;const OX=[],OZ=[],OR=[],mark=(x,z,r,p)=>{const a=x-p.x,b=z-p.z;if(a*a+b*b<(SIGHT+1)**2){OX[N]=x;OZ[N]=z;OR[N++]=r}};
-  function aside(w,p){const S=w.S,rx=-Math.cos(p.rot),rz=Math.sin(p.rot),fits=(x,z,e,r)=>A.room(x+rx*e,z+rz*e,r);let c=0;for(const e of[LANE,LANE/2])if(fits(p.x,p.z,e,.33)){c=e;break}
+  function aside(w,p,S0){const S=w.S,rx=-Math.cos(p.rot),rz=Math.sin(p.rot),fits=(x,z,e,r)=>A.room(x+rx*e,z+rz*e,r);let c=0;for(const e of[LANE,LANE/2])if(fits(p.x,p.z,e,.33)){c=e;break}
     c*=clamp(Math.min(S.d,w.q.W.len-S.d)/ENDS,0,1);if(w.q.d>=0&&S.n===w.q.last)c*=clamp(Math.abs(w.q.d-S.d)/4,0,1);
     N=0;for(const m of A.beasts())if(m.g.visible)mark(m.x,m.z,WIDE,p);
     for(const o of near.values()){if(o===w)continue;if(o.S.foe>.3||o.S.st==='thanks'){mark(o.x,o.z,1,p);if(o.foe&&o.S.foe>.3)mark(o.foe.x,o.foe.z,1.1,p)}else if(o.S.st==='dead'&&!o.gone)mark(o.x,o.z,1,p);if(o.bag&&o.S.st==='dead'&&o.S.pack)mark(o.bag.x,o.bag.z,.8,p)}
+    // students too, so that one side is chosen for everything. Where it is narrow they squeeze past; with no way round at all, around() below does what it can
+    let by=false;const n0=N;for(const q of S0)mark(q[0],q[1],BY,p);
     // round everything on one side, the side it was begun on. Past the first one the next may be in the way: so again, until nothing is
-    const round=s=>{let to=c,most=0;for(let n=0;n<3;n++){let more=false;for(let i=0;i<N;i++){const dx=OX[i]-p.x,dz=OZ[i]-p.z,a=dx*Math.sin(p.rot)+dz*Math.cos(p.rot),l=dx*rx+dz*rz,r=OR[i];if(a<-1.6||a>SIGHT||Math.abs(to-l)>=r-.01)continue;
-        if(!fits(p.x+dx-rx*l,p.z+dz-rz*l,l+s*r,.3))return null;const k=ease(clamp((SIGHT-Math.abs(a))/(SIGHT-2),0,1)),e=to+(l+s*r-to)*k;most=1;if((e-to)*s>.01){to=e;more=true}}if(!more)break}return most?to:c};
-    const right=round(1);if(right===c){w.past=0;return c}const left=round(-1);let s=w.past||(right===null||left!==null&&c-left<right-c?-1:1);if((s>0?right:left)===null)s=-s;const to=s>0?right:left;if(to===null)return c;w.past=s;return fits(p.x,p.z,to,.3)?to:c}
-  function walk(w,p,dt,go){const S=A.students(),ox0=w.sx,oz0=w.sz;let ox=0,oz=0;
-    if(go){const e=aside(w,p);ox-=Math.cos(p.rot)*e;oz+=Math.sin(p.rot)*e}const bx=ox,bz=oz;
+    const round=s=>{let to=c,most=0;for(let n=0;n<3;n++){let more=false;for(let i=0;i<N;i++){const dx=OX[i]-p.x,dz=OZ[i]-p.z,a=dx*Math.sin(p.rot)+dz*Math.cos(p.rot),l=dx*rx+dz*rz;let r=OR[i];if(a<-1.6||a>SIGHT||Math.abs(to-l)>=r-.01)continue;
+        const free=(r,b)=>fits(p.x+dx-rx*l,p.z+dz-rz*l,l+s*r,b);if(!free(r,.3)){r*=TIGHT;if(!free(r,.22))return null;by=true}const k=ease(clamp((SIGHT-Math.abs(a))/(SIGHT-2),0,1)),e=to+(l+s*r-to)*k;most=1;if((e-to)*s>.01){to=e;more=true}}if(!more)break}return most?to:c};
+    by=false;w.tight=false;const right=round(1);if(right===c){w.past=0;return c}const left=round(-1);
+    // the nearer side from where they are now, but no changing their mind for little; with no way round they keep to where they are
+    const far=(to,s)=>to===null?99:Math.abs(to-w.off)-(w.past===s?.5:0),s=far(right,1)<=far(left,-1)?1:-1,to=s>0?right:left;if(to===null||!fits(p.x,p.z,to,by?.22:.3)){w.tight=true;return fits(p.x,p.z,w.off,.22)?w.off:c}w.past=s;return to}
+  function bend(w,p){const W=w.S.way,L=w.q.W.len,d=w.S.d,a=P.along(W,Math.max(0,d-CORNER)),x=a.x,z=a.z,b=P.along(W,Math.min(L,d+CORNER));return{x:p.x,z:p.z,rot:Math.atan2(b.x-x,b.z-z)}}
+  function walk(w,p0,dt,go){const S=A.students(),ox0=w.sx,oz0=w.sz;let ox=0,oz=0;
+    // beside a sharp corner the lane turns with them over a metre and a half, or it would swing them round it
+    const p=go?bend(w,p0):p0;
+    // they step aside and come back at a calm pace, never with a jump to the side (w.off: how far to the right they are)
+    if(go){const e=aside(w,p,S),d=e-w.off,most=dt*(Math.abs(e)>Math.abs(w.off)?SHY:EASY);w.off=w.placed?w.off+clamp(d,-most,most):e;ox-=Math.cos(p.rot)*w.off;oz+=Math.sin(p.rot)*w.off}else{w.off=0;w.tight=false}const bx=ox,bz=oz;
     if(w.g&&go)for(const q of A.others(w)){if(q===w)continue;const ex=w.x-q.x,ez=w.z-q.z,e=ex*ex+ez*ez;if(e>1.44)continue;const l=Math.sqrt(e),h=1.2-l,a=l<.02?w.i*2+1:Math.atan2(ex,ez);ox+=Math.sin(a)*h;oz+=Math.cos(a)*h}
     if((ox!==bx||oz!==bz)&&!A.room(p.x+ox,p.z+oz,.33)){ox=bx;oz=bz}
-    if(go){const[a,b]=around(w,p.x,p.z,p.rot,S,A.room);w.ax=a;w.az=b}ox+=w.ax;oz+=w.az;const e=w.placed?Math.min(1,dt*3):1;w.sx=ox0+(ox-ox0)*e;w.sz=oz0+(oz-oz0)*e;
+    if(w.tight){const[a,b]=around(w,p.x+bx,p.z+bz,p.rot,S,A.room);w.ax=a;w.az=b}else if(go){w.ax=w.az=0;w.side=-w.past}ox+=w.ax;oz+=w.az;let e=w.placed?Math.min(1,dt*3):1;if(w.placed&&go)e=Math.min(e,SHY*dt/Math.max(.001,Math.hypot(ox-ox0,oz-oz0)));w.sx=ox0+(ox-ox0)*e;w.sz=oz0+(oz-oz0)*e;
     const x0=w.x,z0=w.z,free=!w.placed||!w.g,[nx,nz,met]=free?[p.x+w.sx,p.z+w.sz,false]:pass(w,p.x+w.sx,p.z+w.sz,S,A.room,dt),dx=nx-x0,dz=nz-z0,l=Math.hypot(dx,dz);w.x=nx;w.z=nz;if(free)w.shut=false;
     const v=l/Math.max(dt,.001);w.speed+=((v>3?0:v)-w.speed)*Math.min(1,dt*10);if(w.speed<.04)w.speed=0;
     if(!w.placed){w.rot=p.rot;w.spin=0;w.placed=true;w.speed=0}else turnTo(w,v>.4?Math.atan2(dx,dz):p.rot,5,dt)}
