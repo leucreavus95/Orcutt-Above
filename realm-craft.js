@@ -115,7 +115,7 @@ const rlMatFrom=k=>{if(RL_ANY[k])return RL_ANY[k].from;const M=RL_MAT[k];if(M.t=
 
 /* ---------- the piece in 3D on the crafting screen ---------- */
 // <rl-piece o="...">: shows its flat picture until the 3D one is ready, and keeps it where there is no 3D
-customElements.define('rl-piece',class extends HTMLElement{connectedCallback(){import('./realm-bench3d.js?v=202612260847').then(m=>this.isConnected&&m.showPiece(this,JSON.parse(this.getAttribute('o')))).catch(()=>{})}});
+customElements.define('rl-piece',class extends HTMLElement{connectedCallback(){import('./realm-bench3d.js?v=202612260944').then(m=>this.isConnected&&m.showPiece(this,JSON.parse(this.getAttribute('o')))).catch(()=>{})}});
 
 /* ---------- the workbench ---------- */
 const rlSt1=(k,v)=>`${RL_STAT[k].n} +${v}${RL_STAT[k].p?'%':''}`;
@@ -221,9 +221,11 @@ function rlAskHTML(p){const M=rlUI().modal,b=p.bench,ok=M.pick!=null&&M.q.choice
 function rlPlaceFor(p,id,g){const fit=RL_SLOTS.map((s,i)=>i).filter(i=>RL_SLOTS[i].fit.includes(g.s)),h=p.heroes[id],w=i=>{const o=p.gear.find(x=>x.i===h.g[i]);return o?1+RL_GRAR.indexOf(o.r)*20+o.lv:0};return fit.find(i=>h.g[i]===g.i)??fit.sort((a,b)=>w(a)-w(b))[0]}
 // a champion's power if they wore the piece, against now. at: the place it goes to, if the student chose one
 function rlGain(p,id,g,at){const h=p.heroes[id],keep=h.g,a=rlPower(rlHeroStats(p,id));h.g=[...keep];h.g[at==null?rlPlaceFor(p,id,g):at]=g.i;const b=rlPower(rlHeroStats(p,id));h.g=keep;return Math.round(b-a)}
-// the best spare gear for a champion. Pieces others wear stay with them; finishing a set's 4 or 6 counts as extra power
+// the best spare gear for a champion. Pieces others wear stay with them; finishing a set's 4 or 6 counts as extra power,
+// and a whole set of a later land counts more (up to RL_BEST6): upgrades on an old set show more power, but the new one wins more fights
+const RL_BEST6=.2;
 function rlBestFor(p,id){const h=p.heroes[id],keep=h.g,G=new Map(p.gear.map(g=>[g.i,g])),pool=p.gear.filter(g=>{const o=rlOwner(p,g.i);return!o||o===id});
-  const score=()=>{const n={};for(const i of h.g){const g=G.get(i);if(g&&RL_SETS[g.set].reg)n[g.set]=(n[g.set]||0)+1}let k=1;for(const s in n)k+=n[s]>=6?.12:n[s]>=4?.05:0;return rlPower(rlHeroStats(p,id))*k};
+  const score=()=>{const n={};for(const i of h.g){const g=G.get(i);if(g&&RL_SETS[g.set].reg)n[g.set]=(n[g.set]||0)+1}let k=1;for(const s in n)k+=n[s]>=6?.12+RL_BEST6*(RL_CRAFT_GOLD[RL_SETS[s].reg]||0)/5000:n[s]>=4?.05:0;return rlPower(rlHeroStats(p,id))*k};
   h.g=[...keep];let best=score();
   for(let turn=0;turn<4;turn++){let better=false;for(let i=0;i<RL_SLOTS.length;i++)for(const g of pool){if(!RL_SLOTS[i].fit.includes(g.s)||h.g.includes(g.i))continue;const was=h.g[i];h.g[i]=g.i;const v=score();if(v>best+.01){best=v;better=true}else h.g[i]=was}if(!better)break}
   // whole sets, which one swap at a time can miss

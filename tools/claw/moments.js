@@ -13,6 +13,6 @@ module.exports={page:'claw3d.html',test:'CLAW',name:'Treasure Claw',apart:'#goal
  ['day four, full of treasure',kit+'const g=go(3,{motor:2,wide:1,fizz:3});T.A.bot=H.player(H.SKILL.good,R.seeded(3));run(6);run(9,()=>g.held)','T.G.items.length>8','full'],
  ['the shop opens after a good day',kit+'const g=go();g.today=960;g.money=960;g.left=.2;run(4,()=>g.phase==="shop");run(.1)','T.G.phase==="shop"','shop'],
  ['a card buys, and the next day starts',kit+'T.G.buy("motor");T.G.next();run(.6)','T.G.day===1&&T.G.up.motor===1&&T.G.money===560','day2'],
- ['four good days win',kit+'const g=go(3);g.today=4300;g.left=.2;run(1.6)','T.G.won&&T.G.phase==="done"','won'],
+ ['four good days win',kit+'const g=go(3);g.today=4800;g.left=.2;run(1.6)','T.G.won&&T.G.phase==="done"','won'],
  ['too little money ends it',kit+'const g=go();g.left=.3;run(1)','T.G.phase==="over"&&!T.G.won']],
  card:`const H=await import('/claw-rules.js'),R=await import('/grow-kit.js');T.begin();const g=T.G=T.newGame(R.seeded(9));g.day=3;g.start();g.up.motor=1;const o=g.items.find(o=>o.k==='gold3');g.items.splice(g.items.indexOf(o),1);g.held=o;g.phase='wind';g.a=-.5;g.len=2.6;T.advance(1/60);view([0,-.6,22.5],[0,-.85,0],20)`};
