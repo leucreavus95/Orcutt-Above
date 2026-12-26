@@ -6,15 +6,15 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {rigSheep,stepSheep} from './realm-sheep.js?v=202612261155';
-import {makeFire} from './realm-fire.js?v=202612261155';
-import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612261155';
-import {GATEWAY,offLeaf} from './realm-village.js?v=202612261155';
-import {fuse,inTurn,waitingTurns,turnUsed,turnDone} from './realm-light.js?v=202612261155';
-import {darkOf,hushModel} from './realm-dark.js?v=202612261155';
-import {coldOf,fireBowl} from './realm-cold.js?v=202612261155';
-import {goalsOf} from './realm-campgoals.js?v=202612261155';
-import {shelvesOf} from './realm-shelves.js?v=202612261155';
+import {rigSheep,stepSheep} from './realm-sheep.js?v=202612261948';
+import {makeFire} from './realm-fire.js?v=202612261948';
+import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612261948';
+import {GATEWAY,offLeaf} from './realm-village.js?v=202612261948';
+import {fuse,inTurn,waitingTurns,turnUsed,turnDone} from './realm-light.js?v=202612261948';
+import {darkOf,hushModel} from './realm-dark.js?v=202612261948';
+import {coldOf,fireBowl} from './realm-cold.js?v=202612261948';
+import {goalsOf} from './realm-campgoals.js?v=202612261948';
+import {shelvesOf} from './realm-shelves.js?v=202612261948';
 // what the gate doors are dyed with, by land
 const DOOR={g:'#ffffff',e:'#b08a80',t:'#cfe0dc',l:'#ffe2ac',d:'#a99cc8',s:'#cfe0f0',a:'#e8b890'};
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -71,14 +71,34 @@ export function makeCamps(A,spots){
     P.bang=new THREE.Sprite(new THREE.SpriteMaterial({map:bang,transparent:true,depthTest:false}));P.bang.scale.set(1.3,1.3,1);P.bang.position.y=o.boss?5:3;P.bang.visible=false;P.g.add(P.bang);
     const draw=()=>{const v=P.up&&!P.away;P.g.visible=v;P.ms.forEach(q=>q.g.visible=v)};P.up=true;
     P.show=v=>{P.up=v;draw()};P.far=v=>{P.away=v;draw()};   // far: the student is too far off to see them, so they are not drawn
-    P.home=()=>{P.set=false;P.st='idle';P.blind=false;P.x=P.hx;P.z=P.hz;P.yaw=P.yaw0;P.ms.forEach(q=>{q.x=P.x+q.ox;q.z=P.z+q.oz})};
+    P.home=()=>{P.set=false;P.way=P.chk=null;P.st='idle';P.blind=false;P.x=P.hx;P.z=P.hz;P.yaw=P.yaw0;P.ms.forEach(q=>{q.x=P.x+q.ox;q.z=P.z+q.oz})};
     P.alert=()=>{if(!A.peace()&&(P.st==='idle'||P.st==='back')){P.wary=false;P.st='alert';P.w=.55;P.ran=0}};
     const spot=()=>{const q=P.path,k=(Math.sin(P.t*.42)+1)/2;return q?[q[0][0]+(q[1][0]-q[0][0])*k,q[0][1]+(q[1][1]-q[0][1])*k]:[P.hx,P.hz]};
     // Its feet stay on free ground: it goes round pillars, walls, tents and lava, on the side it already took. wide: how much room it needs
     const wide=o.boss?.7:.5,free=(x,z)=>A.stands(x,z,wide);
-    const go=(tx,tz,v)=>{const dx=tx-P.x,dz=tz-P.z,d=Math.hypot(dx,dz)||1,want=Math.atan2(dx,dz),L=Math.min(d,1),out=!free(P.x,P.z);
-      if(P.turn===undefined||(P.look=(P.look||0)-v)<=0){P.look=.3;P.turn=null;for(const a of ASIDE){const w=want+a*(P.side||1),s=Math.sin(w),c=Math.cos(w);if(out||free(P.x+s*L/2,P.z+c*L/2)&&free(P.x+s*L,P.z+c*L)){if(a<0)P.side=-(P.side||1);P.turn=w;if(a)P.look=.9;break}}}
-      if(P.turn===null)return false;const m=Math.min(v,d),x=P.x+Math.sin(P.turn)*m,z=P.z+Math.cos(P.turn)*m;if(!out&&!free(x,z)){P.look=0;return false}P.x=x;P.z=z;P.yaw=P.turn;return true};
+    const go=(tx,tz,v)=>{const dx=tx-P.x,dz=tz-P.z,d=Math.hypot(dx,dz)||1,want=Math.atan2(dx,dz),L=Math.min(d,1),m=Math.min(v,d),out=!free(P.x,P.z);
+      if(P.turn===undefined||(P.look=(P.look||0)-v)<=0){P.look=.3;P.turn=null;for(const far of[L,L/2]){for(const a of ASIDE){const w=want+a*(P.side||1),s=Math.sin(w),c=Math.cos(w);if(out||free(P.x+s*m,P.z+c*m)&&free(P.x+s*L/2,P.z+c*L/2)&&free(P.x+s*far,P.z+c*far)){if(a<0)P.side=-(P.side||1);P.turn=w;if(a)P.look=far<L?.4:.9;break}}if(P.turn!==null)break}}
+      if(P.turn===null)return false;const x=P.x+Math.sin(P.turn)*m,z=P.z+Math.cos(P.turn)*m;if(!out&&!free(x,z)){P.look=0;return false}P.x=x;P.z=z;P.yaw=P.turn;return true};
+    // Feeling its way like that, it can pace behind a tent or a wall forever. So when it gets nowhere for half a second, it looks for the way round
+    // on a grid of CELL metres. near: how close to the goal is enough. null: there is no way of up to REACH metres. Where it doesn't fit, it squeezes
+    // through like the student did (thin), or a student in a narrow gap would be safe for good
+    const CELL=.4,REACH=26,thin=(x,z)=>A.stands(x,z,A.BODY),clear=(x,z,u,w,ok)=>{const d=Math.hypot(u-x,w-z),n=Math.ceil(d/.2);for(let i=1;i<=n;i++)if(!ok(x+(u-x)*i/n,z+(w-z)*i/n))return false;return true};
+    const around=(tx,tz,near,ok)=>{const X=P.x,Z=P.z,key=(i,j)=>i*1000+j,left=(i,j)=>Math.hypot(X+i*CELL-tx,Z+j*CELL-tz),S=new Map([[0,{i:0,j:0,d:0,f:left(0,0)}]]),open=[S.get(0)];
+      while(open.length&&S.size<2500){let b=0;for(let i=1;i<open.length;i++)if(open[i].f<open[b].f)b=i;const q=open.splice(b,1)[0];q.done=true;
+        if(left(q.i,q.j)<near){const L=[];for(let n=q;n.from;n=n.from)L.unshift([X+n.i*CELL,Z+n.j*CELL]);
+          const W=[];for(let at=[X,Z],i=0;i<L.length;){let k=i;while(k+1<L.length&&clear(...at,...L[k+1],ok))k++;W.push(at=L[k]);i=k+1}return W}   // only the corners
+        for(let a=-1;a<2;a++)for(let c=-1;c<2;c++){if(!a&&!c)continue;const i=q.i+a,j=q.j+c,d=q.d+CELL*Math.hypot(a,c),n=S.get(key(i,j));if(n?n.done||n.d<=d:d>REACH)continue;const x=X+i*CELL,z=Z+j*CELL;if(!n&&(!ok(x,z)||!ok(x-a*CELL/2,z-c*CELL/2)))continue;
+          const m=n||{i,j};m.d=d;m.f=d+left(i,j);m.from=q;if(!n){S.set(key(i,j),m);open.push(m)}}}
+      return null};
+    const toward=(tx,tz,v,dt,near)=>{const c=P.chk,moved=c?Math.hypot(tx-c.tx,tz-c.tz):9,d=Math.hypot(tx-P.x,tz-P.z);
+      if(!c||c.near!==near){P.way=null;P.chk={t:0,x:P.x,z:P.z,tx,tz,d,near}}
+      else if((c.t+=dt)>=.5){const stuck=Math.hypot(P.x-c.x,P.z-c.z)<v/dt*.15||moved<.3&&c.d-d<v/dt*.08;
+        if(P.way?Math.hypot(tx-P.way.tx,tz-P.way.tz)>1:stuck){let ok=free,W=around(tx,tz,near,ok);if(!W)W=around(tx,tz,near,ok=thin);P.way=W&&W.length?Object.assign(W,{tx,tz,ok}):null}P.chk={t:0,x:P.x,z:P.z,tx,tz,d,near}}
+      if(!P.way)return go(tx,tz,v);
+      for(let m=v;m>0&&P.way.length;){const[x,z]=P.way[0],ex=x-P.x,ez=z-P.z,e=Math.hypot(ex,ez),k=Math.min(1,m/(e||1));
+        if(!P.way.ok(P.x+ex*k,P.z+ez*k)&&P.way.ok(P.x,P.z)){P.way=null;return false}   // the tide has come in
+        if(e<=m){P.x=x;P.z=z;m-=e;P.way.shift()}else{P.x+=ex/e*m;P.z+=ez/e*m;m=0}if(e>.01)P.yaw=Math.atan2(ex,ez)}
+      if(!P.way.length){P.way=null;P.chk=null;P.look=0}return true};
     // no wall or pillar of a labyrinth between it and the student (tall crystals and banners in camps have P.hides)
     const sees=()=>{const dx=me.x-P.x,dz=me.z-P.z,d=Math.hypot(dx,dz);for(let a=.6;a<d-.4;a+=.35)if(!A.sight(P.x+dx/d*a,P.z+dz/d*a))return false;return true};
     P.start=()=>{P.go=true;return null};
@@ -100,8 +120,8 @@ export function makeCamps(A,spots){
         if(!P.cd){if(near<1.15)hit='sneak';else if(inView||speed>RUN&&d<(P.sleep?6.5:5.2))P.alert()}}
       else if(P.st==='alert'){P.w-=dt;if(P.w<=0)P.st='chase'}
       else if(P.st==='back'){const[tx,tz]=spot(),ex=tx-P.x,ez=tz-P.z,e=Math.hypot(ex,ez),v=BACK*dt;
-        if(e<=v+.02){P.x=tx;P.z=tz;P.st='idle';P.cd=1.5}else if(!go(tx,tz,v)){P.lost=(P.lost||0)+dt;if(P.lost>4)P.home()}else P.lost=0}
-      else{const v=3.9*dt;P.ran+=dt;if(d>.4){if(dt>.075){go(me.x,me.z,v/2);go(me.x,me.z,v/2)}else go(me.x,me.z,v)}if(d<1.5)hit='face';
+        if(e<=v+.02){P.x=tx;P.z=tz;P.st='idle';P.cd=1.5}else if(!toward(tx,tz,v,dt,.3)){P.lost=(P.lost||0)+dt;if(P.lost>4)P.home()}else P.lost=0}
+      else{const v=3.9*dt;P.ran+=dt;if(d>.4){if(dt>.075){toward(me.x,me.z,v/2,dt/2,1.42);toward(me.x,me.z,v/2,dt/2,1.42)}else toward(me.x,me.z,v,dt,1.42)}if(d<1.5)hit='face';
         else if(P.ran>LONG||Math.hypot(P.x-P.hx,P.z-P.hz)>FAR||leash&&!leash(me.x,me.z))P.st='back'}
       const mad=P.st==='alert'||P.st==='chase';P.bang.visible=mad;P.g.position.set(P.x,A.heightAt(P.x,P.z),P.z);if(P.cone){P.cone.rotation.y=P.yaw;P.cone.material.color.set(mad?'#ff5a3a':'#ffe27a');P.cone.visible=P.st==='idle'&&!P.sleep}
       for(const q of P.ms){const tx=P.x+q.ox,tz=P.z+q.oz,ex=tx-q.x,ez=tz-q.z,e=Math.hypot(ex,ez),mv=Math.min(e,(P.st==='chase'?4.9:2.4)*dt);if(e>.02){q.x+=ex/e*mv;q.z+=ez/e*mv}

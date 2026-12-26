@@ -10,10 +10,10 @@
    makeFolk().person(look) gives a group to put anywhere.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {lightBody,pause} from './realm-crowd.js?v=202612261155';
-import {readyBody,fetchPeople,landOf} from './realm-bodies.js?v=202612261155';
-import {ahead as fetchLook} from './student3d.js?v=202612261155';
-import {gaitTo,gaitRate,gaitClip} from './student-gait.js?v=202612261155';
+import {lightBody,pause} from './realm-crowd.js?v=202612261948';
+import {readyBody,fetchPeople,landOf} from './realm-bodies.js?v=202612261948';
+import {ahead as fetchLook} from './student3d.js?v=202612261948';
+import {gaitTo,gaitRate,gaitClip} from './student-gait.js?v=202612261948';
 const TALL=1.65,CLOSE=16,SEEN=80,FETCH=170,TURN=5.5,at=new THREE.Vector3(),turnQ=new THREE.Quaternion(),ahead=new THREE.Vector3();
 const cloth=new THREE.MeshLambertMaterial({vertexColors:true}),shade=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,30);g.addColorStop(0,'rgba(0,0,0,.5)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false})})();
 const shadeG=new THREE.PlaneGeometry(.95,.95).rotateX(-Math.PI/2);
@@ -42,10 +42,10 @@ export function makeFolk({scene}){
   function gone(o){all.delete(o);if(!o.ready)return;o.sk.dispose();o.face.material.dispose();if(o.body.own)drop(o.body)}
   // the student talks to whoever stands right here
   function talk(me){let b=null,m=4;for(const o of all)if(!o.fixed&&o.ready&&o.turn.visible&&o.d<m){m=o.d;b=o}if(b)b.talk=true}
-  function step(dt,me){for(const o of all){
+  function step(dt,me,far=FETCH){for(const o of all){
     if(!inWorld(o.g)){if((o.late+=dt)>2)gone(o);continue}o.late=0;
     o.g.getWorldPosition(at);const d=o.d=Math.hypot(me.x-at.x,me.z-at.z);
-    if(o.land&&!o.sent&&d<FETCH){o.sent=true;fetchPeople(o.land)}
+    if(o.land&&!o.sent&&d<Math.min(FETCH,Math.max(SEEN,far))){o.sent=true;fetchPeople(o.land)}
     if(!o.ready){if(!o.asked&&d<SEEN){o.asked=1;line.push(o);work()}continue}
     if(!o.whole&&!o.finer&&d<o.close+14)finer(o);
     o.turn.visible=d<SEEN+15;if(!o.turn.visible)continue;

@@ -45,6 +45,13 @@ const RlComic=(()=>{
     {id:'corvin',fly:'moon',at:[64,22],c:'#a583ff'},
     {id:'aster',fly:'moon',at:[53,32],c:'#8f9cff'},
     {id:'kael',fly:'snow',at:[46,34],c:'#8fd4ff'},
+    {id:'kasim',fly:'rock',at:[40,43],c:'#ffc24a'},
+    {id:'rowan',fly:'ember',at:[41,39],c:'#ff5a4a'},
+    {id:'aurelle',fly:'leaf',at:[45,36],c:'#5fe8c4'},
+    {id:'marla',fly:'spray',at:[43,35],c:'#4fd8a8'},
+    {id:'maren',fly:'spray',at:[43,25],c:'#4aa8ff'},
+    {id:'bruna',fly:'ember',at:[42,34],c:'#ff9a2e'},
+    {id:'mirelle',fly:'plume',at:[44,34],c:'#c08aff'},
     {id:'leviathan',fly:'spray',at:[48,29],c:'#36c9a8'},
     {id:'frostfang',fly:'snow',at:[43,35],c:'#9fdcff'}];
   const LIMIT=45e3,MIN=3500;

@@ -100,13 +100,13 @@ RL_MAZE.e6={n:'Magma Forge',todo:z=>z.open?'Find the great hammer':!z.lit?'Bring
 /* ---------- the main quest ---------- */
 const RL_SMOLDER=[[1259,1092.4],[1105.6,1106.7]];   // where Marta and Jory stand in Smolder Camp
 RL_MAIN.push(
- {id:'cold',node:'e0',n:'The Stolen Fire',d:'The road to Emberpeak is held at Cinder Gate. Break in and free whoever they caught.',rw:{xp:80,gold:2500},pick:'e1',scene:'cold'},
+ {id:'cold',node:'e0',n:'The Stolen Fire',d:'The road to Emberpeak is held at Cinder Gate. Break in and free whoever they caught.',rw:{xp:80,stones:1,gold:2500},pick:'e1',scene:'cold'},
  {id:'marta',talk:'marta',at:'e2',xy:RL_SMOLDER[0],n:'The Dark Forge',d:'Find Marta, the forge-keeper, in Smolder Camp.',rw:{xp:60},scene:st=>st.flags.boom?'marta':'martacalm'},
  {id:'coal',node:'e1',n:'Forty-Two Embers',d:'Marta’s coal wagons were taken on Ashfall Road. Win them back.',rw:{xp:100,gold:3000,find:['e',8]},scene:'coal'},
  {id:'steps',node:'e3',n:'The Smiths of Smolder',d:'The smiths are held at Lava Steps. Break in and free them.',rw:{xp:120,gold:3500,tomes:1},pick:'e2',scene:'steps'},
  {id:'roost',node:'e7',n:'The Roost',d:'Scorchwing sleeps on the key to the Magma Forge, up at Scorchwing Roost.',rw:{xp:140,stones:1,tomes:1},flag:'key2',item:'Key to the Magma Forge',scene:'roost'},
  {id:'forge',node:'e6',n:'Into the Magma Forge',d:'The first smiths left a hammer deep in the Magma Forge. It is the one thing that opens the Colossus’s shell.',rw:{xp:170,stones:1,core:['e',1],find:['e',7]},flag:'hammer',item:'The Shellbreaker',scene:'forge'},
- {id:'pyre',node:'e8',n:'The Second Chapter',d:'The Pyre Colossus has forgotten what he guards. Break his shell each time he raises it.',rw:{xp:180,stones:2,gold:8000,core:['e',2]},pick:'e3',flag:'ch2',item:'Lost chapter 2: The Mountain That Kept Its Promise',scene:'pyre'});
+ {id:'pyre',node:'e8',n:'The Second Chapter',d:'The Pyre Colossus has forgotten what he guards. Break his shell each time he raises it.',rw:{xp:180,stones:2,rares:1,gold:8000,core:['e',2]},pick:'e3',flag:'ch2',item:'Lost chapter 2: The Mountain That Kept Its Promise',scene:'pyre'});
 RL_STORYITEMS.push(['key2','Key to the Magma Forge','Opens the labyrinth in the Magma Forge.'],['hammer','The Shellbreaker','Cracks the Pyre Colossus’s shell.'],['ch2','Lost chapter 2 of 7','A torn page from the missing book.']);
 Object.assign(RL_PICKS,{e1:{r:'rare',o:[[9,'cr','cinderhide'],[7,'hp','cinderhide'],[11,'spd','cinderhide']]},e2:{r:'rare',o:[[1,'spd','cinderhide'],[3,'cr','cinderhide'],[5,'hpP','cinderhide']]},e3:{r:'rare',o:[[10,'hpP','cinderhide'],[11,'spd','cinderhide'],[8,'def','cinderhide']]},
   sword:{r:'rare',o:[[6,'atk','cinderhide'],[6,'spd','cinderhide'],[6,'cr','cinderhide']]}});

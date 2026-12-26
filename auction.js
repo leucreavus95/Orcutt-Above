@@ -13,7 +13,7 @@ const AUC_PICS={
   box:['Surprise','<path d="M22 50h76v48H22z" fill="#ff5fa2"/><path d="M16 34h88v18H16z" fill="#ff8ac0"/><path d="M52 34h16v64H52z" fill="#ffd60a"/><path d="M60 34c-6-20-30-16-24-4 3 6 16 6 24 4zm0 0c6-20 30-16 24-4-3 6-16 6-24 4z" fill="#ffd60a" stroke="#b98a00" stroke-width="2"/>'],
 };
 const aucCfg=()=>state.settings.auction||(state.settings.auction={on:true});
-const AUC={list:[],bids:{}};
+const AUC={list:[],bids:{},tick:{}};   // tick: "Handed over" boxes whose change is still being saved
 const aucLive=()=>store.kind==='live';
 const aucAll=()=>aucLive()?AUC.list:state.auctions||(state.auctions=[]);
 const aucBook=()=>aucLive()?AUC.bids:state.bids||(state.bids={});
@@ -64,8 +64,8 @@ function aucRow(a){
    ${show?`<ol class="abids">${b.map(([sid,amt])=>`<li><span>${esc(S(sid).name)}</span><b class="num">${amt}</b><button class="btn sm" data-a="aucDrop" data-v="${a.id}:${sid}" aria-label="Remove ${esc(S(sid).name)}'s bid">Remove</button></li>`).join('')}</ol>`:''}</article>`;
 }
 function aucDone(a){
-  return`<article class="trow done"><div class="apic">${aucPic(a)}</div><div class="ainfo"><b class="anm">${esc(a.title)}</b><span class="muted"><b>${esc(a.end.name)}</b> won for ${a.end.amt} points</span></div>
-   <div class="row abtns"><label class="agive"><input type="checkbox" id="ag-${a.id}" data-c="aucGiven" data-v="${a.id}"${a.given?' checked':''}> Handed over</label>${state.log.some(l=>l.g===a.end.g)?`<button class="btn sm" data-a="aucReopen" data-v="${a.id}">Reopen</button>`:''}</div></article>`;
+  return`<article class="trow done"><div class="apic">${aucPic(a)}</div><div class="ainfo"><b class="anm">${esc(a.title)}</b><span class="muted">${a.end.sid?`<b>${esc(a.end.name)}</b> won for ${a.end.amt} points`:'Closed without a winner: its class was deleted'}</span></div>
+   <div class="row abtns">${a.end.sid?`<label class="agive"><input type="checkbox" id="ag-${a.id}" data-c="aucGiven" data-v="${a.id}"${AUC.tick[a.id]??a.given?' checked':''}> Handed over</label>`:''}${!a.end.sid||state.log.some(l=>l.g===a.end.g)?`<button class="btn sm" data-a="aucReopen" data-v="${a.id}">Reopen</button>`:''}</div></article>`;
 }
 function aucForm(n){
   return`<div class="aform"><label class="f">Prize<input type="text" id="an-title" value="${esc(n.title)}" maxlength="60" placeholder="$5 coffee gift card"></label>
@@ -106,14 +106,19 @@ const AUC_ACTIONS={
       let x;aucDo(async()=>{x=await aucFinish(a.id)},()=>x?`${x.name} won ${a.title}`:'Auction removed',()=>{ui.aucShow=null});
     });
   },
-  aucReopen(d){const a=aucGet(d.v);if(!a||!a.end)return;const g=a.end.g;aucDo(async()=>{await aucEdit(a.id,{st:'open',end:null,given:false});undoGroup(g)},'Auction open again')},
+  // one that closed because its class was deleted opens again for the classes there are now
+  aucReopen(d){const a=aucGet(d.v);if(!a||!a.end)return;const g=a.end.g,here=a.classes.filter(C),classes=here.length?here:state.classes.map(c=>c.id);
+    if(!classes.length)return toast('Add a class first');
+    aucDo(async()=>{await aucEdit(a.id,{st:'open',end:null,given:false,classes});if(g)undoGroup(g)},'Auction open again')},
 };
 const AUC_CHANGE={
   aucAmt(el,n){
     const a=aucGet(el.dataset.v),s=S(ui.sId);if(!a||!s)return;const v=n==null?(ui.bid=ui.bid||{})[a.id]=parseInt(el.value,10)||0:el.value=aucSetBid(a,s,n),b=el.parentElement.querySelectorAll('button');
     b[0].disabled=v<=aucNext(a);b[1].disabled=v>=aucHave(s,a).free;
   },
-  aucGiven(el){const a=aucGet(el.dataset.v);if(a)aucDo(()=>aucEdit(a.id,{given:el.checked}))},
+  // ticks made quickly one after the other are saved one after the other
+  async aucGiven(el){const id=el.dataset.v,on=el.checked;AUC.tick[id]=on;while(AUC.busy)await wait(50);if(AUC.tick[id]!==on)return;
+    await aucDo(()=>aucEdit(id,{given:on}),'',()=>{const a=aucGet(id);if(a)a.given=on});if(AUC.tick[id]===on){delete AUC.tick[id];render()}},
   aucPhoto(el){
     const f=el.files&&el.files[0],n=aucKeep();if(!f||!n)return;const im=new Image(),u=URL.createObjectURL(f);
     im.onerror=()=>{URL.revokeObjectURL(u);toast('That picture did not open')};
@@ -185,6 +190,12 @@ async function aucDo(fn,msg,then){
   if(AUC.busy)return;AUC.busy=true;
   try{await fn();if(then)then();if(msg)toast(typeof msg==='function'?msg():msg)}catch(e){console.warn('Auction',e&&e.message);toast('That was not saved. Try again.')}
   AUC.busy=false;render();
+}
+// open auctions whose classes are all deleted close without a winner. Reopen brings them back
+async function aucLone(){
+  const l=aucAll().filter(a=>!a.end&&!a.classes.some(C));if(!l.length)return;
+  for(const a of l)try{await aucEdit(a.id,{st:'done',end:{t:Date.now(),sid:'',name:'',amt:0,g:''},top:0,n:0})}catch(e){console.warn('Auction',e&&e.message)}
+  render();
 }
 // a removed student's bids go too
 async function aucForget(sid){

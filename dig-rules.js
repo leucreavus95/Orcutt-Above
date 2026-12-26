@@ -1,7 +1,7 @@
 /* The rules of Sandbox Dig: you sit in a little digger, dig under the sandbox, bring treasure home, buy better parts, and fetch the giant dinosaur skull before recess ends.
    No picture in here: dig3d.js draws it, tools/dig/bot.mjs plays it alone.
    The ground is a grid, one step wide and high. x runs from 0 to W, y is how deep you are (below 0 is the air over the sandbox). */
-export const W=15,DEEP=54,DAY=270,R=.4;
+export const W=15,DEEP=54,DAY=250,R=.4;
 export const SAND=1,CLAY=2,STONE=3,DARK=4,ROCK=9,HARD=[0,1.1,2.2,4.6,8],LAYERS=[[0,SAND,'Sand'],[12,CLAY,'Clay'],[27,STONE,'Stone'],[41,DARK,'Dinosaur land']];
 export const THINGS={marble:{n:'Marble',v:6},car:{n:'Toy car',v:14},coin:{n:'Gold coin',v:30},bone:{n:'Old bone',v:55},gem:{n:'Crystal',v:95},egg:{n:'Dinosaur egg',v:170}};
 export const SHOP={drill:{n:'Drill',d:['Steel drill, digs much faster','Big drill, clay is like sand','Diamond drill, eats stone'],cost:[40,190,560]},battery:{n:'Battery',d:['Second battery','Four batteries','Eight batteries'],cost:[35,160,460]},bag:{n:'Trailer',d:['Room for 12 things','Room for 18 things','Room for 26 things'],cost:[30,130,340]},fans:{n:'Fans',d:['Big fans, quick way up','Four fans, very quick'],cost:[60,260]}};
