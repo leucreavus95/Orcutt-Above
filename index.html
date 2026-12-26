@@ -1417,7 +1417,7 @@ async function verAsk(){
 function verStart(){setTimeout(verCheck,1500);setInterval(verCheck,3e5);document.addEventListener('visibilitychange',verCheck)}
 
 /* ---------- navigation icons and section colours ---------- */
-const NAVI={
+const NAVI={lessons:'<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 0 6.5 21H20v-3M8 7.500h8M8 11.500h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>',
  auction:'<path d="M13.500 4l6.500 6.500M10.500 7l6.500 6.500M12 5.500l-3.500 3.500 6.500 6.500 3.500-3.500M11.500 12.500L4 20"/><path d="M12 21h9"/>',
  videos:'<rect x="2.6" y="5" width="18.8" height="14" rx="3"/><path d="M10.4 9.6l4.8 2.4-4.8 2.4z"/>',
  meter:'<path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6"/><circle cx="12" cy="18" r="1.3"/>',
@@ -1441,7 +1441,7 @@ const NAVI={
  settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
  logout:'<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>',
 };
-const NAVC={auction:'#9be15d',card:'#ffd60a',play:'#ff4fd8',realm:'#b970ff',locker:'#38d3c9',shop:'#ff9f1c',drops:'#ff5fa2',arena:'#4aa8ff',arcade:'#ff4fd8',ranks:'#9be15d',
+const NAVC={lessons:'#5aa9ff',auction:'#9be15d',card:'#ffd60a',play:'#ff4fd8',realm:'#b970ff',locker:'#38d3c9',shop:'#ff9f1c',drops:'#ff5fa2',arena:'#4aa8ff',arcade:'#ff4fd8',ranks:'#9be15d',
  videos:'#ff6b6b',videos_t:'#ff6b6b',roster:'#ffd60a',voice:'#ff5f7e',meter:'#5fd4ff',tables:'#ff8a3d',behaviors:'#9be15d',log:'#4aa8ff',students:'#38d3c9',store:'#ff9f1c',games:'#4aa8ff',arcade_t:'#ff4fd8',realm_t:'#b970ff',settings:'#a69fb0'};
 const navIcon=k=>`<svg class="ni" viewBox="0 0 24 24" aria-hidden="true">${NAVI[k]||NAVI.card}</svg>`;
 /* ---------- teacher ---------- */
@@ -1449,7 +1449,7 @@ const TTABS=[['class','Class',tClassPage],['play','Games & shop',tPlayPage],['se
 function renderTeacher(){
   if(!C(ui.classId))ui.classId=state.classes[0]?state.classes[0].id:null;
   const t=TTABS.find(x=>x[0]===ui.tTab)||TTABS[0];ui.tTab=t[0];
-  return`<main class="main tmain"><nav class="pgroups tnav" style="--n:${TTABS.length}" aria-label="Teacher">${TTABS.map(([k,n])=>`<button data-a="ttab" data-v="${k}" aria-current="${k===t[0]}">${n}</button>`).join('')}</nav>${t[2]()}</main>`;
+  return`<main class="main tmain"><nav class="pgroups tnav" style="--n:${TTABS.length+(store.kind==='live'?1:0)}" aria-label="Teacher">${TTABS.map(([k,n])=>`<button data-a="ttab" data-v="${k}" aria-current="${k===t[0]}">${n}</button>`).join('')}${store.kind==='live'?'<button data-a="lessons">Lessons</button>':''}</nav>${t[2]()}</main>`;
 }
 // one row that opens to show its settings; a page has at most one open at a time
 const chev='<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
@@ -1662,7 +1662,7 @@ function renderStudent(){
   const lv=levelOf(s.xp),first=esc(s.name.split(' ')[0]);
   const hud=`<div class="hud"><div class="hud-me"><span class="hud-av">${avatarSVG(s.equip,true)}</span><div class="hud-id"><b>${first}</b><span>${rankBadge(s.xp)}</span></div><div class="hud-lv" style="--p:${lv.pct}"><span>${lv.L}</span></div></div>
     <div class="hud-stats"><span class="hud-stat" title="Behavior points"><i class="pt">★</i><b class="num">${s.points}</b><small>points</small></span><span class="hud-stat" title="Coins"><i class="cn"></i><b class="num">${s.coins}</b><small>coins</small></span><button class="hud-out" data-a="logout" title="Sign out" aria-label="Sign out">${navIcon('logout')}</button></div></div>`;
-  return`<div class="sshell" style="--sec:${NAVC[ui.sTab]||'#ffd60a'}"><nav class="dock" aria-label="Student">${tabs.map(([k,n])=>`<button data-a="stab" data-v="${k}" aria-current="${ui.sTab===k}" style="--c:${NAVC[k]}">${navIcon(k)}<span>${n}</span></button>`).join('')}</nav><div class="smain">${hud}<main class="swrap">${body}</main></div></div>`;
+  return`<div class="sshell" style="--sec:${NAVC[ui.sTab]||'#ffd60a'}"><nav class="dock" aria-label="Student">${tabs.map(([k,n])=>`<button data-a="stab" data-v="${k}" aria-current="${ui.sTab===k}" style="--c:${NAVC[k]}">${navIcon(k)}<span>${n}</span></button>`).join('')}${store.kind==='live'?`<button data-a="lessons" style="--c:${NAVC.lessons}">${navIcon('lessons')}<span>Lessons</span></button>`:''}</nav><div class="smain">${hud}<main class="swrap">${body}</main></div></div>`;
 }
 function sLogin(){
   if(store.kind==='live')return`<main class="swrap"><div class="login" style="margin-top:6vh"><h2>Student preview</h2><p class="muted">See the site the way one of your students does. Anything you do here really changes that student's coins and items.</p><div class="row"><select id="li-jump" style="flex:1">${state.classes.map(c=>`<optgroup label="${esc(c.name)}">${state.students.filter(s=>s.classId===c.id).map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</optgroup>`).join('')}</select><button class="btn pri" data-a="jump">Preview</button></div></div></main>`;
@@ -3080,6 +3080,7 @@ const A={
   async verLoad(){if(unsaved())await flush();location.reload()},
   liveLogin(){liveLogin()},liveTeacher(){liveTeacher()},liveOut(){liveOut()},
   stab(d){leaveGame();if(d.v==='realm'&&ui.sTab!=='realm')realmFresh(ui.sId);ui.sTab=d.v;render()},
+  lessons(){leaveGame();location.href='lesson.html'},
   slot(d){openPart('slot',d.v);ui.slot=d.v;render();partTop()},
   dropWin(){ui.drop=null;ui.modal={type:'drops'};renderModal()},
   vidsOpen(){ui.vids=true;render()},
