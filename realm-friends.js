@@ -22,7 +22,7 @@ export function makeFriends({scene,camera,heightAt,live,place,look,room}){
      screen in its own way (part() below), so the way they face on their own screen would point past the one they wave to. eyes: who this student looks at, until they walk */
   const short=id=>{let n=7;for(const c of String(id))n=(n*31+c.charCodeAt(0))%1679616;return'L'+n.toString(36)};let eyes='';
   const said=()=>[mine,eyes].filter(Boolean).join().length>80?mine:[mine,eyes].filter(Boolean).join();
-  const news=a=>{const o=crowd.all.get(a[0]);if(!o)return;if(o.f!==a[6]){o.f=a[6];o.said=false}const run=(raceOf(a)||{}).i!=null;if(!!o.run!==run){o.run=run;o.said=false}crowd.news(a[0],{t:time(a),x:a[2],z:a[3],u:a[5],e:a[7],w:a[8],l:words(a).find(k=>k[0]==='L'),k:words(a).filter(k=>k<'a'&&k[0]!=='L').join()})};
+  const news=a=>{const o=crowd.all.get(a[0]);if(!o)return;if(o.f!==a[6]){o.f=a[6];o.said=false}const run=(raceOf(a)||{}).i!=null;if(!!o.run!==run){o.run=run;o.said=false}crowd.news(a[0],{t:time(a),x:a[2],z:a[3],u:a[5],e:a[7],w:a[8],l:words(a).find(k=>k[0]==='L'),k:words(a).filter(k=>k<'a'&&k[0]!=='L'&&k!=='X').join()});o.chased=!a[6]&&words(a).includes('X')};   // X: a pack of their own is after them. Nobody else sees it, so a red sign over the name says it
   // the doors they hold open, in small letters, and in capitals what they work on (realm-matework.js)
   const words=a=>a[9]?a[9].split(','):[];
   // a classmate in a race: Rg-3-57 is on the way to ring 3 in land g and set off in second 57 of the live server's clock (Rg-0: still counting down), Eg-358-1 finished in 35.8 seconds, and 1: nobody in class is faster

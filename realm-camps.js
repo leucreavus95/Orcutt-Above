@@ -62,6 +62,7 @@ export function makeCamps(A,spots){
   const FAR=14,LONG=9,BACK=2.2,VIEW=7,HALF=.95,RUN=(A.PACE.walk+A.PACE.run)/2;   // RUN: faster than this counts as running
   const ASIDE=[0,.45,-.45,.9,-.9,1.4,-1.4,1.9,-1.9,2.4,-2.4];
   const WATCH={g:{id:'owl',el:'wind'},e:{id:'imp',el:'fire'},t:{id:'wisp',el:'water'}},BESIDE_HORN=.4;
+  const hunts=P=>!P.gone&&(P.st==='alert'||P.st==='chase');
   function makePack(o){// o: m (monsters), lead (which of them stands here), x, z, yaw, reg, cap, boss, sleep, path
     const P={...o,hx:o.x,hz:o.z,yaw0:o.yaw,st:'idle',t:Math.random()*6,cd:0,g:new THREE.Group(),ms:[]};scene.add(P.g);
     // Only the leader stands in the world. The others of the pack join in the fight, so places don't get crowded.
@@ -347,17 +348,18 @@ export function makeCamps(A,spots){
   /* The gate. open: the camp is paid for or won, so the student may go in. Then the gate itself still shuts a few seconds after they have left
      the gateway, like a house door (GATEWAY in realm-village.js), and F opens it again for nothing, from both sides. The way out at the back stays open.
      Whoever keeps a gate open (c.mine) tells the classmates, and it stands open for everybody who may go in.
+     c.lent: only a classmate keeps it open. Then the packs notice this student once they are inside, not when they just walk past.
      bar: what is solid now. The two open leaves only are once the student is out of their place */
   const bar=c=>{c.door.forEach(A.dropSolid);c.door=c.open&&!c.shut?[]:[A.solidB(...at(c,0,c.gz),4.3,.5,c.rot)];c.leaf.forEach(p=>{p.userData.hard=false})};
-  const unbar=c=>{c.shut=false;c.left=0;bar(c)};
+  const unbar=c=>{c.shut=c.lent=false;c.left=0;bar(c)};
   function gate(c,dt,quiet){const[lx,lz]=local(c,me.x,me.z),near=Math.hypot(lx,lz-c.gz),loud=Math.max(0,1-Math.max(0,near-4)/26),theirs=!!(A.held&&A.held('g'+c.id));
     if(c.open&&!c.shut){
       for(const p of c.leaf){const{s,w,open:t,hard}=p.userData,q=p.position,a=-s*Math.cos(t),b=Math.sin(t);
         if(!hard&&offLeaf(lx,lz,q.x,q.z,a,b,w)>.65){p.userData.hard=true;c.door.push(A.solidB(...at(c,q.x+a*w/2-s*Math.sin(t)*.08,q.z+b*w/2),w,.16,c.rot+s*t))}}
       // it stays open for a pack that is out after the student, and as long as a classmate keeps it open
       if(near<GATEWAY.r||c.packs.some(P=>!P.gone&&P.st!=='idle')){c.left=0;c.mine=true}
-      else{if(!quiet&&(c.left+=dt)>GATEWAY.wait)c.mine=false;if(!c.mine&&!theirs){c.shut=true;bar(c)}}}
-    else if(c.open&&theirs)unbar(c);
+      else{if(!quiet&&(c.left+=dt)>GATEWAY.wait)c.mine=false;if(!c.mine){if(theirs)c.lent=true;else{c.shut=true;bar(c)}}}}
+    else if(c.open&&theirs){unbar(c);c.lent=true}
     else c.mine=false;
     const wide=c.open&&!c.shut;if(wide&&c.wide===false)A.hear('gate',loud);c.wide=wide;
     c.leaf.forEach((p,i)=>{const w=wide?p.userData.s*p.userData.open:0,was=Math.abs(p.rotation.y);p.rotation.y+=(w-p.rotation.y)*Math.min(1,dt*3);if(!i&&!wide&&was>.2&&Math.abs(p.rotation.y)<=.2)A.hear('gateshut',loud)})}
@@ -509,7 +511,7 @@ export function makeCamps(A,spots){
       const door=D.done?-1.9:0;c.cdoor.rotation.y+=(door-c.cdoor.rotation.y)*Math.min(1,dt*3);
       const w=D.done?at(c,...(c.rest=c.rest||byFire(c))):at(c,...c.cage);c.who.position.set(w[0],c.h+(D.done?0:c.floor),w[1]);
       if(D.done||quiet||c.blast){for(const P of c.packs)if(!P.gone)P.step(0,now,0);if(c.blast)blast(c,dt);continue}
-      const[lx,lz]=local(c,me.x,me.z),inC=depth(c.k.poly,lx,lz)>-.5,left=c.packs.map((P,i)=>P.gone?-1:i).filter(i=>i>=0),raid=c.open&&!c.wait&&(!c.shut||inC||left.some(i=>/alert|chase/.test(c.packs[i].st)));   // nobody notices a student behind the shut gate
+      const[lx,lz]=local(c,me.x,me.z),inC=depth(c.k.poly,lx,lz)>-.5,left=c.packs.map((P,i)=>P.gone?-1:i).filter(i=>i>=0),raid=c.open&&!c.wait&&(!c.shut&&!c.lent||inC||left.some(i=>/alert|chase/.test(c.packs[i].st)));   // nobody notices a student behind the shut gate, or outside one that a classmate holds open
       // the lamp of the lookout sweeps the yard
       if(c.look){c.look.position.set(...(q=>[q[0],c.h+4.6,q[1]])(at(c,...c.perch)));if(!c.off&&left.length){const [mx,mz,ax,az]=c.k.lamp||[0,0,c.r*.52,c.r*.55],px=mx+Math.sin(now*.00052)*ax,pz=mz+Math.cos(now*.00037+1)*az;c.lamp.position.x=px;c.lamp.position.z=pz;
         const M=c.look.userData.model;if(M){const[wx,wz]=at(c,px,pz);M.yaw+=wrap(Math.atan2(wx-c.look.position.x,wz-c.look.position.z)-M.yaw)*Math.min(1,dt*3);A.modelAnim(M,'pose',1);A.modelTurn(M,dt);M.mx.update(dt)}   // the lookout follows its own light
@@ -542,9 +544,10 @@ export function makeCamps(A,spots){
           T.mark.scale.set(h*5.12,h,1);T.mark.position.set(T.near.x,y+(h-.33)/2,T.near.z)}}
       if(!T.r||T.s.kind==='npc')continue;const on=d<T.r;if(on&&!T.on&&!quiet){T.on=true;const r=B.touch(T.s.id);if(r&&r.msg)say(r.msg,3200);if(r&&r.ok&&T.s.kind==='mon')A.freeze()}else if(!on)T.on=false}
   }
-  return{camps,SH,use,step,shake,update,toGate,has:id=>camps.some(q=>q.id===id),inside,makePack,at,things,hide:v=>{beam.visible=!v;box.style.display=v?'none':''},
+  return{camps,SH,hunts,use,step,shake,update,toGate,has:id=>camps.some(q=>q.id===id),inside,makePack,at,things,hide:v=>{beam.visible=!v;box.style.display=v?'none':''},
     // for the classmates (realm-matework.js): what this student carries, and the quest bell they just rang. rang: a classmate rang that one
-    get telling(){const L=[GO.telling];if(C.g&&C.g.visible)L.push('Cf-'+Math.round(FLAME(Math.ceil(C.p*4)/4)*100));if(rung){if(Date.now()<rung.till)L.push('B'+rung.k);else rung=null}return L.filter(Boolean).join()},
+    // X: a pack is after them
+    get telling(){const L=[GO.telling];if(camps.some(c=>c.built&&!c.away&&c.packs.some(hunts)))L.push('X');if(C.g&&C.g.visible)L.push('Cf-'+Math.round(FLAME(Math.ceil(C.p*4)/4)*100));if(rung){if(Date.now()<rung.till)L.push('B'+rung.k);else rung=null}return L.filter(Boolean).join()},
     rang(k){for(const T of things.values())if(T.s.kind==='bell'&&T.s.name===k)T.swing=Math.max(T.swing||0,2.5)},
     get heavy(){return GO.heavy},get lit(){return!!(C.g&&C.g.visible)},get flame(){return C.g&&C.g.visible?C.g:null},   // wild monsters keep away from a flame in the hand
     // nothing grows in a camp, on the way to a gate past Greenhollow, or where a story thing stands
