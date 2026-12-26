@@ -4,6 +4,8 @@
    Run it again when villages, camps, roads or bosses' places were moved, and commit realm-routes.js. check: only says whether something stands in a way now */
 const fs=require('fs'),path=require('path'),{start}=require(process.env.H||'/mnt/project-files/walk-check/tools/h.js'),FILE=path.join(__dirname,'../../realm-routes.js');
 const LINKS=[['g0','e2'],['g0','t1'],['e2','l2'],['t1','d1'],['d1','s2'],['l2','s2'],['l2','a2'],['d1','a2']];
+// While a roaming boss visits (every three hours from midnight UTC, for half an hour: VISIT in realm-roamrules.js), its meadow is cleared of trees, and a way planned then would run through them later
+if(process.argv[2]!=='check'&&Date.now()%(3*36e5)<35*6e4){console.log('A roaming boss is out and its meadow is cleared. Run this again in '+Math.ceil(35-Date.now()%(3*36e5)/6e4)+' minutes');process.exit(1)}
 (async()=>{const s=await start({width:320,height:220},false,{team:['fox'],pos:'g0'}),{pg}=s;
  await pg.evaluate(()=>{window.rlLvCan=()=>false;const p=P_(),st=rlSt(p);st.tut='done';st.main=40;for(const q of RL_NODES){p.seen[q.id]=1;p.vis[q.id]=1;p.clr[q.id]=1}for(const k in RL_CAST)st.flags['met_'+k]=1;RLSC.q=[];RLSC.on=null;rlSceneDraw();render();rl3dPush()});await pg.waitForTimeout(2500);
  const f=pg.frames().find(f=>/realm3d/.test(f.url()));await f.evaluate(()=>{__noDraw=true;__rlHold(false);__tick(10,50)});
