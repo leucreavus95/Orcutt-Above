@@ -395,6 +395,7 @@ export function makeFinds(A){
       me.jy=Math.max(feet-to,me.jy>0?.001:0);if(me.jy<.02&&me.jv<=0&&at>=0)me.jy=0;
       if(wind)me.jv=Math.max(me.jv,-FLOAT);if(at>=0&&!me.jy&&at!==S.at)stand1(S,at);
       if(at<0&&me.jy<.02){floor=null;wind=false;if(S){if(S.at>=0&&!S.gone&&++S.falls%3===1)A.say('Watch for the small sparkle. It shows where the next step is.',4200);S.at=-1}return fl}
+      if(floor===null)stood=y+fl;   // the first jump begins on the ground
       floor=to;if(at>=0&&!me.jy)stood=to;return to-y},
     get up(){return floor!==null},
     // how high classmates see the student: on the step they jumped off until they land on the next one (the jump itself is seen anyway), or where they are when they fall
