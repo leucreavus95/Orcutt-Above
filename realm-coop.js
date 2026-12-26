@@ -82,6 +82,10 @@ const rlCoUnits=(p,bare)=>{const q=rlCoP(p,bare);return rlCoIds(p).map(id=>{cons
 const rlCoTeam=()=>{const p=P_(),q=p&&rlCoP(p);return p?rlCoIds(p).map(id=>{const st=rlHeroStats(q,id),h=p.heroes[id];return[id,h.lv,h.st,st.hp,st.atk,st.def,st.spd,0,h.sk,[st.cr,st.cd,st.acc,st.res,st.steal||0].map(rlR1),st.bs||{}]}):[]};
 const rlCoRead=t=>(Array.isArray(t)?t:[]).slice(0,4).filter(q=>Array.isArray(q)&&typeof q[0]==='string'&&Object.hasOwn(RL_H,q[0])).map(rlMateUnit).filter(Boolean);
 const rlCoHits=s=>!s.pas&&s.m>0&&(s.tg==='e1'||s.tg==='eA');
+// a skill for friends hits nobody, but its answer counts too: a bit less than an average attack, as a share of the student's own part
+const rlCoHelp=(K,ok)=>.8/K.hits*(ok?1:RL_QA.weak/RL_QA.right);
+// whom a skill goes for when the student didn't choose: a first skill for one friend goes to the weakest of them (rlCbFoe)
+const rlCoWhom=(c,u,i,t)=>u.sk[i].tg==='a1'?rlCbFoe(c.B,u):t.uid;
 // what a right answer does to the root on average, over the team's attacks
 function rlCoHit(defs,root){const B=rlBattle(defs,[[root]]),t=B.side[1][0];B.status='co';let sum=0,n=0;
   for(const u of B.side[0])u.sk.forEach((s,i)=>{if(rlCoHits(s))for(let k=0;k<8;k++){t.maxHp=1e7;t.hp=9e6;t.fx=[];u.fx=[];u.cds=[0,0,0];rlAct(B,u,i,t.uid,RL_QA.right);sum+=9e6-t.hp;n++}});return n?sum/n:1}
@@ -219,7 +223,7 @@ async function rlCoRound(c,m){const b=rlUI().b;if(c.done)return;c.r=m.r;if(c.out
   b.actor=u.uid;rlCoTell(c,{s:'who',r:c.r,u:c.mine.indexOf(u),...c.K.pages?{w:rlCoLost(c).length}:{}});rlbSync();rlCoMark();
   if(!t){b.pick=null;return rlCoAsk({n:rlCoTwo(c.K)?'your next attack':'your last attack'},-1,null)}   // nothing to hit: a right answer is kept for the end
   b.phase='pick';b.pick=null;c.end=performance.now()+CO.skill*1000;rlbPanel();const r=c.r;
-  setTimeout(()=>{if(rlCoOn()!==c||c.r!==r||b.phase!=='pick'||c.heard>=r)return;document.querySelectorAll('[id^="rlu-"]').forEach(x=>x.classList.remove('targetable'));const I=[0,1,2].filter(i=>rlCoHits(u.sk[i])&&rlUsable(u,i)),i=I.find(i=>!rlCoOff(c,u,i))??I[0]??0;b.phase='busy';rlbUse(i,t.uid)},CO.skill*1000)}
+  setTimeout(()=>{if(rlCoOn()!==c||c.r!==r||b.phase!=='pick'||c.heard>=r)return;document.querySelectorAll('[id^="rlu-"]').forEach(x=>x.classList.remove('targetable'));const I=[0,1,2].filter(i=>rlCoHits(u.sk[i])&&rlUsable(u,i)),i=I.find(i=>!rlCoOff(c,u,i))??I[0]??0;b.phase='busy';rlbUse(i,rlCoWhom(c,u,i,t))},CO.skill*1000)}
 // before the Arbiter: the classmate whose pick set this round's skill, and whether the skill i would make the champion u guilty (not if he can't use the one that was set)
 const rlCoCaller=c=>c.K.law&&c.call&&c.call.id!==c.me?rlCoFirst(rlCoName(c.call.id)):'',rlCoOff=(c,u,i)=>!!rlCoCaller(c)&&i!==c.call.i&&rlUsable(u,c.call.i);
 const _rlbUseCo=rlbUse;rlbUse=function(i,tid){const c=rlCoOn();if(!c)return _rlbUseCo(i,tid);if(c.K.tale&&!c.last&&c.root.alive){const k=c.roots.findIndex(r=>r.uid===tid);c.bk=c.L[k]<1?k:rlCoLeafTip(c);rlCoAim(c);if(tid==null||k>=0)tid=c.roots[c.bk].uid}rlCoAsk(rlUI().b.B.find(rlUI().b.actor).sk[i],i,tid)};
@@ -231,11 +235,11 @@ const _rlbAnswerCo=rlbAnswer;rlbAnswer=function(i){const c=rlCoOn(),b=rlUI().b,m
   if(v&&(ok==null||m.i<0))v.textContent=ok==null?'Out of time: no hit this round':ok?'Right! Power stored':'Wrong: nothing stored';
   rlCoSend(c,m,ok)};
 // the skill is worked out now and shown when everybody has answered
-function rlCoSend(c,m,ok){const b=rlUI().b,u=c.B.find(b.actor),t=rlCoTgt(c),miss=ok===0&&m.i>0,i=miss?0:m.i,tid=miss&&t?t.uid:m.tid;let f=0;c.mine_={u,i,ok};   // miss: a wrong answer plays the first skill instead (realm-combo.js)
+function rlCoSend(c,m,ok){const b=rlUI().b,u=c.B.find(b.actor),t=rlCoTgt(c),miss=ok===0&&m.i>0,i=miss?0:m.i,tid=miss&&t?rlCoWhom(c,u,0,t):m.tid;let f=0;c.mine_={u,i,ok};   // miss: a wrong answer plays the first skill instead (realm-combo.js)
   if(ok!=null&&t&&m.i>=0){const before=rlCoSnap(c.B),h0=t.hp,ev=[];rlCoAim(c);
     // what still burns on the root counts for the student who lit it
     if(t===c.root){rlTurnStart(c.B,t).ev.forEach(e=>{if(e.k!=='die'&&e.k!=='skip')ev.push(e)});rlTick(t,ev);t.alive=true;t.hp=Math.max(1,t.hp)}
-    const pw=ok?RL_QA.right+(rlBs(u,'archivist')?.1:0):RL_QA.weak;ev.push(...rlAct(c.B,u,i,tid,pw));f=(h0-t.hp)/(rlCoTwo(c.K)?c.root.maxHp:t.maxHp);t.alive=true;
+    const pw=ok?RL_QA.right+(rlBs(u,'archivist')?.1:0):RL_QA.weak;ev.push(...rlAct(c.B,u,i,tid,pw));{const max=rlCoTwo(c.K)?c.root.maxHp:t.maxHp;f=(h0-t.hp)/max;if(!rlCoHits(u.sk[i]))f+=rlCoHelp(c.K,ok)*c.root.maxHp/max}t.alive=true;
     c.mine_.ev=ev.filter(e=>!(e.k==='die'&&e.u===t.uid));c.mine_.post=rlCoSnap(c.B).filter(q=>q[0]===t||c.mine.includes(q[0]));rlCoBack(before)}
   rlCoTell(c,{s:'a',r:c.r,u:c.mine.indexOf(u),i,...c.K.tale&&c.bk!=null?{b:c.bk}:{},ok,f:Math.round(f*1e4)/1e4});c.did.add(c.me)}
 function rlCoNote(){const c=rlCoOn();if(!c||c.done)return;const W=c.pals.filter(g=>!g.out&&!c.did.has(g.id)).map(g=>g.n);
@@ -274,6 +278,8 @@ async function rlCoPlay(c,m){const b=rlUI().b,B=c.B,alive=()=>rlCoOn()===c;
     ev=rlCoScale(ev,t,h.d*t.maxHp);
     if(t===c.boss){bossHp=Math.max(0,bossHp-h.d);t.hp=Math.round(bossHp*t.maxHp)}else if(h.b!=null)t.hp=Math.round(rlCoGap(c,h.b)*t.maxHp);else t.hp=Math.round((h.hp+h.x)*t.maxHp);
     t.alive=true;if(h.d>0)t.hp=Math.max(1,t.hp);
+    // a skill for friends: it plays first, then its light flies on to the part or the boss
+    if(h.i>=0&&!rlCoHits(u.sk[h.i])){const H=ev.filter(e=>e.k==='hit'&&e.u===t.uid);await rlbPlay(ev.filter(e=>!H.includes(e)));if(!alive())return;const p=H.length&&rlbPt(u.uid),q=p&&rlbPt(t.uid);if(q)await vfxShot(p.x,p.y,q.x,q.y,u.el,false);if(!alive())return;ev=H}
     await rlbPlay(ev);if(!alive())return;await rlbSettle();if(!alive())return;
     if(h.b!=null)await rlCoLeaves(c,h,mine,g);else if(t!==c.boss&&h.hp+h.x<=0)await rlCoBroke(c,t,mine,g);if(mine&&h.ok&&(c.K.fire||c.K.tale))await rlCoThaw(c);if(c.K.law)await rlCoJudge(u,h.g,mine);if(c.K.pages&&h.ok)await rlCoWrite(c,g);if(!alive())return}
   if(m.all&&(!c.last||m.x>0))await rlCoAll(c,m,order);if(!alive())return;
@@ -297,10 +303,10 @@ async function rlCoQuiet(c,id,t,note,only){const mine=id===c.me,g=c.pals.find(q=
 async function rlCoExposed(c){if(c.K.sea)return rlCoCalled(c,2);if(c.K.fire)return rlCoChoke(c,2);if(c.K.law)return rlCoHeard(c,2);if(c.K.pages)return rlCoReads(c,2);if(c.K.tale)return rlCoStory(c,2);c.last=true;if(c.K.shell)rlCoKneel(c);rlCoMark();await rlCoSay(c.K.open,c.K.shell?'He kneels. Hit him with everything you have!':c.K.N+' is exposed!',2000)}
 async function rlCoLeft(c,m){const g=c.pals.find(q=>q.id===m.id);if(c.done)return;if(g){g.out=true;rlCoNote()}if(g)await rlCoQuiet(c,m.id,m.why==='down'?`${g.n}’s team has fallen`:m.why==='lost'?`${g.n} lost the connection`:`${g.n} left the fight`,g.root.alive?'':'The others go on');if(m.end)return rlCoEnd(c,m);if(m.last&&!c.last)await rlCoExposed(c);rlCoNote()}
 async function rlCoFell(c){c.out=true;rlCoTell(c,{s:'down',r:c.r});c.root.quiet=c.root.alive;c.root.alive=false;rlbSync();rlCoMark();await rlCoSay('Your team has fallen','You can stay and watch',2200);rlCoNote()}
-// everyone was right: one champion of each student strikes at the same moment, each with their own attack
+// everyone was right: one champion of each student strikes at the same moment, each with their first attack. A champion who has none (Aurelle) plays for herself, and her light flies at the target
 async function rlCoAll(c,m,order){const b=rlUI().b,B=c.B,n=order.length,J=order.map(h=>{const mine=h.id===c.me,g=c.pals.find(q=>q.id===h.id),u=mine?c.mine_&&c.mine_.u&&c.mine_.u.alive?c.mine_.u:c.mine.find(x=>x.alive):g&&g.U[g.cur],r=mine?c.root:g&&g.root;return{u,t:c.last?c.boss:h.x>0?r:null,v:h.x,hp:h.hp}}).filter(j=>j.u&&j.t);if(!J.length)return;
   await rlCoSay(n===3?'All three right!':'Both right!','Combined attack',1500);if(rlCoOn()!==c)return;
-  await Promise.all(J.map(async j=>{const e={k:'act',u:j.u.uid,s:0,t:[j.t.uid],p:1};if(typeof rlSfxEvent==='function')rlSfxEvent(e,B);const s=rlbPt(e.u),p=rlbPt(e.t[0]);if(!(await rlArenaSkill(j.u,e,[]))&&s&&p)await vfxShot(s.x,s.y,p.x,p.y,j.u.el,true)}));
+  await Promise.all(J.map(async j=>{const at=j.u.sk.findIndex(rlCoHits),e={k:'act',u:j.u.uid,s:Math.max(0,at),t:[at<0?j.u.uid:j.t.uid],p:1};if(typeof rlSfxEvent==='function')rlSfxEvent(e,B);const s=rlbPt(e.u),p=rlbPt(j.t.uid);if((!(await rlArenaSkill(j.u,e,[]))||at<0)&&s&&p)await vfxShot(s.x,s.y,p.x,p.y,j.u.el,true)}));
   if(rlCoOn()!==c)return;rlbShake(true);const hit=(t,v)=>({k:'hit',u:t.uid,v:Math.max(1,Math.round(v*t.maxHp)),crit:1,now:1});
   if(c.last){c.boss.hp=Math.max(1,Math.round(m.boss*c.boss.maxHp));await rlbPlay([hit(c.boss,m.x)])}else{for(const j of J)j.t.hp=Math.max(1,Math.round(j.hp*j.t.maxHp));await rlbPlay(J.map(j=>hit(j.t,j.v)))}
   await rlbDelay(300);await rlbSettle()}
