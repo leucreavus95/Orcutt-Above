@@ -76,11 +76,11 @@ function rlTrySets(p,ids,lands=Object.keys(RL_DOOR)){const L=[];if(!rl3dOn()||!r
 // the tips for a team in that place, the one that won more first
 function rlWayOut(p,b){if(b.ctx.arenaVs||rlTipEarly(p)||rlTut(p)||rlSimTeam(p).length<4)return[];
   const now=rlTryWins(p,b,RL_TRY.sure),B=rlTryBench(p,b),S=rlTryBest(rlTrySets(p,rlSimTeam(p)),b),C=S[0],out=[],ok=(x,w=now)=>x&&x.w>=w+RL_TRY.more;
-  const train=T=>out.push({w:T.w,k:'train',ic:rlTipFace(T.id),n:`Train ${rlTipName(p,T.id)}, then swap in for ${rlTipName(p,T.out)}`,v:`${RL_ICON.tomes} ${T.n}`,act:'hero',id:T.id});
-  const add=(C,then)=>out.push({w:C.w,k:'set',ic:rlTipIcon(rlGearIcon(6,rlRegSet(C.r))),n:`${then?'Then craft':'Craft'} all 6 ${esc(RL_SETS[rlRegSet(C.r)].n)} pieces for ${rlTipName(p,C.id)}`,v:`${C.n}/6`,act:'set',id:C.id,r:C.r});
+  const train=T=>out.push({w:T.w,k:'train',ic:rlTipFace(T.id),n:`Level up ${rlTipName(p,T.id)} to replace ${rlTipName(p,T.out)}`,v:`${RL_ICON.tomes} ${T.n}`,act:'hero',id:T.id});
+  const add=C=>out.push({w:C.w,k:'set',ic:rlTipIcon(rlGearIcon(6,rlRegSet(C.r))),n:`Craft all 6 ${esc(RL_SETS[rlRegSet(C.r)].n)} pieces for ${rlTipName(p,C.id)}`,v:`${C.n}/6`,act:'set',id:C.id,r:C.r});
   // no single step wins well: one of the best from the bench together with a set of the lands that did best, both on the list, the champion first
   const one=Math.max(now,B[0]?B[0].w:0,C?C.w:0);
-  if(one<RL_TRY.half&&B.length&&C){const lands=[...new Set(S.map(c=>c.r))],P=rlTryBest(B.flatMap(t=>rlTrySets(t.q,t.q.team,lands).map(c=>({...c,t}))),b)[0];if(ok(P,one)){train(P.t);add(P,true);return out}}
+  if(one<RL_TRY.half&&B.length&&C){const lands=[...new Set(S.map(c=>c.r))],P=rlTryBest(B.flatMap(t=>rlTrySets(t.q,t.q.team,lands).map(c=>({...c,t}))),b)[0];if(ok(P,one)){train(P.t);add(P);return out}}
   // two single steps, and the set is never for the one who leaves
   const setFirst=ok(C)&&(!B[0]||C.w>B[0].w),T=B.find(t=>ok(t)&&!(setFirst&&t.out===C.id)),D=S.find(c=>ok(c)&&!(T&&T.out===c.id));
   if(T)train(T);if(D)add(D);
