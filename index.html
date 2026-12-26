@@ -1216,7 +1216,7 @@ function migrate(s){
   const d=defaultState().settings;
   s.settings={...d,...s.settings,drops:{...d.drops,...s.settings.drops,rates:{...d.drops.rates,...(s.settings.drops||{}).rates}},games:{...d.games,...s.settings.games},arcade:{...d.arcade,...s.settings.arcade,off:{...((s.settings.arcade||{}).off)}}};
   if(!s.avMig2){s.avMig2=1;(s.students||[]).forEach(x=>{if(x.equip&&x.equip.skin!=null)x.equip.skin=[0,2,4,5,7,9][x.equip.skin]??3})}
-  {const o=s.settings.arcade.off;for(const[a,b]of[['horde','horde3d'],['moto','rider3d'],['td','desk3d']])if(a in o){o[b]=o[a];delete o[a]}}   // these became 3D games with their own scores
+  {const o=s.settings.arcade.off;for(const[a,b]of[['horde','horde3d'],['moto','rider3d'],['td','desk3d'],['flap','flap3d']])if(a in o){o[b]=o[a];delete o[a]}}   // these became 3D games with their own scores
   if(!s.arcNoLimit){s.settings.arcade.daily=0;s.arcNoLimit=1}
   if(!s.rallyFee10){s.settings.arcade.duelFee=10;s.rallyFee10=1}   // Desk Rally 1v1 went from 5 to 10 coins
   s.log=s.log||[];s.itemCfg=s.itemCfg||{};s.behaviors=s.behaviors||[];
