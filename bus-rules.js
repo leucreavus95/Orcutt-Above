@@ -1,6 +1,6 @@
 /* The rules of Bus Lot: the parking lot, the buses that block each other, the bays, the line of students, points and the clock. Nothing here draws; bus3d.js does that.
    x goes right, z goes toward the player. The lot is W by H places; the bays lie above it, at z = BAYZ. */
-export const W=8,H=7,BAYZ=-3.15,LANE=-1.15,LOTS=12,SHIFT=270,DIR=[[1,0],[0,1],[-1,0],[0,-1]];
+export const W=8,H=7,BAYZ=-3.15,LANE=-1.15,LOTS=12,SHIFT=252,DIR=[[1,0],[0,1],[-1,0],[0,-1]];
 // buses, colors, how many buses the line mixes up
 const LOT=[[6,3,1],[8,3,2],[10,4,2],[12,4,2],[13,4,3],[14,5,2],[15,5,3],[16,5,3],[17,5,3],[17,6,3],[18,6,3],[20,6,3]];
 export const POWERS=['bay','lift','time','heart','honk','gold'],SEATS={2:4,3:6};

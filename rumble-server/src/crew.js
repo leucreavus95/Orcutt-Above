@@ -195,10 +195,10 @@ export class Crew extends DurableObject {
     for (const p in by) by[p] = JSON.stringify({ k: 'at', m: by[p] });
     for (const w of this.here()) { const s = by[this.at(w).p]; if (s) this.say(w, s); }
   }
-  // 1000 and 1001: they left the Realm or closed the page. Anything else is a line that broke
-  webSocketClose(ws, code) { this.gone(ws, code === 1000 || code === 1001); try { ws.close(code === 1005 || code === 1006 ? 1000 : code, 'bye'); } catch (e) {} }
+  // 1000 and 1001: they left the Realm or closed the page. 4010: an update sent them out (rlLeaveLine in realm-leave.js). Anything else is a line that broke
+  webSocketClose(ws, code) { this.gone(ws, code === 1000 || code === 1001, code === 4010); try { ws.close(code === 1005 || code === 1006 ? 1000 : code, 'bye'); } catch (e) {} }
   webSocketError(ws) { this.gone(ws); }
-  gone(ws, left) { const a = this.at(ws); if (!a.id) return; this.coop[left ? 'leave' : 'away'](a.id); for (const f of Object.values(this.roams)) f.leave(a.id, !left); this.pvp[left ? 'leave' : 'away'](a.id); ws.serializeAttachment({ r: a.r, busy: 1 }); this.news.delete(a.id); this.rate.delete(a.id); const s = JSON.stringify({ k: 'out', id: a.id }); for (const w of this.here(ws)) this.say(w, s);
+  gone(ws, left, sent) { const a = this.at(ws); if (!a.id) return; this.coop[left ? 'leave' : 'away'](a.id); for (const f of Object.values(this.roams)) f.leave(a.id, !left); this.pvp[sent ? 'sent' : left ? 'leave' : 'away'](a.id); ws.serializeAttachment({ r: a.r, busy: 1 }); this.news.delete(a.id); this.rate.delete(a.id); const s = JSON.stringify({ k: 'out', id: a.id }); for (const w of this.here(ws)) this.say(w, s);
     // whoever leaves in the middle of a fight lets the monster go
     const L = Object.keys(this.mon).filter(k => this.mon[k][1] === a.id); if (L.length) { for (const k of L) this.mon[k] = [this.mon[k][0], '', 0, 0, 0, this.mon[k][5]]; this.monTell(L); }
     const T = Object.keys(this.trav).filter(k => this.trav[k][0] === a.id), now = Date.now(); if (T.length) { for (const k of T) { const o = this.trav[k]; o[2] += Math.min(FIGHT, now - o[1]); o[0] = ''; o[1] = 0; o[6] = now; } this.travTell(T); } }

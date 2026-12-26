@@ -6,10 +6,10 @@ const hyp=Math.hypot,cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const MATCHES=[
  {n:'Maya',d:'You kick, then you keep the goal',who:1,read:.4,v:3,aim:.45,T:1.02},
  {n:'Leo',d:'He kicks harder',who:2,read:.56,v:3.6,aim:.6,T:.84},
- {n:'Priya',d:'Mind the wind. Look at the flag',who:3,read:.66,v:4,aim:.68,T:.8,wind:.55},
- {n:'Theo',d:'He looks one way and kicks the other',who:4,read:.74,v:4.5,aim:.78,T:.72,trick:true},
- {n:'Zoe',d:'Quick hands and a strong kick',who:5,read:.84,v:5,aim:.86,T:.64},
- {n:'Maya, the captain',d:'The final, with wind',who:1,read:.92,v:5.5,aim:.94,T:.6,wind:.7,trick:true}];
+ {n:'Priya',d:'Mind the wind. Look at the flag',who:3,read:.7,v:4.3,aim:.72,T:.76,wind:.55},
+ {n:'Theo',d:'He looks one way and kicks the other',who:4,read:.8,v:5,aim:.84,T:.66,trick:true},
+ {n:'Zoe',d:'Quick hands and a strong kick',who:5,read:.9,v:5.7,aim:.92,T:.58},
+ {n:'Maya, the captain',d:'The final, with wind',who:1,read:.98,v:6.4,aim:.98,T:.53,wind:.7,trick:true}];
 export const ROUNDS=MATCHES.length;
 export const POWERS={gloves:{n:'Giant Gloves',d:'You catch balls that are further away'},calm:{n:'Calm Foot',d:'Your aim circle stays much smaller'},rocket:{n:'Rocket Shoe',d:'Your ball flies much faster'},slow:{n:'Sleepy Ball',d:'Their kicks are slower'},eyes:{n:'Eagle Eyes',d:'You see where they want to kick'},fool:{n:'Fake Step',d:'The first keeper dive of every match goes the wrong way'},juice:{n:'Juice Box',d:'One more heart'}};
 export function newGame(rnd=Math.random,o={}){const G={round:o.round||0,lives:o.lives||LIVES,full:LIVES,score:0,powers:new Set(o.powers||[]),phase:'intro',t:0,events:[],offer:[],ready:1,aim:null,stats:{wins:0,goals:0,saves:0,stars:0},men:[]},has=k=>G.powers.has(k),ev=(k,d={})=>G.events.push({k,...d}),J=s=>(rnd()-.5)*2*s;
