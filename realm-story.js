@@ -488,7 +488,9 @@ rlbPanel=function(){_rlbPanel();const b=rlUI().b;if(!b||b.res||b.math)return;con
 .rl-pics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:100%}.rl-pics figure{margin:0}.rl-pics img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:6px;border:4px solid #efe3c4;box-sizing:border-box}.rl-pics figcaption{margin-top:4px;font-size:14px}
 @media(max-width:560px){.rl-pics{grid-template-columns:minmax(0,230px);justify-content:center;gap:8px}}
 /* on a phone the rewards stand three in a row, so the button below them is always in sight */
-@media(max-width:560px){.rl-card .rl-ritems{align-self:stretch}.rl-card .rl-ritem{box-sizing:border-box;width:calc((100% - 16px)/3);min-width:0;padding:8px 4px;line-height:1.25}.rl-card .rl-ritem .muted{font-size:13px}}
+/* four rewards on a phone: two by two */
+@media(max-width:560px) and (min-height:501px){.rl-card .rl-ritems:has(>:nth-child(4):last-child){width:224px;align-self:center}.rl-card .rl-ritems:has(>:nth-child(4):last-child)>.rl-ritem{width:calc(50% - 4px)}}
+@media(max-height:500px){.rl-card .rl-ritems:has(>:nth-child(4):last-child){max-width:370px}}
 .rl-item{display:flex;flex-direction:column;align-items:center;gap:6px;margin:0;padding:12px 20px;border-radius:10px;background:rgba(255,214,10,.12);border:1px solid rgba(255,214,10,.5);font-weight:700}.rl-item img{display:block;width:112px;height:112px;object-fit:contain}.rl-item .rlm-i{width:64px;height:64px;color:#ffd23f}
 .rl-stones{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:10px 14px;border-radius:12px;background:rgba(255,214,10,.1);border:1px solid rgba(255,214,10,.45)}.rl-stones img{width:52px;height:52px}.rl-stones b.num{font-size:28px;color:#ffd60a}.rl-stones p{margin:0;flex:1 1 170px;font-size:16px;line-height:1.35}
 .rl-trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px;width:100%;margin:4px 0}
