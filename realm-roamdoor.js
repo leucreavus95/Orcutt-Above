@@ -52,7 +52,7 @@ function rlRbLost(){for(const F of Object.values(RLRB.of))if(F.live){F.live=fals
 // the page's own fight is over and its scores were read: on to how it is for the class
 function rlRbFree(F){if(!F.wait||F.on||RLRB.due===Infinity)return;F.wait=false;rlLvSay({k:F.k,a:'look'})}
 function rlRbOwn(F,f){clearInterval(F.beat);F.beat=0;F.own=f;F.made++}
-async function rlRbAlone(F){const n=++F.made,sid=ui.sId,{Roam,ROAMERS,visitAt}=await import('./realm-roamrules.js?v=202612260727');if(n!==F.made||F.live)return;const p=RLS.cache[sid],mine=()=>F.own===f;
+async function rlRbAlone(F){const n=++F.made,sid=ui.sId,{Roam,ROAMERS,visitAt}=await import('./realm-roamrules.js?v=202612260734');if(n!==F.made||F.live)return;const p=RLS.cache[sid],mine=()=>F.own===f;
   const f=new Roam({now:()=>Date.now(),tell:(id,m)=>{if(mine())rlRbHear(F,m)},where:()=>RLLV.pos&&RLLV.pos[0]==='w'?{x:RLLV.pos[1],z:RLLV.pos[2]}:null,boss:ROAMERS[F.r],out:t=>{const v=visitAt(t,RLRB.call);return v&&v.r===F.r?v:null}});
   f.hears=()=>['me'];f.over=(won,back)=>{if(won&&p){rlRbSaved(p,F.r).back=back;rlSave(sid)}};const b=p&&rlRbSaved(p,F.r).back;if(b>Date.now())f.away(b);rlRbOwn(F,f);f.state()}
 function rlRbAsk(){const s=S(ui.sId),q=genQuestion((C(s.classId)||{level:2}).level);return{topic:q.topic,q:mathHTML(q.q),c:q.choices.map(c=>mathHTML(c)),a:q.choices.indexOf(q.answer),slow:q.slow}}
@@ -68,7 +68,7 @@ const rlRbDoor=r=>{const F=rlRbOf(r);return{me:()=>F.live?RLLV.me:'me',live:()=>
   foot(...a){if(typeof rlSfxRoamStep==='function')rlSfxRoamStep(r,...a)},   // a single step or beat of its wings
   ask:()=>rlRbAsk(),
   told(ok){const p=RLS.cache[ui.sId];if(!p)return;p.math.tot++;if(ok){p.math.ok++;rlQ(p,'math',{})}rlSave(ui.sId)},
-  fight(on){RLRB.on=F.on=on;RLRB.end=on?0:Date.now()+8000;if(!on)setTimeout(rlRbFree,9000,F);if(on&&rlRoamTo){rlRoamTo=null;rl3dPush()}document.body.classList.toggle('rl-roam',on);if(!on)rlRbOver()},
+  fight(on){RLRB.on=F.on=on;if(on){const t=document.querySelector('#toast .toast');if(t&&t.textContent.endsWith(RLRB.CALL))t.remove()}RLRB.end=on?0:Date.now()+8000;if(!on)setTimeout(rlRbFree,9000,F);if(on&&rlRoamTo){rlRoamTo=null;rl3dPush()}document.body.classList.toggle('rl-roam',on);if(!on)rlRbOver()},
   // the scores are up: on a small screen nothing lies over them
   card(on){document.body.classList.toggle('rl-rbend',on);RLRB.due=on?Infinity:0;if(!on){RLRB.end=0;rlRbFree(F);rlRbOver()}}}};
 rlRbDoor.call=()=>RLRB.call;
@@ -77,8 +77,9 @@ rlRbDoor.hot=()=>{for(const F of Object.values(RLRB.of))if(F.live&&F.st==='fight
 // the boss that is out now {r, from, until}, or null, for the pages around the world: asked of the world itself (roam.visit)
 const rlRbOut=()=>{try{return RL3.f.contentWindow.__rl3.roam.visit}catch(e){return null}};
 rlRbDoor.now=()=>Date.now()+(RLLV.me&&RLLV.skew||0);
-// a boss is out: each student hears of it once, if they can go there
-rlRbDoor.came=(v,name)=>{const p=RLS.cache[ui.sId];if(!p||RLRB.told===v.from||rlTut(p)||!rlRegOpen(p,v.r))return;RLRB.told=v.from;toast(`${name} is in ${RL_REG[v.r].n}! Fight it together.`,0,7000)};
+// a boss is out: each student hears of it once, if they can go there. Whoever is in the fight already doesn't need it, and on a phone it would cover the first question
+RLRB.CALL='Fight it together.';
+rlRbDoor.came=(v,name)=>{const p=RLS.cache[ui.sId];if(!p||RLRB.told===v.from||rlTut(p)||!rlRegOpen(p,v.r))return;RLRB.told=v.from;if(!RLRB.on)toast(`${name} is in ${RL_REG[v.r].n}! ${RLRB.CALL}`,0,7000)};
 const _rlBridgeB=rl3dBridge;rl3dBridge=function(){for(const F of Object.values(RLRB.of)){F.ear=null;F.on=F.wait=false;F.late=null}RLRB.on=false;RLRB.due=RLRB.end=0;document.body.classList.remove('rl-roam','rl-rbend');_rlBridgeB();window.__rlWorld.roam=rlRbDoor};
 // during the fight only the menu button stays, and on a computer the buttons at the right
 {const s=document.createElement('style');s.textContent='.rl-roam .rlm-hud{visibility:hidden}.rl-roam .rlm-main{visibility:visible}@media(min-width:761px){.rl-roam .rlm-tr{visibility:visible}}@media(max-width:760px),(max-height:480px){.rl-rbend .rlm-hud,.rl-rbend .rlm-tr{visibility:hidden}}';document.head.append(s)}

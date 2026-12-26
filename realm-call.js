@@ -22,7 +22,7 @@ function rbSync(){const s=ui.mode==='student'&&ui.sTab==='play'&&RLUP.on&&docume
   if(!s&&!c){if(RBC.key)rbStop();return}
   const cid=s?s.classId:c.id,room=rlHmIsle(cid),key=(s?s.id:'teacher')+'|'+room;
   if(RBC.key!==key){rbStop();RBC.key=key;RBC.beat=setInterval(rbDrawAll,1000);if(s)rlLoad(s.id).then(rbDrawAll,()=>{});
-    if(!RBC.R)import('./realm-roamrules.js?v=202612260727').then(m=>{RBC.R=m;rbDrawAll()},()=>{});
+    if(!RBC.R)import('./realm-roamrules.js?v=202612260734').then(m=>{RBC.R=m;rbDrawAll()},()=>{});
     if(rlCfg().live!==false&&rbCanLive()){RBC.ask=true;rbListen(room,s?{watch:1,...(LIVE.role==='teacher'?{as:s.id}:{})}:{cls:cid},key)}else RBC.no=true}
   rbDrawAll()}
 function rbDrawAll(){if(document.getElementById('rb-call'))rbTeachDraw();else if(typeof rbDraw==='function')rbDraw()}
