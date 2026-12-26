@@ -220,7 +220,7 @@ async function capClap(u,e){const R=await capRun(u,e,1.05,.7,.83);if(!R)return f
 // Ice Shell: ice climbs up all around him
 async function capShell(u){const a=await capCast(u,.88);if(!a)return false;const m=a.m;rlbShake(true);capCrack(a,1.7);capSnow(a,m*1.2,10);cap3(u,[],'fangs');await rlbDelay(330);return true}
 // Horn Ram: he hits like a sled, then tosses the target up
-async function capRam(u,e){const R=await capRun(u,e,1.3,.74,.84);if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.1,.55);capHit(q,p,{crack:1.4,stones:5,ring:'frost'});arloShards(p,16,m,.16);capSnow(q,m,9);foeLift(q,.5,.62);R.off(.3,.36);R.home();await rlbDelay(110);return true}
+async function capRam(u,e){const R=await capRun(u,e,1.3,.74,.84);if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.1,.55);capHit(q,p,{crack:1.4,stones:5,ring:'frost'});arloShards(p,16,m,.16);capSnow(q,m,9);foeLift(q,.5,.62);R.off(.3,.36,.25);fxLater(.35,()=>{const s=fxSpot(u.uid);if(s)capSnow(s,.55*s.m,5,{a:.45})});R.home();await rlbDelay(110);return true}
 // Blizzard Howl: his call brings the snow, and the pack stands up straighter in it
 async function capBlizzard(u,e){const T=foeAims(e),a=await capCast(u,.9);if(!a)return false;const m=a.m;for(let i=0;i<3;i++)fxLater(i*.36,()=>{fxRing(a,1.4+.3*i,.7,'frost',m);rlbShake(false)});
   const g=bossGroup([a,...T]);for(let i=0;i<70;i++){const x=g.x+vR(-1,1)*(g.half+1.2*m),y=g.y-vR(.2,2)*m,s=vR(.05,.12)*m,v=vR(1.6,2.8)*m,k0=i%4?null:ARLO_SHARD[i%4];fxAdd(vR(.5,.9),vR(0,.9),(c,k,dt,t)=>{const X=x+v*t*.8,Y=y+v*t*.35+Math.sin(t*9+i)*.05*m;k0?fxPic(c,k0,X,Y,s*1.5,{r:t*7+i,a:Math.sin(Math.PI*k)}):fxPic(c,FX_DOT[fxTone('#dff2ff',.9)],X,Y,s*1.7,{a:.95*Math.sin(Math.PI*k)})})}capSnow(a,m*1.3,8);capCheer(T,'#8fd0ff');await rlbDelay(420);return true}

@@ -129,9 +129,9 @@ async function fxRunIn(u,tgt,k,{reach,lead,early=0,run='run',after=.5,own=false,
   const back=L&&live.run.own,home=async()=>{if(back)fxLater(1.2,()=>fxClose(null));await(L?Promise.race([L.end,rlbDelay(back?9000:4000)]):rlbDelay(after*1000));const way=!live&&!F.down(uid)&&F.wayHome&&fxOwnWay(u);if(way){fxLater(.7,()=>fxClose(null));unit.style.zIndex='';await Promise.race([way.end,rlbDelay(6000)])}
     else if(!F.down(uid)&&!back){const b=bhRun(u,to,p);if(fly){L.leg('back',b.time);rlSfxWay(uid,'paper-home',b.time)}fxLater(b.time*.4,()=>fxClose(null));unit.style.transition=`z-index ${b.time/vSp()}s linear`;unit.style.zIndex='';await b.done}if(fly)L.home();
     fxClose(null);bhRest(uid);if(!F.down(uid))F.idle(uid,.2);ring.style.visibility=unit.style.transition=unit.style.zIndex=''};
-  // off: after a blow that throws the target up he goes r metres back within s seconds, out of the way of its weapon. Call it before home()
+  // off: after a blow that throws the target up he goes r metres back within s seconds, out of the way of its weapon, in a hop h metres high (uneven ground takes up to .1 of it; 0: his own move already lifts his feet). Call it before home()
   // `back` tells his next skill when he is home; the damage numbers do not wait for it
-  return{q,d,off(r,s){const o=[...to];to[0]-=hx*r*M_;to[1]-=hz*r*M_;bhStep(u,o,to,t=>fxSoft(t/s),s)},home(){rlArenaBack[uid]=home()}}}
+  return{q,d,off(r,s,h=0){const o=[...to];to[0]-=hx*r*M_;to[1]-=hz*r*M_;bhStep(u,o,to,t=>fxSoft(t/s),s);A.way.up=k=>4*h*M_*k*(1-k)},home(){rlArenaBack[uid]=home()}}}
 
 /* ---------- a way home of his own ----------
    For the champions whose skills are drawn here: instead of running back, he plays the clip "ride" while something of his carries him home. He faces the enemy all the way.
