@@ -140,7 +140,7 @@ function bhWatch(q,side,ms=0,k=1,uid=null){bhShot=q&&{q,side,k,uid,end:performan
 // on an upright phone the picture is narrow: when a champion sets out for home, the camera goes back at once, so that he lands inside it
 function bhBack(uid){if(bhShot&&bhTall()&&(bhShot.uid==null||bhShot.uid==uid))bhShot={...bhShot,k:0}}
 const bhStill=()=>typeof STILL!=='undefined'&&STILL;
-function bhCamera(){const E=BH_EYE,now=performance.now(),dt=Math.min(.05,(now-E.t)/1000);if(dt<=0)return;E.t=now;const box=document.getElementById('rlb-units');if(!box)return;
+function bhCamera(){const E=BH_EYE,now=performance.now(),dt=Math.min(.1,(now-E.t)/1000);if(dt<=0)return;E.t=now;const box=document.getElementById('rlb-units');if(!box)return;
   const S=bhShot&&now<bhShot.end?bhShot:null,t=now/1000,to={x:.3*Math.sin(t*.42),y:.18*Math.sin(t*.31+1),z:0,a:0,gx:0,gz:-2};
   if(S){const k=S.k,far=!S.side||S.k<1;to.x+=S.q[0]*(far?.38:.28)*k;to.y-=(far?3:1.8)*k;to.z-=(far?5.4:2)*k;to.a-=(far?2:0)*k;const A=BH_AZ[S.uid];[to.gx,to.gz]=A&&A.way?bhWay(A.way,now):S.q}
   if(rlUI().b)bhKeep(to,rlUI().b.B);

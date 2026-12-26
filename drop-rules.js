@@ -6,10 +6,10 @@ export const tx=(q,r)=>S*R3*(q+r/2),tz=(q,r)=>S*1.5*r,DIR=[[1,0],[0,1],[-1,1],[-
 export const hexAt=(x,z)=>{const r=z/(S*1.5),q=x/(S*R3)-r/2,s=-q-r;let a=Math.round(q),b=Math.round(r),c=Math.round(s);const da=Math.abs(a-q),db=Math.abs(b-r),dc=Math.abs(c-s);if(da>db&&da>dc)a=-b-c;else if(db>dc)b=-a-c;return[a,b]};
 /* the floors of a round. shape: which tiles are missing from the start; wait: seconds a tile holds after the first step; need: the places that keep a heart */
 export const PLACES=[{n:'Three Floors',d:'Every tile you touch falls. Stay up longer than the others',shape:['full','full','full'],wait:.62,rivals:3,need:2,calm:.76},
-  {n:'Donut Floors',d:'Mind the holes in the middle',shape:['ring','full','ring'],wait:.56,rivals:4,need:2,calm:.72},
-  {n:'Trampolines',d:'Striped tiles throw you high into the air',shape:['full','petals','full'],wait:.52,rivals:4,need:2,calm:.7,spring:.1},
-  {n:'Islands',d:'Jump from island to island',shape:['islands','full','islands'],wait:.5,rivals:5,need:2,calm:.7,spring:.05},
-  {n:'The Last Floors',d:'Tiles fall faster now, and only first place keeps your heart',shape:['petals','ring','full'],wait:.42,rivals:5,need:1,calm:.7,spring:.05}];
+  {n:'Donut Floors',d:'Mind the holes in the middle. From now on, only first place keeps your heart',shape:['ring','full','ring'],wait:.56,rivals:4,need:1,calm:.72},
+  {n:'Trampolines',d:'Striped tiles throw you high into the air',shape:['full','petals','full'],wait:.52,rivals:4,need:1,calm:.7,spring:.1},
+  {n:'Islands',d:'Jump from island to island',shape:['islands','full','islands'],wait:.5,rivals:5,need:1,calm:.7,spring:.05},
+  {n:'The Last Floors',d:'Tiles fall faster now',shape:['petals','ring','full'],wait:.42,rivals:5,need:1,calm:.7,spring:.05}];
 const has_={full:()=>true,ring:(q,r,d)=>d>1,petals:(q,r,d)=>d<2||!(q===0||r===0||q+r===0)||d<3,islands:(q,r,d)=>{const m=((q-r)%5+5)%5;return m!==0||d<2}};
 export const POWERS={
   feather:{n:'Feather Shoes',d:'Tiles hold much longer under your feet'},
