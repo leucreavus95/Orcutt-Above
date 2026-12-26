@@ -18,7 +18,7 @@ const HB={gR:.10,gL:.24},CHG={...GUARD,...SHO,hy:-.034*KK,hx:.010,hlean:16,clean
 // going into the veil: he draws the scissors in, sinks, and is gone (the page fades him)
 {const S1=fit({...GUARD,...HB,hy:-.10*KK,hlean:16,clean:12,nlean:10,hyaw:-14,cyaw:-20,...at(.19,.46,.07),ty:30,tp:60,br:0},LD2,FW);const k=keyed(DEF,[[0,{all:GUARD}],[.26,{all:S1}],[.44,{all:{...S1,hy:S1.hy-.02,hyaw:-30}}]]);bake('hide',.44,k,0,{fps:60})}
 // the way home: half shade, he glides back over the ground without a step, his eyes on the enemy, and the tips cut a seam into the ground
-{const Tn=1.75,E0=fit({...GUARD,...FS,...HB,hx:-.02,hy:-.075*KK,hyaw:-10,cyaw:-20,hlean:5,clean:3,...at(.31,.50,.11),ty:-26,tp:22,br:40},LD2,FW),G=fit({...GUARD,air:.0,...HB,hx:.0,hy:-.06*KK,hyaw:-6,cyaw:-10,hlean:16,clean:8,nlean:-6,...at(.37,.50,.12),ty:-6,tp:-28,br:0,Lx:.055*KK,Rx:-.075*KK,La:24,Ra:36,Lz:.0,Rz:.0},LD2,FW),LA={...GUARD,hy:-.05*KK,hlean:7,clean:5};
+{const Tn=1.75,E0=fit({...GUARD,...FS,...HB,hx:-.02,hy:-.075*KK,hyaw:-10,cyaw:-20,hlean:5,clean:3,...at(.31,.50,.11),ty:-26,tp:22,br:40},LD2,FW),G=fit({...GUARD,air:.0,...HB,hx:.0,hy:-.06*KK,hyaw:-6,cyaw:-10,hlean:16,clean:8,nlean:-6,...at(.37,.50,.12),ty:-6,tp:-28,br:+(process.env.SBR||(ST===3?-90:0)),Lx:.055*KK,Rx:-.075*KK,La:24,Ra:36,Lz:.0,Rz:.0},LD2,FW),LA={...GUARD,hy:-.05*KK,hlean:7,clean:5};
  const k=keyed(DEF,auto([[0,{all:E0}],[.24,{all:G}],[.62,{all:{...G,croll:5,hroll:3,cyaw:-4}}],[1.02,{all:{...G,croll:-4,hroll:-3,cyaw:-14}}],[1.18,{all:G}],[1.42,{all:LA}],[Tn,{all:GUARD}]]));bake('shade',Tn,t=>{const o=k(t),a=ss(.08,.26,t)*(1-ss(1.14,1.34,t));o.fy=.055*KK*a+.012*S(t*7)*a;const q=o.fy;o.Ly+=q;o.Ry+=q;o.rfl=ss(.0,.1,t)*(1-ss(1.3,1.5,t))>.5?0:0;o.sw=-18*a;return o},0,{fps:60})}
 hit();down();
 

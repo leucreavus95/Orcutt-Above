@@ -2,6 +2,13 @@
 sys.path[:0]=['/tmp/chm','/mnt/project-files/next-champion/many/weapons'];from cfg import C as _C,W as _W;import re
 c0_=_C[n_];ST=int(n_[-1]);HERO=n_[:-1];Jt={k:np.array(v,float) for k,v in json.load(open(f'/tmp/c/{n_}/jt.json')).items()};Jt.update({k:np.array(v,float) for k,v in c0_.get('rj',{}).items()})
 BELT=c0_['belt'];HEM=c0_['hem'] or BELT[0]-.05;nk_=c0_['nk'][0] if isinstance(c0_['nk'],tuple) else c0_['nk'];ns_=c0_['nk'][1] if isinstance(c0_['nk'],tuple) else 0.;b1_=BELT[1];hipy=min(Jt['th'][1]+.045,BELT[0]);top_=nk_-.05
+for _x9,_t9 in c0_.get('relab',[]):# (where, which part it really is): pieces that the first cut gave to the wrong part. is_('padL padR'), x y z az, R G B
+    _R,_G,_B=Cp.T;_e9=np.vstack([f[:,[0,1]],f[:,[1,2]],f[:,[2,0]]]);_A9=coo_matrix((np.ones(len(_e9)*2),(np.r_[_e9[:,0],_e9[:,1]],np.r_[_e9[:,1],_e9[:,0]])),shape=(n,n)).tocsr()
+    _m=eval(_x9,dict(np=np,x=P[:,0],y=P[:,1],z=P[:,2],az=abs(P[:,2]),R=_R,G=_G,B=_B,is_=lambda q:np.isin(lab,[kk(k) for k in q.split() if k in K]),by=lambda q:_A9@np.isin(lab,[kk(k) for k in q.split() if k in K]).astype(float)>0))
+    if _t9[-1]=='*':# the side it lies on
+        lab[_m&(P[:,2]>0)]=kk(_t9[:-1]+'R');lab[_m&(P[:,2]<0)]=kk(_t9[:-1]+'L')
+    else:lab[_m]=kk(_t9)
+    print('given to',_t9,_m.sum())
 if 'cuffto' in c0_:# the cuff begins only here on the forearm (0 elbow, 1 wrist); what was called cuff before it is sleeve
     for _s,_g in(('L',-1),('R',1)):
         _e,_w=[Jt[k]*[1,1,_g] for k in('el','wr')];_t=(P-_e)@(_w-_e)/((_w-_e)@(_w-_e));_m=(lab==kk('cuff'+_s))&(_t<c0_['cuffto']);lab[_m]=kk('arm'+_s);print('sleeve again',_s,_m.sum())
@@ -58,6 +65,7 @@ G=dict(zc=0.,J=J_,J2={},S=dict(Clavicle=('Spine02',clv),Upperarm=('Clavicle',tup
  elbow=dict(R=tuple(eR),L=tuple(eR*[1,1,-1])),wrist=dict(R=tuple(wR),L=tuple(wR*[1,1,-1])),butt=tuple(FI-FDn*GR_),tip=tuple(FI+FDn*(1-GR_)),grip=tuple(FI),lgrip=tuple(FI*[1,1,-1]),ldir=tuple(FDn*[1,1,-1]),neck=(nk_-.045,nk_+.02),spine=(b1_-.01,top_-.03),wrb=(-.012,.022),shb=c0_.get('shb',(-.050,.050)),kb=(-.030,.030),capy=.014,
  body=[.135,.15,.140,-.01,0],fr=.05,hd=[.17,.15,.16,.12],ball=float(toe-LEG['an'][0])*.62,rim={},rimy=.0,near=[(a+s,b+s,r) for s in 'LR' for a,b,r in(('arm','cuff',.016),('hand','cuff',.008),('arm','pad',.02)) if b+s in K])
 JOIN='armL-torso armR-torso armL-cuffL armR-cuffR cuffL-handL cuffR-handR armL-handL armR-handR skirt-torso flap-torso flap-skirt legL-skirt legR-skirt legL-flap legR-flap legL-legR legL-torso legR-torso head-torso '+c0_.get('join','');JOIN=' '.join(q for q in JOIN.split() if all(p in K for p in q.split('-')))
+if c0_.get('droparm'):G['drop']=lambda c,l:np.isin(l,[kk('armL'),kk('armR')])# the arm is built anew (sleeve)
 PADRIG=c0_.get('padrig')
 if PADRIG and c0_.get('nonear'):G['near']=[q for q in G['near'] if q[1][:3]!='pad']
 open(f'/tmp/c/{n_}/rf.flag','w').write('padrig' if PADRIG else '');json.dump(PADRIG if isinstance(PADRIG,dict) else {},open(f'/tmp/c/{n_}/padk.json','w'))
@@ -68,6 +76,7 @@ UC=c0_.get('uc')
 def capcol(pq,part,im):
     n9=np.sin(pq[...,1:2]*160+3*np.sin(pq[...,2:3]*50))
     if part[:4]=='cuff' and c0_.get('cufflid'):return np.ones_like(im)*np.array(c0_['cufflid'])*(.95+.05*n9)
+    if part[:3]=='pad' and c0_.get('padlid'):return np.ones_like(im)*np.array(c0_['padlid'])*(.95+.05*n9)# the inside of the plate
     if UC and (part[:3] in('pad','arm') or part=='torso'):return np.ones_like(im)*np.array(UC)*(.92+.05*np.sin(pq[...,1:2]*160+3*np.sin(pq[...,2:3]*50)))
     if part[:3]=='pad' or part in('torso','cape','tail') or part[:3]=='arm' and part[:3]+'L' in MED and 'padL' in K:return np.ones_like(im)*MED[part]*(.80+.05*n9)
     return im

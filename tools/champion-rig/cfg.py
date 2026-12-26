@@ -142,3 +142,11 @@ C['bruna3'].update(sleeve=(.036,.047,(34,52,28)),padrig=dict(k=.72,max=78));C['b
 for k_ in('kasim2','rowan2','mirelle3','sable2','rio2','rio3','wren2','wren3','thalos1','thalos3'):C[k_].pop('padrig',None)
 for k_ in('marla1','marla3'):C[k_]['skin']=True
 C['marla2'].pop('padrig',None)
+
+# Dec 26, after Art Check's second look: pieces that belonged to the wrong part
+C['bruna3'].update(relab=[("is_('torso cuffL cuffR')&(az>.150)&(y>.38)&(y<.57)&(G>R*1.02)&(G>B*1.05)",'arm*')],droparm=1,sleeve=(.036,.058,(34,52,28)))
+C['kasim3']['relab']=[("is_('padL padR')&(y>.638)&(az<.152)",'head')]
+C['thalos2']['relab']=[("is_('cape legL legR')&(x<-.090)&(x>-.158)&(y<.300)&(az<.09)",'skirt')]
+C['tavi2']['relab']=[("is_('padL padR')&(y>.742)",'torso')]+[("is_('padL padR')&(R<B*1.1)&(y>.685)&(az<.118)",'torso')]+[("is_('padL padR')&(R<B*1.1)&(y>.67)&by('torso')",'torso')]*4
+C['tavi2']['skin']=dict(col=(3,46,94),bulge=.0)
+C['tavi2']['relab']+=[("is_('padL padR')&(R<B*1.1)&(y<.665)&(az>.10)",'arm*'),("is_('padL padR')&(R<B*1.1)",'torso')];C['tavi2'].update(padlid=(118,84,34),uc=(3,46,94))
