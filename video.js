@@ -94,7 +94,8 @@ function sVideos(s){
     <button class="btn" data-a="vidsClose">Back to games</button></div>`;
   let tools='';
   if(c.mode==='search'){
-    tools=`<form class="vd-search" data-c="vdGo"><input type="search" id="vd-q" placeholder="Search YouTube" value="${esc(VD.q)}" aria-label="Search YouTube" ${sleft<=0?'disabled':''}>
+    const box=document.getElementById('vd-q');   // words that are typed but not searched yet stay in the box
+    tools=`<form class="vd-search" data-c="vdGo"><input type="search" id="vd-q" placeholder="Search YouTube" value="${esc(box?box.value:VD.q)}" aria-label="Search YouTube" ${sleft<=0?'disabled':''}>
       <button class="btn pri" type="submit" ${sleft<=0||VD.busy?'disabled':''}>${VD.busy?'Searching…':'Search'}</button></form>
       <p class="muted">${sleft===Infinity?'':sleft>0?`${sleft} searches left today.`:'No searches left today.'}</p>`;
   }
