@@ -83,7 +83,9 @@ const point=t=>{const f=find(t);rest=null;clearTimeout(wait);if(!f)return hide()
 document.addEventListener('pointerover',e=>{if(e.pointerType!=='mouse')return;at=[e.clientX,e.clientY];if(now)return point(e.target);clearTimeout(wait);rest=e.target},true);
 document.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;at=[e.clientX,e.clientY];if(rest)point(e.target)},{capture:true,passive:true});
 document.documentElement.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hide()});
-addEventListener('blur',hide);addEventListener('resize',hide);document.addEventListener('scroll',hide,true);
+addEventListener('blur',hide);addEventListener('resize',hide);
+// scrolling puts the card away. The mouse may still lie on the same thing, and then there is no new 'over': the next move asks again
+document.addEventListener('scroll',e=>{hide();rest=e.target},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')hide()},true);
 // a finger
 let down=null,held=0;
