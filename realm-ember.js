@@ -154,7 +154,7 @@ rlEncounter=function(id,o){if(id[0]!=='e'||id!=='e8')return _rlEncE(id,o);const 
   const boss=enc.waves[1].find(u=>u.boss),hammer=!p||rlSt(p).flags.hammer;boss.sk=RL_PYRE_SK;boss.shell=hammer?.15:.32;boss.stats={...boss.stats,hp:Math.round(boss.stats.hp*RL_PYRE.hp),atk:rlR1(boss.stats.atk*RL_PYRE.atk)};const small=(id,d)=>rlMonUnit(id,'fire',enc.lv-d);enc.waves=[[small('imp',2),small('slime',2),small('golem',3)],[small('slime',4),boss,small('imp',4)]];return rlHardBoss(id,enc)};
 const RL_PYRE={hp:1.05,atk:1.2};
 const _rlAIE=rlAI;
-rlAI=function(B,u){if(!u.shell)return _rlAIE(B,u);const foes=B.side[1-u.side].filter(x=>x.alive&&!rlHas(x,'veil')),low=foes.slice().sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0],hit={i:0,tid:low&&low.uid};
+rlAI=function(B,u){if(!u.shell)return _rlAIE(B,u);const foes=B.side[1-u.side].filter(x=>x.alive&&!rlVeiled(B,x)),low=foes.slice().sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0],hit={i:0,tid:low&&low.uid};
   if(u.charge>1){u.charge--;return{...hit,warn:'Mountainfall'}}
   if(u.charge===1){u.charge=0;u.shield=0;u.fx=u.fx.filter(f=>f.k!=='shield'&&f.k!=='windup');u.cds[1]=3;return{i:2}}
   if(u.cds[1]<=0){u.charge=2;return{i:1}}

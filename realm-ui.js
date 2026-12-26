@@ -56,7 +56,7 @@ function rlSkillText(h,s,lvl,st){
     else if(k==='ward')parts.push(`Attackers may catch fire, ${turns(a[1])}`);
     else if(k==='rime')parts.push(`Attackers get Chill, ${turns(a[1])}`);
     else if(k==='immune')parts.push(`Blocks debuffs, ${turns(a[1])}`);
-    else if(k==='veil')parts.push(`${Who} can't be targeted, ${turns(a[1])}`);
+    else if(k==='veil')parts.push(`${Who} can't be targeted while a teammate is in sight, ${turns(a[1])}`);
     else if(k==='burn'&&burns.length>1){if(burns[0]===f)parts.push(`${burns.map((x,i)=>x[2]+'% chance: '+(i?'a second Burn':'Burn')).join('. ')}, ${turns(a[1])}`)}
     else if(k==='poison')parts.push(`${ch}Poison${a[3]>1?' ×'+a[3]:''}, ${turns(a[1])}`);
     else if(k==='sigil')parts.push(`${ch}Sigil`);
@@ -649,9 +649,9 @@ const REALM_ACTIONS={
   rlbSpeed(d){const R=rlUI(),v=+d.v;if(v>rlSpeedMax())return rlSpeedTip();R.b.speed=R.lastSpeed=v;document.querySelectorAll('[data-a="rlbSpeed"]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.v===v))},
   rlbAuto(el){const b=rlUI().b;b.auto=!b.auto;const btn=document.querySelector('[data-a="rlbAuto"]');if(btn){btn.textContent='Auto '+(b.auto?'on':'off');btn.classList.toggle('pri',b.auto)}if(b.auto&&b.phase==='pick'){b.phase='go';rlbPanel();rlbStep()}else rlbPanel()},
   rlbSkill(d){const b=rlUI().b;if(b.phase!=='pick')return;const u=b.B.find(b.actor),i=+d.v,s=u.sk[i];if(!rlUsable(u,i))return;window.rlPressTap&&rlPressTap('skill');rlSfxOn();   // the battle's recordings are on their way before the first blow
-    if(s.tg==='e1'||s.tg==='a1'){b.pick=i;rlbPanel();document.querySelectorAll('[id^="rlu-"]').forEach(x=>x.classList.remove('targetable'));const side=s.tg==='e1'?1-u.side:u.side;b.B.side[side].filter(x=>x.alive||(s.res&&b.B.side[side].some(y=>!y.alive))?(s.res?!x.alive||!b.B.side[side].some(y=>!y.alive):x.alive):false).filter(x=>x.side===u.side||!rlHas(x,'veil')).filter(x=>{const tn=u.fx.find(f=>f.k==='taunt');return x.side===u.side||!tn||!b.B.side[x.side].some(y=>y.uid===tn.src&&y.alive&&!rlHas(y,'veil'))||x.uid===tn.src}).forEach(x=>{const e=document.getElementById('rlu-'+x.uid);if(e)e.classList.add('targetable')});if(s.tg==='a1')rlbAllyTip();return}
+    if(s.tg==='e1'||s.tg==='a1'){b.pick=i;rlbPanel();document.querySelectorAll('[id^="rlu-"]').forEach(x=>x.classList.remove('targetable'));const side=s.tg==='e1'?1-u.side:u.side;b.B.side[side].filter(x=>x.alive||(s.res&&b.B.side[side].some(y=>!y.alive))?(s.res?!x.alive||!b.B.side[side].some(y=>!y.alive):x.alive):false).filter(x=>x.side===u.side||!rlVeiled(b.B,x)).filter(x=>{const tn=u.fx.find(f=>f.k==='taunt');return x.side===u.side||!tn||!b.B.side[x.side].some(y=>y.uid===tn.src&&y.alive&&!rlVeiled(b.B,y))||x.uid===tn.src}).forEach(x=>{const e=document.getElementById('rlu-'+x.uid);if(e)e.classList.add('targetable')});if(s.tg==='a1')rlbAllyTip();return}
     b.phase='busy';rlbUse(i)},
-  rlbTarget(d){const b=rlUI().b;if(!b||b.phase!=='pick'||b.pick==null)return;const u=b.B.find(b.actor),s=u.sk[b.pick],t=b.B.find(+d.v);if(!t||(!t.alive&&!s.res))return;if(t.side!==u.side&&rlHas(t,'veil'))return;
+  rlbTarget(d){const b=rlUI().b;if(!b||b.phase!=='pick'||b.pick==null)return;const u=b.B.find(b.actor),s=u.sk[b.pick],t=b.B.find(+d.v);if(!t||(!t.alive&&!s.res))return;if(t.side!==u.side&&rlVeiled(b.B,t))return;
     if((s.tg==='e1'&&t.side===u.side)||(s.tg==='a1'&&t.side!==u.side))return;window.rlPressTap&&rlPressTap('target');document.querySelectorAll('[id^="rlu-"]').forEach(x=>x.classList.remove('targetable'));const i=b.pick;b.phase='busy';rlbUse(i,t.uid)},
   rlbAns(d){rlbAnswer(+d.v)},
   rlbQuit(){const R=rlUI(),b=R.b;if(!b)return;if(!b.res&&b.B.status==='win')return;   // the last one is falling: the result comes in a second

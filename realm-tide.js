@@ -155,7 +155,7 @@ rlEncounter=function(id,o){if(id!=='t8')return _rlEncT(id,o);const p=typeof P_==
   const boss=enc.waves[1].find(u=>u.boss);boss.deep={bell:!p||!!rlSt(p).flags.bell,n:0,under:0};boss.sk=boss.deep.bell?RL_LEVI_SK:[...RL_LEVI_SK.slice(0,2),{...RL_LEVI_SK[2],m:RL_LEVI.cold}];boss.stats={...boss.stats,hp:Math.round(boss.stats.hp*RL_LEVI.hp),atk:rlR1(boss.stats.atk*RL_LEVI.atk)};
   const small=(id,d)=>rlMonUnit(id,'water',enc.lv-d);enc.waves=[[small('crab',2),small('slime',2),small('specter',3)],[small('crab',4),boss,small('wisp',4)]];return rlHardBoss(id,enc)};
 const _rlAIT=rlAI;
-rlAI=function(B,u){const D=u.deep;if(!D)return _rlAIT(B,u);const foes=B.side[1-u.side].filter(x=>x.alive&&!rlHas(x,'veil')),low=foes.slice().sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0],off=(...k)=>{u.fx=u.fx.filter(f=>!k.includes(f.k))};
+rlAI=function(B,u){const D=u.deep;if(!D)return _rlAIT(B,u);const foes=B.side[1-u.side].filter(x=>x.alive&&!rlVeiled(B,x)),low=foes.slice().sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0],off=(...k)=>{u.fx=u.fx.filter(f=>!k.includes(f.k))};
   if(D.under>1){D.under--;u.fx.push({k:'windup',t:9});return{i:1,warn:'Rising Tide'}}
   if(D.under===1){D.under=0;D.n=0;D.up=1;off('dive','windup');return{i:2}}
   if(++D.n>2)return{i:1,warn:'Rising Tide'};
