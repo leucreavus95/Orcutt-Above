@@ -5,7 +5,7 @@
    or, with nothing pinned, what was picked up a moment ago. The menus are in realm-menu.js.
    ============================================================ */
 // pictures in art/items of single story items. Keys and pages share theirs (rlStoryPic); the list itself is RL_STORYITEMS in realm-story.js
-const RL_STORYPIC={axe:'axe',tools:'tools'};
+const RL_STORYPIC={axe:'axe',tools:'tools',hammer:'hammer',bell:'bell',lens:'lens',lantern:'lantern',ember:'ember'};
 const RL_REGMATS=reg=>[['wood'],['ore'],['plant'],['core']].map(([t])=>Object.keys(RL_MAT).filter(k=>RL_MAT[k].reg===reg&&RL_MAT[k].t===t));
 // what a material is for
 function rlMatUse(k){const M=RL_MAT[k];if(M.t==='core')return`Raises ${RL_SETS[rlRegSet(M.reg)].n} gear to epic and legendary.`;
