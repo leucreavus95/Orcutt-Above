@@ -42,7 +42,7 @@ export function shelvesOf({A,at,local,depth,toGate,say}){const{THREE,mat,me}=A,G
     if(raid&&dp>.3&&!c.told){c.told=1;say(c.voids.length?'White patches wander over the floor. Whoever steps on one is wiped off the page.':c.wheels.length?'Shelves on rails. The wheel moves them, and no light gets through them.':'The shelves move! Nobody can see you through them. Wait for your gap.',4600)}
     for(const o of c.voids){o.q.visible=!done;if(done)continue;if(!quiet&&dp>-12)o.t+=dt*o.v/o.L*2;const u=(1-Math.cos(o.t))/2;o.x=o.ax+(o.bx-o.ax)*u;o.z=o.az+(o.bz-o.az)*u;o.q.position.set(o.x,0,o.z);o.q.scale.setScalar(1+Math.sin(now*.004)*.04);
       o.bits.forEach((b,i)=>{const a=i*2.4+now*.0011,f=(now*.00035+i/12)%1;b.position.set(Math.sin(a)*o.r*(1-f*.3),.15+f*1.5,Math.cos(a)*o.r*(1-f*.3));b.rotation.set(a,i+now*.002,0);b.scale.setScalar(1-f*.8)});
-      if(raid&&!quiet&&dp>-.3&&Math.hypot(lx-o.x,lz-o.z)<o.r-.1){toGate(c.id);say('White! For a moment you have never been here at all. You are back at the gate.',4200);return}}}
+      if(raid&&!quiet&&!A.spared()&&dp>-.3&&Math.hypot(lx-o.x,lz-o.z)<o.r-.1){toGate(c.id);say('White! For a moment you have never been here at all. You are back at the gate.',4200);return}}}
   // the wheel the student stands at
   const here=camps=>{for(const c of camps)if(c.built&&c.wheels.length&&c.open&&!c.D.done&&!c.wait)for(const w of c.wheels){const[x,z]=at(c,w.x,w.z);if(Math.hypot(x-me.x,z-me.z)<1.9)return{c,w}}return null};
   function turn({c}){for(const s of c.sh)if(s.wheel)s.to=1-s.to;for(const w of c.wheels)w.a=(w.a||0)+Math.PI*1.5;return null}
