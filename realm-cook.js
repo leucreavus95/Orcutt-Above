@@ -59,7 +59,7 @@ export function makeCook(A,K){
 
   /* ---------- the scene ---------- */
   // o: {meal: the dish, c: colour of the food, mats: colours that go in, fast: may be skipped, resume: already stirred}
-  function start(o){if(F||A.maze()||A.busy()||!rigOf())return false;let b=null,bd=4.5;for(const q of fires){if(!q.g)continue;const d=Math.hypot(q.fx-me.x,q.fz-me.z);if(d<bd){bd=d;b=q}}if(!b)return false;
+  function start(o){if(F||A.maze()||A.tied()||!rigOf())return false;let b=null,bd=4.5;for(const q of fires){if(!q.g)continue;const d=Math.hypot(q.fx-me.x,q.fz-me.z);if(d<bd){bd=d;b=q}}if(!b)return false;
     if(!ladle){ladle=new THREE.Group();put(ladle,cyl(.0125,.014,1,7).translate(0,.5,0),L('#a8763f'));const scoop=put(ladle,new THREE.SphereGeometry(.05,12,6,0,Math.PI*2,Math.PI/2,Math.PI/2),L('#8a5c2e',{side:THREE.DoubleSide}));scoop.userData.bowl=1;ladle.visible=false;scene.add(ladle)}
     const fx=Math.sin(b.yaw),fz=Math.cos(b.yaw);
     F={o,b,spot:{x:b.x+fx*.83,z:b.z+fz*.83,yaw:b.yaw+Math.PI},at:V(b.x,b.g.position.y+POT,b.z),st:'go',t:0,s:0,hit:0,clean:0,good:false,shut:-1,mix:0,dish:[]};b.lab.visible=false;
