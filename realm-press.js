@@ -23,7 +23,7 @@ document.head.appendChild(css);
 /* ---------- the sounds: real recordings (sources: sounds/list.md in the project's folder) ----------
    Only the site's page plays them, the worlds inside it ask it to. They follow the speaker button, the Sound slider and the teacher's switch.
    In a battle a skill and a target have their own sounds, much quieter than the blows (Albert). realm-ui.js plays them, so the keys Q, W and E sound too. */
-const SND={click:['ui-click',.8],skill:['ui-skill',.3],target:['ui-target',.38],pay:['coin-out',1],get:['coin-in',1]},ver=((document.currentScript||{}).src||'').split('?')[1]||'';
+const SND={click:['ui-click',.8],skill:['ui-skill',.3],target:['ui-target',.38],pay:['coin-out',1],get:['coin-in',1],quest:['chim-tap',.7]},ver=((document.currentScript||{}).src||'').split('?')[1]||'';
 const QUIET=.2;
 let raw={},buf={},ctx=null,nap=0,ai=null;
 const load=()=>{if(ai!==rlAiSounds()){ai=rlAiSounds();raw={};buf={}}   // again when another student is looking
