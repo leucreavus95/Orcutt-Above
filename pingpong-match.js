@@ -3,7 +3,7 @@
      go: both are there; hit: my ball now flies like this (a); point: I lost this point; end: and with it the match. Every message carries the points and who serves next, so a lost one does no harm.
    The other one's ball starts here the moment the message arrives. So a slow line never takes away time to react: it only makes your own ball a little slower on its way over (lag).
    net: {role:'a'|'b', name, uid, oppUid, send(e), last() the newest message, ready() I am there, both(), gone(), steady() the line is up, quiet() he has stopped answering} */
-import {HW,HL,TOP,STAND,REACH,BR,flight,ballAt,spot,walk,student} from './pingpong-rules.js?v=202612260133';
+import {HW,HL,TOP,STAND,REACH,BR,flight,ballAt,spot,walk,student} from './pingpong-rules.js?v=202612260137';
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),cut=v=>Math.round(v*1000)/1000;
 export const TO=5,FLIP=['x0','z0','x1','z1','x2','z2','bend'];
 export function newMatch(net,R=Math.random){
