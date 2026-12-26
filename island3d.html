@@ -57,25 +57,25 @@
 <script>try{if(parent!==window&&parent.rlLineOn)parent.rlLineOn(window)}catch(e){}</script>   <!-- realm-line.js: files that a lost connection cost are asked for again -->
 <script type="module">
 window.__up=1;   // the code is all here (rlFrame in realm-line.js)
-import('./realm-press.js?v=202612261048').catch(()=>{});   // buttons that go down and light up
-import('./realm-peek.js?v=202612261048').catch(()=>{});   // what a piece of gear or an item is, when it is pointed at
+import('./realm-press.js?v=202612261049').catch(()=>{});   // buttons that go down and light up
+import('./realm-peek.js?v=202612261049').catch(()=>{});   // what a piece of gear or an item is, when it is pointed at
 try{if(parent!==window&&parent.steadyOn)parent.steadyOn(window)}catch(e){}   // steady.js: a steady 30 pictures a second on a slow computer
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {MeshoptDecoder} from './three-meshopt.js';
-import * as I from './realm-island.js?v=202612261048';
-import * as P from './realm-plots.js?v=202612261048';
-import {makeRide,loadMount,makeMount} from './realm-ride.js?v=202612261048';
-import {gaitOf,gaitRate,gaitTo,gaitClip,turnTo,leanTo,facing,makeFaceTurn,turnedTo,TURN,RIDE} from './student-gait.js?v=202612261048';
-import {makeStudent,ahead as fetchLook} from './student3d.js?v=202612261048';
-import {campMats} from './realm-campart.js?v=202612261048';
-import {EMOTES,makeEmoter,makePicker,makeSteps} from './realm-emotes.js?v=202612261048';
-import {makeCrowd,nameTag} from './realm-crowd.js?v=202612261048';
-import {makeFriends} from './realm-friends.js?v=202612261048';
-import {makeFurnish} from './realm-furnish.js?v=202612261048';
-import {makeRounds} from './realm-rounds.js?v=202612261048';
-import {keptStep,numbered,fours} from './realm-light.js?v=202612261048';
-import {makeSim,NAMES} from './island-sim.js?v=202612261048';
+import * as I from './realm-island.js?v=202612261049';
+import * as P from './realm-plots.js?v=202612261049';
+import {makeRide,loadMount,makeMount} from './realm-ride.js?v=202612261049';
+import {gaitOf,gaitRate,gaitTo,gaitClip,turnTo,leanTo,facing,makeFaceTurn,turnedTo,TURN,RIDE} from './student-gait.js?v=202612261049';
+import {makeStudent,ahead as fetchLook} from './student3d.js?v=202612261049';
+import {campMats} from './realm-campart.js?v=202612261049';
+import {EMOTES,makeEmoter,makePicker,makeSteps} from './realm-emotes.js?v=202612261049';
+import {makeCrowd,nameTag} from './realm-crowd.js?v=202612261049';
+import {makeFriends} from './realm-friends.js?v=202612261049';
+import {makeFurnish} from './realm-furnish.js?v=202612261049';
+import {makeRounds} from './realm-rounds.js?v=202612261049';
+import {keptStep,numbered,fours} from './realm-light.js?v=202612261049';
+import {makeSim,NAMES} from './island-sim.js?v=202612261049';
 const $=id=>document.getElementById(id),clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,sstep=(a,b,v)=>{const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)};
 function seed(str){let h=2166136261;for(const ch of str){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return()=>{h+=0x6D2B79F5;let t=h;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
 if('ontouchstart'in window||navigator.maxTouchPoints>0)document.body.classList.add('touch');
@@ -155,8 +155,8 @@ for(const k of[...built.map(b=>b.k),...['tree','pine','birch','blossom','palm'].
 
 /* ---------- ground ---------- */
 const HALF=128,PN=512,patch=new Uint8Array(PN*PN*4),PATCH=new THREE.DataTexture(patch,PN,PN);PATCH.magFilter=PATCH.minFilter=THREE.LinearFilter;
-const {worldSound}=await again(()=>import('./realm-sound.js?v=202612261048'));
-const {HOUSES,STOREY,windowsOf,houseSolids,shapeSolids,buildRoom,makeDoors,inRoom,floorAt,freeView,toGround,farDoor}=await again(()=>import('./realm-village.js?v=202612261048'));
+const {worldSound}=await again(()=>import('./realm-sound.js?v=202612261049'));
+const {HOUSES,STOREY,windowsOf,houseSolids,shapeSolids,buildRoom,makeDoors,inRoom,floorAt,freeView,toGround,farDoor}=await again(()=>import('./realm-village.js?v=202612261049'));
 const segD=(x,z,ax,az,bx,bz)=>{const dx=bx-ax,dz=bz-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1);return Math.hypot(x-ax-dx*t,z-az-dz*t)};
 function measure(b){const H=HOUSES[b.k],p=b.p,s=b.s=H.s*(H.s>1&&H.s*H.out[0]*2>11.4?11.4/(H.s*H.out[0]*2):1);b.lz=-p.d/2+H.out[1]*s+1;b.door=I.plotAt(p,H.door[0]*s,b.lz+H.d*s);b.front=I.plotAt(p,H.door[0]*s,p.d/2+3.2)}
 built.forEach(measure);
@@ -482,9 +482,11 @@ function step(dt,now){
   if(keys.KeyQ)camYaw+=dt*1.8;if(keys.KeyE)camYaw-=dt*1.8;
   const run=keys.ShiftLeft||keys.ShiftRight||Math.hypot(stick.x,stick.y)>.95,sp=ride.on?ride.pace[run?'gallop':'trot']:run?7:4.55,fx=-Math.sin(camYaw),fz=-Math.cos(camYaw),k=1-Math.pow(.0005,dt);
   // as in the 3D world: whoever wants to go the other way turns first, and whoever sits gets up first
-  const wx=fx*iz-fz*ix,wz=fz*iz+fx*ix,ahead=il>.1?(wx*Math.sin(me.yaw)+wz*Math.cos(me.yaw))/Math.max(.1,Math.hypot(wx,wz)):1,go=sp*facing(ahead)*(ride.busy?.25:1)*(1-emo.sunk);me.vx=lerp(me.vx,wx*go,k);me.vz=lerp(me.vz,wz*go,k);const ox=me.x,oz=me.z,nx=ox+me.vx*dt,nz=oz+me.vz*dt;
-  if(I.walkable(nx,nz)){me.x=nx;me.z=nz}else if(I.walkable(nx,oz)){me.x=nx;me.vz=0}else if(I.walkable(ox,nz)){me.z=nz;me.vx=0}else me.vx=me.vz=0;
-  const q=pushOut(me.x,me.z,BODY,me.fl);if(q&&(q[0]!==me.x||q[1]!==me.z)&&I.walkable(q[0],q[1])){me.x=q[0];me.z=q[1];if(dt>0&&Math.hypot(me.x-ox,me.z-oz)<Math.hypot(me.vx,me.vz)*dt){me.vx=(me.x-ox)/dt;me.vz=(me.z-oz)/dt}}else if(!q&&pushOut(ox,oz,BODY,me.fl)){me.x=ox;me.z=oz;me.vx=me.vz=0}stepHomes(dt);const spd=dt?Math.hypot(me.x-ox,me.z-oz)/dt:0;
+  const wx=fx*iz-fz*ix,wz=fz*iz+fx*ix,ahead=il>.1?(wx*Math.sin(me.yaw)+wz*Math.cos(me.yaw))/Math.max(.1,Math.hypot(wx,wz)):1,go=sp*facing(ahead)*(ride.busy?.25:1)*(1-emo.sunk);me.vx=lerp(me.vx,wx*go,k);me.vz=lerp(me.vz,wz*go,k);const x0=me.x,z0=me.z;
+  // a long step is walked in parts of .05 s at most, so nobody gets through a wall
+  for(let part=dt>.05?Math.ceil(dt/.05-1e-6):1,h=dt/part;part--;){const ox=me.x,oz=me.z,nx=ox+me.vx*h,nz=oz+me.vz*h;if(I.walkable(nx,nz)){me.x=nx;me.z=nz}else if(I.walkable(nx,oz)){me.x=nx;me.vz=0}else if(I.walkable(ox,nz)){me.z=nz;me.vx=0}else me.vx=me.vz=0;
+  const q=pushOut(me.x,me.z,BODY,me.fl);if(q&&(q[0]!==me.x||q[1]!==me.z)&&I.walkable(q[0],q[1])){me.x=q[0];me.z=q[1];if(h>0&&Math.hypot(me.x-ox,me.z-oz)<Math.hypot(me.vx,me.vz)*h){me.vx=(me.x-ox)/h;me.vz=(me.z-oz)/h}}else if(!q&&pushOut(ox,oz,BODY,me.fl)){me.x=ox;me.z=oz;me.vx=me.vz=0}if(part&&indoors)me.fl=floorAt(indoors.q,me.x,me.z,me.fl)}
+  stepHomes(dt);const spd=dt?Math.hypot(me.x-x0,me.z-z0)/dt:0;
   turnTo(me,il>.1?Math.atan2(wx,wz):faceTurn.want,dt,ride.up>.3?RIDE:TURN);leanTo(me,spd,dt);
   me.y=lerp(me.y,indoors?indoors.y+me.fl+.045:I.footAt(me.x,me.z),Math.min(1,dt*14));me.g.position.set(me.x,me.y,me.z);mine.root.rotation.set(ride.up>.05?0:me.tip,me.yaw,me.bank);
   emo.before();ride.before();const g=ride.up>.3?'idle':gaitOf(me.gait,spd,mine.clips);if(g!==me.gait&&(me.gt||0)<now){me.gait=g;me.gt=now+.25;cur=gaitTo(cur,gaitClip(g,mine.clips),.22)}
@@ -497,7 +499,7 @@ function step(dt,now){
   sun.position.set(me.x+30,60,me.z+20);sun.target.position.set(me.x,me.y,me.z);sea.position.x=me.x;sea.position.z=me.z;
   {const h=I.hoodAt(me.x,me.z),n=h?h.n:I.squareGap(me.x,me.z)<0?'Town square':'';if(n&&n!==me.hood&&(I.roadGap(me.x,me.z)>-2||!h)){me.hood=n;$('hood').textContent=n;$('hood').classList.add('on');clearTimeout(me.ht);me.ht=setTimeout(()=>$('hood').classList.remove('on'),2400)}}
   me.rides=ride.up>.05||ride.state==='come';if(friends)friends.step(dt,now,me,me.fl,[...built.filter(b=>b.mine).map(b=>b.id),...furnish.telling].join(),!!indoors);else{sim.step(now,dt);crowd.step(dt,now,me)}swap();offer()}
-function frame(n){requestAnimationFrame(frame);const dt=Math.min(.05,(n-last)/1000);last=n;step(dt,n/1000);if(rounds)rounds.step(n,true);renderer.render(scene,camera);
+function frame(n){requestAnimationFrame(frame);const dt=Math.min(.15,(n-last)/1000);last=n;step(dt,n/1000);if(rounds)rounds.step(n,true);renderer.render(scene,camera);
   if(n-miniT>200){miniT=n;drawMini()}
   if(++fpsN&&n-fpsT>1500){const fps=fpsN/((n-fpsT)/1000);fpsN=0;fpsT=n;fpsNow=Math.round(fps)+' frames a second on this device';info();if(fps<28&&PR>.75){PR=Math.max(.75,PR-.25);renderer.setPixelRatio(PR);resize()}}}
 camera.position.set(0,8,110);if(comic){let n=0;comic.set(.5);waits.forEach(w=>Promise.resolve(w).then(()=>comic.set(.5+.48*++n/(waits.length+1))))}await Promise.all(waits);swap();stepHomes();
