@@ -4,7 +4,7 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {MeshoptDecoder} from './three-meshopt.js';
-import {makeFace,facePics} from './student-face.js?v=202612260630';
+import {makeFace,facePics} from './student-face.js?v=202612260643';
 const files={},file=u=>files[u]??=fetch(new URL(u,import.meta.url)).then(r=>{if(!r.ok)throw Error(u+' '+r.status);return r.arrayBuffer()}).catch(e=>{delete files[u];throw e});
 // the models are packed (tools/student/pack.mjs), so they need the decoder
 const parse=async u=>{const[b]=await Promise.all([file(u),MeshoptDecoder.ready]);return new Promise((a,n)=>new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(b.slice(0),'',a,n))};
