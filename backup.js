@@ -7,6 +7,7 @@
 const BK={kind:'orcutt-above-backup',v:1,busy:'',file:null,list:null,err:'',
   part:8e5,keepDaily:14,keepOther:10,   // letters in a piece, one byte each; how many are kept
 
+  // stock (what villagers have left and today's prices) stays out on purpose: it fills up again every six hours, and what a student bought is in their save
   colls:['classes','students','pins','logins','codes','bosses','arena','log','realm','plots','market','auctions','bids','stamps','races','cards'],
   // only the student may write these three, so they are saved but not loaded back
   keep:['stamps','races','cards'],
@@ -22,10 +23,19 @@ async function bkRead(){
   qs.forEach((q,i)=>q.docs.forEach(d=>{docs[BK.colls[i]+'/'+d.id]=d.data()}));
   return docs;
 }
+// A trade, a house, a summon stone or a bid changes two records in one step, and the reading takes a moment. So the saves and bids are read once
+// more at the end: every such step raises tn or changes the bid. If one fell in between, goods could be missing or there twice, so it reads again
+async function bkWhole(){
+  const own=c=>LIVE.db.collection(c).where('owner','==',LIVE.owner).get({source:'server'});
+  const mark=async()=>{const[r,b]=await Promise.all([own('realm'),own('bids')]),m={};r.docs.forEach(d=>{m['realm/'+d.id]=d.data().tn||0});b.docs.forEach(d=>{m['bids/'+d.id]=d.data()});return m};
+  let was=await mark();
+  for(let i=0;i<8;i++){const docs=await bkRead(),now=await mark();if(lSame(was,now))return docs;was=now}
+  throw new Error('Students were trading the whole time');
+}
 function bkCount(docs){const n={};for(const p in docs){const c=p.split('/')[0];n[c]=(n[c]||0)+1}return n}
 async function bkMake(){
   await bkSettle();
-  const docs=await bkRead();
+  const docs=await bkWhole();
   return{kind:BK.kind,v:BK.v,savedAt:new Date().toISOString(),owner:LIVE.owner,count:bkCount(docs),sum:await lSha(lStable(docs)),docs};
 }
 // changes on this page that are still on their way go first
@@ -60,9 +70,10 @@ function bkPlan(docs,now){
   for(const p in docs){
     if(p===cfg||skip(p)||lSame(docs[p],now[p]))continue;
     let d=docs[p];const c=p.split('/')[0],cur=now[p];
-    if(c==='realm'&&cur&&(cur.tn||0)>(d.tn||0)){   // the rules refuse a save with a lower trade count, so the count stays at today's
-      const body=JSON.parse(d.json||'{}');body.tn=cur.tn;d={...d,tn:cur.tn,json:JSON.stringify(body)};
-      if(lSame(d,cur))continue}
+    if(c==='realm'&&cur){   // the rules refuse a save with a lower trade count. One more than today's also refuses what a closed laptop still sends later
+      const at=tn=>{const body=JSON.parse(d.json||'{}');body.tn=tn;return{...d,tn,json:JSON.stringify(body)}},most=Math.max(cur.tn||0,d.tn||0);
+      if((cur.tn||0)===most&&lSame(at(most),cur))continue;
+      d=at(most+1)}
     if(c==='market'){   // an offer can only be put up as open; a finished sale is then marked sold again
       if(cur)gone.push([p,null]);
       if(d.st==='sold')sold.push([p,{st:'sold',by:d.by,...('who'in d?{who:d.who}:{})}]);
