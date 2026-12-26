@@ -48,11 +48,11 @@ function player(q,m,G,dt,t){const i=m.i,hot=G.ball.held===m,over=G.phase==='won'
   bounce+=dt*(m.dash>0?3.4:1.95+Math.abs(m.vx)*.09);const b=bounce%1,h=Math.abs(Math.sin(PI*(b+.5)));if(lastB<.5&&b>=.5&&!P.title)sound('dribble',90);lastB=b;const low=m.dash>0?.6:1;put(.34+Math.abs(m.vx)*.035,.27,.15+.76*h*low);m.hb=at.clone();q.s.bp=(q.s.bp||V()).copy(at);q.s.bx=1;P.hands(q,{Right:hb.set(at.x,Math.max(at.y+.15,.74*k),at.z).clone()},1)}
 
 /* ---------- drawing one moment ---------- */
-const cp=V(),cl=V(),dq=new THREE.Quaternion(),ax=V(0,0,1),bs=V(0,1,0);let cx=0;
+const cp=V(),cl=V(),dq=new THREE.Quaternion(),ax=V(0,0,1),bs=V(0,1,0);let cx=0,tailC='#ffffff';
 function draw(G,dt,t){men.forEach((q,i)=>{const m=G.men[i];if(!m){q.at.visible=false;return}player(q,m,G,dt,t);discs[i].visible=!P.title;discs[i].position.set(m.x,.012,m.z);discs[i].material.opacity=clamp(1-m.y*.5)*(i?.5:.95)});
   const B=G.ball,h=B.held&&B.held.hb;if(h)bs.copy(h);else{const k=1-Math.exp(-dt*16);bs.set(B.x,B.y,mix(bs.z,B.shot||G.phase==='point'?0:.1,k))}ball.visible=true;ball.position.copy(bs);if(dt>0){dq.setFromAxisAngle(ax,h?-dt*7*(B.held.dir):-B.vx*dt/BALL*.5+(B.shot?dt*5*Math.sign(B.vx):0));ball.quaternion.premultiply(dq)}drop.visible=!h;drop.position.set(bs.x,.014,bs.z);drop.material.opacity=.4*clamp(1.2-bs.y*.2);
   const hot=G.hot()&&!P.title,me=G.me;ball.material.emissive.set(hot?'#ff4a10':'#000');ball.material.emissiveIntensity=.55+.25*Math.sin(t*14);if(hot&&(B.held===me||B.shot&&B.shot.m===me)&&Math.random()<dt*50)puff(bs.x+J(.12),bs.y+.08,bs.z+J(.12),Math.random()<.5?'#ff9a2e':'#ffd23a',.36,.35,0,1.3,0,.85,.1);
-  if(B.shot&&!h){const c=new THREE.Color(B.shot.high?`hsl(${t*400%360},90%,62%)`:B.shot.perfect?'#7dffa0':'#ffffff');tail.add(bs,c,.75)}tail.fade(dt*2.6);tail.draw();
+  if(B.shot&&!h){tailC=B.shot.high?`hsl(${Math.round(t*400%360)},90%,62%)`:B.shot.perfect?'#7dffa0':'#ffffff';if(dt>0)tail.add(bs.x,bs.y,bs.z)}else tail.fade();tail.draw(tailC,.6);
   baskets.forEach((b,i)=>{b.t+=dt;b.bend*=Math.exp(-dt*5);const w=b.t<.6?Math.sin(b.t*22)*Math.exp(-b.t*6):0;b.net.scale.set(1+w*.22,1+Math.abs(w)*.35,1+w*.22);b.rim.rotation.z=(i?1:-1)*b.bend*.12;b.net.rotation.z=b.rim.rotation.z});
   waveT+=dt;wave.visible=waveT<.45;if(wave.visible){wave.scale.setScalar(1+waveT*20);wave.material.opacity=1-waveT/.45}
   for(const g of bigs)g.visible=!P.title&&G.powers.has('hands');springs.forEach((s,i)=>{s.visible=!P.title&&G.powers.has('spring')&&me.y>.12;if(s.visible){men[0].st.bones[P.SIDES[i]+'Foot'].getWorldPosition(s.position);s.position.y-=.07;s.scale.setScalar(1.3)}});if(G.powers.has('magnet')&&!h&&!B.shot&&G.phase==='play'&&Math.random()<dt*30)puff(bs.x+J(.4),bs.y+J(.4),bs.z,'#ff6b7a',.25,.25,(me.x-bs.x)*2,0,0,.8,.1);
