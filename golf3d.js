@@ -2,10 +2,10 @@
    x goes right, z comes toward the player, y goes up; the floor of a hole is y 0. Everything is made in code. */
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
-import {makeStudent} from './student3d.js?v=202612260057';
-import {early,programs,breath,fetchLooks,lighter,nextStep} from './arcade-fast.js?v=202612260057';
-import * as K from './rumble-pose.js?v=202612260057';
-import {newGame,makeHole,ranking,place as thingAt,ground,cell,slope,test,speed,think,HOLES,PLACES,POWERS,SKILL,SQ,STEP,BALL,CUP,TUBE} from './golf-rules.js?v=202612260057';
+import {makeStudent} from './student3d.js?v=202612260058';
+import {early,programs,breath,fetchLooks,lighter,nextStep} from './arcade-fast.js?v=202612260058';
+import * as K from './rumble-pose.js?v=202612260058';
+import {newGame,makeHole,ranking,place as thingAt,ground,cell,slope,test,speed,think,HOLES,PLACES,POWERS,SKILL,SQ,STEP,BALL,CUP,TUBE} from './golf-rules.js?v=202612260058';
 
 const QS=new URLSearchParams(location.search),HOST=(()=>{try{return parent!==window&&parent.__horde||null}catch(e){return null}})();
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*(3-2*t)},PI=Math.PI,TAU=PI*2,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));

@@ -484,7 +484,7 @@ function duelOnline(){
 async function duelChallenge(toUid,toSid,game){
   if(!duelReady()||DUEL.out)return;
   const db=LIVE.rt,mid=db.ref('matches').push().key;
-  game=game||'rally';
+  game=game||'ping3d';
   await db.ref('matches/'+mid).set({cid:DUEL.cid,a:duelWho(DUEL),b:duelWho({uid:toUid,sid:toSid}),st:'wait',game,t:dSV()});
   await db.ref(duelBox(toUid,DUEL.uid)).set({sid:DUEL.sid,pid:DUEL.uid,mid,game,t:dSV()});
   const o=DUEL.out={mid,toUid,toSid,game,st:'wait',at:Date.now()};

@@ -1,8 +1,13 @@
 /* The look, the sound and the controls of Ping Pong Club. What happens in the game is decided in pingpong-rules.js; this draws it. */
-import * as P from './play-kit.js?v=202612260057';
-import * as Y from './play-yard.js?v=202612260057';
-import {newGame,HW,HL,TOP,STAND,HITZ,HEARTS,BR,POWERS,FOES,bot,SKILL} from './pingpong-rules.js?v=202612260057';
+import * as P from './play-kit.js?v=202612260058';
+import * as Y from './play-yard.js?v=202612260058';
+import {newMatch} from './pingpong-match.js?v=202612260058';
+import {newGame,HW,HL,TOP,STAND,HITZ,HEARTS,BR,POWERS,FOES,bot,SKILL} from './pingpong-rules.js?v=202612260058';
 const {THREE,V,clamp,mix,ease,PI,TAU,J,SIZE,noise,scene,part,box,bar,rod,slab,mesh,paint,solid,shiny,mark,puff,burst,sound,tone,hiss,say,pop,teach,men,kid,wear,run,I,$}=P;
+
+// a match with a classmate: the site says who plays and over which connection (HOST.match, see duelMount in index.html)
+const M1=P.HOST&&P.HOST.match||null,CH=M1&&M1.ch,NAME=M1?M1.name.split(' ')[0]:'',NET=M1&&{role:M1.role,name:NAME,uid:CH.me,oppUid:M1.oppUid,send:e=>CH.emit(e),last:()=>CH.ev,ready:()=>CH.put({r:1}),both:()=>!!(CH.x[M1.oppUid]||{}).r,gone:()=>CH.gone,steady:()=>CH.online()&&!CH.dropped,quiet:()=>CH.quiet()};
+if(M1)document.body.classList.add('match');
 
 /* ---------- the school gym on club day ---------- */
 const GW=11,Z0=12,Z1=-13,TALL=7.6,GL=Z0-Z1,GM=(Z0+Z1)/2;
@@ -31,7 +36,7 @@ const gum=mesh([part(P.ballG,'#ff8fc8',[0,.03,0],[0,0,0],[.42,.045,.32]),part(P.
 
 /* ---------- the students ---------- */
 const M=P.MATES,FL=[kid('#e3b08a','S','#8a4b26','C','B',wear('sweater','#d5342c','#ffffff'),wear('jeans','#2b3f66','#2b3f66',{cuff:'#3a5487',seam:'#c9a15a'}),run('#ffffff')),kid('#8a5a3a','W','#1f1814','B','C',wear('jersey','#2fc4d3','#ffffff',{seam:'#1a8792'}),wear('leggings','#27304f'),run('#ff5d6c')),kid('#c98d62','C','#2a1c14','A','D',wear('hoodie','#7a4fe0','#ffffff'),wear('joggers','#2a2138'),run('#ffd23a'),{eyewear:wear('round','#22242c')}),kid('#f0c9a4','F','#c98a3a','D','A',wear('jersey','#ff8a3d','#ffffff',{seam:'#b3541a'}),wear('shorts','#27304f'),run('#ffffff','hightops')),kid('#6d4327','P','#17110e','C','E',wear('tank','#1f9d6b'),wear('shorts','#22242c'),run('#1f9d6b','hightops')),kid('#e3b08a','U','#8d8d94','B','B',wear('jersey','#c0392b','#ffffff',{seam:'#8f1f1a'}),wear('joggers','#22242c'),run('#ffffff'),{hat:wear('cap','#c0392b')})];
-const LOOKS=[P.LOOK,FL[0],M[2]];let dressed=0;
+const LOOKS=[P.LOOK,M1&&M1.look||FL[0],M[2]];let dressed=0;
 const READY={chest:[18,0,0],head:[-14,0,0],armL:{u:[.55,-.75,.45],f:[-.15,.1,.95]},armR:{u:[-.5,-.8,.35],f:[-.05,.25,.95]}};
 const pv=V(),pd=V(),hand=V(),pq=new THREE.Quaternion(),M4=new THREE.Matrix4(),sideV=V(),nV=V();
 // where the paddle's blade is during a swing, seen from the student: x to his left, y up, z ahead; d: where the blade points. s: seconds, the ball is hit at .1
@@ -68,22 +73,25 @@ function draw(G,dt,t){men.forEach((q,i)=>{const m=G.men[i],on=i<2||G.powers.has(
 /* ---------- what the rules say happened ---------- */
 Object.assign(P.SOUND,{hit:q=>{tone(760+q*260,520,.05,.5,'triangle');hiss(2600,1200,.03,.25)},hit2:()=>{tone(620,430,.05,.4,'triangle');hiss(2000,1000,.03,.2)},table:()=>{tone(1040,820,.045,.38,'triangle');hiss(3400,1800,.02,.14)},net:()=>hiss(900,400,.16,.25),fire:()=>{hiss(700,2400,.3,.4,.7);tone(200,90,.2,.35)},pan:()=>{tone(520,500,.4,.4,'square');tone(1310,1290,.5,.16,'sine')},whiff:()=>hiss(600,1700,.12,.2)});
 // the next opponent gets dressed while the player picks a power
-function clothes(n){if(dressed===n||!FL[n])return;dressed=n;men[1].st.set(FL[n]).catch(()=>{dressed=-1})}
+function clothes(n){if(M1||dressed===n||!FL[n])return;dressed=n;men[1].st.set(FL[n]).catch(()=>{dressed=-1})}
 function happened(e,G){const m=e.m;switch(e.k){
-  case'match':{const n=G.round;for(const q of men){P.soften(q);q.s={}}clothes(n);G.lastS=-1;say(e.f.n,`${e.f.s}. First to ${G.need} points`,2.1);sound('tick');break}
-  case'serve':G.lastS=-1;if(!e.side){pop('Your serve',0,TOP+.7,.5,'#fff');teach('serve',8)}break;
+  case'match':{const n=G.round;for(const q of men){P.soften(q);q.s={}}clothes(n);G.lastS=-1;if(M1){say(`Waiting for ${NAME}`,'The match starts when you are both here',90);break}say(e.f.n,`${e.f.s}. First to ${G.need} points`,2.1);sound('tick');break}
+  case'both':say(`You vs ${NAME}`,`First to ${G.need} points`,2.1);sound('tick');break;
+  case'serve':G.lastS=-1;if(M1&&e.side)pop(`${NAME} serves`,0,TOP+.7,-.5,'#fff');if(!e.side){pop('Your serve',0,TOP+.7,.5,'#fff');teach('serve',8)}break;
   case'hit':if(e.side){sound('hit2');if(e.serve)teach('hit',9)}else{if(e.fire)sound('fire');sound(G.powers.has('paddle')?'pan':'hit',0,e.q);if(!e.serve){P.taught('hit');if(e.q>.72){pop('Perfect!',G.ball.x,G.ball.y+.35,G.ball.z,'#7dffa0');burst(G.ball.x,G.ball.y,G.ball.z,['#ffffff','#ffd23a'],7,2.2,.05);P.shakeIt(.12)}else if(e.q<.3)pop('Bad timing',G.ball.x,G.ball.y+.35,G.ball.z,'#ffb3a8')}else P.taught('serve')}break;
   case'bounce':sound('table');waveT=0;wave.position.set(e.x,TOP+.013,e.z);break;case'net':sound('net');break;case'early':sound('whiff');pop('Too early!',m.x,2,m.z,'#ffb3a8');break;case'short':sound('whiff');pop('Too far!',m.x,2,m.z,'#ffb3a8');break;
   case'save':sound('hit');pop('Saved!',m.x,2.1,m.z,'#7de3ff');P.cheerUp(.8);break;
   case'point':{G.lastS=e.s;const w={net:'Into the net!',wide:'Next to the table!',long:'Too long!',past:e.s?'It got past you!':'Past them!',ace:'Ace!'}[e.why];say(e.s?w:e.why==='past'||e.why==='ace'?w:`They missed!`,`${e.pts[0]} : ${e.pts[1]}`,1.25);if(e.s){sound('bad');P.cheerUp(.3)}else{sound('good');sound('cheer');P.cheerUp(.8);if(e.rally>9)pop(`${e.rally} hits!`,0,TOP+.9,0,'#ffd23a')}break}
-  case'done':if(!e.w){say(e.last?'Club champion!':'You won!',`+${e.n}`,2.1);sound('win');sound('big');P.confetti(0,4,0,110,6);P.cheerUp(1)}else{say(`${FOES[G.round].n} won`,e.hearts?`${e.hearts} heart${e.hearts===1?'':'s'} left. Try again`:'No hearts left',2.1);sound('aww');sound('bad')}break;
+  case'done':if(M1){if(e.w){say(`${NAME} won`,'Good game!',2.4);sound('aww');sound('bad')}else{say('You won!',e.left?`${NAME} left the match`:`${e.pts[0]} : ${e.pts[1]}`,2.4);sound('win');sound('big');P.confetti(0,4,0,110,6);P.cheerUp(1)}setTimeout(()=>{try{P.HOST.done(G.result())}catch(e){}},2600);break}
+    if(!e.w){say(e.last?'Club champion!':'You won!',`+${e.n}`,2.1);sound('win');sound('big');P.confetti(0,4,0,110,6);P.cheerUp(1)}else{say(`${FOES[G.round].n} won`,e.hearts?`${e.hearts} heart${e.hearts===1?'':'s'} left. Try again`:'No hearts left',2.1);sound('aww');sound('bad')}break;
   case'pick':clothes(G.round+1);P.offer(G);break}}
 const PB=(x,y,r=8,c='#fff')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="#27304f" stroke-width="2.500"/>`,PAD=(x,y,s,a,c='#d5342c')=>`<g transform="translate(${x} ${y}) rotate(${a}) scale(${s})"><rect x="-4" y="10" width="8" height="20" rx="3" fill="#8a5530"/><ellipse cy="-6" rx="17" ry="19" fill="${c}" stroke="#27304f" stroke-width="2.500"/></g>`;
 const ICONS={paddle:'<g transform="rotate(-35 40 40)"><rect x="35" y="48" width="10" height="30" rx="4" fill="#22242c"/><circle cx="40" cy="28" r="25" fill="#39415c"/><circle cx="40" cy="28" r="19" fill="#22242c"/><ellipse cx="40" cy="28" rx="14" ry="12" fill="#fff"/><circle cx="40" cy="28" r="6" fill="#ffd23a"/></g>',comet:'<path d="M8 14q22 0 32 18 0-12 10-18 2 14 12 20z" fill="#ffb02e"/><path d="M6 30q18-2 28 12l16-10z" fill="#ff6a2e"/>'+PB(52,50,16,'#ff8a2e'),curve:'<path d="M12 66Q8 18 58 22" fill="none" stroke="#ffd21f" stroke-width="7" stroke-linecap="round" stroke-dasharray="2 12"/>'+PB(62,24,11)+PAD(20,58,.7,30),wide:'<path d="M8 60l14-40h36l14 40z" fill="#1c5fb0" stroke="#fff" stroke-width="3"/><path d="M40 20v40" stroke="#fff" stroke-width="2"/><path d="M40 6l10 10H30zM40 76l10-10H30z" fill="#ffd21f"/>',buddy:'<circle cx="30" cy="20" r="12" fill="#e3b08a"/><path d="M18 16q12-14 24 0z" fill="#8a4b26"/><path d="M12 72V48q0-13 14-13h8q14 0 14 13v24z" fill="#1f9d6b"/>'+PAD(60,40,.75,15,'#2fae66'),gum:'<path d="M8 62q0-10 14-10 4-10 18-8 14-4 18 8 14 0 14 10 0 8-32 8T8 62z" fill="#ff8fc8"/><path d="M26 50V26h16l8 10 12 4v10z" fill="#36a3e8"/><path d="M24 50h40v5H24z" fill="#fff"/><path d="M30 56v8M44 56v9M57 56v7" stroke="#ff8fc8" stroke-width="5"/>'};
-P.play({id:'ping',newGame:()=>newGame(),things:G=>[...G.men,G.ball],happened,draw,titleGame(){const G=newGame(()=>.4);G.start();G.events.length=0;Object.assign(G.me,{x:-.1,z:STAND+.1,face:.15});G.op.x=.9;G.op.z=-2.4;G.op.face=.0;return G},looks:LOOKS,changing:[1],
-  keys:{act:['Space','Enter','KeyJ']},move:true,tap:'act',buttons:[{k:'act',label:'Swing',big:true}],icons:ICONS,powers:POWERS,lives:G=>[G.hearts,HEARTS],round:G=>`Match ${G.round+1} of ${FOES.length}`,
+await P.play({id:'ping',live:!!M1,newGame:()=>M1?newMatch(NET):newGame(),things:G=>[...G.men,G.ball],happened,draw,titleGame(){const G=newGame(()=>.4);G.start();G.events.length=0;Object.assign(G.me,{x:-.1,z:STAND+.1,face:.15});G.op.x=.9;G.op.z=-2.4;G.op.face=.0;return G},looks:LOOKS,changing:M1?[]:[1],
+  keys:{act:['Space','Enter','KeyJ']},move:true,tap:'act',buttons:[{k:'act',label:'Swing',big:true}],icons:ICONS,powers:POWERS,lives:M1?null:G=>[G.hearts,HEARTS],round:G=>M1?`First to ${G.need}`:`Match ${G.round+1} of ${FOES.length}`,
   hud(G){P.set('board',[...G.pts,G.round].join(),()=>{$('board').innerHTML=`<div><span>You</span><b>${G.pts[0]}</b></div><div><b>${G.pts[1]}</b><span>${G.foe.n.split(' ').pop()}</span></div>`})},
   hints:{serve:()=>P.touchy()?'Slide a thumb to move the yellow target. Tap Swing to serve':'Move the yellow target with the mouse or WASD. Click or press Space to serve',hit:()=>P.touchy()?'Tap Swing when the ring closes around the ball':'Click or press Space when the ring closes around the ball'},
   why:G=>G.last&&G.res==='won'?'Club champion!':G.hearts?'Good game!':'Out of hearts',info:G=>`${G.stats.won} of ${FOES.length} matches won, ${G.stats.points} points, ${G.stats.perfect} perfect hits, longest rally ${G.stats.rally}`,
   tune:{bpm:G=>118+G.round*4+Math.min(20,G.rally*2),line:[0,0,3,3,5,5,7,3],lead:[7,5,3,0,3,5,7,10],key:-1},warm(on){for(const o of[aimT,dotT,ring,mine,wave,gum,shade,...paddles])o.visible=on},wipe(){tail.clear();waveT=9}});
 if(P.QS.has('test'))window.PING=P.door({newGame,bot,SKILL});
+if(M1&&$('go').textContent==='Start')$('go').click();   // a match has no start button: the other one is waiting
