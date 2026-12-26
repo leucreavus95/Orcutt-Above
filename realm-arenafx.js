@@ -146,12 +146,17 @@ async function fxHome(u,a,{way,up,down,end,start,land}){fxClose(null);const F=Rl
    old: what is drawn instead while the battle has no 3D arena, or the effects are not here yet. The battle goes on when the blow lands. */
 const fxLive=(k,old)=>async(u,e,st,after)=>{const F=RlFig3d,uid=u.uid,S=F.liveSkill&&F.liveSkill(uid,k);if(!S)return old(u,e,st,after);
   const T=[...new Set(e.t)],foes=T.filter(t=>BH_AZ[t]&&BH_AZ[t].side!==u.side),team=T.filter(t=>BH_AZ[t]&&BH_AZ[t].side===u.side);if(S.others)foes.push(...fxOthers(e,after).map(q=>q.uid));const given=(t,f)=>after.some(x=>x.k==='fx'&&x.f===f&&x.u===t);
+  // who is struck, blow by blow, for skills whose blows jump about (S.each)
+  given.hits=after.filter(x=>x.k==='hit'&&!x.dot&&foes.includes(x.u)).map(x=>x.u);
   if(S.at&&!foes.length)return old(u,e,st,after);
   if(S.team)team.push(...rlUI().b.B.side[u.side].filter(x=>x.hp>0).map(x=>x.uid));
   if(S.run){const R=await fxRunIn(u,foes[0],k,{reach:S.run.reach,lead:S.beat,own:true,run:S.run.loop,mid:S.run.mid?foes:null,live:{run:S.run,start:wait=>F.live(uid,k,foes,team,given,wait)}});if(!R)return false;R.home();return true}
   const L=F.live(uid,k,foes,team,given);if(!L)return old(u,e,st,after);
   // S.gap: seconds from one blow to the next, so the numbers come up as each one lands
   if(S.gap)after.filter(x=>x.k==='hit'&&foes.includes(x.u)&&!x.dot).slice(0,-1).forEach(x=>x.gap=S.gap*1000);
+  // S.each: every number waits until its own blow lands, and what else the blows bring does not hold up the next one
+  if(S.each){const H=after.filter(x=>x.k==='hit'&&foes.includes(x.u)&&!x.dot);H.forEach((x,i)=>{if(i&&L.blows[i])x.till=L.blows[i].p;if(i<H.length-1)x.now=1});
+    after.slice(0,after.indexOf(H[H.length-1])).forEach(x=>{if(x.k==='fx'||x.k==='strip'||x.k==='resist')x.now=1})}
   rlArenaBack[uid]=L.end;await Promise.race([L.hit,rlbDelay(4000)]);return true};
 const fxLives=l=>l.map((f,k)=>fxLive(k,f));
 
@@ -977,8 +982,8 @@ function solHeal(s,K){const m=s.m;solRing(s,.85*K,m,.7);for(let i=0;i<24;i++){co
 
 const RL_ARENA={fox:[renSlash,renBolt,renWard],turtle:fxLives([kaiThrust,kaiWave,kaiCurrent]),ram:fxLives([cragSeismic,cragCrystal,cragBulwark]),moth:fxLives([nyxDash,nyxVolley,nyxNightfall]),tree:fxLives([fernSnare,fernSeeds,fernBloom]),
   ice:fxLives([arloCleave,arloLances,arloWard]),mole:fxLives([digJab,digToss,digBurrow]),bell:fxLives([chimeSound,chimeShards,chimeBurst]),thun:fxLives([brCleave,brVolley,brTempest]),wick:[wickGlob,wickSpit,wickFlick],beav:[burlWhack,burlToss,burlWall],crab:[brkGuard,brkSnap,brkLunge],lynx:[voltFist,voltChain,voltStorm],glass:[lysShard,lysSnare,lysFall],phx:[solArrow,solVolley,solRain],
-  // Origa, Garrow, Tink, Vexis, Pip, Sage, Thorne, Milo, Brenna, Kestran, Ignis, Corvin, Aster, Kael, Kasim, Rowan, Aurelle, Marla, Maren, Bruna and Mirelle have only their 3D effects: without them the battle plays its usual version
-  crane:fxLives([0,0,0].map(()=>()=>false)),tort:fxLives([0,0,0].map(()=>()=>false)),bug:fxLives([0,0,0].map(()=>()=>false)),bas:fxLives([0,0,0].map(()=>()=>false)),shroom:fxLives([0,0,0].map(()=>()=>false)),herb:fxLives([0,0,0].map(()=>()=>false)),stag:fxLives([0,0,0].map(()=>()=>false)),lance:fxLives([0,0,0].map(()=>()=>false)),med:fxLives([0,0,0].map(()=>()=>false)),pan:fxLives([0,0,0].map(()=>()=>false)),sal:fxLives([0,0,0].map(()=>()=>false)),raven:fxLives([0,0,0].map(()=>()=>false)),star:fxLives([0,0,0].map(()=>()=>false)),frowl:fxLives([0,0,0].map(()=>()=>false)),jack:fxLives([0,0,0].map(()=>()=>false)),flag:fxLives([0,0,0].map(()=>()=>false)),deer:fxLives([0,0,0].map(()=>()=>false)),marsh:fxLives([0,0,0].map(()=>()=>false)),otter:fxLives([0,0,0].map(()=>()=>false)),badger:fxLives([0,0,0].map(()=>()=>false)),cham:fxLives([0,0,0].map(()=>()=>false)),
+  // Origa, Garrow, Tink, Vexis, Pip, Sage, Thorne, Milo, Brenna, Kestran, Ignis, Corvin, Aster, Kael, Kasim, Rowan, Aurelle, Marla, Maren, Bruna, Mirelle, Varek, Bram, Sable, Thalos, Rio, Wren and Tavi have only their 3D effects: without them the battle plays its usual version
+  crane:fxLives([0,0,0].map(()=>()=>false)),tort:fxLives([0,0,0].map(()=>()=>false)),bug:fxLives([0,0,0].map(()=>()=>false)),bas:fxLives([0,0,0].map(()=>()=>false)),shroom:fxLives([0,0,0].map(()=>()=>false)),herb:fxLives([0,0,0].map(()=>()=>false)),stag:fxLives([0,0,0].map(()=>()=>false)),lance:fxLives([0,0,0].map(()=>()=>false)),med:fxLives([0,0,0].map(()=>()=>false)),pan:fxLives([0,0,0].map(()=>()=>false)),sal:fxLives([0,0,0].map(()=>()=>false)),raven:fxLives([0,0,0].map(()=>()=>false)),star:fxLives([0,0,0].map(()=>()=>false)),frowl:fxLives([0,0,0].map(()=>()=>false)),jack:fxLives([0,0,0].map(()=>()=>false)),flag:fxLives([0,0,0].map(()=>()=>false)),deer:fxLives([0,0,0].map(()=>()=>false)),marsh:fxLives([0,0,0].map(()=>()=>false)),otter:fxLives([0,0,0].map(()=>()=>false)),badger:fxLives([0,0,0].map(()=>()=>false)),cham:fxLives([0,0,0].map(()=>()=>false)),chain:fxLives([0,0,0].map(()=>()=>false)),boar:fxLives([0,0,0].map(()=>()=>false)),sab:fxLives([0,0,0].map(()=>()=>false)),ray:fxLives([0,0,0].map(()=>()=>false)),drum:fxLives([0,0,0].map(()=>()=>false)),bow:fxLives([0,0,0].map(()=>()=>false)),panda:fxLives([0,0,0].map(()=>()=>false)),
   'm:treant':[treSwat,treTimber]};
 const rlArenaBack={};   // uid -> when she is back on her own spot
 const rlArenaAway={};   // the same for fighters that others have to wait for, too

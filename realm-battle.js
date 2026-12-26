@@ -265,6 +265,7 @@ async function rlbPlay(ev){
   const B=b.B;let lastEl='light';ev=bhAtOnce(ev,B);
   for(const[at,e]of ev.entries()){
     if(!rlUI().b)return;
+    if(e.till){await Promise.race([e.till,rlbDelay(1500)]);if(!rlUI().b)return}   // this blow has not landed yet (S.each in realm-arenafx.js)
     if(e.go)e.go();   // a skill that draws each blow as it lands
     if(e.k!=='act'&&typeof rlSfxEvent==='function')rlSfxEvent(e,B); // realm-battlesound.js
     const own=e.k!=='act'&&e.k!=='fx'&&typeof fxNews==='function'&&fxNews(e,ev[at+1],ev[at-1]); // fire, poison and frost: realm-elemfx.js
@@ -294,7 +295,7 @@ async function rlbPlay(ev){
     else if(e.k==='fx'){const F=RL_FX[e.f],show=()=>{const p=rlbPt(e.u);rlbFloat(e.u,F.n,F.buff?'buff':'debuff');if(p&&!(typeof fxNews==='function'&&fxNews(e))){if(e.f==='shield')vfxP({x:p.x,y:p.y,life:.5,s:p.w*.45,grow:20,c:'#9fd6ff',shape:'shock'});else vfxAura(p.x,p.y,F.c,!!F.buff)}};
       // a champion's own shield (or any own buff, for those in RL_HOMEBUFF) shows once he is back on his own spot, not beside the target
       const back=(e.f==='shield'||F.buff&&rlHomeBuff(e.u))&&e.u===b.actor&&typeof rlArenaBack!=='undefined'&&rlArenaBack[e.u];if(back)back.then(()=>{if(rlUI().b===b)show()});else show();rlbSync();if(!back&&!e.now)await rlbDelay(150)}
-    else if(e.k==='resist'){rlbFloat(e.u,'Resisted','muted');await rlbDelay(90)}
+    else if(e.k==='resist'){rlbFloat(e.u,'Resisted','muted');if(!e.now)await rlbDelay(90)}
     else if(e.k==='die'){const u=B.find(e.u),p=rlbPt(e.u);if(u&&u.side===1){b.kills.push(u.el);b.mons.push(u.id)};if(p){vfxBurst(p.x,p.y,u?u.el:'dark',30,1.3);for(let i=0;i<20;i++)vfxP({x:p.x+vR(-p.w/3,p.w/3),y:p.y+vR(-p.h/3,p.h/3),vy:vR(-90,-30),life:vR(.6,1.1),s:vR(2,4),c:'#e8e0ff',glow:false})}rlbSync();await rlbDelay(320)}
     else if(e.k==='revive'){if(b.rezPend)b.rezPend.delete(e.u);const p=rlbPt(e.u);if(p){vfxAoe('light',[p])}rlbFloat(e.u,'Revived','heal');rlbSync();await rlbDelay(260)}
     else if(e.k==='atb'){const show=()=>rlbFloat(e.u,(e.v>0?'+':'')+e.v+'% turn',e.v>0?'buff':'debuff'),back=e.v>0&&e.u===b.actor&&rlHomeBuff(e.u)&&typeof rlArenaBack!=='undefined'&&rlArenaBack[e.u];if(back)back.then(()=>rlbDelay(320)).then(()=>{if(rlUI().b===b)show()});else show();rlbSync();if(!back)await rlbDelay(90)}
@@ -318,7 +319,7 @@ async function rlbPlay(ev){
     else if(e.k==='frozen'){rlbFloat(e.u,'Frozen!','crit');const p=rlbPt(e.u);if(p&&!own){vfxP({x:p.x,y:p.y,life:.5,s:10,grow:240,c:'#bfe4ff',shape:'shock'});for(let i=0;i<22;i++){const a=Math.random()*6.283,v=vR(60,200);vfxP({x:p.x,y:p.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,drag:.9,life:vR(.4,.8),s:vR(3,6),c:rlRand(['#ffffff','#bfe4ff','#7cc4ff']),shape:'dia',vr:4})}}rlbShake(true);await rlbDelay(260)}
     else if(e.k==='guarded'){rlbFloat(e.g,'Guard!','buff');const a=rlbPt(e.u),g=rlbPt(e.g);if(a&&g){for(let i=0;i<14;i++){const k=i/14;vfxP({x:a.x+(g.x-a.x)*k,y:a.y+(g.y-a.y)*k-Math.sin(k*Math.PI)*40,vy:vR(-40,-10),life:vR(.3,.6),s:vR(2,4),c:rlRand(RL_VP.turtle||RL_VP.light)})}}await rlbDelay(120)}
     else if(e.k==='det'){rlbFloat(e.u,'Detonate!','crit');const p=rlbPt(e.u);if(p&&!own){vfxBurst(p.x,p.y,'fox',40,1.6);vfxP({x:p.x,y:p.y,life:.45,s:10,grow:320,c:'#ffb347',shape:'shock'})}rlbShake(true);await rlbDelay(260)}
-    else if(e.k==='cleanse'||e.k==='strip'){rlbFloat(e.u,e.k==='cleanse'?'Cleansed':'Buffs removed',e.k==='cleanse'?'buff':'debuff');const p=rlbPt(e.u);if(p)vfxAura(p.x,p.y,e.k==='cleanse'?'#ffffff':'#ff4d6d',e.k==='cleanse');rlbSync();await rlbDelay(130)}
+    else if(e.k==='cleanse'||e.k==='strip'){rlbFloat(e.u,e.k==='cleanse'?'Cleansed':'Buffs removed',e.k==='cleanse'?'buff':'debuff');const p=rlbPt(e.u);if(p)vfxAura(p.x,p.y,e.k==='cleanse'?'#ffffff':'#ff4d6d',e.k==='cleanse');rlbSync();if(!e.now)await rlbDelay(130)}
     else if(e.k==='wave'){await rlbDelay(520);const f=document.getElementById('rlb-floats');if(f){const w=document.createElement('div');w.className='rlb-banner';w.textContent=`Wave ${e.n+1}`;f.appendChild(w);setTimeout(()=>w.remove(),1300)}rlbBuild(1);await rlbReady;await rlbDelay(800)}
     else if(e.k==='end'&&e.r==='win'){const st=document.getElementById('rlb-stage');if(st){const S=st.getBoundingClientRect();for(let i=0;i<70;i++)vfxP({x:vR(0,S.width),y:-10,vx:vR(-40,40),vy:vR(120,260),life:vR(1.4,2.4),s:vR(4,7),c:rlRand(['#ffd60a','#38d39f','#4aa8ff','#ff7eb6','#fff']),shape:'sq',vr:vR(-8,8),glow:false})}
       // the monster who fell last is seen falling before the result covers him; a captain, a guardian or a boss lies there a moment longer

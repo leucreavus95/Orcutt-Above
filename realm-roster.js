@@ -69,7 +69,7 @@ const RL_ROSTER=[
      sk:[rlSk('Frost Cleave',{m:3.6,fx:[['chill',3,70]]}),
          rlSk('Ice-Lance Burst',{cd:3,m:1.25,h:3,vsChill:.2,fx:[['chill',3,50]]}),
          rlSk('Rune Ward',{cd:4,tg:'aA',fx:[['shield',16,2],['defUp',2],['rime',2]]})]}},
-  // Rio, the drummer duelist (chibi art). Epic. Builds Tempo: every skill he uses adds a beat (max 3),
+  // Rio, the duelist with two cymbals. EPIC. Builds Tempo: every skill he uses adds a beat (max 3),
   // and each beat makes his attacks hit harder. His lunge strikes twice on the beat, his notes set the team's
   // rhythm, and his burst spends the Tempo for a crescendo across the whole line.
   {id:'drum',col:{c:'#c0304a',l:'#ffe2e6',d:'#3a0c18'},vp:['#ffffff','#ffe2e6','#ff8fa3','#8e1c3a'],
@@ -78,14 +78,14 @@ const RL_ROSTER=[
      sk:[rlSk('Rapid Lunge',{m:1.9,h:2,tempo:1}),
          rlSk('Sonic Note Volley',{cd:3,m:1.2,h:3,tempo:1,fx:[['atbDown',15,60],['team','atb',15]]}),
          rlSk('Rhythm Burst',{cd:4,tg:'eA',m:1.6,crescendo:.35,fx:[['stun',1,15]]})]}},
-  // Wren, the ranger (chibi art). Rare. A marksman: her charged arrow is a sure critical on Marked foes,
-  // her triple-shot fans across three random enemies and Marks them, her arrow rain pins the whole line.
+  // Wren, the ranger. RARE. She fights with a great slingshot: her charged shot is a sure critical on Marked foes,
+  // her triple-shot fans across three random enemies and Marks them, her rain of stones pins the whole line.
   {id:'bow',col:{c:'#4f8a5a',l:'#fff1c8',d:'#1a2e20'},vp:['#ffffff','#fff1c8','#f0b050','#3f6a4a'],
    hero:{n:'Wren',r:3,role:'atk',spd:110,it:'staff',o:'cloak',hg:'hood',lk:[4,9,1,4,1,2,1,1,3,4],ld:{s:'cr',v:12},
      ev:['Wren','Wren Swiftfeather','Wren, the Greenwood Ranger'],
-     sk:[rlSk('Charged Arrow',{m:3.8,critMark:true}),
+     sk:[rlSk('Charged Shot',{m:3.8,critMark:true}),
          rlSk('Triple-Shot',{cd:3,tg:'eA',m:1.5,bounce:3,fx:[['mark',2,50]]}),
-         rlSk('Arrow Rain',{cd:4,tg:'eA',m:1.8,fx:[['slow',2,50],['defBreak',1,25]]})]}},
+         rlSk('Stone Rain',{cd:4,tg:'eA',m:1.8,fx:[['slow',2,50],['defBreak',1,25]]})]}},
   // Milo, the farmhand. Common attacker. No spear: a long two-handed pitchfork, and a hay bale on his back. His thrust pierces armor, a
   // wide swing sends a gust of straw through the whole line and delays it, and he hurls the bale itself, hardest at an unhurt enemy;
   // without that weight he is faster for a while.
@@ -119,7 +119,7 @@ const RL_ROSTER=[
      sk:[rlSk('Wax Glob',{m:3.2,fx:[['slow',2,60]]}),
          rlSk('Ember Spit',{cd:3,m:2.8,waxBurn:true,fx:[['burn',2,70]]}),
          rlSk('Flame Flick',{cd:4,tg:'eA',m:1.7,vsBurn:.3,fx:[['burn',2,40]]})]}},
-  // Thalos, the manta knight (chibi art). LEGENDARY. Master of the tide: his water lance pierces armor and
+  // Thalos, the manta knight. LEGENDARY. Master of the tide, with a ship's anchor: its thrust pierces armor and
   // Soaks the target; his water blades seek out enemies and cut deeper into Soaked ones; his Deep Current
   // drags the whole enemy line back (Soaked enemies the furthest) while shielding and hastening his team.
   {id:'ray',col:{c:'#2f7fc0',l:'#d8f4ff',d:'#0a1e3a'},vp:['#ffffff','#d8f4ff','#5cc4f0','#1a4f8a'],
@@ -220,9 +220,9 @@ const RL_ROSTER=[
      sk:[rlSk('Clawguard',{m:3.2,sc:'def',fx:[['self','shield',10,1]]}),
          rlSk('Brine Snap',{cd:3,m:3.5,sc:'def',fx:[['soak',2,75],['atkBreak',2,45]]}),
          rlSk('Riptide Lunge',{cd:4,m:4.0,sc:'def',undertow:true,fx:[['soak',2,70],['team','shield',10,2]]})]}},
-  // Varek, the ashen chain warden (chibi art). LEGENDARY bruiser. Chainhook Strike hooks one enemy and
-  // drags their turn back, Cinder Sweep whips a burning chain across every enemy (Burn), and Furnace Break
-  // slams the hook down on one enemy: huge damage, more against burning foes, splash to the rest, may stun.
+  // Varek, the ashen chain warden. LEGENDARY bruiser. A burning iron furnace hangs on his chain: Chainhook Strike sends it at one enemy and
+  // drags their turn back, Cinder Sweep swings it once round and fire runs out to every enemy (Burn), and Furnace Break
+  // brings it down on one enemy: huge damage, more against burning foes, splash to the rest, may stun.
   {id:'chain',col:{c:'#b8442a',l:'#ffe2cc',d:'#1e1410'},vp:['#fff0d8','#ffb37a','#e2482a','#3a1410'],
    hero:{n:'Varek',r:5,role:'atk',spd:104,it:'staff',o:'armor',hg:'',lk:[4,9,1,4,1,2,1,1,3,4],ld:{s:'hp',v:15},
      ev:['Varek','Varek Ashbound','Varek, the Chain Warden'],
@@ -292,7 +292,15 @@ const RL_ROSTER=[
      sk:[rlSk('Crimson Stroke',{m:3.6,fx:[['mark',2,50]]}),
          rlSk('Wet Paint',{cd:3,m:2.6,fx:[['slow',2,90],['defBreak',2,60]]}),
          rlSk('Masterpiece',{cd:4,tg:'eA',m:1.8,fx:[['atkBreak',2,55],['team','critUp',2]]})]}},
-  // Bram, the boar shieldbearer (chibi art). COMMON tank. Tusker Bash shoves one enemy with his shield
+  // Tavi, the red panda star watcher. EPIC support. He fights with a spyglass as long as he is tall: Spyglass Jab Marks one enemy,
+  // Chart the Stars guides the whole team (Crit Rate and speed), and Falling Stars rains on every enemy and may Blind them.
+  {id:'panda',col:{c:'#3a62b8',l:'#fff3d4',d:'#141d3a'},vp:['#ffffff','#fff3d4','#8aaef0','#2c4a94'],
+   hero:{n:'Tavi',r:4,role:'sup',spd:109,it:'staff',o:'cloak',hg:'',lk:[4,9,1,4,1,2,1,1,3,4],ld:{s:'cr',v:15},
+     ev:['Tavi','Tavi Farsight','Tavi, the Star Watcher'],
+     sk:[rlSk('Spyglass Jab',{m:3.4,fx:[['mark',2,45]]}),
+         rlSk('Chart the Stars',{cd:4,tg:'aA',fx:[['critUp',2],['spdUp',2]]}),
+         rlSk('Falling Stars',{cd:4,tg:'eA',m:1.7,fx:[['blind',2,40]]})]}},
+  // Bram, the boar shieldbearer. COMMON tank. Tusker Bash shoves one enemy with his shield
   // (DEF-scaled, may stun), Shield Brace digs in for a shield and DEF Up, and Hold the Line plants his
   // shield and taunts every enemy for 2 turns while he takes less damage.
   {id:'boar',col:{c:'#a0703f',l:'#f3e2c4',d:'#3a2414'},vp:['#ffffff','#f3e2c4','#c9a26a','#5a3a1e'],
@@ -363,7 +371,7 @@ const RL_ROSTER=[
      sk:[rlSk('Horn Ram',{m:3.4,sc:'def',fx:[['stun',1,25]]}),
          rlSk('Shell Spin',{cd:4,tg:'eA',m:1.2,sc:'def',fx:[['taunt',2,100],['self','bulwark',2]]}),
          rlSk('Bastion Drop',{cd:5,m:3.6,sc:'def',fx:[['team','shield',16,2],['team','defUp',2]]})]}},
-  // Sable, the hooded wraith (chibi art). LEGENDARY. An assassin with twin sickles who slips out of reach:
+  // Sable, the hooded wraith. LEGENDARY. An assassin with scissors as tall as he is, who slips out of reach:
   // Quickstep Cut finishes off weakened enemies, Twin Crescent hurls two blade waves that Mark the target,
   // and Veilstep Attack strikes, then phases him into the Veil for 2 turns, where nothing can target him.
   // Passive, Shadowstrike: every hit he lands while Veiled is a critical hit.
@@ -378,7 +386,7 @@ const RL_ROSTER=[
    old paintings are concept art, kept outside the repository. To bring one in,
    add its models (CHAMP in realm-fig3d.js, MODELS in realm3d.html), its card pictures (art/3d) and its id here; students
    who had it get it back by themselves (rlShelve). */
-const RL_CARD3D=new Set(['fox','turtle','ram','moth','tree','ice','mole','bell','thun','wick','beav','crab','lynx','glass','phx','crane','tort','bug','bas','shroom','herb','stag','lance','med','pan','sal','raven','star','frowl','jack','flag','deer','marsh','otter','badger','cham']);
+const RL_CARD3D=new Set(['fox','turtle','ram','moth','tree','ice','mole','bell','thun','wick','beav','crab','lynx','glass','phx','crane','tort','bug','bas','shroom','herb','stag','lance','med','pan','sal','raven','star','frowl','jack','flag','deer','marsh','otter','badger','cham','chain','boar','sab','ray','drum','bow','panda']);
 RL_EL.any={n:'Star',c:'#ffd96a',d:'#8a6a00',l:'#fff6c9',beats:null};
 (function(){
   for(const R of RL_ROSTER){
