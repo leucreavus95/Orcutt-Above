@@ -22,6 +22,20 @@ export const GLEAF=leafGeo(),GPETAL=leafGeo(.36,.22),two=(c,e=.18)=>new T.MeshSt
 // what a champion's effects are painted with, drawn once behind the loading picture and not for the first time in the middle of a skill (LFX.ready)
 export const warm=(...M)=>[...M.flat().map(m=>new T.Mesh(GLEAF,m)),new T.Mesh(GRAIN,crestMat()),new T.Mesh(PLANE,band(0xffffff,1)),new T.Mesh(PLANE,onFloor(band(0xffffff,1)))];
 const band=(c,o)=>new T.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false,side:T.DoubleSide,toneMapped:false});
+// many tongues of fire at once, drawn as one: each is round, glows pale inside and red at its rim, and its edge, foot and tip fade out softly
+const GFIRE=(()=>{const P=[];for(let i=0;i<=14;i++){const u=i/14;P.push(new T.Vector2(.25*Math.sin(Math.PI*u**.60)*(1-.30*u)+.0005,u))}return new T.LatheGeometry(P,14)})();
+const MFIRE=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.FrontSide,toneMapped:false,vertexShader:`attribute vec4 aF;varying vec3 vN,vP;varying float vY,vA,vH;
+void main(){float y=position.y,p=aF.x,t=aF.y;vec3 q=position;q.x+=(.20*sin(y*4.2-t*12.+p)+.07*sin(y*9.-t*19.+p*2.))*y*y;q.z+=(.20*cos(y*3.7-t*10.+p)+.06*sin(y*8.-t*17.+p*3.))*y*y;
+mat4 m=modelViewMatrix*instanceMatrix;vec4 e=m*vec4(q,1.);vP=e.xyz;vN=mat3(m)*(normal/max(vec3(1e-4),vec3(dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz),dot(instanceMatrix[1].xyz,instanceMatrix[1].xyz),dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz))));vY=y;vA=aF.z;vH=aF.w;gl_Position=projectionMatrix*e;}`,
+  fragmentShader:`varying vec3 vN,vP;varying float vY,vA,vH;
+void main(){float f=abs(dot(normalize(vN),normalize(-vP))),h=.30+f*.62-vY*.95+vH;vec3 c=mix(vec3(.66,.05,.006),vec3(1.,.17,.012),smoothstep(-.1,.28,h));c=mix(c,vec3(1.,.36,.035),smoothstep(.22,.55,h));c=mix(c,vec3(1.,.70,.22),smoothstep(.55,.95,h));
+gl_FragColor=vec4(c,vA*smoothstep(.12,.88,f)*smoothstep(0.,.36,vY)*(1.-.65*smoothstep(.55,1.,vY)));
+#include <colorspace_fragment>
+}`});
+export const fires=n=>{const g=GFIRE.clone();g.setAttribute('aF',new T.InstancedBufferAttribute(new Float32Array(n*4),4));const m=new T.InstancedMesh(g,MFIRE,n);m.frustumCulled=false;m.renderOrder=3;return m};
+// soft dust or light behind a moving thing: thin at its rims, and the older a part of it is, the wider and fainter
+const MVEIL=new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false});
+export const veils=N=>{const g=new T.BufferGeometry(),X=[];g.setAttribute('position',new T.BufferAttribute(new Float32Array(N*27),3));g.setAttribute('color',new T.BufferAttribute(new Float32Array(N*36),4));for(let i=0;i<N-1;i++)for(let j=0;j<8;j++){const a=i*9+j;X.push(a,a+9,a+1,a+9,a+10,a+1)}g.setIndex(X);const m=new T.Mesh(g,MVEIL);m.frustumCulled=false;m.renderOrder=3;return m};
 // where the picture is seen from, as a place of the page (a ribbon asks for it while it is drawn, and uses it for the next picture), and how that eye is turned
 const EYE=V(-7,4,0),EYEQ=new T.Quaternion(),MI=new T.Matrix4(),QI=new T.Quaternion();
 export const look=(m,c)=>{EYE.setFromMatrixPosition(c.matrixWorld).applyMatrix4(MI.copy(m.parent.matrixWorld).invert());c.getWorldQuaternion(EYEQ).premultiply(m.parent.getWorldQuaternion(QI).invert())};
@@ -46,6 +60,25 @@ export function kit(E,INK,SAW){const{FOES,MATES,add,bone,stage,here,put,clip,hom
   function fling(F,back,up,L=.52){const d=F.at(0).sub(ME()).setY(0).normalize();add(new T.Object3D(),f=>{const u=f.t/L;if(u>=1){F.lift();dust(F.at(0).setY(0),4,.3,.6);return false}const b=back*Math.sin(Math.PI*Math.min(1,u**.62));F.lift(d.x*b,up*4*u**.75*(1-u**.75),d.z*b);return true})}
   // a mark of light that stays behind a moving thing
   function trail(at_,time,W,o={}){const q=[at_()],g=strip(o.n||44,o.flat,o.c);add(g,f=>{const p=at_();if(o.flat)p.y=.014;const go=f.t<=time;if(go&&(!q.length||p.distanceTo(q[q.length-1])>.015)){p.at=f.t;q.push(p)}if(o.life){while(q.length&&f.t-(q[0].at||0)>o.life)q.shift();if(q.length<2&&!go){g.userData.free();return false}g.visible=q.length>1}if(q.length<2)return true;const k=f.t-time,op=o.life?1:1-sstep(k,o.hold||0,(o.hold||0)+(o.fade||.2));if(op<=0){g.userData.free();return false}const s=smooth(q);g.userData.lay(s,W*(.4+.6*op),op,o.life?0:sstep(k,0,(o.hold||0)+(o.fade||.2))*.8,1);return true})}
+  // L: the tongues. p: where (or a function of the time), h: how high, w: how fat, wait, life. They flare up, flicker, and burn down each in its own time
+  const QM=new T.Matrix4(),QQ=new T.Quaternion(),QV=V();
+  function fire(L){const m=fires(L.length),A=m.geometry.attributes.aF,end=Math.max(...L.map(q=>(q.wait||0)+q.life));L.forEach(q=>q.f=rnd(6));
+    add(m,f=>{L.forEach((q,i)=>{const t=f.t-(q.wait||0),u=t/q.life;let a=0,s=.0001;if(u>0&&u<1){a=EO(Math.min(1,t/.13))*(1-sstep(u,.45,1));s=q.h*(.35+.65*EO(Math.min(1,t/.18)))*(1-.55*sstep(u,.45,1))}
+      const p=typeof q.p==='function'?q.p(Math.max(0,t)):q.p,w=s*(q.w??1),k=1+.13*Math.sin(t*17+q.f)+.08*Math.sin(t*29+q.f*2);m.setMatrixAt(i,QM.compose(p,QQ,QV.set(w,s*k,w)));A.setXYZW(i,q.f,t,a*(q.a??1),(q.hot||0)-.35*sstep(u,.5,1))});m.instanceMatrix.needsUpdate=A.needsUpdate=true;
+      if(f.t>=end){m.geometry.dispose();m.dispose();return false}return true})}
+  // the soft kind of trail. C: rim and middle, W: half its width where it is new, life: how long each part of it lasts, op: how strong
+  function veil(at_,time,W,C,o={}){const N=o.n||48,m=veils(N),q=[],L=o.life||.22,cr=new T.Color(C[0]),cm=new T.Color(C[1]),P=m.geometry.attributes.position,K=m.geometry.attributes.color,t=V(),n=V(),ph=rnd(6);m.onBeforeRender=(_,s,v)=>look(m,v);
+    add(m,f=>{if(f.t<=time){const p=at_().clone();if(!q.length||p.distanceTo(q[q.length-1])>.015){p.at=f.t;q.push(p)}}while(q.length&&f.t-q[0].at>L)q.shift();m.visible=q.length>1;if(q.length<2){if(f.t>time){m.geometry.dispose();return false}return true}
+      const S=smooth(q),k=(S.length-1)/(q.length-1);for(let i=0;i<N;i++){const x=i/(N-1)*(S.length-1),j=Math.min(S.length-2,x|0),p=V().copy(S[j]).lerp(S[j+1],x-j),y=x/k,jq=Math.min(q.length-2,y|0),age=(f.t-(q[jq].at+(q[jq+1].at-q[jq].at)*(y-jq)))/L;
+        t.copy(S[Math.min(S.length-1,j+2)]).sub(S[Math.max(0,j-1)]);n.crossVectors(t,V().copy(EYE).sub(p)).normalize();const w=W*(.75+1.0*age),up=(o.rise||0)*age,sg=n.y<0?-1:1,lick=.5+.5*Math.sin(p.x*7.1+p.z*8.3+ph+f.t*9),A=(o.op??.62)*Math.min(1,(q.length-1)/6)*Math.max(0,1-age)**.9*sstep(i/(N-1),0,.30)*(1-sstep(i/(N-1),.93,1)*.8);
+        // streaks run along it, light and dark
+        for(let r=0;r<9;r++){const u=r/4-1,h=1-u*u,z=i*9+r,g=.5+.5*Math.sin(r*2.4+ph+1.6*Math.sin(p.x*2.3+p.z*2.9+r));P.setXYZ(z,p.x+n.x*w*u,p.y+n.y*w*u+up*(.4+1.3*Math.max(0,u*sg)*lick),p.z+n.z*w*u);K.setXYZW(z,cr.r+(cm.r-cr.r)*g,cr.g+(cm.g-cr.g)*g,cr.b+(cm.b-cr.b)*g,r%8?A*h**.8*(.62+.38*g):0)}}
+      P.needsUpdate=K.needsUpdate=true;return true})}
+  // the fire that something burning draws through the air: a red veil with a pale one inside, whose upper rim rises in licks
+  const FIRE=[[0xc22a08,0xff8a2c],[0xff7a1e,0xffd27a]];
+  const comet=(at_,time,W,o={})=>{const L=o.life||.26;veil(at_,time,W,FIRE[0],{op:.95,rise:.30,n:60,...o,life:L});veil(at_,time,W*.52,FIRE[1],{op:.95,rise:.12,n:60,...o,life:L*.72})};
+  // fire that stays on the ground where something burning passes: tongues so close together that they are one row
+  function burnt(at_,time,o={}){let q0=null,t0=0;add(new T.Object3D(),f=>{if(q0&&f.t-t0<.03&&f.t<time)return true;t0=f.t;const p=at_().clone().setY(0);if(q0){const D=p.distanceTo(q0),n=Math.max(1,Math.ceil(D/.06)),L=[];for(let i=1;i<=n;i++)L.push({p:q0.clone().lerp(p,i/n).add(V(rnd(.07),0,rnd(.07))),h:(o.h||.42)*(.62+.76*Math.random()),w:1.55,hot:rnd(.16),life:(o.life||.5)*(.8+.4*Math.random()),wait:.03*i/n,a:.9});fire(L)}q0=p;return f.t<time})}
   // a place along the weapon: h 0 its middle, 1 its end
   const saw=()=>SAW[stage-1],edge=(h=1,x=0,z=0)=>bone('Saw',x,(saw().L-saw().m)*h,z);
   // the enemies from left to right, and his friends' places: himself first
@@ -67,4 +100,4 @@ export function kit(E,INK,SAW){const{FOES,MATES,add,bone,stage,here,put,clip,hom
     return{backAt,goHome(){const o=here();z={on:true,t:0,p:o.p.setY(0),h:V(HOME,0,HOMEZ),a:o.a};put(o.p.x,o.p.z,o.a);clip(W.clip,.05)},
       tick(dt){const w=leg();if(w&&w.n==='in'){if(foot<0){foot=0;dust(ME(),7,.34,.8)}if(w.t>=foot*.09+.05){foot++;puff(ME().setY(.05),2,.26,{v:fwd().multiplyScalar(-.8).setY(.15),life:.4,r:.12,rise:.05})}}
         if(!z)return;const b=z.t,t=z.t=b+dt,p=z.p.clone().lerp(z.h,backAt(t)),past=x=>b<x&&t>=x;put(p.x,p.z,z.a*(1-sstep(t,...W.turn)));for(const[x,k,len]of W.snd)if(past(x))sound(k,len);W.fx(z,t,past);if(t>=W.T-.02){z.on=false;z=null;home()}}}}
-  return{puff,dust,bits,strip,crest,fly,stain,soft,ME,facing,fwd,side,fling,trail,saw,edge,ROW,TEAM,FRIEND,swirl,bow,cord,floaty,face,way}}
+  return{puff,dust,bits,strip,crest,fly,stain,soft,ME,facing,fwd,side,fling,trail,fire,veil,comet,burnt,saw,edge,ROW,TEAM,FRIEND,swirl,bow,cord,floaty,face,way}}

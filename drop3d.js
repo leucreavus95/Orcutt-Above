@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Floor Drop. What happens in the game is decided in drop-rules.js; this draws it. Shared parts: party-kit.js.
    Metres. The floors hang over the middle of a swimming pool; the water lies at height 0 and the camera looks from +z. */
-import {party,THREE,V,K,clamp,mix,ease,PI,TAU,J,$,SIZE,noise,COLORS,part,join,rod,box,bar,ball,paint,solid,canvas,texture,tone,hiss} from './party-kit.js?v=202612261324';
-import {newGame,S,GAP,LOW,JUMP,POWERS,ROUNDS,WET,PLACES} from './drop-rules.js?v=202612261324';
+import {party,THREE,V,K,clamp,mix,ease,PI,TAU,J,$,SIZE,noise,COLORS,part,join,rod,box,bar,ball,paint,solid,canvas,texture,tone,hiss} from './party-kit.js?v=202612261418';
+import {newGame,S,GAP,LOW,JUMP,POWERS,ROUNDS,WET,PLACES} from './drop-rules.js?v=202612261418';
 let k;const NAMES=['You','Maya','Leo','Priya','Theo','Zoe'],TINT=[['#ffc83d','#ffd768'],['#ff7a59','#ff977c'],['#2fbfa6','#5fd3be']],HOT=new THREE.Color('#ffffff'),ICE=new THREE.Color('#8fdcff'),STRIPE=new THREE.Color('#4a7dff');
 
 /* ---------- the swimming hall ---------- */
