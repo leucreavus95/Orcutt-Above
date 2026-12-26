@@ -9,15 +9,15 @@
    a workbench here, which opens the crafting screen; the scene
    that plays there is in realm-forge.js.
    ============================================================ */
-import {inTurn} from './realm-light.js?v=202612260755';
+import {inTurn} from './realm-light.js?v=202612260847';
 import * as THREE from './three.module.min.js';
-import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612260755';
-import {makeForge} from './realm-forge.js?v=202612260755';
-import {signPost} from './realm-village.js?v=202612260755';
-import {readRooms} from './realm-rooms.js?v=202612260755';
-import {makeCook} from './realm-cook.js?v=202612260755';
-import {makeDig} from './realm-dig.js?v=202612260755';
-import {makeMateWork} from './realm-matework.js?v=202612260755';
+import {sample,gather as reach,rig,place,contact} from './realm-moves.js?v=202612260847';
+import {makeForge} from './realm-forge.js?v=202612260847';
+import {signPost} from './realm-village.js?v=202612260847';
+import {readRooms} from './realm-rooms.js?v=202612260847';
+import {makeCook} from './realm-cook.js?v=202612260847';
+import {makeDig} from './realm-dig.js?v=202612260847';
+import {makeMateWork} from './realm-matework.js?v=202612260847';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),UP=V(0,1,0);
 export const TALL=1.65;            // how tall the student stands
 const BACK=30*60*1000;             // how long things stay cut down
@@ -383,7 +383,7 @@ export function makeGather(A){
       if(job==='pick'&&w>.5&&lastPose&&lastPose.p>2.5&&lastPose.p<3.92){sprig=sprigOf(lastPose.reg);const a=me.yaw,p=lastPose.p,k=p>3.4?Math.max(0,1-(p-3.4)/.5):1;sprig.visible=true;sprig.position.copy(r.fist(pk.left?'Left':'Right'));sprig.scale.setScalar(.55+.45*k);sprig.quaternion.setFromUnitVectors(UP,V(Math.sin(a)*.8*(2*k-1),.9*k+.12,Math.cos(a)*.8*(2*k-1)).normalize())}
       for(const[id,b]of plants){if(b.grow<1){b.grow=Math.min(1,b.grow+dt*.8);b.g.scale.setScalar(b.s*b.grow);if(b.grow===1)setProp(id,false)}if(b.kick>0)b.kick=Math.max(0,b.kick-dt*2.2);const on=work&&work.t.id===id&&work.st==='work';if(!on&&!b.live&&!b.kick&&!b.tug)continue;const a=b.kick>0?.17*b.kick*b.kick*Math.cos((1-b.kick)*19):b.tug,ka=b.ka-b.g.rotation.y;b.in_.quaternion.setFromAxisAngle(V(Math.cos(ka),0,-Math.sin(ka)),-a);rustle(b,dt,on&&w>.5?['Left','Right'].map(k=>r.fist(k)):null)}},
     // after the student has moved: the button, the ring, the camera and everything that is falling
-    after(dt){life(dt);dig.step(dt);look();showStations();document.body.classList.toggle('working',!!work||dig.on);if(R)forge.after(dt,R.r);
+    after(dt){life(dt);dig.step(dt);look();showStations();document.body.classList.toggle('working',!!work);if(R)forge.after(dt,R.r);
       camK=lerp(camK,work||dig.on?1:linger?.55:0,1-Math.exp(-dt*(work?2.6:3.4)));if(camK<.002)camK=0;
       if(work&&!A.dragging()){const c=A.camYaw;A.camYaw=c+wrap(work.sp.yaw+Math.PI+work.side-c)*Math.min(1,dt*2.5)}
       if(work&&work.st==='work'){const b=beat(),t=work.t,k=clamp(-b.t/b.lead,0,1),[x,y]=onScreen(V(t.x,me.g.position.y+(t.job==='pick'?1.5:1.95),t.z)),on=b.t>=-b.lead,narrow=innerWidth<=600;if(!on)ring.className='';else if(work.shut!==b.k)ring.className='on';ring.style.transform=`translate(${clamp(x,60,innerWidth-(narrow?130:60))}px,${Math.max(y,60)}px)`;ring.lastChild.style.transform=`scale(${(1+k*1.3).toFixed(3)})`}   // a wide rock's middle can lie past the edge of an upright phone. At the right the counter of what was gathered has its place

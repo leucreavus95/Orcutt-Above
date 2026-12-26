@@ -46,37 +46,45 @@ const RL_TIPHOW={dark:['🏮','You fought in the dark. Light the lamp first.'],c
 // lost while Auto was on: skills then have half their power (RL_QA.auto), except for a teacher who tests
 const RL_TIPAUTO=['✋','Auto fights at half power. Try playing by hand.'];
 /* ---------- a team that has nothing quick left ----------
-   The game fights the lost fight again in its head, with a champion from the bench or a full crafted set, and shows what really won. */
-const RL_TRY={look:4,sure:40,more:.15,ms:400};   // fights for a first look at each change, for the best ones, how much more it must win to be a tip, and the time for the first look on a slow computer
+   The game fights the lost fight again in its head, with a champion from the bench or a full crafted set of any open land, and shows what really won.
+   When no single step wins well, it tries a champion from the bench together with a set, and shows both. */
+const RL_TRY={look:4,again:10,sure:40,best:4,more:.15,ms:400,half:.65};   // fights for a first look at each change, for a second look at the ten best, and for the few best (best); how much more a tip must win; the time for the first look on a slow computer; a team that wins less than this with one step is shown two, if they do better
 // a copy of the save that can be changed freely: only what a fight reads is new
 const rlTryCopy=p=>({...p,gear:p.gear.slice(),team:p.team.slice(),slots:null,heroes:Object.fromEntries(Object.entries(p.heroes).map(([id,h])=>[id,{...h,g:h.g.slice()}]))});
 // the share of n fights that this team wins against the enemies of the lost fight, with the student's own share of right answers
 function rlTryWins(q,b,n){const T=rlTeamUnits(q),ask=()=>Math.random()<know,know=q.math.tot>9?q.math.ok/q.math.tot:.6;let w=0;
   for(let i=0;i<n;i++)if(rlSimulate(rlBattle(T,b.B.waves,b.B.opt),ask)==='win')w++;return w/n}
-// the best of L = [{q: a changed save, ...}]: a first look at all, then more fights for the three that did best
+// the best few of L = [{q: a changed save, ...}], the best first: a first look at all, then more and more fights for those that did best
 function rlTryBest(L,b){const end=Date.now()+RL_TRY.ms,pow=q=>rlSimTeam(q).reduce((a,id)=>a+rlPower(rlHeroStats(q,id)),0);L.forEach(x=>x.p=pow(x.q));L.sort((x,y)=>y.p-x.p);   // the strongest teams first, in case time runs out
-  L=L.filter((x,i)=>i<4||Date.now()<end?(x.w=rlTryWins(x.q,b,RL_TRY.look),true):false);return L.sort((x,y)=>y.w-x.w).slice(0,3).map(x=>({...x,w:rlTryWins(x.q,b,RL_TRY.sure)})).sort((x,y)=>y.w-x.w)[0]}
+  const top=(L,n,f)=>L.sort((x,y)=>y.w-x.w).slice(0,n).map(x=>({...x,w:rlTryWins(x.q,b,f)}));
+  L=L.filter((x,i)=>i<4||Date.now()<end?(x.w=rlTryWins(x.q,b,RL_TRY.look),true):false);L=top(top(L,10,RL_TRY.again),RL_TRY.best,RL_TRY.sure).sort((x,y)=>y.w-x.w);
+  if(L[0])L[0].w=(L[0].w+rlTryWins(L[0].q,b,RL_TRY.sure))/2;return L.sort((x,y)=>y.w-x.w)}   // the best of many was often just lucky, so it fights once more
 // a champion from the bench who takes the Experience Tomes in the bag, and the spare gear that "Equip best" finds for them
-function rlTryBench(p,b){const L=[];if(!p.tomes||p.team.length<4)return null;
+function rlTryBench(p,b){const L=[];if(!p.tomes||p.team.length<4)return[];
   for(const id in p.heroes){if(!RL_H[id]||p.team.includes(id))continue;const c=rlTryCopy(p);let n=0;for(;n<p.tomes&&c.heroes[id].lv<rlMaxLv(id);n++)rlUseTome(c,id);
     if(!n)continue;const wear=rlBestFor(c,id);if(wear)c.heroes[id].g=wear;for(const out of p.team){const q=rlTryCopy(c);q.team=q.team.map(x=>x===out?id:x);L.push({q,id,out,n})}}
-  return L.length?rlTryBest(L,b):null}
+  return rlTryBest(L,b)}
 // the pieces of a land's set that a champion wears or could put on: slot -> piece
 function rlSetHas(p,id,r){const set=rlRegSet(r),o={};for(const g of p.gear)if(g.set===set&&RL_BATTLE.includes(g.s)){const w=rlOwner(p,g.i);if((!w||w===id)&&(!o[g.s]||g.lv>o[g.s].lv))o[g.s]=g}return o}
 function rlSetOn(p,id,r){const has=rlSetHas(p,id,r);for(const s of RL_BATTLE)if(has[s])rlEquip(p,id,has[s].i,s)}
-// one champion in all six pieces of the land's set, as they come from the workbench
-function rlTrySet(p,b){const r=(b.ctx.reg||b.ctx.node||'')[0];if(!RL_DOOR[r]||!rl3dOn()||!rlHasTools(p)||!rlRegOpen(p,r))return null;
-  const L=rlSimTeam(p).filter(id=>RL_BATTLE.some(s=>!rlSetHas(p,id,r)[s])).map(id=>{const q=rlTryCopy(p),has=rlSetHas(p,id,r);let i=-2;
+// one champion in all six pieces of a land's set, as they come from the workbench: any land that is open, because the set of an earlier one often wins more
+function rlTrySets(p,ids,lands=Object.keys(RL_DOOR)){const L=[];if(!rl3dOn()||!rlHasTools(p))return L;
+  for(const r of lands)if(rlRegSet(r)&&rlRegOpen(p,r))for(const id of ids){const has=rlSetHas(p,id,r);if(RL_BATTLE.every(s=>has[s]))continue;const q=rlTryCopy(p);let i=-2;
     for(const s of RL_BATTLE)if(!has[s]){const m=rlMains(s).map(m=>({m,v:rlTryOn(p,id,r,s,m).power})).sort((x,y)=>y.v-x.v)[0].m;q.gear.push({i:i--,set:rlRegSet(r),s:rlSlotFor(s,m),m,r:'rare',lv:0,sub:[]})}
-    rlSetOn(q,id,r);return{q,id,r,n:Object.keys(has).length}});
-  return L.length?rlTryBest(L,b):null}
+    rlSetOn(q,id,r);L.push({q,id,r,n:Object.keys(has).length})}
+  return L}
 // the tips for a team in that place, the one that won more first
 function rlWayOut(p,b){if(b.ctx.arenaVs||rlTipEarly(p)||rlTut(p)||rlSimTeam(p).length<4)return[];
-  const now=rlTryWins(p,b,RL_TRY.sure),T=rlTryBench(p,b),C=rlTrySet(p,b),out=[],ok=x=>x&&x.w>=now+RL_TRY.more;
-  if(ok(T))out.push({w:T.w,k:'train',ic:rlTipFace(T.id),n:`Train ${rlTipName(p,T.id)}, then swap in for ${rlTipName(p,T.out)}`,v:`${RL_ICON.tomes} ${T.n}`,act:'hero',id:T.id});
+  const now=rlTryWins(p,b,RL_TRY.sure),B=rlTryBench(p,b),S=rlTryBest(rlTrySets(p,rlSimTeam(p)),b),C=S[0],out=[],ok=(x,w=now)=>x&&x.w>=w+RL_TRY.more;
+  const train=T=>out.push({w:T.w,k:'train',ic:rlTipFace(T.id),n:`Level up ${rlTipName(p,T.id)} to replace ${rlTipName(p,T.out)}`,v:`${RL_ICON.tomes} ${T.n}`,act:'hero',id:T.id});
   const add=C=>out.push({w:C.w,k:'set',ic:rlTipIcon(rlGearIcon(6,rlRegSet(C.r))),n:`Craft all 6 ${esc(RL_SETS[rlRegSet(C.r)].n)} pieces for ${rlTipName(p,C.id)}`,v:`${C.n}/6`,act:'set',id:C.id,r:C.r});
-  if(ok(C))add(C);
-  // nothing wins clearly by itself and there is no gem to call with: a set is still the way to get stronger
+  // no single step wins well: one of the best from the bench together with a set of the lands that did best, both on the list, the champion first
+  const one=Math.max(now,B[0]?B[0].w:0,C?C.w:0);
+  if(one<RL_TRY.half&&B.length&&C){const lands=[...new Set(S.map(c=>c.r))],P=rlTryBest(B.flatMap(t=>rlTrySets(t.q,t.q.team,lands).map(c=>({...c,t}))),b)[0];if(ok(P,one)){train(P.t);add(P);return out}}
+  // two single steps, and the set is never for the one who leaves
+  const setFirst=ok(C)&&(!B[0]||C.w>B[0].w),T=B.find(t=>ok(t)&&!(setFirst&&t.out===C.id)),D=S.find(c=>ok(c)&&!(T&&T.out===c.id));
+  if(T)train(T);if(D)add(D);
+  // nothing wins clearly and there is no gem to call with: a set is still the way to get stronger
   if(!out.length&&C&&p.gems<rlCfg().summonCost)add(C);
   return out.sort((x,y)=>y.w-x.w)}
 /* the set a student set out to make: p.st.make = {r: land, s: the slot that is next, id: who it is for}. Each finished piece leads to the next one,
@@ -89,7 +97,7 @@ const _rlWhoHTMLT=rlWhoHTML;rlWhoHTML=function(p){const h=_rlWhoHTMLT(p),R=rlUI(
 Object.assign(REALM_ACTIONS,{rlSetOn(){const p=P_(),m=rlUI().made;if(!m||!p.heroes[m.id])return;rlSetOn(p,m.id,m.r);rlQ(p,'equip',{});rlSave(ui.sId);render()},
   rlSetGo(t){const p=P_(),st=rlSt(p);st.make={r:t.r,id:t.id};rlSetNext(p);delete st.want;delete st.follow;delete st.seek;rlSave(ui.sId);REALM_ACTIONS.rlbQuit();rlUI().node=null;render()}});
 // worked out once, when the fight is over: b.tips are the tips with a way to go, b.piece the piece to craft
-function rlLossTips(p,b){if(b.tips)return;b.piece=rlLossPiece(p,b);b.tips=rlTipList(p,b);if(!b.tips.some(t=>t.k!=='summon')){const W=rlWayOut(p,b);if(W.length){b.tips=[...W,...b.tips];b.piece=null}}
+function rlLossTips(p,b){if(b.tips)return;b.piece=rlLossPiece(p,b);b.tips=rlTipList(p,b);if(!b.tips.some(t=>t.k!=='summon'&&t.k!=='up')){const W=rlWayOut(p,b);if(W.length){b.tips=[...W,...b.tips];b.piece=null}}
   const why=[RL_TIPHOW[b.ctx.how],b.auto&&!rlFullAuto()&&RL_TIPAUTO].filter(Boolean),max=RL_TIPS-why.length;
   if(b.tips.length){b.tips.length=Math.min(b.tips.length,max-(b.piece?1:0));if(b.piece){const q=b.piece,set=rlRegSet(q.r);b.tips.push({k:'craft',ic:rlTipIcon(rlGearIcon(q.s,set)),n:`Craft the ${esc(rlPieceName(set,q.s))}`,v:`<span class="good">+${rlNum(Math.round(q.v))}</span>`,act:'craft'})}}
   b.facts=rlTipFacts(p,b).slice(0,b.piece&&!b.tips.length?1:Math.max(why.length?0:1,max-b.tips.length));
