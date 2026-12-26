@@ -88,8 +88,8 @@ for(const k of['rlWho','rlBest','rlEquipG','rlOldGo','rlEat','rlModalX','rlModal
    The team is full since the first ten, so the student chooses who makes room, or keeps the team; both count.
    The one who comes is always new (Albert, Dec 24, 2026), because a copy fills no place and the lesson would end there. All other summons keep their chances.
    Saved in p.st.side.call: s 1, id who came, nu 1 when that one is new, room 1 once that is decided, tome 1 once a tome is used, done. */
-RL_TALK.callmore=[['dot','You have summon stones, too! They call even more champions out of the lost pages.'],['odette','Nobody knows who will answer. Try it.']];   // the team is full since the first ten
-RL_TALK.call=[['odette','Your team has room for one more, and you have summon stones. They call champions out of the lost pages.'],['odette','Nobody knows who will answer. Try it.']];
+RL_TALK.callmore=[['dot','Call even more champions out of the lost pages!'],['odette','Nobody knows who will answer. Try it.']];   // the team is full since the first ten
+RL_TALK.call=[['odette','Your team has room for one more. Call champions out of the lost pages.'],['odette','Nobody knows who will answer. Try it.']];
 const rlCallQ=p=>{const q=rlSt(p).side.call;return q&&!q.done?q:null};
 // false: there is nothing to teach, because the white stones are gone
 function rlCallGo(p){if(!(p.stones>0))return false;rlSt(p).side.call={s:1};rlScene(p.team.length<4?'call':'callmore');return true}
