@@ -45,8 +45,52 @@ function rlTipFacts(p,b){const out=[],q=rlFought(p,b),foe=Math.max(0,...b.B.side
 const RL_TIPHOW={dark:['🏮','You fought in the dark. Light the lamp first.'],cold:['🔥','Your team was cold. Warm up at a fire first.'],sly:['💨','The bandit dodges. Bring skills that hit all enemies.']};
 // lost while Auto was on: skills then have half their power (RL_QA.auto), except for a teacher who tests
 const RL_TIPAUTO=['✋','Auto fights at half power. Try playing by hand.'];
+/* ---------- a team that has nothing quick left ----------
+   The game fights the lost fight again in its head, with a champion from the bench or a full crafted set, and shows what really won. */
+const RL_TRY={look:4,sure:40,more:.15,ms:400};   // fights for a first look at each change, for the best ones, how much more it must win to be a tip, and the time for the first look on a slow computer
+// a copy of the save that can be changed freely: only what a fight reads is new
+const rlTryCopy=p=>({...p,gear:p.gear.slice(),team:p.team.slice(),slots:null,heroes:Object.fromEntries(Object.entries(p.heroes).map(([id,h])=>[id,{...h,g:h.g.slice()}]))});
+// the share of n fights that this team wins against the enemies of the lost fight, with the student's own share of right answers
+function rlTryWins(q,b,n){const T=rlTeamUnits(q),ask=()=>Math.random()<know,know=q.math.tot>9?q.math.ok/q.math.tot:.6;let w=0;
+  for(let i=0;i<n;i++)if(rlSimulate(rlBattle(T,b.B.waves,b.B.opt),ask)==='win')w++;return w/n}
+// the best of L = [{q: a changed save, ...}]: a first look at all, then more fights for the three that did best
+function rlTryBest(L,b){const end=Date.now()+RL_TRY.ms,pow=q=>rlSimTeam(q).reduce((a,id)=>a+rlPower(rlHeroStats(q,id)),0);L.forEach(x=>x.p=pow(x.q));L.sort((x,y)=>y.p-x.p);   // the strongest teams first, in case time runs out
+  L=L.filter((x,i)=>i<4||Date.now()<end?(x.w=rlTryWins(x.q,b,RL_TRY.look),true):false);return L.sort((x,y)=>y.w-x.w).slice(0,3).map(x=>({...x,w:rlTryWins(x.q,b,RL_TRY.sure)})).sort((x,y)=>y.w-x.w)[0]}
+// a champion from the bench who takes the Experience Tomes in the bag, and the spare gear that "Equip best" finds for them
+function rlTryBench(p,b){const L=[];if(!p.tomes||p.team.length<4)return null;
+  for(const id in p.heroes){if(!RL_H[id]||p.team.includes(id))continue;const c=rlTryCopy(p);let n=0;for(;n<p.tomes&&c.heroes[id].lv<rlMaxLv(id);n++)rlUseTome(c,id);
+    if(!n)continue;const wear=rlBestFor(c,id);if(wear)c.heroes[id].g=wear;for(const out of p.team){const q=rlTryCopy(c);q.team=q.team.map(x=>x===out?id:x);L.push({q,id,out,n})}}
+  return L.length?rlTryBest(L,b):null}
+// the pieces of a land's set that a champion wears or could put on: slot -> piece
+function rlSetHas(p,id,r){const set=rlRegSet(r),o={};for(const g of p.gear)if(g.set===set&&RL_BATTLE.includes(g.s)){const w=rlOwner(p,g.i);if((!w||w===id)&&(!o[g.s]||g.lv>o[g.s].lv))o[g.s]=g}return o}
+function rlSetOn(p,id,r){const has=rlSetHas(p,id,r);for(const s of RL_BATTLE)if(has[s])rlEquip(p,id,has[s].i,s)}
+// one champion in all six pieces of the land's set, as they come from the workbench
+function rlTrySet(p,b){const r=(b.ctx.reg||b.ctx.node||'')[0];if(!RL_DOOR[r]||!rl3dOn()||!rlHasTools(p)||!rlRegOpen(p,r))return null;
+  const L=rlSimTeam(p).filter(id=>RL_BATTLE.some(s=>!rlSetHas(p,id,r)[s])).map(id=>{const q=rlTryCopy(p),has=rlSetHas(p,id,r);let i=-2;
+    for(const s of RL_BATTLE)if(!has[s]){const m=rlMains(s).map(m=>({m,v:rlTryOn(p,id,r,s,m).power})).sort((x,y)=>y.v-x.v)[0].m;q.gear.push({i:i--,set:rlRegSet(r),s:rlSlotFor(s,m),m,r:'rare',lv:0,sub:[]})}
+    rlSetOn(q,id,r);return{q,id,r,n:Object.keys(has).length}});
+  return L.length?rlTryBest(L,b):null}
+// the tips for a team in that place, the one that won more first
+function rlWayOut(p,b){if(b.ctx.arenaVs||rlTipEarly(p)||rlTut(p)||rlSimTeam(p).length<4)return[];
+  const now=rlTryWins(p,b,RL_TRY.sure),T=rlTryBench(p,b),C=rlTrySet(p,b),out=[],ok=x=>x&&x.w>=now+RL_TRY.more;
+  if(ok(T))out.push({w:T.w,k:'train',ic:rlTipFace(T.id),n:`Train ${rlTipName(p,T.id)}, then swap in for ${rlTipName(p,T.out)}`,v:`${RL_ICON.tomes} ${T.n}`,act:'hero',id:T.id});
+  const add=C=>out.push({w:C.w,k:'set',ic:rlTipIcon(rlGearIcon(6,rlRegSet(C.r))),n:`Craft all 6 ${esc(RL_SETS[rlRegSet(C.r)].n)} pieces for ${rlTipName(p,C.id)}`,v:`${C.n}/6`,act:'set',id:C.id,r:C.r});
+  if(ok(C))add(C);
+  // nothing wins clearly by itself and there is no gem to call with: a set is still the way to get stronger
+  if(!out.length&&C&&p.gems<rlCfg().summonCost)add(C);
+  return out.sort((x,y)=>y.w-x.w)}
+/* the set a student set out to make: p.st.make = {r: land, s: the slot that is next, id: who it is for}. Each finished piece leads to the next one,
+   and with the sixth the window offers to put them all on */
+function rlSetNext(p){const st=rlSt(p),m=st.make;if(!m||!m.id)return;const has=rlSetHas(p,m.id,m.r),s=RL_BATTLE.find(s=>!has[s]);if(s==null){delete st.make;return}m.s=s;p.pin={reg:m.r,s}}
+const _rlCraftDoneT=rlCraftDone;rlCraftDone=function(p,ok){const m=rlSt(p).make,g=_rlCraftDoneT(p,ok);if(g&&m&&m.id&&RL_SETS[g.set].reg===m.r){const set={id:m.id,r:m.r,g:g.i};rlSetNext(p);rlUI().made=set}return g};
+const _rlWhoHTMLT=rlWhoHTML;rlWhoHTML=function(p){const h=_rlWhoHTMLT(p),R=rlUI(),m=R.made;if(!h||!m||!R.modal.fresh||R.modal.g!==m.g||!p.heroes[m.id])return h;
+  const has=rlSetHas(p,m.id,m.r),n=Object.keys(has).length,on=RL_BATTLE.every(s=>has[s]&&p.heroes[m.id].g.includes(has[s].i)),who=rlTipName(p,m.id);if(on)return h;
+  return h.replace('<p class="rl-wq">',`<div class="rl-setgo"><b>${n<6?`${n} of 6 for ${who}. Keep the pieces until you have all 6.`:`${who}’s set is complete!`}</b>${n<6?'':`<button class="btn pri" data-a="rlSetOn">Put it on ${who}</button>`}</div><p class="rl-wq">`)};
+Object.assign(REALM_ACTIONS,{rlSetOn(){const p=P_(),m=rlUI().made;if(!m||!p.heroes[m.id])return;rlSetOn(p,m.id,m.r);rlQ(p,'equip',{});rlSave(ui.sId);render()},
+  rlSetGo(t){const p=P_(),st=rlSt(p);st.make={r:t.r,id:t.id};rlSetNext(p);delete st.want;delete st.follow;delete st.seek;rlSave(ui.sId);REALM_ACTIONS.rlbQuit();rlUI().node=null;render()}});
 // worked out once, when the fight is over: b.tips are the tips with a way to go, b.piece the piece to craft
-function rlLossTips(p,b){if(b.tips)return;b.piece=rlLossPiece(p,b);b.tips=rlTipList(p,b);const why=[RL_TIPHOW[b.ctx.how],b.auto&&!rlFullAuto()&&RL_TIPAUTO].filter(Boolean),max=RL_TIPS-why.length;
+function rlLossTips(p,b){if(b.tips)return;b.piece=rlLossPiece(p,b);b.tips=rlTipList(p,b);if(!b.tips.some(t=>t.k!=='summon')){const W=rlWayOut(p,b);if(W.length){b.tips=[...W,...b.tips];b.piece=null}}
+  const why=[RL_TIPHOW[b.ctx.how],b.auto&&!rlFullAuto()&&RL_TIPAUTO].filter(Boolean),max=RL_TIPS-why.length;
   if(b.tips.length){b.tips.length=Math.min(b.tips.length,max-(b.piece?1:0));if(b.piece){const q=b.piece,set=rlRegSet(q.r);b.tips.push({k:'craft',ic:rlTipIcon(rlGearIcon(q.s,set)),n:`Craft the ${esc(rlPieceName(set,q.s))}`,v:`<span class="good">+${rlNum(Math.round(q.v))}</span>`,act:'craft'})}}
   b.facts=rlTipFacts(p,b).slice(0,b.piece&&!b.tips.length?1:Math.max(why.length?0:1,max-b.tips.length));
   b.facts.unshift(...why.map(([i,n])=>({k:'how',ic:rlTipIcon(i),n,v:''})))}
@@ -57,10 +101,12 @@ function rlLossHTML(p,b){b.tips=b.tips||null;if(b.ctx.friend||b.co||b.pv){b.tips
   const help=box+(b.tips.length?'':rlLossCraft(p,b));
   return why?`<p class="muted">${why()}${help?'':' Upgrade gear, level up your champions, and try again.'}</p>${help}`:help}
 // a tapped tip: the fight closes, and the window where it can be done opens
-REALM_ACTIONS.rlTip=d=>{const R=rlUI(),b=R.b,t=b&&b.res&&b.tips.find(x=>x.k===d.v);if(!t)return;if(t.act==='craft')return REALM_ACTIONS.rlLossMake();
+REALM_ACTIONS.rlTip=d=>{const R=rlUI(),b=R.b,t=b&&b.res&&b.tips.find(x=>x.k===d.v);if(!t)return;if(t.act==='craft')return REALM_ACTIONS.rlLossMake();if(t.act==='set')return REALM_ACTIONS.rlSetGo(t);
   REALM_ACTIONS.rlbQuit();if(t.act==='summon')return rlMenuOpen('summon');rlMenuOpen('heroes');if(t.act==='team')return;R.hero=t.id;if(t.act==='gear'){R.modal={t:'gear',slot:t.at};R.gsel=t.g}render();
-  const at=document.querySelector({tome:'#rlm-body [data-a="rlTome"]',skt:'#rlm-body .panel:has(>.stack>.rl-skill)'}[t.k]||'#none');if(at)at.scrollIntoView({block:t.k==='skt'?'start':'nearest'})};   // the page opens where the tome is used
-(function(){const e=document.createElement('style');e.textContent=`.rl-tips{width:min(460px,100%);text-align:left;display:grid;gap:8px;animation:rlTipIn .4s cubic-bezier(.2,1.4,.4,1)}
+  const at=document.querySelector({tome:'#rlm-body [data-a="rlTome"]',train:'#rlm-body [data-a="rlTome"]',skt:'#rlm-body .panel:has(>.stack>.rl-skill)'}[t.k]||'#none');if(at)at.scrollIntoView({block:t.k==='skt'?'start':'nearest'})};   // the page opens where the tome is used
+(function(){const e=document.createElement('style');e.textContent=`.rl-setgo{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;margin:10px 0 0}
+.rl-lns b.num svg,.rl-lns b.num img{width:18px;height:18px;vertical-align:-4px}
+.rl-tips{width:min(460px,100%);text-align:left;display:grid;gap:8px;animation:rlTipIn .4s cubic-bezier(.2,1.4,.4,1)}
 .rl-tips h3{margin:0;text-align:center;color:#ffd23f}
 .rl-lns>*>i.rl-tipf,.rl-lns>*>i.rl-tipi{margin:0;width:34px;height:34px;display:grid;place-items:center;font-style:normal;font-size:20px}
 .rl-tipf .rl-pframe{width:34px;height:34px;display:block}.rl-tipi svg,.rl-tipi img{width:32px;height:32px;object-fit:contain}
