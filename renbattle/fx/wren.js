@@ -5,7 +5,7 @@ export const GLOW=0xe6ffc8;
 // one line per skill: its clip and the moments when something happens, in seconds of the clip. at: it needs a target, run: the way there (reach: how close, go: the last bit
 // during the blow, along path), out: from here on the way home is the champion's own
 export const SKILLS=[{clip:'shot',beats:[.42,.86,1.12],at:1},
-  {clip:'triple',beats:[.36,.84],at:1,gap:.18,each:1},
+  {clip:'triple',beats:[.36,.84],at:1,each:1},
   {clip:'rain',beats:[.44,.86,1.06],at:1},
   {clip:'down',beats:[.62,.74]}];
 const INK=[0x4f8f4a,0xf4ffdc,.95,.80,.38];

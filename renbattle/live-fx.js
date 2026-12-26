@@ -72,6 +72,8 @@ export function cast(F,k,foes,team,given,free){const M=mods[free?free[0]:F.ch];i
   // the middle of those he strikes: x how far away their row is, z halfway between the outermost two. One enemy left is his own middle
   const zs=FOES.map(q=>q.at(0).z);
   let ok,over,n=0;const hit=new Promise(r=>ok=r),end=new Promise(r=>over=r);
+  // S.each: the moment each single blow lands
+  const BLOWS=S.each?Array.from({length:(given&&given.hits||[]).length},()=>{let ok;const p=new Promise(r=>ok=r);return{p,ok}}):[];
   // where his own side stands, from one end to the other (also for a skill that is aimed at the enemies)
   const OWNZ=Object.values(BH_AZ).filter(q=>q&&q.side===A.side).map(q=>X(q.x,q.z)[1]);
   // who is struck, blow by blow (S.each)
@@ -85,7 +87,7 @@ export function cast(F,k,foes,team,given,free){const M=mods[free?free[0]:F.ch];i
     clock:()=>api.time(),   // how far his clip is, whichever it is
     on:c=>c===S.clip&&live(),time:()=>live()?api.time():99,
     // the blow lands: from the `land`th on, the battle goes on (numbers, flinching)
-    hitFoe(){if(++n>=(S.land||1))ok()},
+    hitFoe(){if(++n>=(S.land||1))ok();if(BLOWS[n-1])BLOWS[n-1].ok()},
     shake(p){if(p>=.1)rlbShake(true);else if(p>=.045)rlbShake(false)},
     // a sound of his way home (WAY in realm-battlesound.js), which lasts len seconds
     sound(kind,len){if(typeof rlSfxWay==='function')rlSfxWay(F.unit.id.slice(4),kind,len)},
@@ -123,7 +125,7 @@ export function cast(F,k,foes,team,given,free){const M=mods[free?free[0]:F.ch];i
       const p=[];for(let i=0;i<150;i++){const a=Math.random()*6.283,h=.12+Math.random()*1.1,R=17;p.push(Math.cos(a)*Math.cos(h)*R,Math.sin(h)*R*.8+.5,Math.sin(a)*Math.cos(h)*R)}
       const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(p,3));const o=new THREE.Points(q,new THREE.PointsMaterial({map:STAR,size:.34*M_,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0}));
       C.night=d;add(o,f=>{const k=sstep(f.t,0,.45)*(1-sstep(f.t,dur-.55,dur));d.style.opacity=.8*k;o.material.opacity=k;if(f.t<dur)return true;d.remove();return false})}};
-  const fx=M.make(E),C={F,g,items,over,last:M.last,lastM:M.lastM,skill:S,hit,end,run:S.run,own:!!(S.own||free&&free[3]),foes,way:null,started:0,fired:0,night:null,
+  const fx=M.make(E),C={F,g,items,over,last:M.last,lastM:M.lastM,skill:S,hit,end,blows:BLOWS,run:S.run,own:!!(S.own||free&&free[3]),foes,way:null,started:0,fired:0,night:null,
     leg(n,time){this.way={n,t:0,left:time}},home(){this.way=null;this.closed=1},
     // his own way is over
     free(fade=.2){this.closed=1;this.own=false;bhRest(F.unit.id.slice(4));if(!F.dead){F.move='';F.rate=1;api.play('idle',{fade})}ok();over()},

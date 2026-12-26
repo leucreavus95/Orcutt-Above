@@ -154,8 +154,9 @@ const fxLive=(k,old)=>async(u,e,st,after)=>{const F=RlFig3d,uid=u.uid,S=F.liveSk
   const L=F.live(uid,k,foes,team,given);if(!L)return old(u,e,st,after);
   // S.gap: seconds from one blow to the next, so the numbers come up as each one lands
   if(S.gap)after.filter(x=>x.k==='hit'&&foes.includes(x.u)&&!x.dot).slice(0,-1).forEach(x=>x.gap=S.gap*1000);
-  // S.each: what else the blows bring does not hold up the next one
-  if(S.each)after.slice(0,after.findLastIndex(x=>x.k==='hit'&&!x.dot)).forEach(x=>{if(x.k==='fx')x.now=1});
+  // S.each: every number waits until its own blow lands, and what else the blows bring does not hold up the next one
+  if(S.each){const H=after.filter(x=>x.k==='hit'&&foes.includes(x.u)&&!x.dot);H.forEach((x,i)=>{if(i&&L.blows[i])x.till=L.blows[i].p;if(i<H.length-1)x.now=1});
+    after.slice(0,after.indexOf(H[H.length-1])).forEach(x=>{if(x.k==='fx'||x.k==='strip'||x.k==='resist')x.now=1})}
   rlArenaBack[uid]=L.end;await Promise.race([L.hit,rlbDelay(4000)]);return true};
 const fxLives=l=>l.map((f,k)=>fxLive(k,f));
 
