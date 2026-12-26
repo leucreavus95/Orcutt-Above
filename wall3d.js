@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Wall Dash. What sticks out where and what counts is decided in wall-rules.js; this draws it.
    Two buildings stand side by side: x goes across the gap, y is the height, the fronts of the buildings look at you. Everything is made in code. */
-import {kit,failed,THREE,K,PI,TAU,V,clamp,mix,ease,J,near,noise,LOOK,HOST,part,ball,cube,rod,ring,box,orb,bar,slab,flat,star,shift,solid,shiny,soft,mesh,texture,repeat,FONT} from './arcade-kit.js?v=202612260954';
-import {newGame,HALF,AIR,PLACES,POWERS,PLACE} from './wall-rules.js?v=202612260954';
+import {kit,failed,THREE,K,PI,TAU,V,clamp,mix,ease,J,near,noise,LOOK,HOST,part,ball,cube,rod,ring,box,orb,bar,slab,flat,star,shift,solid,shiny,soft,mesh,texture,repeat,FONT} from './arcade-kit.js?v=202612260957';
+import {newGame,HALF,AIR,PLACES,POWERS,PLACE} from './wall-rules.js?v=202612260957';
 const SEG=8,WIDE=11,DEEP=5.6,FACE=1.5,col=c=>new THREE.Color(c);
 
 /* ---------- pictures for the bar on top ---------- */

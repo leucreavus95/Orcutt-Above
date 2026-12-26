@@ -1,7 +1,7 @@
 /* The look and the controls of Cube Club. What slides, melts and counts is in cubes-rules.js; puzzle-kit.js has what all small puzzle games share.
    One place on the board is 2 wide, the board lies around 0,0 on the floor, z comes toward the player. The bigger the number, the taller the cube. */
-import {THREE,P,V,clamp,mix,ease,TAU,part,join,ball,cube,rod,slab,flatSlab,canvas,texture,solid,starGeo,tone,hiss,notes,step5,FONT,PAPER,paintWood,makeKit} from './puzzle-kit.js?v=202612260954';
-import {newGame,N,DIR} from './cubes-rules.js?v=202612260954';
+import {THREE,P,V,clamp,mix,ease,TAU,part,join,ball,cube,rod,slab,flatSlab,canvas,texture,solid,starGeo,tone,hiss,notes,step5,FONT,PAPER,paintWood,makeKit} from './puzzle-kit.js?v=202612260957';
+import {newGame,N,DIR} from './cubes-rules.js?v=202612260957';
 const O='stroke="#1b2440" stroke-width="3"',box=(x,y,s,c,n='')=>`<rect x="${x}" y="${y}" width="${s}" height="${s}" rx="${s*.2}" fill="${c}" ${O}/><text x="${x+s/2}" y="${y+s*.76}" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="${s*.72}" fill="#1b2440">${n}</text>`,POW={
   time:{n:'Late bell',d:'45 more seconds, right now',i:`<circle cx="24" cy="26" r="16" fill="#ffd45a" ${O}/><path d="M24 17v9l6 5" ${O}/><path d="M19 5h10" stroke="#e5453a" stroke-width="5"/>`},
   undo:{n:'Take it back',d:'Five times you can take back your last slide',i:`<path d="M15 6 6 16l9 10" stroke="#2f8bff" stroke-width="6"/><path d="M8 16h20a12 12 0 0 1 0 24H14" stroke="#2f8bff" stroke-width="6"/>`},

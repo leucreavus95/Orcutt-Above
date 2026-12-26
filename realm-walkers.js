@@ -10,7 +10,7 @@
    and a timetable (at) says where they are at any time. Someone who was held up walks a
    little faster until they are back on it.
    ================================================================ */
-import {dice,around,pass,turnTo,beside as next} from './realm-same.js?v=202612260954';
+import {dice,around,pass,turnTo,beside as next} from './realm-same.js?v=202612260957';
 const CELL=.6,HALF=52,SPEED=1.1,ROOM=.5,NEAR=78,FEW=2,MANY=4;   // metres; FEW: how many on a slow device
 const OUT=5,ASIDE=1.3;   // how far out from a door, and how far beside its middle, nobody stays
 const PATH=1.35,ROAD=1.3,ROADS_TO=34,YARD=7.4,DOOR=2.3,APART=1.6;   // half a walkway, half a road, how far along the roads, the square, how far from a door and from other people
