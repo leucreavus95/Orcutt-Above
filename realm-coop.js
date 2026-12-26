@@ -389,7 +389,8 @@ const rlCoRing=()=>{if(typeof rlSfx==='function')rlSfx('toll')};
 async function rlCoSea(c,m){const on=()=>rlCoOn()===c,X=c.boss,D=X.deep,fresh=m.was&&m.was!==m.ph;
   if(m.ph==='open'&&fresh)return rlCoCalled(c,m.n);
   const silent=c.root.alive&&!c.out;
-  if(m.ph==='under'&&fresh){D.open=0;await rlCoBoss(c,{i:1});if(!on())return;X.fx=[];c.last=false;c.ph='under';c.sh=m.n;rlCoBells(c);for(const r of c.roots){const q=r.alive&&fxSpot(r.uid);if(q)kaiSplash(q,1.3,q.m*1.2,9)}
+  // no stun stops the dive: for the referee he is under water now, on every screen
+  if(m.ph==='under'&&fresh){D.open=0;X.fx=[];await rlCoBoss(c,{i:1});if(!on())return;X.fx=[];c.last=false;c.ph='under';c.sh=m.n;rlCoBells(c);for(const r of c.roots){const q=r.alive&&fxSpot(r.uid);if(q)kaiSplash(q,1.3,q.m*1.2,9)}
     return rlCoSay('He dives!','Ring your bell to call him up',2000)}
   if(m.fall){await rlCoSay('He comes up by himself!',silent?'Your bell was silent: the full tide hits your team':c.out?'':'Your bell warned your team: half the damage',2000);if(!on())return;
     D.under=0;D.up=1;await rlCoBoss(c,{i:2,power:silent?1:.5});if(!on())return;X.fx=[]}
