@@ -137,18 +137,18 @@ const coneM=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THR
 const patch=new THREE.Mesh(new THREE.CircleGeometry(1.9,48),new THREE.MeshBasicMaterial({color:'#fff0c0',transparent:true,opacity:.2,depthWrite:false,blending:THREE.AdditiveBlending}));scene.add(patch);
 
 /* ---------- the student's moves ---------- */
-let camX=null,camY=0,shake=0,kickB=0,xb=[],spin=0,cheer=0,pullK=1,endT=0,puffT=0;const C0=V(),C1=V(),spotAtV=V();
+let camX=null,camUp=0,edgeUp=0,camY=0,shake=0,kickB=0,xb=[],spin=0,cheer=0,pullK=1,endT=0,puffT=0;const C0=V(),C1=V(),spotAtV=V();
 const sitting=(q,t)=>{const b=Math.sin(t*2.4)*.03;return pose(q,{chest:[2,0,0],head:[-6,Math.sin(t*1.1)*12,0],armL:{u:[.62,.35+b,.35],f:[.5,.1,.3]},armR:{u:[-.62,.35+b,.35],f:[-.5,.1,.3]}})};
 const soar=(q,t)=>{const b=Math.sin(t*16)*.02;return pose(q,{hip:[0,-.01,0],hips:[-6,0,0],chest:[-10,0,0],head:[-24,0,0],armL:{u:[.4,.92,.18],f:[.12+b,1,.1]},armR:{u:[-.75,-.35,.1],f:[-.35,-.75,.25]},legL:{at:[.08,.05,-.05],pitch:55},legR:{at:[-.08,.1,-.09],knee:[-.1,0,1],pitch:60}})};
 const flop=(q,t)=>pose(q,{hip:[0,-.03,0],hips:[-20,0,0],chest:[-4,0,Math.sin(t*3)*3],head:[14,0,0],armL:{u:[.95,.15,.1],f:[.9,.3,.1]},armR:{u:[-.95,.15,.1],f:[-.9,.3,.1]},legL:{at:[.2,.1,.12],knee:[.4,0,1],pitch:10},legR:{at:[-.2,.1,.16],knee:[-.4,0,1],pitch:10}});
-function fresh(G){camX=null;shake=kickB=spin=cheer=endT=0;xb=ACTS.map((_,k)=>k?G.cannons[k*PER].x-2.6:-14);xb.push(G.cannons[LAST].x+16);if(me){me.move='';me.at.rotation.order='ZYX';me.rz=0;me.yaw=0}pullK=title?.62:1}
+function fresh(G){camX=null;camUp=edgeUp=0;shake=kickB=spin=cheer=endT=0;xb=ACTS.map((_,k)=>k?G.cannons[k*PER].x-2.6:-14);xb.push(G.cannons[LAST].x+16);if(me){me.move='';me.at.rotation.order='ZYX';me.rz=0;me.yaw=0}pullK=title?.62:1}
 
 /* ---------- one moment ---------- */
 function draw(G,dt,t){const asp=camera.aspect,wide=asp>1,H=Math.max(8.9,9.2/asp),W=H*asp,d=H/2/Math.tan(16*PI/180),cs=G.cannons,c=cs[G.n],nx=cs[Math.min(LAST,G.n+1)],mode=title?'title':G.won?'won':G.mode,p=me,over=G.phase==='over'&&!title;if(over)endT+=dt;
-  const mid=(c.x+nx.x)/2+(mode==='fly'?clamp((G.x-c.x)/(nx.x-c.x||1))*(nx.x-c.x)*.55:0),wx=title?2.2:over&&G.won?c.x:mid+(mode==='fly'||mode==='net'&&G.T<.7?Math.max(0,G.x-nx.x)*1.05-Math.max(0,c.x-1-G.x)*1.05:0),wy=wide?3.45:3.3;if(camX===null)camX=wx;camX+=(wx-camX)*(1-Math.exp(-dt*(mode==='fly'||mode==='net'?6.5:4.2)));shake=Math.max(0,shake-dt*3);const s=CALM?0:shake*.15;camera.position.set(camX+J(s)+Math.sin(t*.25)*.2,wy+J(s)+.5,d);camera.lookAt(camX,wy,-.5);
+  const mid=(c.x+nx.x)/2+(mode==='fly'?clamp((G.x-c.x)/(nx.x-c.x||1))*(nx.x-c.x)*.55:0),wx=title?2.2:over&&G.won?c.x:mid+(mode==='fly'||mode==='net'&&G.T<.7?Math.max(0,G.x-nx.x)*1.05-Math.max(0,c.x-1-G.x)*1.05:0),high=mode==='fly'?Math.max(0,G.y-5.7):0;camUp+=(high-camUp)*(1-Math.exp(-dt*(high?12:4)));/* a high flight takes the picture along, and the curtain's edge goes up out of the way */const lift=mode==='fly'?Math.max(0,G.y-(wide?3.9:5.4)):0;edgeUp+=(lift-edgeUp)*(1-Math.exp(-dt*(lift?14:4)));const wy=(wide?3.45:3.3)+camUp;if(camX===null)camX=wx;camX+=(wx-camX)*(1-Math.exp(-dt*(mode==='fly'||mode==='net'?6.5:4.2)));shake=Math.max(0,shake-dt*3);const s=CALM?0:shake*.15;camera.position.set(camX+J(s)+Math.sin(t*.25)*.2,wy+J(s)+.5,d);camera.lookAt(camX,wy,-.5);
   const x0=camX-W/2-2,x1=camX+W/2+2;
   for(let i=Math.floor((x0-2)/8);i*8<x1+8;i++){floorM.put(i*8+4,0,0);apron.put(i*8+4,0,0);lampF.put(i*8+4,0,0);for(let j=0;j<4;j++)footGlow.put(i*8+1+j*2,.18,1.95,0,0,0,1.5+Math.sin(t*3+j+i)*.06)}
-  for(let i=Math.floor((x0-2)/4);i*4<x1+4;i++){tops.put(i*4+2,wide?8.05:9.6,1.5);if(!wide)highs.put(i*4+2,23.4,1.4)}
+  for(let i=Math.floor((x0-2)/4);i*4<x1+4;i++){tops.put(i*4+2,(wide?8.05:9.6)+edgeUp,1.5);if(!wide)highs.put(i*4+2,23.4+edgeUp,1.4)}
   // the audience: rows of heads that bob, higher after a good shot
   cheer=Math.max(0,cheer-dt*.7);for(let r=0;r<(wide?2:4);r++){const z=4.2+r*1.05,y=wide?-.98-r*.5:-2.2-r*1.5,e=1.35;for(let i=Math.floor(x0/e)-1;i*e<x1+1;i++){const k=noise(i*7+r*31),X=i*e+(r%2)*.65,b=Math.abs(Math.sin(t*(5+k*3)+k*9))*cheer*.32+Math.sin(t*1.3+k*20)*.02,h=HC[Math.floor(k*5)];heads.put(X,y+b,z,0,0,Math.sin(t*.9+k*30)*.05,1,1,1,h);if(k>.45){const u=k>.75;if(u){puff.put(X-.36,y+b+.42,z,0,0,0,.2,.2,.2,h);puff.put(X+.36,y+b+.42,z,0,0,0,.2,.2,.2,h)}else puff.put(X,y+b+.5,z,0,0,0,.24,.2,.24,h)}seatM.put(X,y-1.25,z+.42)}}
   // the sets
