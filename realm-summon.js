@@ -71,6 +71,25 @@ async function rlBankTake(s){
   catch(e){n=0;if(e.mk==='stale')await rlMkStale(sid);else if(!e.mk)console.warn('Stones from class points',e)}
   RLBANK.on=false;again();   // the student's record arrives a moment later without the points that were taken
   if(n&&ui.sId===sid&&ui.sTab==='realm'){said(n);if(!rlUI().b)render()}}
+/* What the teacher sent: champions (heroGift, 'id@stage@number') and thank-you letters for bug reports (bugMail, realm-bug.js). It leaves the student's
+   record and comes into the save in the same step, so nothing is lost when the page closes in between. The teacher's page may send a gift once
+   more, because it still had it in its list: the save remembers the last numbers (p.gifts), and each one counts once */
+const RLGIFT={on:false,t:0},rlGiftNo=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+function rlGiftOpen(p,d){const L=x=>Array.isArray(x)?x:[],had=p.gifts||[],names=[];
+  for(const g of L(d.heroGift)){const no=String(g).split('@')[2];if(no&&had.includes(no))continue;if(no)had.push(no);const n=rlGiftHero(p,g);if(n)names.push(n)}
+  if(had.length)p.gifts=had.slice(-40);
+  return{names,mail:rlBugMail(p,L(d.bugMail))}}
+async function rlGiftTake(s){
+  const sid=s.id,any=d=>!!d&&['heroGift','bugMail'].some(k=>Array.isArray(d[k])&&d[k].length),again=()=>{clearTimeout(RLGIFT.t);RLGIFT.t=setTimeout(()=>{const x=S(sid);if(x&&ui.sId===sid&&ui.sTab==='realm'&&RLS.cache[sid])rlGiftTake(x)},3000)};
+  if(!any(s)||RLGIFT.on)return;
+  const said=o=>{const t=[o.names.length&&`Your teacher gave you ${o.names.join(', ')}!`,o.mail&&'You have mail: a thank-you for your bug report'].filter(Boolean).join(' ');if(t)rlUI().flash=t;return!!t};
+  if(!rlMkLive()){said(rlGiftOpen(RLS.cache[sid],s));s.heroGift=[];s.bugMail=[];save();rlSave(sid);return}
+  if(rlMkCut())return again();
+  RLGIFT.on=true;let out=null;const k='students/'+sid;
+  try{await rlSafe(sid,[k],(p,docs)=>{const d=docs[k];if(!any(d))throw rlMkErr('gone');out=rlGiftOpen(p,d);return{[k]:{heroGift:[],bugMail:[]}}})}
+  catch(e){out=null;if(e.mk==='stale')await rlMkStale(sid);else if(!e.mk)console.warn('Gifts',e)}
+  RLGIFT.on=false;again();   // as in rlBankTake: the record arrives a moment later without what was taken
+  if(out&&ui.sId===sid&&ui.sTab==='realm'&&said(out)&&!rlUI().b)render()}
 let rlSumK=0;
 Object.assign(REALM_ACTIONS,{
   // which stone the next summon uses

@@ -138,10 +138,11 @@ function rlCoGot(m){const L=RLCO.lob;
   if(m.s==='go'){RLCO.lob=null;rlCoDraw();if(rlUI().b)return rlLvSay({k:'co',s:'out'});RLCO.b=m.b||'g8';return rlCoStart(m.P,m.nr)}
   const c=rlCoOn();if(!c)return;
   if(m.nr){if(m.nr<=c.nr)return;c.nr=m.nr}   // after a broken line the referee tells again what this page missed
-  if(m.s==='none')return rlCoEnd(c,{end:'lost'});
+  if(m.s==='none')return rlCoEnd(c,c.fin||{end:'lost'});
   const g=c.pals.find(q=>q.id===m.id);
   if(m.s==='gap'){if(g){const b=rlUI().b;g.away=!!m.on;g.back=performance.now()+CO.place*1000;if(!b.math&&b.phase!=='pick'&&!b.res)rlbPanel()}return}
-  if(m.s==='hit'){c.heard=m.r;if(m.end)c.fin=m;const q=rlUI().b.math;if(q&&!q.done)rlbAnswer(null)}   // the round is over: a question that is still open came too late
+  if(m.end&&!c.fin){c.fin=m;rlCoPay(c,m)}   // paid now. The boss still falls on the screen, and the page may be closed before he is down
+  if(m.s==='hit'){c.heard=m.r;const q=rlUI().b.math;if(q&&!q.done)rlbAnswer(null)}   // the round is over: a question that is still open came too late
   if(m.s==='did'){c.did.add(m.id);if(g)g.no=m.no;rlCoMark();return rlCoNote()}
   if(m.s==='who'){if(g){rlCoClock(g);g.lost=m.w||0;rlCoMark()}c.who[m.id]=m.u;return rlCoSwap(m.id,m.u)}
   if(m.s==='q'){if(g){rlCoClock(g,true);if(m.b!=null){g.bk=m.b;rlCoMark()}}if(m.i!=null){c.call=c.call||{id:m.id,i:m.i};if(m.id===c.me)c.bad=!!m.g;const b=rlUI().b;if(b.phase==='pick'||b.math&&m.g&&m.id===c.me)rlbPanel()}return}
@@ -195,7 +196,7 @@ function rlCoStart(P,nr){const s=S(ui.sId),p=P_(),me=RLLV.me,R=rlUI();if(!s||!p|
 const rlCoTell=(c,o)=>{o={k:'co',...o};c.said=c.said.filter(q=>q.r==null||q.r>=o.r-1);c.said.push(o);rlLvSay(o)};
 function rlCoLine(c){if(RLLV.me){if(c.line===RLLV.me)return;c.line=RLLV.me;c.gap=0;rlLvSay({k:'co',s:'back',id:c.me,nr:c.nr});for(const o of c.said)rlLvSay(o);rlCoNoLine(c);return rlCoLinePanel()}
   if(!c.gap){c.gap=performance.now();c.line='';rlCoNoLine(c);rlCoLinePanel()}
-  if(!RLLV.key||RLLV.taken||performance.now()-c.gap>CO.back*1000)rlCoEnd(c,{end:'lost'})}
+  if(!RLLV.key||RLLV.taken||performance.now()-c.gap>CO.back*1000)rlCoEnd(c,c.fin||{end:'lost'})}
 // says that the line is gone, for as long as it is, also over a question
 const rlCoLinePanel=()=>{const b=rlUI().b;if(b&&!b.math&&b.phase!=='pick'&&!b.res)rlbPanel()};   // the line broke or is back: the panel says other things
 function rlCoNoLine(c){let e=document.getElementById('co-line');if(!c.gap||c.done)return e?.remove();if(!e){e=document.createElement('p');e.id='co-line';e.setAttribute('role','status');e.textContent='No connection. Trying to get you back in…';document.body.append(e)}}
@@ -313,7 +314,8 @@ async function rlCoBoss(c,will){const b=rlUI().b,B=c.B,X=c.boss,pals=c.pals.filt
   if(rlCoOn()===c)rlCoAim(c)}
 
 /* ---------- the end ---------- */
-function rlCoEnd(c,m){const b=rlUI().b,p=P_(),s=S(ui.sId);if(c.done||!b)return;c.done=true;rlCoNoLine(c);const won=m.end==='win',mine=m.P&&m.P.find(q=>q[0]===c.me),[ok,tot,out]=mine?[mine[1],mine[2],mine[3]]:[c.ok,c.tot,1],W=rlCoWeek(p);
+// what the end brings the student's save p: {items, why, ok, tot}
+function rlCoPrize(p,c,m){const won=m.end==='win',mine=m.P&&m.P.find(q=>q[0]===c.me),[ok,tot,out]=mine?[mine[1],mine[2],mine[3]]:[c.ok,c.tot,1],W=rlCoWeek(p);
   // the chest: from one's own answers. The big one once a week, and three small ones at most
   let items=[],why='';if(m.end==='lost')why='The connection to the class was lost, so the fight ended. It cost you nothing.';
   else if(!won)why=c.K.N+' was too strong this time. It cost you nothing, so you can try again right away.';
@@ -321,13 +323,22 @@ function rlCoEnd(c,m){const b=rlUI().b,p=P_(),s=S(ui.sId);if(c.done||!b)return;c
   else if(ok*2>=tot&&!W[rlCoBig()]){W[rlCoBig()]=1;why='This week’s big chest, for your own right answers.';items=rlReward(p,{stones:1,gold:4000,tomes:2,sk4:1,core:[RLCO.b[0],2],find:[RLCO.b[0],12*Math.random()|0]})}
   else if(W.small<3){W.small++;why=W[rlCoBig()]?'You already opened this week’s big chest, so this is a small one.':'A small chest. Answer at least half of your questions right to win the big one this week.';items=rlReward(p,{gold:800})}
   else why='You have opened all of this week’s chests. Thank you for helping.';
-  if(typeof rlSfxEnd==='function')rlSfxEnd(won);if(won&&!out){rlQ(p,'winAny',{})}
-  b.math=null;b.phase='go';b.actor=null;b.res={won,items,xp:{},ups:{},co:{P:m.P||[],why,ok,tot}};rlSave(s.id);rlbSync();rlCoMark();rlbPanel();const q=document.querySelector('.rlb-top [data-a="rlbQuit"]');if(q)q.textContent='Leave'}
+  if(won&&!out)rlQ(p,'winAny',{});
+  return{items,why,ok,tot}}
+// once for each fight, as soon as the referee has said how it ended
+function rlCoPay(c,m){if(!c.paid){c.won=rlOnce(p=>rlCoPrize(p,c,m));if(m.end==='win')c.paid=rlEarn(ui.sId,c.won);else{c.won.run(P_());c.paid=Promise.resolve()}}return c.paid}
+async function rlCoEnd(c,m){if(c.done||!rlUI().b)return;c.done=true;rlCoNoLine(c);
+  // stored before it is shown. On a bad line it is shown after a while anyway: it is stored as soon as the line is back
+  await Promise.race([rlCoPay(c,m),wait(5000)]);const b=rlUI().b;if(!b||b.co!==c)return;
+  const won=m.end==='win',{items,why,ok,tot}=c.won.out||{items:[],why:won?'Your connection is slow. Your reward comes as soon as it is back.':'',ok:c.ok,tot:c.tot};
+  if(typeof rlSfxEnd==='function')rlSfxEnd(won);
+  b.math=null;b.phase='go';b.actor=null;b.res={won,items,xp:{},ups:{},co:{P:m.P||[],why,ok,tot}};rlbSync();rlCoMark();rlbPanel();const q=document.querySelector('.rlb-top [data-a="rlbQuit"]');if(q)q.textContent='Leave'}
 const _rlbResultCo=rlbResult;rlbResult=function(b){if(!b.co)return _rlbResultCo(b);const r=b.res,T=r.co.P.slice().sort((a,z)=>(z[0]===b.co.me)-(a[0]===b.co.me));
   let h=_rlbResultCo({...b,ctx:{...b.ctx,node:null,friend:null},res:r.won?r:{...r,arenaD:null}});
   const box=document.createElement('div');box.innerHTML=h;const o=box.querySelector('.rlb-res'),head=o.querySelector('h2');if(!r.won)o.querySelector('h2+p')?.remove();if(r.won&&!r.items.length)o.querySelector('.rl-ritems')?.remove();
   head.textContent=r.won?b.co.K.N+' is defeated':'Not this time';head.insertAdjacentHTML('afterend',`${T.length?`<ul class="co-score">${T.map(q=>`<li><b>${q[0]===b.co.me?'You':esc(q[4]||rlCoName(q[0]))}</b><span>${q[1]} of ${q[2]} right${q[3]?', out':''}</span></li>`).join('')}</ul>`:''}<p>${esc(r.co.why)}</p>`);return box.innerHTML};
-const _rlbQuitCo=REALM_ACTIONS.rlbQuit;REALM_ACTIONS.rlbQuit=function(...a){const c=rlCoOn();if(!c||rlUI().b.res)return _rlbQuitCo(...a);confirmBox('Leave the fight?',(c.K.tale?'The':'Your '+c.K.part+' goes quiet and the')+' others go on without you. You get no chest from this fight.','Leave',()=>{if(rlCoOn()!==c)return;rlLvSay({k:'co',s:'out'});rlUI().b=null;render()})};
+const _rlbQuitCo=REALM_ACTIONS.rlbQuit;REALM_ACTIONS.rlbQuit=function(...a){const c=rlCoOn();if(!c||rlUI().b.res)return _rlbQuitCo(...a);if(c.fin)return void rlCoEnd(c,c.fin);   // it is over already: straight to the result
+  confirmBox('Leave the fight?',(c.K.tale?'The':'Your '+c.K.part+' goes quiet and the')+' others go on without you. You get no chest from this fight.','Leave',()=>{if(rlCoOn()!==c)return;if(c.fin)return void rlCoEnd(c,c.fin);rlLvSay({k:'co',s:'out'});rlUI().b=null;render()})};
 REALM_ACTIONS.rlCoOpen=d=>rlCoOpen(null,d&&d.v);
 
 /* ---------- how it looks ---------- */
