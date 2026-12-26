@@ -115,7 +115,7 @@ const rlMatFrom=k=>{if(RL_ANY[k])return RL_ANY[k].from;const M=RL_MAT[k];if(M.t=
 
 /* ---------- the piece in 3D on the crafting screen ---------- */
 // <rl-piece o="...">: shows its flat picture until the 3D one is ready, and keeps it where there is no 3D
-customElements.define('rl-piece',class extends HTMLElement{connectedCallback(){import('./realm-bench3d.js?v=202612261936').then(m=>this.isConnected&&m.showPiece(this,JSON.parse(this.getAttribute('o')))).catch(()=>{})}});
+customElements.define('rl-piece',class extends HTMLElement{connectedCallback(){import('./realm-bench3d.js?v=202612262039').then(m=>this.isConnected&&m.showPiece(this,JSON.parse(this.getAttribute('o')))).catch(()=>{})}});
 
 /* ---------- the workbench ---------- */
 const rlSt1=(k,v)=>`${RL_STAT[k].n} +${v}${RL_STAT[k].p?'%':''}`;
@@ -132,9 +132,9 @@ function rlBench(){const p=P_(),R=rlUI(),n=rlStow(p),reg=rlRegOpen(p,p.pos[0])?p
 function rlForgeOpt(o){const M=t=>RL_MAT[rlRegMat(o.reg,t)].c;return{...o,wood:M('wood'),metal:o.reg==='e'&&o.s===6?RL_MAT.obsidian.c:M('ore'),sew:o.s>=9||o.s===1,c:RL_SETS[rlMakeSet(o)].c,fast:(P_().made||0)>0,mats:o.kind==='raise'?o.cost.map(x=>RL_MAT[x.k].c):rlRecipe(o.reg,o.s).map(x=>RL_MAT[x.k].c)}}
 // the masterwork question, unless the teacher has questions turned off
 function rlBenchQ(){if(!rlCfg().mathSkills)return null;const s=S(ui.sId);return genQuestion((C(s.classId)||{level:2}).level)}
-function rlAsk(){const q=rlBenchQ();if(q){rlUI().modal={t:'ask',q,pick:null};render()}else{rlMade(null);rlLift()}}
-// the answer is in: the piece is finished, and the student lifts it off the bench
-function rlMade(ok){const p=P_(),R=rlUI(),h=p.bench&&p.bench.hits,g=rlCraftDone(p,ok!==false);if(!g)return;R.fresh={g:g.i,ok,hits:h>=3};rlSave(ui.sId);return g}
+function rlAsk(){const q=rlBenchQ();if(q){rlUI().modal={t:'ask',q,pick:null};render()}else(function go(){rlMade(null,rlLift).then(ok=>{const wait=()=>{const p=P_();if(!p||!p.bench||ui.sTab!=='realm'||rlUI().b)return;if(rlMkCut())return void setTimeout(wait,1000);go()};if(!ok)setTimeout(wait,1000)})})()}
+// the answer is in (null: there was no question): the piece is finished, stored and only then shown, and the student lifts it off the bench
+function rlMade(ok,then){return rlStep(p=>{const h=p.bench&&p.bench.hits;if(ok!=null&&p.bench){p.math.tot++;if(ok){p.math.ok++;rlQ(p,'math',{})}}const g=rlCraftDone(p,ok!==false);return g&&{g:g.i,ok,hits:h>=3}},x=>{rlUI().fresh=x;then()})}
 function rlLift(){const R=rlUI(),p=P_(),g=R.fresh&&p.gear.find(x=>x.i===R.fresh.g),F=rlForge();if(!g)return;R.modal=null;
   if(F&&F.on)F.finish(RL_GRAR.indexOf(g.r));else R.modal={t:'who',g:g.i,fresh:true};render()}
 // back to the workbench with the new stones or Skill Tomes. R.stoned: the tab to open and what was made
@@ -261,18 +261,18 @@ Object.assign(REALM_ACTIONS,{
   rlBenchSlot(d){const M=rlUI().modal;M.s=+d.v;M.m=rlMains(M.s)[0];M.note=M.at='';render()},
   rlBenchMain(d){rlUI().modal.m=d.v;render()},
   rlPin(d){const p=P_(),s=parseInt(d.v.slice(1),10),set=d.v.slice(1).replace(/^\d+/,''),x={reg:d.v[0],s,...set&&{set}};p.pin=rlPinned(p,x)?null:x;rlSave(ui.sId);render()},
-  rlBenchGo(){const p=P_(),R=rlUI(),M=R.modal,o=rlForgeOpt({kind:'craft',reg:M.reg,s:M.s,set:M.set});if(!rlCraftStart(p,M.reg,M.s,M.m,M.set))return;rlSave(ui.sId);
-    const F=rlForge();if(F&&F.start(o)){R.modal=null;render()}else rlAsk()},
-  rlBenchAns(d){const p=P_(),M=rlUI().modal;if(M.t!=='ask'||M.pick!=null||!p.bench)return;M.pick=+d.v;const ok=M.q.choices[M.pick]===M.q.answer;p.math.tot++;if(ok){p.math.ok++;rlQ(p,'math',{})}
-    rlMade(ok);render();setTimeout(()=>{if(rlUI().modal===M)rlLift()},ok?800:1800)},
+  rlBenchGo(){const R=rlUI(),M=R.modal,o=rlForgeOpt({kind:'craft',reg:M.reg,s:M.s,set:M.set});return rlStep(p=>rlCraftStart(p,M.reg,M.s,M.m,M.set),()=>{
+    if(R.b)return;const F=rlForge();if(F&&F.start(o)){R.modal=null;render()}else rlAsk()})},
+  rlBenchAns(d){const p=P_(),M=rlUI().modal;if(M.t!=='ask'||M.pick!=null||!p.bench)return;const ok=M.q.choices[+d.v]===M.q.answer;
+    return rlMade(ok,()=>{M.pick=+d.v;render();setTimeout(()=>{if(rlUI().modal===M)rlLift()},ok?800:1800)})},
   rlRaiseSel(d){rlUI().modal.g=+d.v;render()},
-  rlRaiseGo(d){const p=P_(),R=rlUI(),g=p.gear.find(x=>x.i===+d.v);if(!g)return;const o=rlForgeOpt({kind:'raise',reg:RL_SETS[g.set].reg,s:g.s,cost:rlRaiseCost(g)||[]}),was=g.sub.map(q=>q[1]);if(!rlRaise(p,g))return;
-    const i=g.sub.findIndex((q,j)=>q[1]!==was[j]);R.fresh={g:g.i,up:i>=was.length?'new':'more',k:g.sub[i][0],v:g.sub[i][1]};rlSave(ui.sId);
-    const F=rlForge();if(F&&F.start({...o,to:RL_GRAR.indexOf(g.r)}))R.modal=null;else R.modal={t:'who',g:g.i,fresh:true};render()},
-  rlStoneGo(d){const p=P_(),R=rlUI(),n=+d.v;if(!rlStone(p,n))return;rlSave(ui.sId);const F=rlForge();R.stoned={tab:'stone',n:n===1?'a protection stone':n+' protection stones'};
-    if(F&&F.start({kind:'raise',stone:1,s:12,c:RL_MAT.pstone.c,mats:RL_STONE.need.map(x=>RL_MAT[x.k].c),fast:(p.made||0)>0,to:1})){R.modal=null;render()}else rlStoned()},
-  rlBindGo(d){const r=+d.v,n=+d.n,R=rlUI(),M=R.modal,go=()=>{R.modal=M;const p=P_();if(!rlBind(p,r,n))return render();rlSave(ui.sId);const F=rlForge();R.stoned={tab:'tome',n:rlTomes(r,n)};
-      if(F&&F.start({kind:'raise',stone:1,tome:r,sew:true,s:12,c:RL_BINDC[r],mats:[RL_BINDC[r-1]],say:RL_SKTN[r]+' Skill Tome!',fast:(p.made||0)>0,to:Math.max(0,r-2)})){R.modal=null;render()}else rlStoned()};
+  rlRaiseGo(d){const R=rlUI(),g=P_().gear.find(x=>x.i===+d.v);if(!g)return;const o=rlForgeOpt({kind:'raise',reg:RL_SETS[g.set].reg,s:g.s,cost:rlRaiseCost(g)||[]});return rlStep(p=>{const g=p.gear.find(x=>x.i===+d.v),was=g&&g.sub.map(q=>q[1]);if(!g||!rlRaise(p,g))return null;
+    const i=g.sub.findIndex((q,j)=>q[1]!==was[j]);return{to:RL_GRAR.indexOf(g.r),fresh:{g:g.i,up:i>=was.length?'new':'more',k:g.sub[i][0],v:g.sub[i][1]}}},x=>{R.fresh=x.fresh;if(R.b)return;
+    const F=rlForge();if(F&&F.start({...o,to:x.to}))R.modal=null;else R.modal={t:'who',g:x.fresh.g,fresh:true};render()})},
+  rlStoneGo(d){const R=rlUI(),n=+d.v;return rlStep(p=>rlStone(p,n),()=>{const p=P_(),F=rlForge();if(R.b)return;R.stoned={tab:'stone',n:n===1?'a protection stone':n+' protection stones'};
+    if(F&&F.start({kind:'raise',stone:1,s:12,c:RL_MAT.pstone.c,mats:RL_STONE.need.map(x=>RL_MAT[x.k].c),fast:(p.made||0)>0,to:1})){R.modal=null;render()}else rlStoned()})},
+  rlBindGo(d){const r=+d.v,n=+d.n,R=rlUI(),M=R.modal,go=()=>{R.modal=M;return rlStep(p=>rlBind(p,r,n),()=>{const p=P_(),F=rlForge();if(R.b)return;R.stoned={tab:'tome',n:rlTomes(r,n)};
+      if(F&&F.start({kind:'raise',stone:1,tome:r,sew:true,s:12,c:RL_BINDC[r],mats:[RL_BINDC[r-1]],say:RL_SKTN[r]+' Skill Tome!',fast:(p.made||0)>0,to:Math.max(0,r-2)})){R.modal=null;render()}else rlStoned()})};
     if(r<5)return go();confirmBox(`Craft ${rlTomes(r,n)}?`,`You give ${RL_BINDN*n} purple tomes and ${rlNum(RL_BINDGOLD[r]*n)} gold. Keep the purple ones that your epic champions still need.`,'Craft',go)},
   rlBenchMore(){rlUI().modal=null;rlBench()},
   rlWhoOpen(d){rlUI().modal={t:'who',g:+d.v};render()},
@@ -285,7 +285,7 @@ Object.assign(REALM_ACTIONS,{
     const go=()=>{const from=p.gold;for(const g of L)if(sell)p.gear=p.gear.filter(x=>x!==g);else rlSalvage(p,g);if(sell)p.gold+=v;M.old=[];M.bad=false;if(M.give&&M.give.k==='gear'&&L.includes(M.give.g))M.give=null;M.note=sell?`Sold for ${rlNum(v)} gold.`:`You got ${rlCostText(out)}.`;rlUI().modal=M;rlSave(ui.sId);render();rlReceipt(sell?{word:'Sold!',icon:rlGearTile(L[0]),name:L.length===1?rlGearName(L[0]):`${L.length} pieces of gear`,gold:v,from}:{word:'Done!',name:M.note})},good=L.filter(g=>!RL_SETS[g.set].find&&g.r!=='common'||g.lv>0).length;
     good?confirmBox(`${sell?'Sell':'Break down'} ${L.length} piece${L.length===1?'':'s'}?`,`${good} of them ${good===1?'is':'are'} upgraded, or good crafted or labyrinth gear. ${L.length===1?'It is':'They are'} gone for good.`,sell?'Sell':'Break down',go):go()},
   rlReroll(d){const p=P_(),M=rlUI().modal,g=p.gear.find(x=>x.i===+d.v),i=+d.i,q=g&&g.sub[i];if(!q||!rlCanReroll(p,g))return;
-    confirmBox(`Re-roll ${rlSt1(q[0],q[1])}?`,`It becomes a different, random bonus. This costs ${rlCostText(rlRerollCost(g))}.`,'Re-roll',()=>{rlUI().modal=M;if(rlReroll(p,g,i)){M.note=`New bonus: ${rlSt1(g.sub[i][0],g.sub[i][1])}`;rlSave(ui.sId)}render()})}
+    confirmBox(`Re-roll ${rlSt1(q[0],q[1])}?`,`It becomes a different, random bonus. This costs ${rlCostText(rlRerollCost(g))}.`,'Re-roll',()=>{rlUI().modal=M;render();rlStep(p=>{const g=p.gear.find(x=>x.i===+d.v);return g&&rlReroll(p,g,i)&&g.sub[i]},b=>{M.note=`New bonus: ${rlSt1(b[0],b[1])}`;render()})})}
 });
 
 /* ---------- gathering in the 3D world (realm-gather.js) ---------- */
