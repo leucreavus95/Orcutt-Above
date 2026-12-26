@@ -83,10 +83,10 @@ function supSlot(id){if(!PASS_SERVER)return'';if(RLUP.on)return supRow(id);
   return`<div id="sup-slot" data-s="${esc(id)}"></div>`}
 
 /* ---------- the roaming boss on the Play page (the rest is in realm-roamcard.js) ---------- */
-function rbCard(){if(!rbOpen())return'';const b='Boulderback',loot=RLUP.on?rbLoot():['Gold','Elder heartwood','Rare gear'].map(n=>'<i></i> '+n);
-  if(!RLUP.on&&!RLUP.bad)realmUp().then(()=>{const c=document.getElementById('rb-card');if(c){c.outerHTML=rbCard();rlMount()}},()=>{});
-  return`<div class="boss rb-card" id="rb-card"><img src="art/3d/m-golem-g.webp" alt="" draggable="false"><div class="stack" style="gap:8px"><div class="row" style="justify-content:space-between"><h3>${b}</h3><span class="num"><b data-r="hp">…</b><span data-r="top"></span> HP</span></div><div class="hp" role="progressbar" aria-label="${b}'s health" aria-valuemin="0" aria-valuemax="100"><i style="width:0"></i></div>
-   <p class="muted" data-r="say">&nbsp;</p><div class="row rb-loot">${loot.map(l=>`<span>${l}</span>`).join('')}</div>
+function rbCard(){if(!rbOpen())return'';
+  if(!RLUP.on&&!RLUP.bad)realmUp().then(()=>{const c=document.getElementById('rb-card');if(c){c.outerHTML=rbCard();rlMount();rbSync()}},()=>{});
+  return`<div class="boss rb-card none" id="rb-card"><img alt="" draggable="false"><div class="stack" style="gap:8px"><div class="row" style="justify-content:space-between"><h3 data-r="name">Roaming boss</h3><span class="num"><b data-r="hp">…</b><span data-r="top"></span> HP</span></div><div class="hp" role="progressbar" aria-label="Boss health" aria-valuemin="0" aria-valuemax="100"><i style="width:0"></i></div>
+   <p class="muted" data-r="say">&nbsp;</p><div class="row rb-loot"></div>
    <div><button class="btn pri" data-a="rbGo">Fight in the Realm</button></div></div></div>`}
 
 {const st=document.createElement('style');st.textContent=`
@@ -95,5 +95,5 @@ function rbCard(){if(!rbOpen())return'';const b='Boulderback',loot=RLUP.on?rbLoo
 .rl-maint p{margin:0;max-width:46ch}
 .rl-maint-ic{color:#b970ff;width:52px;height:52px;display:grid;place-items:center;border-radius:50%;background:rgba(185,112,255,.14);border:1px solid rgba(185,112,255,.4)}
 .rl-maint-ic svg{width:28px;height:28px}
-.rb-card img{display:block;width:100%;aspect-ratio:10/11;object-fit:contain}.rb-card.down img{filter:grayscale(1);opacity:.5}.rb-card.down{border-color:var(--line)}
+.rb-card img{display:block;width:100%;aspect-ratio:10/11;object-fit:contain}.rb-card.down img{filter:grayscale(1);opacity:.5}.rb-card.down,.rb-card.none{border-color:var(--line)}.rb-card.none{grid-template-columns:1fr}.rb-card.none :is(img,.num,.hp,.rb-loot,.btn){display:none}
 .rb-loot{gap:6px 16px}.rb-loot>span{display:inline-flex;align-items:center;gap:6px;font-weight:600}.rb-loot i{width:26px;height:26px}`;document.head.append(st)}

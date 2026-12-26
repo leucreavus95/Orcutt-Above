@@ -1,0 +1,3 @@
+// Plays Conga Line without a picture: node tools/conga/bot.mjs [games]
+import {play,SKILL} from '../../conga-rules.js';const n=+process.argv[2]||20;
+for(const s in SKILL){const l=Array.from({length:n},(_,i)=>play(SKILL[s],i+1)),m=f=>(l.reduce((a,g)=>a+f(g),0)/n).toFixed(1);console.log(s.padEnd(9),'won',l.filter(g=>g.won).length+'/'+n,'full time',l.filter(g=>g.left===0).length+'/'+n,'minutes',m(g=>g.t/60),'points',m(g=>g.score),'dancers',m(g=>g.got),'longest',m(g=>g.best),'at the end',m(g=>g.me.men.length),'rivals out',m(g=>g.busts),'cut',m(g=>g.events.filter(e=>e.k==='cut'&&!e.l.id).length),'rival length',m(g=>g.lines.slice(1).reduce((a,l)=>a+l.men.length,0)/(g.lines.length-1)))}

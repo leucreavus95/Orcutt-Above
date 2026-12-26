@@ -6,7 +6,7 @@ import {GLTFLoader} from '../three-gltf.js';
 import {shelf} from './shelf.js';
 import {clone as skelClone} from '../three-skel.js';
 import {decoder} from './brontos3d.js';
-import {foeSkin} from '../realm-foeskin.js';
+import {foeSkin,lampOwn} from '../realm-foeskin.js';
 import {CAPTAINS} from './captains3d.js';
 
 const BASE=new URL('..',import.meta.url).href;
@@ -38,6 +38,9 @@ export const FOES={
   inkling:{moves:{slash:{clip:'spit',beat:.72,end:1.45,after:1},bolt:{clip:'blot',beat:.5,end:2,after:1},ward:{clip:'blot',beat:.5,end:2,after:1},hit:{end:.82},down:{end:2.25}},body:'pHip',top:'pHead',hand:'pTip',open:'pR_Tip'},
   // the Blank reads the students' story in the group fight ('read'), with a page between his fists
   papergolem:{moves:{slash:{clip:'slam',beat:.62,end:1.55,after:1},bolt:{clip:'shuffle',beat:1.66,end:2.15,after:1},ward:{clip:'slam',beat:.62,end:1.55,after:1},hit:{end:.88},down:{end:2.35}},body:'pHip',top:'pHead',hand:'pR_Hand',open:'pL_Hand',sheet:[.36,.33,.42,.3],scroll:1,grip:['pTop','pR_Hand','pL_Hand']},
+  // the lantern people (realm-lampfolk.js). lamp: when the light in his head goes out as he falls (seconds)
+  lamplighter:{moves:{slash:{clip:'toss',beat:.98,end:1.98,after:1},bolt:{clip:'flare',beat:1.02,end:2.2,after:1},ward:{clip:'flare',beat:1.02,end:2.2,after:1},hit:{end:.94},down:{end:2.5}},body:'pTrunk',top:'Crown',hand:'R_Claw',open:'pHead',lamp:1.35},
+  lampkeeper:{moves:{slash:{clip:'bump',beat:.62,end:1.8,after:1},bolt:{clip:'hearth',beat:.95,end:2.15,after:1},ward:{clip:'hearth',beat:.95,end:2.15,after:1},hit:{end:.94},down:{end:2.6}},body:'pTrunk',top:'Crown',hand:'R_Claw',open:'pHead',lamp:1.4},
   // the wooden dummy of Boone's practice fight (realm-drill.js). Its ball knocks a stone at the target; while its big spin is coming it stands wound up (rest: 'wind')
   dummy:{moves:{slash:{clip:'swat',beat:.6,end:1.75,after:1},bolt:{clip:'swat',beat:.6,end:1.75,after:1},ward:{clip:'spin',beat:1.1,end:2.9,after:1},hit:{end:.95},down:{end:1.55}},body:'dBody',top:'dHead',hand:'dBall'},
   ...CAPTAINS};
@@ -94,8 +97,9 @@ export async function makeFoe(name,reg=''){
     // his pool of water, if he has one: as wide as this at once
     pool(w){if(water)water.wide(w)},
     weaponPos(v=new THREE.Vector3()){return hand.getWorldPosition(v)},
-    update(dt){if(ease)easeOn(dt);mx.update(dt);if(sheet)sheet.visible=curName==='idle'&&rest==='read'||curName==='hit'&&rest==='read';if(held&&sheet.visible)follow();if(water)water.step(dt,cur.getClip().name,cur.time);const m=M[curName];
+    update(dt){if(ease)easeOn(dt);mx.update(dt);if(sheet)sheet.visible=curName==='idle'&&rest==='read'||curName==='hit'&&rest==='read';if(held&&sheet.visible)follow();if(water)water.step(dt,cur.getClip().name,cur.time);if(light)light(lit+=dt,curName==='down'?1-Math.min(1,Math.max(0,(cur.time-D.lamp)/.7)):1);const m=M[curName];
       if(m&&onDone&&cur.time>=Math.min(m.end,cur.getClip().duration)-.02){const f=onDone;onDone=null;f()}}};
+  const light=D.lamp?lampOwn(o):null;let lit=0;
   if(D.water)water=(await import('./levi-water.js')).makePool(root);
   start('idle',0);mx.update(0);root.updateMatrixWorld(true);
   return api}

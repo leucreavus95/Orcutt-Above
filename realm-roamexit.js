@@ -4,6 +4,7 @@
      makeExit(A)  A: scene, heightAt, add, glow, puff, stones, tall, reg, camera (from realm-roam.js)
        ready(o)   the model o gets the paint that can come apart, long before it is needed
        step(o,k,x,z,low)  k: 0..1, how far he is gone. low: he lies on the ground
+       come(k,x,z,dt)     the other way round, when he appears: k: 0..1, how far he is there
    ================================================================ */
 import * as THREE from './three.module.min.js';
 const {sin,cos,random,min,max}=Math;
@@ -30,4 +31,5 @@ export function makeExit({scene,heightAt,add,glow,puff,stones,tall,reg}){
       else{const c=reg==='e'?random()<.5?'#ff9a3c':'#ff5a1c':reg==='l'?random()<.5?'#ffe27a':'#fff6d0':'#7a62f0',o=glow(c,.3+random()*.5),sp=random()*6;o.position.set(px,py,pz);add(o,1.5+random()*.7,(q,d)=>{o.position.y+=(1.4+2.4*q)*d;o.position.x+=sin(q*6+sp)*1.1*d;o.position.z+=cos(q*5+sp)*1.1*d;o.material.opacity=1-q});if(reg==='e'&&random()<.35)puff(px,py,pz,1.5,'#4a423e')}}}
   let last=0;
   function step(o,k,x,z,low,dt){U.base.value=heightAt(x,z);U.high.value=tall*(low?.62:1.05);U.gone.value=min(1,k);if(k>.45&&last<=.45)o.traverse(q=>{if(q.isMesh)q.castShadow=false});last=k;if(k<.94)bits(k,x,z,low,dt)}
-  return{ready,step,reset(){U.gone.value=0;last=0}}}
+  function come(k,x,z,dt){U.base.value=heightAt(x,z);U.high.value=tall*1.05;U.gone.value=max(0,1-k);if(k>.06)bits(1-k,x,z,false,dt)}
+  return{ready,step,come,reset(){U.gone.value=0;last=0}}}

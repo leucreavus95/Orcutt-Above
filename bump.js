@@ -15,7 +15,7 @@ const out = html.replace(/<script src="(?!https?:)([^"?]+\.js)(\?v=\d+)?"/g, (m,
   return `<script src="${src}?v=${stamp}"`;
 })
   // the Realm's files wait until somebody opens it (realm-load.js), also one that was just added as a plain script
-  .replace(/(<script src="realm-(?!load\.|passes\.)[^"]+")>/g, '$1 type="text/realm">');
+  .replace(/(<script src="realm-(?!load\.|call\.|passes\.)[^"]+")>/g, '$1 type="text/realm">');
 
 if (out !== html) fs.writeFileSync(file, out);
 
@@ -135,7 +135,7 @@ for (const name of ['student3d.js', 'student-face.js']) {
   const file2 = path.join(__dirname, name);
   fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(/(from '\.\/student-[a-z]+\.js)(\?v=\d+)?'/g, `$1?v=${stamp}'`));
 }
-for (const name of ['realm3d.html', 'realm-gather.js', 'realm-forge.js', 'realm-cook.js', 'realm-camps.js', 'realm-maze.js', 'realm-mazenight.js', 'realm-mazefrost.js', 'realm-mazewing.js', 'realm-cold.js', 'realm-village.js', 'realm-home.js', 'island3d.html', 'realm-crowd.js', 'realm-friends.js', 'realm-thin.js', 'realm-furnish.js', 'island-sim.js', 'realm-ride.js', 'realm-folk.js', 'realm-racing.js', 'realm-emotes.js', 'realm-craft.js', 'realm-bench3d.js', 'realm-rooms.js', 'realm-roam.js', 'realm-roamzones.js', 'realm-danger.js', 'realm-wave.js', 'realm-roamdoor.js', 'realm-roamcard.js', 'realm-fig3d.js', 'realm-arena3d.js', 'realm-helpers.js', 'realm-fire.js', 'realm-workers.js', 'realm-walkers.js', 'realm-campart.js', 'realm-bodies.js', 'student-light.js', 'realm-warm.js', 'realm-life.js', 'realm-animals.js', 'realm-matework.js', 'realm-finds.js']) {
+for (const name of ['realm3d.html', 'realm-gather.js', 'realm-forge.js', 'realm-cook.js', 'realm-camps.js', 'realm-maze.js', 'realm-mazenight.js', 'realm-mazefrost.js', 'realm-mazewing.js', 'realm-cold.js', 'realm-village.js', 'realm-home.js', 'island3d.html', 'realm-crowd.js', 'realm-friends.js', 'realm-thin.js', 'realm-furnish.js', 'island-sim.js', 'realm-ride.js', 'realm-folk.js', 'realm-racing.js', 'realm-emotes.js', 'realm-craft.js', 'realm-bench3d.js', 'realm-rooms.js', 'realm-roam.js', 'realm-roamzones.js', 'realm-danger.js', 'realm-wave.js', 'realm-roamdoor.js', 'realm-roamcard.js', 'realm-fig3d.js', 'realm-arena3d.js', 'realm-helpers.js', 'realm-fire.js', 'realm-workers.js', 'realm-walkers.js', 'realm-campart.js', 'realm-bodies.js', 'student-light.js', 'realm-warm.js', 'realm-life.js', 'realm-animals.js', 'realm-matework.js', 'realm-finds.js', 'realm-call.js']) {
   const world = path.join(__dirname, name);
   const page = fs.readFileSync(world, 'utf8');
   fs.writeFileSync(world, page.replace(/((?:from |import\()'\.\/(?:realm-[a-z0-9]+|island-sim|student3d|student-gait|three-simplify)\.js)(\?v=\d+)?'/g, `$1?v=${stamp}'`));
@@ -226,7 +226,7 @@ for (const name of ['puzzle-kit.js', 'sling-rules.js', ...['roll', 'sling', 'boo
   fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(/(["']\.\/(?:student3d\.js|rumble-pose\.js|puzzle-kit\.(?:js|css)|[a-z]+-rules\.js|[a-z]+3d\.js))(\?v=\d+)?(?=["'])/g, `$1?v=${stamp}`));
 }
 // the games made with grow-kit.js: the page, then the kit, the rules and what the picture is made of
-for (const id of ['hole','busrush','route','snowball','crayon','bee','cup','leaf','brick','claw','wash','bake','sprout','dig','store','moon']) {
+for (const id of ['hole','busrush','route','snowball','crayon','bee','cup','leaf','brick','claw','wash','bake','sprout','dig','store','moon','conga']) {
   for (const [name, re] of [[id + '3d.html', new RegExp(`(src="\\./${id}3d\\.js)(\\?v=\\d+)?`, 'g')], [id + '3d.js', new RegExp(`(from '\\./(?:grow-kit|${id}-rules)\\.js)(\\?v=\\d+)?`, 'g')], ['grow-kit.js', /(from '\.\/(?:student3d|student-light|rumble-pose)\.js)(\?v=\d+)?/g]]) {
     const file2 = path.join(__dirname, name);
     fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));

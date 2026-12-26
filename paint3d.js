@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Paint Takeover. What happens in the game is decided in paint-rules.js; this draws it. Shared parts: party-kit.js.
    Metres. The paper lies around 0,0; the camera looks from +z. */
-import {party,THREE,V,clamp,mix,ease,PI,TAU,J,$,SIZE,FONT,noise,COLORS,part,join,rod,box,bar,slab,ball,paint,solid,canvas,texture,tone,hiss} from './party-kit.js?v=202612252332';
-import {newGame,W,H,C,ALL,rim,POWERS,NAMES,ROUNDS,SLIP} from './paint-rules.js?v=202612252332';
+import {party,THREE,V,clamp,mix,ease,PI,TAU,J,$,SIZE,FONT,noise,COLORS,part,join,rod,box,bar,slab,ball,paint,solid,canvas,texture,tone,hiss} from './party-kit.js?v=202612260046';
+import {newGame,W,H,C,ALL,rim,POWERS,NAMES,ROUNDS,SLIP} from './paint-rules.js?v=202612260046';
 let k;const men=[],LIGHT=COLORS.map(c=>'#'+new THREE.Color(c).lerp(new THREE.Color('#ffffff'),.2).getHexString());
 
 /* ---------- the paper: which student's paint lies where comes in two small pictures, one channel for each student. Between two squares the picture is blended, so the edges come out round ---------- */
