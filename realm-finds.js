@@ -21,10 +21,10 @@
    Only models of the camps, villages and labyrinths are used, and a shovel made in code. Everything stands in the same place for every student.
    What is found is saved by the page around the world (rl3dFind in realm-ui.js), which also pays for it, once.
    ================================================================ */
-import {MARKS,SIZE} from './realm-pieces.js?v=202612260700';
-import {chimeSign} from './realm-mazegale.js?v=202612260700';
-import {fireBowl} from './realm-cold.js?v=202612260700';
-import {shovel} from './realm-dig.js?v=202612260700';
+import {MARKS,SIZE} from './realm-pieces.js?v=202612260727';
+import {chimeSign} from './realm-mazegale.js?v=202612260727';
+import {fireBowl} from './realm-cold.js?v=202612260727';
+import {shovel} from './realm-dig.js?v=202612260727';
 
 // where: x and z in metres. room: how far trees and rocks stay away. from: where on a road its footsteps begin, if not at the nearest point (k1: between two meadows of the roaming boss)
 export const SPOTS={'pz-g':{x:-91,z:166,room:5.6},'sc-g':{x:-57,z:84,room:2.7},'pz-e':{x:25,z:83,room:7},'sc-e':{x:106,z:170,room:3.6},
@@ -344,7 +344,7 @@ export function makeFinds(A){
     // the F button: [what it says, what it does]
     use(){const u=this.offer();return u&&[u[0],()=>{hush=HUSH;return u[1]()}]},
     // is the student in the middle of a puzzle? Then the F button never turns into a classmate's card: whoever presses it twice in a hurry means the mirror, not the friend beside them
-    get playing(){if(hush>0)return true;for(const id in spots){const S=spots[id];if(!S.solved&&(S.sea&&S.sea!=='rest'||S.wait>0||S.back>0||S.deal>0||S.fly>0||S.bowls&&S.bowls.some(b=>b.left>0))&&Math.hypot(me.x-S.x,me.z-S.z)<S.room+2.5)return true}return false},
+    get playing(){if(hush>0)return true;for(const id in spots){const S=spots[id];if(!S.solved&&(S.sea&&S.sea!=='rest'||S.wait>0||S.back>0||S.deal>0||S.fly>0||S.bowls&&S.bowls.some(b=>b.left>0)||S.path&&S.path.length>0)&&Math.hypot(me.x-S.x,me.z-S.z)<S.room+2.5)return true}return false},
     offer(){if(vista)return null;const d=A.data();
       for(const id in BURIED){const S=spots[id];if(S.up>=1&&!done(id)&&Math.hypot(me.x-S.chest.position.x,me.z-S.chest.position.z)<1.9)return['Open the chest',()=>{S.chest.userData.open=true;A.B.find(id)}]}
       for(const id in LANDMARKS){const r=LANDMARKS[id],[x,z]=MARKS[r];if(d.regs[r].open&&Math.hypot(me.x-x,me.z-z)<SIZE[id].R+1.7)return['Look over the land',()=>look(id,r)]}

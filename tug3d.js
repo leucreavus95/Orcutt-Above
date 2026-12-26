@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Splash Tug. What happens in the game is decided in tug-rules.js; this draws it. */
-import * as P from './play-kit.js?v=202612260700';
-import * as Y from './play-yard.js?v=202612260700';
-import {newGame,HEARTS,LIMIT,FLY,BACK,POWERS,FOES,bot,SKILL} from './tug-rules.js?v=202612260700';
+import * as P from './play-kit.js?v=202612260727';
+import * as Y from './play-yard.js?v=202612260727';
+import {newGame,HEARTS,LIMIT,FLY,BACK,POWERS,FOES,bot,SKILL} from './tug-rules.js?v=202612260727';
 const {THREE,V,clamp,mix,ease,PI,TAU,noise,scene,part,box,bar,rod,mesh,solid,shiny,mark,puff,burst,sound,tone,hiss,say,pop,teach,men,kid,wear,run,K,SIZE,SIDES,$}=P;
 const US='#ff7a2f',THEM='#2f8be8',PX=.92,PZ=1.45,WATER=.3;
 
