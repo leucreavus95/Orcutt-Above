@@ -11,15 +11,15 @@ export const POWERS={
   calm:{n:'Calm eyes',d:'When the ball comes at you, it slows down a little.'}};
 export const FOES=[
   {n:'Lazy Larry',s:'He is still eating his sandwich',back:0.56,push:0.45,v:0.56},
-  {n:'Twirly Tess',s:'She likes the ball up high',back:0.7,push:0.6,v:0.66,high:.7},
-  {n:'Quick Quinn',s:'He hits before you blink',back:0.82,push:0.76,v:0.77},
-  {n:'Tall Tamika',s:'She reaches everything',back:0.9,push:0.88,v:0.88,tall:1.12},
-  {n:'Coach Pole',s:'He put this pole here himself',back:0.955,push:0.95,v:1,tall:1.18}];
+  {n:'Twirly Tess',s:'She likes the ball up high',back:0.76,push:0.68,v:0.7,high:.7},
+  {n:'Quick Quinn',s:'He hits before you blink',back:0.9,push:0.86,v:0.86},
+  {n:'Tall Tamika',s:'She reaches everything',back:0.96,push:0.95,v:1,tall:1.12},
+  {n:'Coach Pole',s:'He put this pole here himself',back:0.99,push:0.985,v:1.14,tall:1.18}];
 export function newGame(R=Math.random,o={}){
   const G={phase:'intro',round:o.round||0,hearts:HEARTS,score:0,powers:new Set(o.powers||[]),events:[],offer:[],men:[],a:0,dir:1,v:.5,high:0,y:LOWY,left:LIMIT,t:0,wait:0,row:0,stats:{won:0,hits:0,perfect:0,best:0}};
   const ev=(k,e={})=>G.events.push({k,...e}),has=k=>G.powers.has(k);
   const man=(i,tall=1)=>({i,x:0,y:0,z:i?-2.12:2.12,vx:0,vz:0,tall,face:i?0:Math.PI,hit:-1,up:0,cool:0,jump:-1,plan:null,rides:false});
-  G.win=()=>.092+(has('hands')?.045:0);G.need=()=>TURNS+(has('post')?1:0);
+  G.win=()=>.092-G.round*.016+(has('hands')?.045:0);G.need=()=>TURNS+(has('post')?1:0);
   // when the ball passes somebody: seconds until then (below 0: seconds since the last time)
   G.until=i=>{const at=i?.5:0,s=G.dir*G.v,u=G.a-at,f=u-Math.floor(u);const next=(G.dir>0?1-f:f)/G.v,last=(G.dir>0?f:1-f)/G.v;return last<next&&last<.2?-last:next};
   const fresh=()=>{G.high=R()<(G.foe.high??.45)?1:0};

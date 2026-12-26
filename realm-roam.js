@@ -6,6 +6,7 @@
        hear(fn)   fn gets every message {k:'rb', e:...}      say(m)   sends one      me()   this student's id
        ask()      a new question {topic, q, c: [answers as HTML], a: index of the right one, slow}
        card(on)   the scores are up or not      sound(what,m,far,side)   its recordings
+       foot(wing,wait,soft,far,side)   one of its feet lands, or its wings beat, in so many seconds
        live()     is it the live server that keeps the fight
        now()      the time by the clock of whoever keeps the fight: he walks by it
        told(ok)   the answer, for the student's own math count   fight(on)   they are in it or not, so the page can tidy its own things away
@@ -14,15 +15,18 @@
    Nothing here decides anything, except whether this student stood in the way.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {redCircles} from './realm-danger.js?v=202612260551';
-import {makeZones} from './realm-roamzones.js?v=202612260551';
-import {makeExit} from './realm-roamexit.js?v=202612260551';
-import {makeBolts} from './realm-bolt.js?v=202612260551';
-import {makeHelpers} from './realm-helpers.js?v=202612260551';
-import {RB,ROAMERS,VISIT,visitAt,roamAt,LANE,lanes} from './realm-roamrules.js?v=202612260551';
+import {redCircles} from './realm-danger.js?v=202612260724';
+import {makeZones} from './realm-roamzones.js?v=202612260724';
+import {makeExit} from './realm-roamexit.js?v=202612260724';
+import {makeBolts} from './realm-bolt.js?v=202612260724';
+import {makeHelpers} from './realm-helpers.js?v=202612260724';
+import {RB,ROAMERS,VISIT,visitAt,roamAt,LANE,lanes} from './realm-roamrules.js?v=202612260724';
 const {min,max,hypot,atan2,sin,cos,abs,PI,round,ceil,random}=Math,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),ease=x=>{x=min(1,max(0,x));return x*x*(3-2*x)};
 const GLOW=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,1,32,32,31);g.addColorStop(0,'#fff');g.addColorStop(.25,'rgba(255,255,255,.85)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})();
 const DUST=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');for(let i=0;i<14;i++){const a=i*2.4,r=i*1.1,g=x.createRadialGradient(32+cos(a)*r,32+sin(a)*r,1,32+cos(a)*r,32+sin(a)*r,15);g.addColorStop(0,'rgba(255,255,255,.3)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64)}return new THREE.CanvasTexture(c)})();
+// when a foot lands in the walk clip and when the sound of a beat begins in the fly clip (0 to 1 of its length), and how loud: hind paws are softer. Measured in the game (the bones' heights); a new clip needs new numbers
+const LANDS={g:{walk:[[0,1],[.5,1]]},e:{walk:[[.015,.8],[.23,1],[.533,.8],[.773,1]]},t:{walk:[[.035,1],[.535,1]]},l:{walk:[[0,1],[.49,1]],fly:[[.32,1]]},d:{walk:[[0,.8],[.315,1],[.496,.8],[.845,1]]},s:{walk:[[0,.8],[.228,1],[.49,.8],[.73,1]]},a:{walk:[[0,.8],[.22,1],[.49,.8],[.707,1]],fly:[[.23,1]]}},
+  AHEAD=.05;   // a sound is asked for this many seconds early, so a slow computer still has it in time
 const COLORS=['#6fd8ff','#ffd23f','#ff8ad4','#8dff9a','#c79bff','#ff9d5c'],TALL=5,BODY=2.1;
 const CSS=`.rb{position:fixed;inset:0;pointer-events:none;font:600 15px/1.3 system-ui,sans-serif;color:#fff;display:none;z-index:2}.rb.on{display:block}
 .rb-top{position:absolute;left:50%;top:66px;transform:translateX(-50%);width:min(440px,calc(100vw - 620px));min-width:300px;text-align:center;text-shadow:0 1px 4px #000}
@@ -176,6 +180,11 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
   // the big ones shine through their own paint, so a glow never hides what they look like, and a little of it is always there: they are seen from far away
   const LIFT=.3,skin=(c,k)=>{if(M)M.piv.traverse(o=>{if(o.isMesh&&o.material.emissive){const m=o.material;if(own&&m.map&&!m.emissiveMap){m.emissiveMap=m.map;m.needsUpdate=true}m.emissive.set(own&&!k?'#ffffff':c);m.emissiveIntensity=own?k*3||LIFT:k}})};
   const hopOn=l=>l.up&&hypot(l.b[0]-l.a[0],l.b[1]-l.a[1])<1.5;   // a leap almost on the spot: he keeps his eyes on the student instead of spinning round for it
+  // his feet are heard as they land and his wings as they beat, by the clip's own time, so it fits every speed. On the way out the recording of how he leaves has the wings
+  let trod=null,trodT=0;
+  function tread(R){const c=M.cur,n=c&&c===M.A.walk?'walk':c&&c===M.A.fly&&R?'fly':'',L=n&&LANDS[boss0.reg]&&LANDS[boss0.reg][n];if(!L||hid||!door.foot||!boss.visible){trod=null;return}
+    const len=c.getClip().duration,ts=c.getEffectiveTimeScale(),t=(c.time+AHEAD*ts)/len%1,was=trod===c?trodT:t,went=(t-was+1)%1;trod=c;trodT=t;if(went>.5)return;
+    for(const[p,soft]of L){const ago=(t-p+1)%1;if(ago>=went)continue;at.set(bx,boss.position.y+1,bz).applyMatrix4(camera.matrixWorldInverse);door.foot(n==='fly',max(0,AHEAD-ago*len/ts),soft,hypot(me.x-bx,me.z-bz,air),at.x/(at.length()||1))}}
   function place(dt){const now=performance.now(),R=S.go?null:roamAt(boss0,door.now()),g=S.go||{a:R.a,b:R.b,ms:R.walks?1e3:0,t0:now};on=R;const k=R?(R.walks?.5:1):g.ms?max(0,min(1,(performance.now()-g.t0)/g.ms)):1,far=g.off?(k<.3?k*k/.6:k-.15)/.85:k,nx=R?R.x:g.a[0]+(g.b[0]-g.a[0])*far,nz=R?R.z:g.a[1]+(g.b[1]-g.a[1])*far,v=hypot(nx-bx,nz-bz)/max(dt,.001),go=k<1&&k>0&&g.ms>50&&(mode===''||v>5);if(go&&mode&&!through)mode='';let to=yaw;const soon=!R&&(g.ms>50&&g.t0>now?g:leaps.find(h=>h.t0>now));   // the way he sets off next: he looks there before he does
     if(left0!=null)to=left0;else{const next=R&&roamAt(boss0,door.now()+700);   // it turns before it sets off or rounds a corner, so it never walks sideways
     if(next&&next.walks)to=atan2(next.b[0]-next.a[0],next.b[1]-next.a[1]);else if(!R&&k<1&&k>0&&g.ms>50&&!hopOn(g))to=atan2(g.b[0]-g.a[0],g.b[1]-g.a[1]);else if(soon&&!hopOn(soon))to=atan2(soon.b[0]-soon.a[0],soon.b[1]-soon.a[1]);else if(face)to=atan2(face[0]-bx,face[1]-bz);else if(fight||hypot(me.x-bx,me.z-bz)<22)to=atan2(me.x-bx,me.z-bz)}
@@ -185,7 +194,7 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
     if(mode){modeT-=dt;if(modeT<=0&&mode!=='down'){mode='';face=null}}
     const fast=go&&v>5&&M.A.run,step=i=>min(2.4,M.pace[i]*v*1.92/tall);if(hold&&now>hold.till)hold=null;
     if(!mode)API.modelAnim(M,...aloft&&M.A.fly?['fly',1]:hold?[hold.n,1]:fast&&g.as?[g.as,1]:fast?['run',own?step(1):1.3]:go?['walk',step(0)]:S.stone&&M.A.guard?['guard',1]:turns?['walk',M.pace[0]*1.92/tall]:['pose',own?1:.7]);
-    API.modelTurn(M,dt);M.mx.update(dt);
+    API.modelTurn(M,dt);M.mx.update(dt);tread(R);
     const w=weak>0?.13+.07*sin(performance.now()*.012):0;if(S.stone)skin(...test.skin);else skin('#ffb52e',w)}
   // Blotmaw goes down into a pool of its own ink: a dark sheet with a wavy edge, rings that run outwards and bubbles
   const pool={k:0,o:null,step(to,dt){this.k+=(to-this.k)*min(1,dt*3);const k=this.k;if(k<.02&&!to){if(this.o){scene.remove(this.o);this.o.geometry.dispose();this.o.material.dispose();this.o=null}return}

@@ -1,6 +1,6 @@
 /* The rules of Wash Day: wash the mud off three big things with a water jet before the visitors come, and buy better gear in between.
    No picture in here. wash3d.js brings the shapes: every part of a thing is a list of points with the way they face (pos, nor) and a name. */
-export const JOBS=[{n:'The owl statue',time:84,mud:1,pay:[30,30,40,40,40]},{n:'The ice cream truck',time:66,mud:1.6,pay:[40,40,50,50,50,60]},{n:'The school bus',time:64,mud:2.2,pay:[50,50,60,60,60,60,60]}];
+export const JOBS=[{n:'The owl statue',time:84,mud:1,pay:[30,30,40,40,40]},{n:'The ice cream truck',time:62,mud:1.6,pay:[40,40,50,50,50,60]},{n:'The school bus',time:58,mud:2.2,pay:[50,50,60,60,60,60,60]}];
 export const SHOP={nozzle:{n:'Wide nozzle',d:['Washes a wider stripe','A giant fan of water'],cost:[70,150]},pump:{n:'Strong pump',d:['Mud flies off much faster','Fire hose!'],cost:[70,150]},soap:{n:'Soap balls',d:['Throw 3 balls of foam at every job','6 balls at every job'],cost:[60,110]},shoes:{n:'Quick shoes',d:['Walk round twice as fast'],cost:[40]}};
 export const WIDE=[.44,.56,.7],PUMP=[4.6,6.8,9.6],WALK=[1.25,2.5],DONE=.91,FOAM=1.25;
 export function newGame(rnd=Math.random,shapes=[],from=0){

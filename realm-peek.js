@@ -85,12 +85,15 @@ addEventListener('blur',hide);addEventListener('resize',hide);document.addEventL
 document.addEventListener('keydown',e=>{if(e.key==='Escape')hide()},true);
 // a finger
 let down=null,held=0;
-document.addEventListener('pointerdown',e=>{held=0;if(e.pointerType==='mouse')return;const was=now;hide();at=[e.clientX,e.clientY];const f=find(e.target);if(!f)return;const b=button(f.e);down={f,b,x:e.clientX,y:e.clientY,again:was&&was.e===f.e};
+document.addEventListener('pointerdown',e=>{held=0;if(e.pointerType==='mouse')return;const was=now,r=card&&card.getBoundingClientRect();hide();
+  // a tap on the card itself only puts it away: what lies under it, often a Buy button, isn't pressed. Lifting the finger ends in the click below
+  if(r&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom){held=Date.now();down=null;return}
+  at=[e.clientX,e.clientY];const f=find(e.target);if(!f)return;const b=button(f.e);down={f,b,x:e.clientX,y:e.clientY,again:was&&was.e===f.e};
   wait=setTimeout(()=>{if(down){show(down.f);held=now&&b?Date.now():0;down=null}},450)},true);
 document.addEventListener('pointermove',e=>{if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>10){down=null;clearTimeout(wait)}},{capture:true,passive:true});
 document.addEventListener('pointerup',e=>{if(e.pointerType==='mouse')return;if(!now)clearTimeout(wait);const d=down;down=null;if(d&&!d.b&&!d.again)show(d.f)},true);
 document.addEventListener('pointercancel',()=>{down=null;if(!now)clearTimeout(wait)},true);
-// after a hold, letting go doesn't press the button
+// after a hold or a tap on the card, letting go doesn't press the button
 addEventListener('click',e=>{if(held&&Date.now()-held<8000){held=0;e.preventDefault();e.stopImmediatePropagation()}},true);
 document.addEventListener('contextmenu',e=>{if(held||down)e.preventDefault()},true);
 }

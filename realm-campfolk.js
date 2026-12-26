@@ -15,7 +15,7 @@
 // x, z in metres: dry, flat ground 9 to 26 m from a road, 8 m or more from the race rings' lines (realm-racing.js) and finds, away from houses,
 // monster camps, and the meadows and ways of roaming bosses and monsters.
 // Trees and rocks keep off (ROOM). A land with four places has two camps, each with every second place
-export const PLACES={g:[[-127,133],[-185,124]],e:[[52,144],[83,109],[11,108],[106,163]],t:[[-76,-39],[-156,54]],l:[[163,-50],[93,4],[211,-36],[120,-68]],
+export const PLACES={g:[[-127,133],[-185,124]],e:[[52,144],[83,109],[11,108],[126,94]],t:[[-68,6],[-124,24]],l:[[163,-50],[174,44],[211,-36],[120,-68]],
   d:[[-175,-128]],s:[[-20,-221],[75,-158]],a:[[53,-32]]};
 export const ROOM=4.8,STAY=1500;
 // how often each kind comes. New students meet the storytellers first

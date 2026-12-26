@@ -15,7 +15,7 @@ const out = html.replace(/<script src="(?!https?:)([^"?]+\.js)(\?v=\d+)?"/g, (m,
   return `<script src="${src}?v=${stamp}"`;
 })
   // the Realm's files wait until somebody opens it (realm-load.js), also one that was just added as a plain script
-  .replace(/(<script src="realm-(?!load\.|call\.|passes\.)[^"]+")>/g, '$1 type="text/realm">');
+  .replace(/(<script src="realm-(?!load\.|call\.|passes\.|press\.)[^"]+")>/g, '$1 type="text/realm">');
 
 if (out !== html) fs.writeFileSync(file, out);
 

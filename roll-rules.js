@@ -1,7 +1,7 @@
 /* The rules of Locker Roll: the rooms, how the locker tips over, the clock and the points. Nothing here draws; roll3d.js does that.
    The locker covers one tile when it stands and two when it lies. A room is a map of tiles 'x,z' -> kind:
    0 floor, 1 thin glass (breaks under a standing locker), 2 bridge (only there once the button is pressed), 3 button. */
-export const DIRS={left:[-1,0],right:[1,0],up:[0,-1],down:[0,1]},ROLL=.19,START=75,ROOMS=16;
+export const DIRS={left:[-1,0],right:[1,0],up:[0,-1],down:[0,1]},ROLL=.19,START=60,ROOMS=16;
 const key=(x,z)=>x+','+z;
 // how: 0 stands, 1 lies along x, 2 lies along z. x,z: the tile with the smaller numbers
 export const covers=s=>s.how===1?[[s.x,s.z],[s.x+1,s.z]]:s.how===2?[[s.x,s.z],[s.x,s.z+1]]:[[s.x,s.z]];
@@ -49,7 +49,7 @@ export function newGame({rnd=Math.random,tall=false}={}){
         if(G.mode==='come'){G.mode='still'}
         else if(G.mode==='roll'){for(const[x,z]of covers(G.s))if(G.end==='ok'&&G.left.delete(key(x,z))){G.stars++;const p=G.powers.has('gold')?60:25;G.score+=p;G.time+=1;G.events.push({k:'star',x,z,p})}
           if(G.end!=='ok'){G.mode='fall';G.wait=.95;G.falls++;G.streak=0;G.time=Math.max(.5,G.time-3);G.events.push({k:G.end});return}
-          if(G.s.how===0&&G.s.x===G.room.hole[0]&&G.s.z===G.room.hole[1]){G.mode='sink';G.wait=.95;const best=G.moves<=G.room.par;if(best){G.perfect++;G.streak++}else G.streak=0;const p=100+G.n*10+(best?50+25*Math.min(4,G.streak-1):0),more=Math.max(5,Math.round(2+G.room.par*Math.max(.4,1.1-G.n*.05)));G.score+=p;G.time+=more;G.events.push({k:'done',best,p,more});return}
+          if(G.s.how===0&&G.s.x===G.room.hole[0]&&G.s.z===G.room.hole[1]){G.mode='sink';G.wait=.95;const best=G.moves<=G.room.par;if(best){G.perfect++;G.streak++}else G.streak=0;const p=100+G.n*10+(best?50+25*Math.min(4,G.streak-1):0),more=Math.max(4,Math.round(2+G.room.par*Math.max(.25,1.05-G.n*.065)));G.score+=p;G.time+=more;G.events.push({k:'done',best,p,more});return}
           G.mode='still';if(!G.open&&presses(G.room,G.s)){G.open=true;G.events.push({k:'button'})}else G.events.push({k:'land',how:G.s.how});}
         else if(G.mode==='fall'){G.again();return}
         else if(G.mode==='sink'){G.n++;if(G.n>=ROOMS){G.bonus=Math.round(G.time)*10;G.score+=G.bonus;G.phase='over';G.events.push({k:'over'});return}if(G.n%4===0){const l=POWERS.filter(k=>k==='clock'||!G.powers.has(k));G.offer=[];while(G.offer.length<3)G.offer.push(l.splice(Math.floor(rnd()*l.length),1)[0]);if(l.length+G.offer.length>=3){G.phase='pick';G.events.push({k:'pick'})}return}G.enter();return}}

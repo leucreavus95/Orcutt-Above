@@ -1,18 +1,19 @@
 "use strict";
 /* ================================================================
    A PRESS YOU CAN SEE (Albert, Dec 24, 2026)
-   Every button of the Realm goes down under the finger, lights up when the click counts and springs back.
+   Every button of the site and the Realm goes down under the finger, lights up when the click counts and springs back.
    A button that is off shakes its head instead. A window that opens pops up.
    Nothing has to be done for a new button: this listens to the whole page.
    The page draws itself again after nearly every click, so the button that was pressed is often gone a moment later. So the
    light lies in a layer of its own, and the spring goes on in the new button that does the same thing (same data-…, id or name).
-   Loaded by the site with the Realm's files, and by the two worlds' own pages (realm3d.html, island3d.html). It needs nothing
+   Loaded by the site from the start (since Dec 25, 2026; Albert: "clicks should apply, but with no sound or really lower sound, on the
+   main website"), and by the two worlds' own pages (realm3d.html, island3d.html). It needs nothing
    from them. Every press also taps softly, and gold paid or received clinks (Albert, Dec 24: "Sure add click and coin sound").
    rlReceipt(...) at the end is the card for something bought or sold, used by realm-market.js.
    ================================================================ */
 (()=>{
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,site=typeof ui!=='undefined'&&!!document.getElementById('app');
-const here=()=>!site||ui.mode==='student'&&ui.sTab==='realm';
+const here=()=>!site||ui.mode==='student'&&ui.sTab==='realm';   // in the Realm. Outside it a press looks the same, and its click is much quieter (QUIET)
 const btn=e=>{const b=e.target&&e.target.closest&&e.target.closest('button,[role=button],a.btn,summary');return b&&!b.closest('.rlx-no')?b:null};
 const css=document.createElement('style');css.textContent=`
 .rlx-dn{scale:.93!important;filter:brightness(.82)!important;transition:scale .05s,filter .05s!important}
@@ -23,20 +24,26 @@ document.head.appendChild(css);
    Only the site's page plays them, the worlds inside it ask it to. They follow the speaker button, the Sound slider and the teacher's switch.
    In a battle a skill and a target have their own sounds, much quieter than the blows (Albert). realm-ui.js plays them, so the keys Q, W and E sound too. */
 const SND={click:['ui-click',.8],skill:['ui-skill',.3],target:['ui-target',.38],pay:['coin-out',1],get:['coin-in',1]},ver=((document.currentScript||{}).src||'').split('?')[1]||'';
+const QUIET=.2;
 let raw={},buf={},ctx=null,nap=0,ai=null;
-const load=()=>{if(ai===rlAiSounds())return;ai=rlAiSounds();raw={};buf={};for(const k in SND)raw[k]=rlSfxBytes(SND[k][0],ver).catch(()=>null)};   // again when another student is looking
-if(site)load();
-async function ring(k,wait=0){const v=typeof rlSoundNow==='function'?rlSoundNow():0;if(!v||document.hidden)return;const t0=performance.now();load();
+const load=()=>{if(ai!==rlAiSounds()){ai=rlAiSounds();raw={};buf={}}   // again when another student is looking
+  for(const k in SND)if(!raw[k]&&(k==='click'||here()))raw[k]=rlSfxBytes(SND[k][0],ver).catch(()=>null)};   // the site needs only the click
+if(site)setTimeout(load,2500);
+// how loud, 0 to 1. The Realm's own answer (realm-menu.js) isn't there before it is opened, so the student's choice is read here.
+// Nothing sounds while the teacher's microphone listens
+const level=()=>{if(!here()&&(MT.stream||VOICE.on))return 0;if(typeof rlSoundNow==='function')return rlSoundNow();
+  let o={};try{o=JSON.parse(localStorage.getItem('rl-sound'))||{}}catch(e){}return rlCfg().sound===false||o.on===false?0:(o.v??60)/100};
+async function ring(k,wait=0){const v=level(),soft=here()?1:QUIET;if(!v||document.hidden)return;const t0=performance.now();load();
   try{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});clearTimeout(nap);nap=setTimeout(()=>ctx.suspend(),20000);   // the audio engine sleeps when nobody presses anything
     if(ctx.state!=='running')await ctx.resume();
     const B=buf;if(!B[k]){const a=await raw[k];if(!a)return;B[k]=B[k]||await ctx.decodeAudioData(a.slice(0))}
     if(performance.now()-t0>300)return;   // too late to belong to the press
-    const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=B[k];s.playbackRate.value=.96+Math.random()*.08;g.gain.value=v*v*SND[k][1];s.connect(g);g.connect(ctx.destination);s.start(ctx.currentTime+wait)}catch(e){}}
+    const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=B[k];s.playbackRate.value=.96+Math.random()*.08;g.gain.value=v*v*SND[k][1]*soft;s.connect(g);g.connect(ctx.destination);s.start(ctx.currentTime+wait)}catch(e){}}
 const tap=b=>{if(!site)try{parent.rlPressTap&&parent.rlPressTap()}catch(e){}else if(b.dataset.a==='rlSound')setTimeout(ring,0,'click');else if(b.dataset.a!=='rlbSkill')ring('click')};   // the speaker button first turns the sound off or on
 if(site)window.rlPressTap=(k='click')=>{if(here())ring(k)};
 let down=null;
 const up=()=>{if(down){down.classList.remove('rlx-dn');down=null}};
-addEventListener('pointerdown',e=>{up();if(e.button||!here())return;const b=btn(e);if(!b)return;
+addEventListener('pointerdown',e=>{up();if(e.button)return;const b=btn(e);if(!b)return;
   if(b.disabled||b.getAttribute('aria-disabled')==='true')return no(b);
   down=b;b.classList.add('rlx-dn')},true);
 for(const k of['pointerup','pointercancel','dragstart'])addEventListener(k,up,true);addEventListener('blur',e=>{if(e.target===window)up()},true);   // a field that loses the focus is no reason to let go
@@ -65,7 +72,7 @@ function light(r,round,x,y){const o=document.createElement('div');o.className='r
   o.firstChild.animate([{opacity:.8},{opacity:0}],{duration:MS,easing:'ease-out',fill:'forwards'});return o}
 /* a window that wasn't there before the click */
 const WIN='.modal,#rlm-win,#win.on>.box,.rl-npanel',top=()=>{const L=[...document.querySelectorAll(WIN)].filter(e=>e.offsetWidth),e=L[L.length-1];return e?{e,k:e.className+'|'+(e.getAttribute('aria-label')||(e.querySelector('h2,h3')||{}).textContent||'')}:{k:''}};
-addEventListener('click',e=>{if(!e.isTrusted||!here())return;const b=btn(e);if(!b||b.disabled)return;
+addEventListener('click',e=>{if(!e.isTrusted)return;const b=btn(e);if(!b||b.disabled)return;
   const r=b.getBoundingClientRect();if(!r.width)return;const find=same(b),was=top().k,key=!e.detail,round=getComputedStyle(b).borderRadius,t0=performance.now();
   // a large card gets the light too, only its spring is smaller
   const big=Math.max(r.width,r.height)>260,K=big?POP.map(q=>({...q,scale:1+(q.scale-1)*.35})):POP;

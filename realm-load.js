@@ -130,6 +130,7 @@ async function rlOutGo(){RLOUT.going=true;const v=RLOUT.v,off=()=>navigator.onLi
   while(!await rlOutSave(o)){if(o.refused&&!off()&&Date.now()-o.refused>3e4)break;await wait(o.again?1500:100)}
   saved=true;say();
   while(!await rlOutReady(v))await wait(2500);
+  await seenStop();   // the time they spent up to now (live.js); it waits 1.5 seconds at most
   const m=rlOutMemo();rlOutMemo({v,n:m&&m.v===v?m.n+1:1,at:Date.now(),say:1});clearInterval(tell);location.reload()}
 // on the new page: what happened, once the student is signed in again
 {const m=rlOutMemo();if(m&&m.say){rlOutMemo({...m,say:0});let n=0;const t=setInterval(()=>{if(++n>120)return clearInterval(t);if(typeof state==='undefined'||!state||typeof ui==='undefined'||ui.live&&ui.live.phase!=='in')return;clearInterval(t);

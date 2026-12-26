@@ -1,5 +1,5 @@
 /* What happens in Glide Hockey: air hockey on a giant table. Two students glide on discs and bump the puck, goals, bumpers, bots. Nothing here draws; glide3d.js does. You play at the near end (+z). */
-export const HEARTS=3,W=2.75,L=4.5,GOAL=1.25,DISC=.5,PUCK=.32,GOALS=3,LIMIT=50,DASH=.17,COOL=1.1,SPEED=5.4;
+export const HEARTS=2,W=2.75,L=4.5,GOAL=1.25,DISC=.5,PUCK=.32,GOALS=3,LIMIT=50,DASH=.17,COOL=1.1,SPEED=5.4;
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),hyp=Math.hypot;
 export const POWERS={
   big:{n:'Giant disc',d:'Your disc is much bigger and blocks a lot more.'},
@@ -10,10 +10,10 @@ export const POWERS={
   head:{n:'Head start',d:'You begin every match with one goal.'}};
 export const FOES=[
   {n:'Dizzy Dana',s:'She still has to learn how to steer',speed:3.6,see:.3,err:.34,hit:.4},
-  {n:'Bouncy Bo',s:'Watch the springs in the middle',speed:4.9,see:.2,err:.2,hit:.7,springs:[[-1.3,0,0],[1.3,0,0]]},
-  {n:'Speedy Sue',s:'She never glides slowly',speed:6.3,see:.13,err:.13,hit:.9},
-  {n:'Sly Marcus',s:'He brought a spring that wanders',speed:6.6,see:.1,err:.08,hit:.95,springs:[[0,0,1.9]]},
-  {n:'Captain Frost',s:'She plays with two pucks at once',speed:7,see:.07,err:.06,hit:1,pucks:2}];
+  {n:'Bouncy Bo',s:'Watch the springs in the middle',speed:5.4,see:.16,err:.16,hit:.7,springs:[[-1.3,0,0],[1.3,0,0]]},
+  {n:'Speedy Sue',s:'She never glides slowly',speed:7,see:.09,err:.08,hit:.95},
+  {n:'Sly Marcus',s:'He brought a spring that wanders',speed:7.6,see:.06,err:.04,hit:1,springs:[[0,0,1.9]]},
+  {n:'Captain Frost',s:'She plays with two pucks at once',speed:8.4,see:.035,err:.025,hit:1,pucks:2}];
 /* Where somebody wants to glide. s: 1 for the near end, -1 for the far one. k: {see: seconds between two looks, err: how far off, hit: how often they bump} */
 export function brain(G,m,s,k,R){const b=m.mind??={t:0,x:0,z:0,go:false};b.t-=1/60;let p=null,best=9;for(const q of G.pucks){const d=(L-q.z*s)/Math.max(1,q.vz*s+2);if(d<best){best=d;p=q}}if(!p||p.out)return{mx:0,mz:0,dash:false};
   if(b.t<=0){b.t=k.see*(.7+R()*.6);b.ex=(R()+R()-1)*k.err;b.ez=(R()+R()-1)*k.err*.6;b.x=p.x;b.z=p.z;b.vx=p.vx;b.vz=p.vz;b.want=R()<k.hit;b.corner=(R()<.5?-1:1)*GOAL*.62;b.bank=R()<.3}
