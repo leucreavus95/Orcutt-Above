@@ -10,7 +10,7 @@
    Each camp is built into a few merged meshes, so all its detail costs
    about as many draw calls as one tree.
    ================================================================ */
-import {thinStill} from './realm-light.js?v=202612261155';
+import {thinStill} from './realm-light.js?v=202612262039';
 const DOOR=2.3,HOLE=1.7,ASIDE=.95;   // ASIDE: how far from the middle of the secret way its rubble starts
 // the brook of Whispering Brook, from its pond to the sea, as seen from the middle of the camp. Trees, rocks and grass keep off it
 export const BROOK={id:'g2',path:[[7.6,1.1],[10,1],[12.6,1.7],[15.6,1.9],[18.4,.7],[21,-.6],[24.5,-1]]};

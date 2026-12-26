@@ -12,12 +12,12 @@ export function newGame(rnd=Math.random,{teach=false}={}){
   const say=(k,o={})=>g.events.push({k,...o}),r=(a,b)=>a+(b-a)*rnd();
   const KIND=[['ring','ring','strip'],['ring','cross','strip','ring'],['cross','double','strip2','ring'],['double','cross','strip2','ring'],['double','strip2','cross','double']];
   function add(){const i=g.gates.length,p=g.gates[i-1],k=i/(LAST-1),pg=Math.min(PAGES.length-1,Math.floor(i/PER)),l=KIND[pg];let kind=i<2?'ring':l[Math.floor(rnd()*l.length)];if(p&&kind!=='ring'&&p.kind===kind)kind='ring';
-    const way=rnd()<.5?-1:1,w=mix(1.3,1.9,k)*way,o={i,kind,at:r(0,TAU),star:true};
+    const way=rnd()<.5?-1:1,w=mix(1.3,1.7,k)*way,o={i,kind,at:r(0,TAU),star:true};
     if(kind==='ring')Object.assign(o,{k:'ring',half:i<2?2.25:r(1.75,2.25),w});if(kind==='ring')o.rings=[[o.half,1]];
     if(kind==='double')Object.assign(o,{k:'ring',half:2.6,rings:[[2.6,1],[1.75,1]],w:w*.75});
     if(kind==='cross')Object.assign(o,{k:'cross',half:1.5,r:1.95,x:(rnd()<.5?-1:1)*1.4,w:w*.72,star:false});
     if(kind==='strip')Object.assign(o,{k:'strip',half:.2,rows:[[0,1]],w:mix(1.3,2.2,k)*way,star:false});
-    if(kind==='strip2')Object.assign(o,{k:'strip',half:1.3,rows:[[-1.3,1],[1.3,-1]],w:mix(1.1,1.8,k)*way});
+    if(kind==='strip2')Object.assign(o,{k:'strip',half:1.3,rows:[[-1.3,1],[1.3,-1]],w:mix(1.1,1.6,k)*way});
     const base=p?p.y+p.half+.95:0;o.floor=base;o.y=base+1.75+o.half;o.next=o.y+o.half+1.05;g.gates.push(o)}
   while(g.gates.length<5)add();
   const recolor=()=>{const c=g.color;while(g.color===c)g.color=Math.floor(rnd()*4)};

@@ -88,8 +88,8 @@ for(const k of['rlWho','rlBest','rlEquipG','rlOldGo','rlEat','rlModalX','rlModal
    The team is full since the first ten, so the student chooses who makes room, or keeps the team; both count.
    The one who comes is always new (Albert, Dec 24, 2026), because a copy fills no place and the lesson would end there. All other summons keep their chances.
    Saved in p.st.side.call: s 1, id who came, nu 1 when that one is new, room 1 once that is decided, tome 1 once a tome is used, done. */
-RL_TALK.callmore=[['dot','You have summon stones, too! They call even more champions out of the lost pages.'],['odette','Nobody knows who will answer. Try it.']];   // the team is full since the first ten
-RL_TALK.call=[['odette','Your team has room for one more, and you have summon stones. They call champions out of the lost pages.'],['odette','Nobody knows who will answer. Try it.']];
+RL_TALK.callmore=[['dot','Call even more champions out of the lost pages!'],['odette','Nobody knows who will answer. Try it.']];   // the team is full since the first ten
+RL_TALK.call=[['odette','Your team has room for one more. Call champions out of the lost pages.'],['odette','Nobody knows who will answer. Try it.']];
 const rlCallQ=p=>{const q=rlSt(p).side.call;return q&&!q.done?q:null};
 // false: there is nothing to teach, because the white stones are gone
 function rlCallGo(p){if(!(p.stones>0))return false;rlSt(p).side.call={s:1};rlScene(p.team.length<4?'call':'callmore');return true}
@@ -98,7 +98,7 @@ function rlCallOver(){rlScene('open',{end:()=>{rlUI().v='quests';render()}})}
 // who gets the tome: the new one, or the best of a full team that was kept as it is
 const rlCallWho=(p,q)=>p.team.includes(q.id)||p.team.length<4||!q.room?q.id:p.team.slice().sort((a,b)=>RL_H[b].r-RL_H[a].r)[0];
 const rlCallStep=(p,q)=>!q.id?'call':!q.nu?'':!p.team.includes(q.id)&&(p.team.length<4||!q.room)?'team':!q.tome&&p.tomes>0&&p.heroes[rlCallWho(p,q)].lv<rlMaxLv(rlCallWho(p,q))?'tome':'';
-const _rlSummonL=rlSummon;rlSummon=function(p,n,rates){const q=rlCallQ(p),first=!!q&&!q.id,out=_rlSummonL(p,n,rates,first);if(first){q.id=out[0].id;q.nu=out[0].note==='new'?1:0}return out};
+const _rlSummonL=rlSummon;rlSummon=function(p,n,rates,fresh,same){const q=rlCallQ(p),first=!!q&&!q.id,out=_rlSummonL(p,n,rates,fresh||first,same);if(first){q.id=out[0].id;q.nu=out[0].note==='new'?1:0}return out};
 const _rlUseTomeL=rlUseTome;rlUseTome=function(p,id){const r=_rlUseTomeL(p,id),q=rlCallQ(p);if(q&&q.id)q.tome=1;return r};
 function rlCallCheck(p){const q=p&&rlCallQ(p);if(!q||rlCallStep(p,q))return;q.done=1;rlCallOver();rlSave(ui.sId);rlTeachShow()}
 const _rlMenuCloseC=rlMenuClose;rlMenuClose=function(){_rlMenuCloseC();rlCallCheck(P_())};

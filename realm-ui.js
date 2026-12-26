@@ -80,7 +80,7 @@ function sRealm(s){
   if(!p){if(RLS.bad[s.id])return realmSorry('Your Realm did not load','Your progress is safe. Check your internet connection and try again.');
     const show=()=>{if(ui.mode==='student'&&ui.sTab==='realm')render()};rlLoad(s.id).then(show,show);return`<div class="loading">Opening the Realm…</div>`}
   // class points add up in the bank, 100 for a white stone (rlBankFor, realm-load.js). What is left over waits there for the next one
-  const got=Math.floor((s.gemBank||0)/100+.001);if(got>0){p.stones+=got;R.flash=`+${got} ${rlGotName('stones',got).toLowerCase()}`;s.gemBank=Math.max(0,s.gemBank-got*100);save();rlSave(s.id)}
+  rlBankTake(s);
   rlEnergy(p);rlDailies(p);
   if(!p.started)return rlStartView(s,p);
   if(Array.isArray(s.heroGift)&&s.heroGift.length){const got=s.heroGift.map(g=>rlGiftHero(p,g)).filter(Boolean);s.heroGift=[];save();rlSave(s.id);
@@ -330,7 +330,7 @@ function rl3dPlace(){if(RL3.wrap)RL3.wrap.style.display=document.getElementById(
 function rl3dKey(e){if(!RL3.f||RL3.wrap.style.display==='none'||rlMenuPauses())return;const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable))return;if(document.querySelector('.modal'))return;
   if(e.code==='Space'&&(RLSC.on||t&&t.closest&&t.closest('button,a,summary,[role=button]')))return;   // Space presses the button in focus, and turns the page of a scene
   if(!/^(Key[WASDQEFRB]|Digit|Arrow|Shift|Space)/.test(e.code)||(e.code==='KeyF'&&(e.ctrlKey||e.metaKey)))return;if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault();try{RL3.f.contentWindow.__rlKey(e.code,e.type==='keydown')}catch(_){}}
-// these windows lie over the blurred world. It stands still behind them, as behind the menu, unless the scene at the bench or the pot is playing in it
+// these windows cover the world. It goes on behind them, as behind the menu, and the student stands still (covered in realm3d.html), unless the scene at the bench or the pot is playing in it
 const rlModalPauses=()=>{const M=rlUI().modal;if(!M||!['craft','who','cook','market'].includes(M.t))return false;const F=rlForge();return!(F&&F.on)};
 function rl3dSync(){
   const slot=document.getElementById('rl3d'),onRealm=ui.mode==='student'&&ui.sTab==='realm';
@@ -345,7 +345,7 @@ function rl3dSync(){
     addEventListener('keydown',rl3dKey,true);addEventListener('keyup',rl3dKey,true);
     setTimeout(()=>{try{f.focus()}catch(e){}},400);
     RL3.stop=()=>{clearInterval(tick);clearInterval(files);{const c=RlComic.get('world');if(c)c.drop()}removeEventListener('keydown',rl3dKey,true);removeEventListener('keyup',rl3dKey,true);w.remove();RL3.wrap=RL3.f=RL3.panel=RL3.stop=null;window.__rlWorld=null;rlMusicStep()};
-  }else{try{RL3.f.contentWindow.__rlVisible(!rlMenuPauses()&&!rlModalPauses());RL3.f.contentWindow.__rlSound(rlSoundNow())}catch(e){}rl3dPush()}
+  }else{try{const W=RL3.f.contentWindow;W.__rlVisible(true);W.__rlCover(rlMenuPauses()||rlModalPauses());W.__rlSound(rlSoundNow())}catch(e){}rl3dPush()}
   try{const m=rlUI().v==='map';if(RL3.f.contentWindow.__rlMap&&!RL3.f.contentWindow.__rlMap(m)&&m)setTimeout(()=>{if(rlUI().v==='map'){toast('There is no map inside the labyrinth');rlMenuClose()}},0)}catch(e){}
   rl3dPlace();rl3dPanel();
 }
@@ -584,7 +584,7 @@ function rlFought(p,b){const a=b.asked0||p.math;return rlCfg().mathSkills?{ok:p.
 function rlbEnd(){
   const R=rlUI(),b=R.b,s=S(ui.sId),p=RLS.cache[ui.sId];const won=b.B.status==='win';if(typeof rlSfxEnd==='function')rlSfxEnd(won);
   if(b.ctx.friend)b.res={won,items:[],xp:{},ups:{}};   // a friendly battle (realm-mate.js) changes nothing
-  else if(b.ctx.arenaVs){const opp=b.ctx.arenaVs,me=rlArena(s.id);me.used++;const d=rlArenaResult(s.id,opp,won);let items=[];if(won){items=rlReward(p,{...p.aWin!==rlDay()&&{stones:1},gold:1500});p.aWin=rlDay();rlQ(p,'arena',{})}b.res={won,items,xp:{},ups:{},arenaD:d,rating:me.r};save()}
+  else if(b.ctx.arenaVs){const opp=b.ctx.arenaVs,me=rlArena(s.id);me.used++;const d=rlArenaResult(s.id,opp,won);let items=[];if(won){items=rlReward(p,{...p.aWin!==rlDay()&&{stones:1},gold:1500});p.aWin=rlDay();rlQ(p,'arena',{})}b.res={won,items,xp:{},ups:{},arenaD:d,rating:me.r};save();flush()}
   else{const res=rlFinish(p,{...b.ctx,right:rlFought(p,b).ok,kills:b.kills,mons:b.mons,clean:b.B.side[0].every(u=>u.alive)},won,b.team);if(won&&b.ctx.tier!=null)p.clr[b.ctx.node+':'+b.ctx.tier]=1;b.res=res;if(b.ctx.wild){RL3.lastWild={key:b.ctx.wild,won};rlLvMonEnd(won)}if(b.ctx.lamp)rlLampEnd(p,b.ctx,won);if(b.ctx.trav)res.items.push(...rlTvEnd(p,won))}
   if(typeof rlStoryEnd==='function')rlStoryEnd(s,p,b,won);
   try{RL3.f.contentWindow.__rlRest(false)}catch(e){}   // the world makes itself ready while the result is read
@@ -615,9 +615,12 @@ const REALM_ACTIONS={
   rlNodeClose(){rlUI().node=null;render()},
   rlFight(d){rlLaunch(d.v)},
   rlTier(d){rlUI().tier=+d.v;render()},
-  rlChest(d){const p=P_(),n=RL_N[d.v];if(p.chests[d.v])return;p.chests[d.v]=1;const got=rlReward(p,n.loot);rlSave(ui.sId);rlUI().flash='Found: '+got.map(g=>g.k==='gear'?`${g.g.r} ${rlGearName(g.g)}`:`${rlNum(g.v)} ${g.k}`).join(', ');render()},
+  rlChest(d){const p=P_(),n=RL_N[d.v];if(p.chests[d.v])return;p.chests[d.v]=1;const got=rlReward(p,n.loot);rlSave(ui.sId);rlUI().flash='Found: '+got.map(g=>g.k==='gear'?`${g.g.r} ${rlGearName(g.g)}`:`${rlNum(g.v)} ${rlGotName(g.k,g.v)}`).join(', ');render()},
   rlShrine(d){const p=P_(),n=RL_N[d.v];if(p.shr[d.v])return;p.shr[d.v]=1;rlSave(ui.sId);rlUI().flash=`Blessing received: +${n.buff[1]}${RL_STAT[n.buff[0]].p?'%':''} ${RL_STAT[n.buff[0]].n} for every champion.`;render()},
-  rlBuy(d){const p=P_(),c={tome:2500,energy:1500,crate:7000}[d.v];if(p.gold<c||d.v==='tome'&&rlShopTomes(p)>=RL_SHOPTOMES)return;const from=p.gold;let icon=RL_SHOPPIC[d.v],name='Experience Tome';p.gold-=c;let msg='';if(d.v==='tome'){p.tomes++;p.shop={d:rlDay(),b:rlShopDone(p),t:rlShopTomes(p)+1};msg='You bought an Experience Tome!'}else if(d.v==='energy'){p.energy+=20;name='Trail rations: +20 energy';icon=`<span class="rl-mi rlk-big">${RL_ICON.energy}</span>`;msg='You bought trail rations: +20 energy'}else{const g=rlGearNew(p,{r:rlDropRarity(20,25)});name=`${rlGearName(g)}, ${g.r}`;icon=rlGearTile(g);msg=`In the crate: ${g.r==='epic'?'an':'a'} ${g.r} ${rlGearName(g)}!`}rlSave(ui.sId);const M=rlUI().modal;if(M&&M.t==='market')Object.assign(M,{note:msg,bad:false});else rlUI().flash=msg;render();rlReceipt({word:'Bought!',icon,name,gold:-c,from})},   // the stand's window covers the note of the world
+  rlBuy(d){const c={tome:2500,energy:1500,crate:7000}[d.v],from=P_().gold;return rlStep(p=>{if(p.gold<c||d.v==='tome'&&rlShopTomes(p)>=RL_SHOPTOMES)return null;p.gold-=c;
+      if(d.v==='tome'){p.tomes++;p.shop={d:rlDay(),b:rlShopDone(p),t:rlShopTomes(p)+1}}else if(d.v==='energy')p.energy+=20;else return{g:rlGearNew(p,{r:rlDropRarity(20,25)})};return{}},({g})=>{
+      const[msg,name,icon]=g?[`In the crate: ${g.r==='epic'?'an':'a'} ${g.r} ${rlGearName(g)}!`,`${rlGearName(g)}, ${g.r}`,rlGearTile(g)]:d.v==='tome'?['You bought an Experience Tome!','Experience Tome',RL_SHOPPIC.tome]:['You bought trail rations: +20 energy','Trail rations: +20 energy',`<span class="rl-mi rlk-big">${RL_ICON.energy}</span>`];
+      const M=rlUI().modal;if(M&&M.t==='market')Object.assign(M,{note:msg,bad:false});else rlUI().flash=msg;render();rlReceipt({word:'Bought!',icon,name,gold:-c,from})})},   // the stand's window covers the note of the world
   rlHero(d){const R=rlUI();R.hero=d.v;R.v='heroes';render()},
   rlHeroBack(){rlUI().hero=null;render()},
   rlHf(d){rlUI().hf=d.v;render()},
@@ -632,8 +635,8 @@ const REALM_ACTIONS={
   rlGShut(){rlUI().gsel=rlUI().upd=null;render()},
   rlEquipG(d){const p=P_(),R=rlUI();rlEquip(p,R.hero,+d.v,R.modal&&R.modal.slot);rlQ(p,'equip',{});rlSave(ui.sId);R.modal=null;render()},
   rlUnequip(d){const p=P_();for(const id in p.heroes){const h=p.heroes[id];h.g=h.g.map(x=>x===+d.v?0:x)}rlSave(ui.sId);render()},
-  // saved at once, so closing the page can't undo a failure
-  rlUp(d){const p=P_(),g=p.gear.find(x=>x.i===+d.v);if(!g)return;const r=rlUpgrade(p,g,!!d.safe);if(['max','gold','stone'].includes(r))return;rlUI().upd={i:g.i,r,safe:!!d.safe};rlQ(p,'upgrade',{});rlSave(ui.sId);rlFlush(ui.sId);render()},
+  // stored before it is shown, so nothing can undo a failure
+  rlUp(d){const i=+d.v,safe=!!d.safe;return rlStep(p=>{const g=p.gear.find(x=>x.i===i),r=g&&rlUpgrade(p,g,safe);if(!r||['max','gold','stone'].includes(r))return null;rlQ(p,'upgrade',{});return r},r=>{rlUI().upd={i,r,safe};render()})},
   rlSetDef(){const s=S(ui.sId),p=P_(),a=rlArena(s.id);a.def=rlSnapshot(p,p.team);rlArenaSign(s);save();rlUI().flash='Defense team saved';render()},
   rlArenaGo(d){const s=S(ui.sId),p=P_();if(rlArenaLeft(s.id)<=0||!p.team.length)return;
     const opp=d.v.startsWith('bot')?rlBots().find(b=>b.id===d.v):{id:d.v,name:rlArenaName(d.v),r:rlArena(d.v).r,def:rlArena(d.v).def&&rlDefTeam(rlArena(d.v).def)};if(!opp||!opp.def)return;
@@ -677,7 +680,7 @@ function tRealm(){
   const bank=s=>Math.floor((s.gemBank||0)/100+.001),all=RL_NODES.filter(n=>n.t==='boss'),rows=state.students.map(s=>{const p=RLS.cache[s.id],a=(state.arena||{})[s.id];if(!p||!p.started)return`<tr><td><b>${esc(s.name)}</b></td><td class="muted" colspan="6">${p?'Not started':RLS.bad[s.id]?'Did not load':'…'}</td><td class="num">${bank(s)}</td></tr>`;
     const lv=Math.max(...Object.values(p.heroes).map(h=>h.lv)),boss=all.filter(n=>p.clr[n.id]).length;return`<tr><td><b>${esc(s.name)}</b></td><td class="num">${Object.keys(p.heroes).length}</td><td class="num">${lv}</td><td class="num">${boss}/${all.length}</td><td class="num">${p.tower}</td><td class="num">${a?a.r:'—'}</td><td class="num">${p.math.tot?Math.round(p.math.ok/p.math.tot*100)+'%':'—'}</td><td class="num">${p.stones}${bank(s)?` (+${bank(s)})`:''}</td></tr>`}).join('');
   return`<div class="stack"><div class="bgrid"><div class="panel stack"><h3>Access</h3>${set('maint','Paused for updates (students see a notice instead of the Realm)','bool')}<label class="f">What students see while it is closed<input type="text" id="rls-maintMsg" data-c="rlSet" data-k="maintMsg" data-t="str" value="${esc(c.maintMsg||'')}" placeholder="${esc(RL_SET_DEFAULT.maintMsg)}"></label><label class="f">Test student (can play the Realm while it is paused)<select data-c="rlSet" data-k="tester" data-t="str" id="rls-tester"><option value="">None</option>${state.students.map(s=>`<option value="${esc(s.id)}"${c.tester===s.id?' selected':''}>${esc(s.name)}</option>`).join('')}</select></label>${set('mathSkills','Special skills ask a math question (right: stronger, wrong: weaker)','bool')}${set('mathTime','Seconds to answer (multi-step questions get half again as long)')}${set('auto','Allow auto battle (skills at half power, no questions; full power for you and the test student)','bool')}${set('tutSkip','Students may skip the tutorial','bool')}${set('live','Students see each other in the Realm, live (their own class, and classes you link)','bool')}${set('sound','Sound and music in the Realm (each student can also turn it down or off)','bool')}</div>
-   <div class="panel stack"><h3>Summoning</h3>${set('pointsPerStone','Positive points for one white summon stone (0 = none)')}${set('startStones','White summon stones for new players')}<p class="muted">Chances of a white stone</p><div class="row">${[1,2,3,4,5].map(r=>`<label class="f"><span class="rl-stars">${'★'.repeat(r)}</span> %<input type="number" id="rls-r${r}" data-c="rlSet" data-k="odds.${r}" data-t="int" value="${c.odds[r]}" min="0" max="100"></label>`).join('')}</div><p class="${tot===100?'muted':'bad'}">Odds add up to ${tot}%.</p>${set('pity','Guaranteed 5★ within this many summons (0 = off)')}</div></div>
+   <div class="panel stack"><h3>Summoning</h3>${set('pointsPerStone','Positive points for one white summon stone (0 = none)')}${set('startStones','White summon stones for new players')}<p class="muted">Chances of a white stone</p><div class="row">${[1,2,3,4,5].map(r=>`<label class="f"><span class="rl-stars">${'★'.repeat(r)}</span> %<input type="number" id="rls-r${r}" data-c="rlSet" data-k="odds.${r}" data-t="int" value="${c.odds[r]}" min="0" max="100"></label>`).join('')}</div><p class="${tot===100?'muted':'bad'}">Odds add up to ${tot}%.</p><p class="muted">Guaranteed 5★ within this many summons with the same stone (0 = off)</p><div class="row">${Object.keys(c.sure).map(k=>`<label class="f">${RL_STONES[k].c}<input type="number" id="rls-sure-${k}" data-c="rlSet" data-k="sure.${k}" data-t="int" value="${c.sure[k]}" min="0"></label>`).join('')}</div></div></div>
    <div class="bgrid"><div class="panel stack"><h3>Energy</h3>${set('energy','Battles cost energy (limits how much students can play)','bool')}${set('energyMax','Most energy a student can hold')}${set('energyMin','Minutes for 1 energy to refill')}<p class="muted">Battles cost 4, elites 6, bosses 8, dungeons 6. The tower is free.</p></div>
    <div class="panel stack"><h3>Arena</h3>${set('arena','Arena is open','bool')}${set('arenaDaily','Arena battles per student per day (0 = no limit)')}<label class="f">Who students can challenge<select data-c="rlSet" data-k="arenaScope" data-t="str" id="rls-scope"><option value="class"${c.arenaScope==='class'?' selected':''}>Their own class</option><option value="all"${c.arenaScope==='all'?' selected':''}>All my classes</option></select></label>${set('market','Trading stand is open (classmates sell materials and gear for gold)','bool')}<button class="btn danger" data-a="rlTSeason">Start a new season (reset ratings)</button></div></div>
    ${typeof rlHomeTeach==='function'?rlHomeTeach(set):''}
@@ -686,8 +689,8 @@ function tRealm(){
    <div class="panel scroll"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3>Student progress</h3><button class="btn sm" data-a="rlTLoad">${R.tload?'Refresh':'Load progress'}</button></div><table><thead><tr><th>Student</th><th>Champions</th><th>Top level</th><th>Bosses</th><th>Tower</th><th>Arena</th><th>Skill questions</th><th>White stones</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
 }
 const REALM_TCHANGE={
-  rlSet(el){if(!state.settings.realm)state.settings.realm={};const k=el.dataset.k,t=el.dataset.t,v=t==='bool'?el.checked:t==='int'?Math.max(0,parseInt(el.value,10)||0):el.value;
-    if(k.startsWith('odds.')){state.settings.realm.odds={...rlCfg().odds,[k.slice(5)]:v}}else state.settings.realm[k]=v;save();if(t!=='int'||k.startsWith('odds'))render()},
+  rlSet(el){if(!state.settings.realm)state.settings.realm={};const k=el.dataset.k,t=el.dataset.t,v=t==='bool'?el.checked:t==='int'?Math.max(0,parseInt(el.value,10)||0):el.value;if(t==='int')el.value=v;
+    if(k.startsWith('odds.')){state.settings.realm.odds={...rlCfg().odds,[k.slice(5)]:v}}else if(k.startsWith('sure.')){state.settings.realm.sure={...rlCfg().sure,[k.slice(5)]:v}}else state.settings.realm[k]=v;save();if(t!=='int'||k.startsWith('odds'))render()},
 };
 
 /* ---------- styles ---------- */

@@ -19,7 +19,7 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './three-gltf.js';
 import {MeshoptDecoder} from './three-meshopt.js';
-import {sample,place} from './realm-moves.js?v=202612261155';
+import {sample,place} from './realm-moves.js?v=202612262039';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),lerp=THREE.MathUtils.lerp,clamp=THREE.MathUtils.clamp,ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),soft=(a,b,v)=>ease(clamp((v-a)/(b-a),0,1));
 const RAR=['#e8e8ee','#4aa8ff','#b970ff','#ff8a1f'];
 const HEAD=.205,TIP=.2;   // how far up the handle the hammer's head sits. Longer, and the hands end so close to the chest at the blow that the arms come through the sleeves. TIP: how far the head leans forward on it, so the face comes down flatter
@@ -194,7 +194,7 @@ export function makeForge(A,K){
   const glowM={};const glowOf=c=>glowM[c]||(glowM[c]=[new THREE.MeshBasicMaterial({color:c}),new THREE.MeshBasicMaterial({color:'#ffffff'})]);
 
   // o: {kind:'craft'|'raise', s: gear slot, sew, c: set colour, mats: colours, fast: may be skipped, resume: already hammered, to: rarity after raising}
-  function start(o){if(F||A.maze()||A.busy())return false;let b=null,bd=4.5;for(const q of benches){if(!q.g)continue;const d=Math.hypot(q.fx-me.x,q.fz-me.z);if(d<bd){bd=d;b=q}}if(!b||!rigOf())return false;
+  function start(o){if(F||A.maze()||A.tied())return false;let b=null,bd=4.5;for(const q of benches){if(!q.g)continue;const d=Math.hypot(q.fx-me.x,q.fz-me.z);if(d<bd){bd=d;b=q}}if(!b||!rigOf())return false;
     tools();const S=b.g.scale.x,ax=Math.cos(b.yaw),az=-Math.sin(b.yaw),fx=Math.sin(b.yaw),fz=Math.cos(b.yaw),lx=(o.sew?-.1:.62)*S,lz=(o.sew?.27:.08)*S,py=b.g.position.y+(o.sew?.795:1.065)*S,off=(o.sew?.73:.84);
     const spot={x:b.x+ax*lx+fx*off,z:b.z+az*lx+fz*off,yaw:b.yaw+Math.PI},at=V(b.x+ax*lx+fx*lz,py,b.z+az*lx+fz*lz),P=build(o);P.g.position.copy(at);P.g.rotation.y=b.yaw;P.g.visible=false;
     F={o,b,spot,at,P,st:'go',t:0,s:0,hit:0,clean:0,good:false,shut:-1,need:o.kind==='raise'&&!o.stone?1:3,lift:null,side:1};first=true;if(o.kind==='raise'&&!o.stone)P.show=P.want=1;

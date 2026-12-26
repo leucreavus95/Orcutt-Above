@@ -8,7 +8,7 @@ const PI=Math.PI,clamp=(v,a,b)=>v<a?a:v>b?b:v,snap=v=>Math.round(v*20)/20;
 /* A: {THREE, P, HOUSES, STOREY, windowsOf, model(file, name), scene, camera, canvas, addSolid, dropSolid, push, me, mine, step(kind,k), save(text), wallet(), home(), res(k),
    push(x,z,up): the free spot nearest to there, here(): the house the student is in, mates(): the classmates in sight,
    houseAt(o): the house somebody is in} */
-import {sample,rig} from './realm-moves.js?v=202612261155';
+import {sample,rig} from './realm-moves.js?v=202612262039';
 export function makeFurnish(A){
   const{THREE,P,HOUSES,STOREY,me}=A,load=k=>A.model(...P.modelOf(k)),box=new THREE.PlaneGeometry(1,1).rotateX(-PI/2);
   const size=o=>{const F=P.FURN[o.k];return o.r%2?[F.d,F.w]:[F.w,F.d]};   // the ground it takes, along the house's own axes
@@ -37,6 +37,8 @@ export function makeFurnish(A){
     const H=HOUSES[b.k],w=H.room[0]*b.s-.5,d=H.room[1]*b.s-.5,cz=H.room[2]*b.s,stairs=kept(b,Math.round(me.fl/STOREY)).filter(q=>/stairs/.test(q[4]));let best=null;
     for(let i=-w;i<=w;i+=.2)for(let j=cz-d;j<=cz+d;j+=.2){if(stairs.some(([a,c,e,g])=>i>a&&i<c&&j>e&&j<g))continue;const[x,z]=inWorld(b,i,j),m=Math.hypot(x-me.x,z-me.z);if((!best||m<best[0])&&free(x,z))best=[m,x,z]}
     if(best){me.x=best[1];me.z=best[2];me.vx=me.vz=0}}
+  // the camera sees through a wall from behind, so a picture on that wall goes with it, unless it is being hung right now
+  function hang(b){const q=b.q,c=Math.cos(q.rot),s=Math.sin(q.rot),X=A.camera.position.x-q.x,Z=A.camera.position.z-q.z,x=X*c-Z*s,z=X*s+Z*c;for(const g of b.pieces||[]){const o=g.userData.o;if(P.FURN[o.k].wall)g.visible=o===D.held||(x-g.position.x)*Math.sin(g.rotation.y)+(z-g.position.z)*Math.cos(g.rotation.y)>0}}
   function clear(b){(b.fsol||[]).forEach(A.dropSolid);b.fsol=[];if(D.on&&D.b===b)close()}
   /* ---------- where a piece may stand ---------- */
   // ground that stays free: the way in, and every flight of stairs with a step before and after it. [x0,x1,z0,z1,why]
@@ -189,4 +191,4 @@ export function makeFurnish(A){
     for(let n=0;n<40&&out1();n++){d*=1.03;place()}out.set(x+s*far,y+d*Math.cos(tilt),z+c*far);at.set(x+s*down,y+(wall?.8:0),z+c*down)}
   // the internet is back: what was said about the connection goes away
   const lineBack=()=>{if(/connection/.test(D.note||'')){D.note='';draw()}};
-  return{get telling(){return telling()},mate,lineBack,body,draw,dress,clear,open,close,down,key,view,why,kept,get on(){return D.on},D}}
+  return{get telling(){return telling()},mate,lineBack,body,draw,dress,hang,clear,open,close,down,key,view,why,kept,get on(){return D.on},D}}

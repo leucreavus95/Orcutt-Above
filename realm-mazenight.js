@@ -7,8 +7,9 @@
    here; the rules and the saves are in realm-mere.js, the dark itself
    in realm-dark.js.
    ================================================================ */
-import {darkOf,hushModel} from './realm-dark.js?v=202612261155';
+import {darkOf,hushModel} from './realm-dark.js?v=202612262039';
 const T=2,N=8;
+const LOOKAT=[.3,2.6];   // on an upright phone the camera looks this far right of and below the middle of the big page, so that the buttons and the message lie beside it
 const LAY={in:[0,0,'soft',4.3,3.5,5],hush:[0,19,'hall'],guard:[0,39,'six',4.4],ink:[-21,39,'page'],chest:[-21,19,'round',3.6,3.6],red:[21,0,'round',4.3,3.9],fire:[42,-1,'clover'],
   blue:[43,19,'soft',4.5,4.3,4.4],green:[21,19,'flower'],cut:[21,39,'cloud'],store:[64,20,'round',4.6,3.8],gate:[43,39,'six',4.4],warden:[43,59,'flower'],nook:[21,50,'round',3.1,2.5],under:[64,33,'round',3,2.7]};
 const NICHES=[['guard',Math.PI/2-.2,3.6],['red',-Math.PI/2+.5,3.4],['green',Math.PI+.4,4.4],['store',.3,4.1],['in',Math.PI-.5,3.6],['blue',.6,4],['gate',0,3.9]];
@@ -45,7 +46,7 @@ export const NIGHT={X0:5000,real:{door:'maze-d-askdoor',wide:1.1,tablet:'maze-d-
     // the page
     const HELP=5,P={on:false,at:null,seen:new Set(),t:0,n:0,next:null},board=()=>K.act&&Z.M.pages[Math.min(1,st().page)];
     const cellAt=(x,z)=>{const c=Math.round(x/CELL+2),r=Math.round(z/CELL+2.5);if(c<0||r<0||c>4||r>5)return null;const[a,b]=spot([c,r]);return Math.hypot(x-a,z-b)<.68?[c,r]:null};
-    function wipe(msg){P.on=false;P.at=null;P.seen.clear();P.t=.6;P.next=null;P.n++;if(P.n===HELP)say('Dot whispers: “I think I see it. Begin at the ring, and follow the golden squares!”',5200);else if(msg)say(msg,3000);paint()}
+    function wipe(msg){P.on=false;P.at=null;P.seen.clear();P.edge=null;P.t=.6;P.next=null;P.n++;if(P.n===HELP)say('Dot whispers: “I think I see it. Begin at the ring, and follow the golden squares!”',5200);else if(msg)say(msg,3000);paint()}
     // Dot's help after five spoiled pages: the next square of the line is gold
     function hint(){P.next=P.n>=HELP&&P.on&&P.seen.size<30-board().no.length?pageNext(board(),P.at,P.seen):null;if(P.n>=HELP&&P.on&&!P.next&&P.seen.size<30-board().no.length)say('Dot: “This line leaves white behind. Step off the page, and begin again.”',3600);paint()}
     function paint(){if(!Z.squares)return;const s=st(),B=board(),done=s.page>1;Z.squares.forEach((q,i)=>{const c=i%5,r=i/5|0,no=!done&&B.no.some(n=>n[0]===c&&n[1]===r),in_=done||P.seen.has(c+','+r);q.material.color.set(no?'#0a0812':in_?'#241d3a':P.next&&P.next[0]===c&&P.next[1]===r?'#ffc928':'#efe6d0');q.position.y=no?.03:.045;Z.blots[i].visible=no});
@@ -99,7 +100,7 @@ export const NIGHT={X0:5000,real:{door:'maze-d-askdoor',wide:1.1,tablet:'maze-d-
       sync(s){for(const k in BOWL)Z.fires[k].visible=lit(k);Z.hearth.visible=s.page>1;look();if(Z.pageWas!==s.page){Z.pageWas=s.page;blocks();P.on=false;P.at=null;P.seen.clear();P.next=null;P.n=0}paint();for(const n in Z)if(/^sh\d|^odd$/.test(n)&&Z[n])Z[n].visible=!s.crack},
       hud(s,box){const line=t=>{const q=document.createElement('p');q.textContent=t;box.appendChild(q)};if(s.page>1&&!s.open)line('Flames out there: '+((s.c?1:0)+[1,2,4,8].filter(b=>s.lit&b).length)+' of 2');if(s.c)line('You carry a flame')},
       enter(){H.mad=0;H.t=0;air=false;P.on=false;P.at=null;P.seen.clear();const s=st();if(s.c)act('back');paint()},
-      board:(k,s)=>k==='ink'&&s.page<2,far:()=>innerWidth<innerHeight&&Z.room==='ink'&&st().page<2?6:0,
+      board:(k,s)=>k==='ink'&&s.page<2,aim(){if(innerWidth>=innerHeight||Z.room!=='ink'||st().page>1)return null;const[a,b]=mid(Z.M.rooms.ink);return[a+LOOKAT[0],b+LOOKAT[1],12.5]},
       into(k,s){K.hud();if(k==='hush'&&!s.calm)say('A sign: QUIET. Walk slowly, and mind the floor.',3200);if(k==='ink'&&s.page<2)say('A page as big as a room. The ring is where the pen goes down, the star is where it lifts.',4200)},
       step(dt,now,k,s,quiet,p){
         // the silent hall
@@ -112,10 +113,17 @@ export const NIGHT={X0:5000,real:{door:'maze-d-askdoor',wide:1.1,tablet:'maze-d-
         air=me.jy>.05;
         p.bell.userData.b.rotation.z=s.calm?0:Math.sin(now*.003)*.06;
         // the page
-        P.t=Math.max(0,P.t-dt);if(k==='ink'&&s.page<2&&!quiet&&!P.t){const[x,z]=here('ink'),c=cellAt(x,z),B=board(),out=Math.abs(x)>CELL*2.5+.1||Math.abs(z)>CELL*3+.1;
+        P.t=Math.max(0,P.t-dt);const was=P.pv,to=P.pv=k==='ink'?here('ink'):null,len=was&&to?Math.hypot(to[0]-was[0],to[1]-was[1]):0,parts=len<2?Math.max(1,Math.ceil(len/.15)):1;
+        // every square on the way since the last picture counts, or a slow computer would miss one that was only touched
+        for(let i=1;i<=parts&&k==='ink'&&s.page<2&&!quiet&&!P.t;i++){const x=was?was[0]+(to[0]-was[0])*i/parts:to[0],z=was?was[1]+(to[1]-was[1])*i/parts:to[1],c=cellAt(x,z),B=board(),out=Math.abs(x)>CELL*2.5+.1||Math.abs(z)>CELL*3+.1;
+          const e=[Math.round(x/CELL+2),Math.round(z/CELL+2.5)],by=(a,b)=>Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])===1;
+          if(!P.on||c&&c+''===P.at+'')P.edge=null;else if(!c&&by(e,P.at)&&e[0]>=0&&e[1]>=0&&e[0]<5&&e[1]<6&&!B.no.some(n=>n+''===e+''))P.edge=e;   // the square next door whose rim was touched last
           if(P.on&&out)wipe('You step off the page, and the ink runs dry. Begin at the ring again.');
           else if(c&&!P.on){if(c[0]===2&&c[1]===5){P.on=true;P.at=c;P.seen.add(c+'');paint();hint()}}
-          else if(c&&(c[0]!==P.at[0]||c[1]!==P.at[1])){const next=Math.abs(c[0]-P.at[0])+Math.abs(c[1]-P.at[1])===1;
+          else if(c&&(c[0]!==P.at[0]||c[1]!==P.at[1])){const q=P.edge;
+            // whoever cut the corner of the square in between was on it all the same
+            if(!by(c,P.at)&&q&&by(q,P.at)&&by(q,c)&&!P.seen.has(q+'')&&!P.seen.has(c+'')&&q+''!==B.end+''){P.at=q;P.seen.add(q+'')}
+            const next=by(c,P.at);
             if(P.seen.has(c+''))wipe('You step in wet ink, and the whole page runs. Begin at the ring again.');
             else if(!next)wipe('The line breaks. A pen only moves to the square next door. Begin at the ring again.');
             else{P.at=c;P.seen.add(c+'');paint();if(P.seen.size===30-B.no.length){const r=act('page');if(r&&r.msg)say(r.msg,5200)}

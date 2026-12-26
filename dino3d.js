@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Dino Dash. What lies where and what counts is decided in dino-rules.js; this draws it.
    The dinosaur runs along +x: what is s meters along the way lies at x = s, y = 0 is the ground. Everything is made in code. */
-import {kit,failed,THREE,K,PI,TAU,V,clamp,mix,ease,J,near,noise,turnTo,LOOK,HOST,part,rod,ring,box,orb,bar,slab,flat,star,shift,solid,shiny,soft,mesh,texture,repeat} from './arcade-kit.js?v=202612261155';
-import {newGame,PLACES,PLACE,POWERS,NEST} from './dino-rules.js?v=202612261155';
+import {kit,failed,THREE,K,PI,TAU,V,clamp,mix,ease,J,near,noise,turnTo,LOOK,HOST,part,rod,ring,box,orb,bar,slab,flat,star,shift,solid,shiny,soft,mesh,texture,repeat} from './arcade-kit.js?v=202612262039';
+import {newGame,PLACES,PLACE,POWERS,NEST} from './dino-rules.js?v=202612262039';
 const col=c=>new THREE.Color(c),SIZE=1.32,SEE=64;
 
 /* ---------- pictures for the bar on top and the buttons ---------- */

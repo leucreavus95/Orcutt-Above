@@ -125,7 +125,8 @@ export const GLACIER={X0:6000,LAY,NICHES,MAPS,look:{stone:'#a9c6da',floor:'#d2e6
       step(dt,now,k,s,quiet,p){
         // the breath
         const[hx,hz]=here('hush'),[cx,cz]=mid(Z.M.rooms.hush),inHall=k==='hush'&&Math.abs(hx)<7.2&&Math.abs(hz)<9.2,snowy=Math.abs(hx)<6.6&&Math.abs(hz)<8.2;
-        if(snowy&&k==='hush'&&!quiet&&B.pv&&Math.hypot(me.x-B.pv[0],me.z-B.pv[1])<1){me.x=B.pv[0]+(me.x-B.pv[0])*DEEP;me.z=B.pv[1]+(me.z-B.pv[1])*DEEP}B.pv=k==='hush'?[me.x,me.z]:null;
+        // a runner makes 1.05 metres in the longest picture; whatever is farther was moved there
+        if(snowy&&k==='hush'&&!quiet&&B.pv&&Math.hypot(me.x-B.pv[0],me.z-B.pv[1])<1.5){me.x=B.pv[0]+(me.x-B.pv[0])*DEEP;me.z=B.pv[1]+(me.z-B.pv[1])*DEEP}B.pv=k==='hush'?[me.x,me.z]:null;
         const C=CALM+WARN+BLOW;if(inHall&&!quiet&&!s.calm){const was=B.t;B.t=(B.t+dt)%C;const u=B.t,blow=u>=CALM+WARN;
             if(was<CALM&&u>=CALM)say('It breathes in …',800);
             const behind=PILLAR.findIndex(([x,z],i)=>B.left[i]&&Math.abs(hx-x)<.85&&hz-z>0&&hz-z<2.3);
