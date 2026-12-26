@@ -22,7 +22,7 @@ if(site){
   const other={coin:p=>({n:'Gold',tag:'Currency',t:'Pays for gear upgrades, crafting and the trading stand.',h:p&&have(p.gold)}),
     energy:p=>({n:'Energy',tag:'Currency',t:'Starts battles. It fills up again by itself.',h:p&&have(p.energy)}),
     tome:p=>({n:'Experience Tome',tag:'Tome',t:`${rlNum(RL_TOME)} XP for one champion. Use it on the champion’s page.`,h:p&&have(p.tomes||0)}),
-    'key-gold':()=>({n:'Gold key',tag:'Key',t:'Opens a boss floor of the Tower. New ones come at midnight.'}),'key-silver':()=>({n:'Silver key',tag:'Key',t:'Opens one floor of the Tower. New ones come at midnight.'}),
+    'key-gold':()=>({n:'Gold key',tag:'Key',t:'Opens a boss floor of the Tower. New ones come at midnight.'}),'key-captain':p=>({n:'Captain’s key',tag:'Key',t:'Opens one of the three locks on the chest beside the great ship.',h:p&&typeof RL_KEYS!=='undefined'?`You have ${Object.keys(RL_KEYS).filter(k=>(p.finds||{})[k]).length} of 3`:''}),'key-silver':()=>({n:'Silver key',tag:'Key',t:'Opens one floor of the Tower. New ones come at midnight.'}),
     ...Object.fromEntries(Object.entries(RL_STONES).map(([k,T])=>['summon-'+T.r,p=>({n:T.c+' summon stone',tag:'Summoning',t:'Calls one champion for free. '+rlStoneSay(k)+'.',h:p&&have(p[k]||0)})]))};
   // what the card says, or null
   window.rlPeekOf=it=>{try{const[k,...a]=it.split('|'),p=P();

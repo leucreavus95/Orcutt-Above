@@ -230,8 +230,9 @@ const RL_HUNT=30*60e3;
 function rl3dChest(id,r){const p=P_();if(!p)return'';p.wch=p.wch||{};const w=p.wch[id],n=w?w.n||1:0;if(w&&rlNow()-(w.at||0)<RL_HUNT)return'';p.wch[id]={n:n+1,at:rlNow()};
   const tier={g:1,e:2,t:2,l:3,d:3,s:3,a:4}[r]||1,rw=n?{gold:150*tier*tier}:{gold:600*tier*tier,...rlHiddenFound(p,r)===RL_HIDDEN&&{stones:1}};if(Math.random()<(n?.1:.3))rw.find=[r];
   const got=rlReward(p,rw);rlSave(ui.sId);
-  const all=got.map(g=>g.k==='gear'?`${g.g.r} ${rlGearName(g.g)}`:`${rlNum(g.v)} ${rlGotName(g.k,g.v)}`).join(', '),f=rlHiddenFound(p,r);
-  return'Hidden chest: '+all+(n?'':f<RL_HIDDEN?`. ${f} of ${RL_HIDDEN} found in ${RL_REG[r].n}`:`. You found all ${RL_HIDDEN} in ${RL_REG[r].n}!`)}
+  // a card every time, also for one that came back (Albert, Dec 26, 2026: "should be a popup every time")
+  const f=rlHiddenFound(p,r),L=RL_REG[r].n;
+  rlScene({card:1,t:'Hidden chest',s:'',d:n?`You found this chest before. It came back in a new hiding place in ${L}.`:f<RL_HIDDEN?`${f} of ${RL_HIDDEN} found in ${L}.`:`You found all ${RL_HIDDEN} in ${L}!`,got});rl3dPush();rlSceneShow();return''}
 const RL_HIDDEN=8,rlHiddenFound=(p,r)=>Object.keys(p.wch||{}).filter(k=>k.startsWith('h'+(r||''))).length;   // how many of a land's hidden chests (or of all) were found at least once
 /* What stands off the roads in the seven lands (realm-finds.js), paid once each. t: over the card, d: what Dot says, note: what the stone beside it says,
    key: one of the three keys to the captain's chest. letter: one of the four letters of the lost name. ember: one of the three that melt the frozen chest. view: one of the three places in the picture book,
@@ -314,7 +315,7 @@ function rl3dSpell(s=''){const{name,mix}=rlLost(),left=mix.filter(c=>!s.includes
   rlScene({quiz:1,talk:[['dot',s?`${[...s.padEnd(4,'_')].join(' ')}  And then?`:'Four letters and one name. Which letter comes first?']],opts:[...left.map(c=>[c,()=>rl3dSpell(s+c)]),['Not now',()=>{}]]});rlSceneShow()}
 function rl3dFind(id){const p=P_(),F=RL_FINDS[id];if(!p||!F)return;p.finds=p.finds||{};if(p.finds[id])return;p.finds[id]=1;
   const n=Object.keys(RL_KEYS).filter(k=>p.finds[k]).length,m=Object.keys(RL_LETTERS).filter(k=>p.finds[k]).length,e=Object.keys(RL_EMBERS).filter(k=>p.finds[k]).length,w=Object.keys(RL_VIEWS).filter(k=>p.finds[k]).length;
-  rlScene({card:1,t:F.t,s:'',d:'Dot: “'+F.d+'”'+(F.key?` You have ${n<3?n+' of the 3':'all three'} keys to the chest beside the great ship.`:'')+(F.letter>=0?` You found the letter ${rlLost().mix[F.letter]}. ${m<4?`That is ${m} of 4.`:'That is all four! Take them to the letterbox by the lantern tree.'}`:'')+(F.ember?e<3?` That is ${e} of 3 embers for the frozen chest between Frostgate Pass and Hearthfrost.`:' That is all three! Go to the frozen chest between Frostgate Pass and Hearthfrost.':'')+(F.view?w<3?` That is ${w} of 3 pictures.`:' That is all three! Go back to the picture book beside the Tower of Trials.':''),got:rlReward(p,F.rw)});rlSave(ui.sId);rl3dPush();rlSceneShow()}
+  rlScene({card:1,t:F.t,s:'',d:'Dot: “'+F.d+'”'+(F.key?` You have ${n<3?n+' of the 3':'all three'} keys to the chest beside the great ship.`:'')+(F.letter>=0?` You found the letter ${rlLost().mix[F.letter]}. ${m<4?`That is ${m} of 4.`:'That is all four! Take them to the letterbox by the lantern tree.'}`:'')+(F.ember?e<3?` That is ${e} of 3 embers for the frozen chest between Frostgate Pass and Hearthfrost.`:' That is all three! Go to the frozen chest between Frostgate Pass and Hearthfrost.':'')+(F.view?w<3?` That is ${w} of 3 pictures.`:' That is all three! Go back to the picture book beside the Tower of Trials.':''),got:[...F.key?[{k:'bit',pic:'key-captain',b:`${n} of 3`,n:'captain’s keys'}]:F.letter>=0?[{k:'bit',ch:rlLost().mix[F.letter],b:`${m} of 4`,n:'letters'}]:F.ember?[{k:'bit',pic:'ember',b:`${e} of 3`,n:'embers'}]:[],...rlReward(p,F.rw)]});rlSave(ui.sId);rl3dPush();rlSceneShow()}
 // the order of Greenhollow's wind chimes: every student has their own. The stone tells it in three steps that fit one order only
 const rlSong=()=>{const r=rlSeed('song '+ui.sId),L=['sun','leaf','moon','star'];for(let i=4;i>1;){const k=r()*i--|0;[L[i],L[k]]=[L[k],L[i]]}return L};
 const rlSongTold=()=>{const[a,b,c,d]=rlSong();return`The ${d} rings last. The ${b} comes right after the ${a}. The ${c} waits for the ${b}.`};
@@ -614,7 +615,7 @@ const REALM_ACTIONS={
   rlNodeClose(){rlUI().node=null;render()},
   rlFight(d){rlLaunch(d.v)},
   rlTier(d){rlUI().tier=+d.v;render()},
-  rlChest(d){const p=P_(),n=RL_N[d.v];if(p.chests[d.v])return;p.chests[d.v]=1;const got=rlReward(p,n.loot);rlSave(ui.sId);rlUI().flash='Found: '+got.map(g=>g.k==='gear'?`${g.g.r} ${rlGearName(g.g)}`:`${rlNum(g.v)} ${rlGotName(g.k,g.v)}`).join(', ');render()},
+  rlChest(d){const p=P_(),n=RL_N[d.v];if(p.chests[d.v])return;p.chests[d.v]=1;const got=rlReward(p,n.loot);rlSave(ui.sId);rlScene({card:1,t:'Treasure chest',s:'',d:'',got});rlSceneShow();render()},
   rlShrine(d){const p=P_(),n=RL_N[d.v];if(p.shr[d.v])return;p.shr[d.v]=1;rlSave(ui.sId);rlUI().flash=`Blessing received: +${n.buff[1]}${RL_STAT[n.buff[0]].p?'%':''} ${RL_STAT[n.buff[0]].n} for every champion.`;render()},
   rlBuy(d){const c={tome:2500,energy:1500,crate:7000}[d.v],from=P_().gold;return rlStep(p=>{if(p.gold<c||d.v==='tome'&&rlShopTomes(p)>=RL_SHOPTOMES)return null;p.gold-=c;
       if(d.v==='tome'){p.tomes++;p.shop={d:rlDay(),b:rlShopDone(p),t:rlShopTomes(p)+1}}else if(d.v==='energy')p.energy+=20;else return{g:rlGearNew(p,{r:rlDropRarity(20,25)})};return{}},({g})=>{
@@ -827,7 +828,7 @@ const REALM_TCHANGE={
 .rl-mini{width:54px;position:relative}.rl-mini span{position:absolute;bottom:2px;right:4px;font-size:11px;font-weight:800;text-shadow:0 1px 2px #000}
 .rl-opp{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;padding:8px;border-radius:10px;background:rgba(255,255,255,.03)}
 @media(max-width:600px){.rl-opp{grid-template-columns:1fr auto}.rl-opp .row{grid-column:1/-1}}
-.rl-qs{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:14px;align-items:start}.rl-qs>div{display:grid;gap:14px}.rl-morq{margin:0;padding:0 4px}
+.rl-bitch{display:grid;place-items:center;border-radius:10px;background:#f0e2bd;color:#3a2413;font:800 32px/1 Georgia,serif}.rl-qs{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:14px;align-items:start}.rl-qs>div{display:grid;gap:14px}.rl-morq{margin:0;padding:0 4px}
 .rl-recs>div{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.rl-recs p{margin:0;padding:9px 12px;border-radius:10px;background:rgba(255,255,255,.04);display:flex;flex-direction:column;line-height:1.25}.rl-recs b{font-size:19px}.rl-recs span{color:var(--muted);font-size:14px}
 /* on one column the daily quests come before the long list of side quests */
 @media(max-width:900px){.rl-qs{grid-template-columns:minmax(0,1fr)}.rl-qs.day>div{display:contents}.rl-qs.day>div:first-child>.panel:not(.rl-now){order:1}.rl-qs.day>div:last-child>:not(:first-child){order:2}.rl-recs>div{grid-template-columns:1fr 1fr}}

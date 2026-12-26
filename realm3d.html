@@ -1264,7 +1264,7 @@ function stepTufts(now){if(!tufts)buildTufts();const on=!maze.on&&!light;tufts.v
     tuftO.position.set(t.x,t.y,t.z);tuftO.rotation.y=t.a;tuftO.scale.setScalar(t.s);tuftO.updateMatrix();
     if(t.bl&&b<400){blooms.setMatrixAt(b,tuftO.matrix);blooms.setColorAt(b++,t.bl)}else if(n<tufts.instanceMatrix.count){tufts.setMatrixAt(n,tuftO.matrix);tufts.setColorAt(n++,t.c)}}
   tufts.count=n;blooms.count=b;for(const m of[tufts,blooms]){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true}}
-function openHidden(h){const msg=B.chest(h.id,h.r);D.wch[h.id]={n:foundN(h)+1,at:Date.now()+D.clock};syncHidden();return{msg:msg||'You found a hidden chest!',ms:3200}}
+function openHidden(h){const msg=B.chest(h.id,h.r);D.wch[h.id]={n:foundN(h)+1,at:Date.now()+D.clock};syncHidden();return{msg,ms:3200}}
 function syncHidden(){for(const h of hidden){const n=foundN(h);if(h.out===undefined){h.out=!resting(h);putHidden(h,h.out?n:n-1)}else if(h.out&&h.n!==n)h.out=false;h.g.userData.open=!h.out;h.g.visible=D.regs[h.r].open}}
 // a chest comes back only where the student can't see it appear
 function returnHidden(){for(const h of hidden){if(h.out||!h.g.userData.gone||resting(h))continue;const n=foundN(h),q=hideAt(h,n);if(Math.hypot(q.x-me.x,q.z-me.z)<60)continue;putHidden(h,n);h.out=true;h.g.userData.open=false}}

@@ -161,8 +161,11 @@ rlAI=function(B,u){if(!u.shell)return _rlAIE(B,u);const foes=B.side[1-u.side].fi
   return hit};
 const _rlActE=rlAct;
 rlAct=function(B,u,i,tid,power){const ev=_rlActE(B,u,i,tid,power);if(u.shell&&i===1&&u.alive){u.shield=Math.round(u.maxHp*u.shell);u.fx=u.fx.filter(f=>f.k!=='shield'&&f.k!=='windup');u.fx.push({k:'shield',t:9},{k:'windup',t:9});ev.push({k:'fx',u:u.uid,f:'shield'},{k:'fx',u:u.uid,f:'windup'})}return ev};
+// broken by damage, or taken off him by a skill that removes buffs: both stop the mountain
+const pyreBroken=(u,ev)=>{u.charge=0;u.cds[1]=4;u.fx=u.fx.filter(f=>f.k!=='windup'&&f.k!=='stun'&&f.k!=='defBreak');u.fx.push({k:'stun',t:1},{k:'defBreak',t:2});ev.push({k:'fx',u:u.uid,f:'stun'},{k:'fx',u:u.uid,f:'defBreak'})},pyreShell=u=>u.shell&&u.charge>0&&u.shield>0;
 const _rlDamageE=rlDamage;
-rlDamage=function(B,u,amt,ev,o){const had=u.shell&&u.charge>0&&u.shield>0,r=_rlDamageE(B,u,amt,ev,o);
-  if(had&&u.alive&&u.shield<=0){u.charge=0;u.cds[1]=4;u.fx=u.fx.filter(f=>f.k!=='windup'&&f.k!=='stun'&&f.k!=='defBreak');u.fx.push({k:'stun',t:1},{k:'defBreak',t:2});ev.push({k:'fx',u:u.uid,f:'stun'},{k:'fx',u:u.uid,f:'defBreak'})}return r};
+rlDamage=function(B,u,amt,ev,o){const had=pyreShell(u),r=_rlDamageE(B,u,amt,ev,o);if(had&&u.alive&&u.shield<=0)pyreBroken(u,ev);return r};
+const _rlApplyFxE=rlApplyFx;
+rlApplyFx=function(B,src,tgt,f,power,ev,isEnemy){const had=f[0]==='strip'&&pyreShell(tgt),r=_rlApplyFxE(B,src,tgt,f,power,ev,isEnemy);if(had&&tgt.alive&&tgt.shield<=0)pyreBroken(tgt,ev);return r};
 RL_HINTS.e8=st=>st.flags.hammer?'Break his shell before his second turn.':'Get the hammer from Magma Forge to crack his shell.';
 RL_HINTS.fight_e8=B=>{const u=B.side[1].find(x=>x.shell&&x.alive);return u&&u.charge>0?'Break the shell now! His next big move is Mountainfall.':''};
