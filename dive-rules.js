@@ -10,7 +10,7 @@ export function newGame(rnd=Math.random,{teach=false}={}){
   function ready(){g.d=plan(g.n);g.mode='ready';g.T=0;g.x=0;g.y=g.d.h+MID;g.vx=g.vy=0;g.ang=0;g.tuck=false;g.cards=null;g.last=null;say('ready',{wish:g.d.wish})}
   // how far from straight, in turns: 0 to a quarter
   g.off=()=>{const a=g.ang*2;return Math.abs(a-Math.round(a))/2};g.straight=()=>Math.round(g.ang*2)/2;
-  function splash(){const off=g.off(),flips=g.straight(),ring=Math.abs(g.x-ringAt(g.d.ring,g.t))<.8,flop=off>mix(.145,.078,g.n/(LAST-1)),less=flips<g.d.wish;let q=flop?0:off<.038?10:off<.07?8.6:6.6;if(less)q=Math.min(q,5);const perfect=!flop&&!less&&off<.038;
+  function splash(){const off=g.off(),flips=g.straight(),ring=Math.abs(g.x-ringAt(g.d.ring,g.t))<.8,flop=off>mix(.135,.064,g.n/(LAST-1)),less=flips<g.d.wish;let q=flop?0:off<.038?10:off<.07?8.6:6.6;if(less)q=Math.min(q,5);const perfect=!flop&&!less&&off<.038;
     g.cards=[0,1,2].map(()=>flop?Math.floor(rnd()*2):clamp(Math.round(q+(perfect?0:(rnd()-.5)*1.8)),2,perfect?10:9));const sum=g.cards.reduce((a,b)=>a+b),n=flop?0:Math.round(sum*Math.max(1,flips))+(ring?25:0);g.total=n;g.dives++;g.mode='wet';g.T=0;
     const free=flop&&!g.flops;if(flop){g.row=0;g.flops++;if(!free)g.hearts--}else{if(perfect){g.row++;g.perfects++;g.longest=Math.max(g.longest,g.row)}else g.row=0;g.flips+=flips;g.score+=n+(perfect&&g.row>1?10*g.row:0)}
     g.last={off,flips,ring:ring&&!flop,flop,free,less,perfect,n,row:g.row};say('splash',g.last);if(g.hearts<=0){g.phase='over';say('over')}}
