@@ -12,8 +12,8 @@
    switch or removes a student. While the Realm is closed, students don't load them. A teacher's page never asks for them by itself.
    This file holds what the rest of the site needs to know about the Realm without them.
    ================================================================ */
-const RL_SET_DEFAULT={on:true,gemsPerPoint:3,startGems:300,summonCost:100,rates:{3:74,4:24,5:2},pity:60,energy:true,energyMax:60,energyMin:3,arena:true,arenaDaily:6,arenaScope:'class',market:true,island:false,breaks:[],live:true,sound:true,mathSkills:true,mathTime:30,auto:true,tutSkip:false,maint:true,tester:'',maintMsg:'We\u2019re adding updates to the Realm. It will be back soon.'};
-const rlCfg=()=>({...RL_SET_DEFAULT,...((typeof state!=='undefined'&&state&&state.settings&&state.settings.realm)||{}),rates:{...RL_SET_DEFAULT.rates,...(((typeof state!=='undefined'&&state&&state.settings&&state.settings.realm)||{}).rates||{})}});
+const RL_SET_DEFAULT={on:true,gemsPerPoint:3,startGems:300,summonCost:100,odds:{1:40,2:30,3:20,4:9,5:1},pity:60,energy:true,energyMax:60,energyMin:3,arena:true,arenaDaily:6,arenaScope:'class',market:true,island:false,breaks:[],live:true,sound:true,mathSkills:true,mathTime:30,auto:true,tutSkip:false,maint:true,tester:'',maintMsg:'We\u2019re adding updates to the Realm. It will be back soon.'};
+const rlCfg=()=>({...RL_SET_DEFAULT,...((typeof state!=='undefined'&&state&&state.settings&&state.settings.realm)||{}),odds:{...RL_SET_DEFAULT.odds,...(((typeof state!=='undefined'&&state&&state.settings&&state.settings.realm)||{}).odds||{})}});
 // a class's island: its own id, or the one the teacher linked it to (realm-home.js)
 const rlHmIsle=cid=>{const c=C(cid);return c&&c.isle||cid};
 // the test accounts, one in each class. Only a teacher can change a student's name (firestore.rules)

@@ -222,32 +222,31 @@ const rlOwner=(p,gid)=>Object.keys(p.heroes).find(id=>p.heroes[id].g.includes(gi
 /* ---------- summoning ---------- */
 function rlFeatured(){const top=Math.max(...RL_HEROES.map(h=>h.r)),f=RL_HEROES.filter(h=>h.r===top);return f[rlWeek()%f.length].id}
 // Summon stones, one free summon each (Albert, Dec 26, 2026): the color is the lowest rarity a stone can bring. The key is where a student's own are counted (p.rares),
-// and what a reward calls them: rlReward(p,{rares:1}). White, green and blue have the chances of a summon for gems, only without the lower rarities.
+// and what a reward calls them: rlReward(p,{rares:1}). White has the chances of a summon for gems; from there every color
+// brings the higher rarities more often (Albert, Dec 26, 2026: "make it scale differently for the earlier tiers").
 // The red one brings mythical champions. There are none yet, so nobody gets or uses one before the first champion with r:6.
 const RL_STONES={
  stones:{c:'White',r:1},
- uncommons:{c:'Green',r:2},
- rares:{c:'Blue',r:3},
- epics:{c:'Purple',r:4,rates:{3:0,4:80,5:20}},
- legends:{c:'Orange',r:5,rates:{3:0,4:0,5:100}},
- mythics:{c:'Red',r:6,rates:{3:0,4:0,5:100}}};
-const rlStoneRates=k=>({...(RL_STONES[k].rates||rlCfg().rates),least:RL_STONES[k].r}),rlStoneOn=k=>!!RL_STONES[k]&&RL_HEROES.some(h=>h.r>=RL_STONES[k].r),
+ uncommons:{c:'Green',r:2,rates:{2:55,3:30,4:13,5:2}},
+ rares:{c:'Blue',r:3,rates:{3:80,4:17,5:3}},
+ epics:{c:'Purple',r:4,rates:{4:80,5:20}},
+ legends:{c:'Orange',r:5,rates:{5:100}},
+ mythics:{c:'Red',r:6,rates:{5:100}}};
+const rlStoneRates=k=>({...(RL_STONES[k].rates||rlCfg().odds),least:RL_STONES[k].r}),rlStoneOn=k=>!!RL_STONES[k]&&RL_HEROES.some(h=>h.r>=RL_STONES[k].r),
   rlStonesOf=p=>Object.keys(RL_STONES).filter(k=>p[k]>0&&rlStoneOn(k));
 // uses one up. null: the student has none
 function rlStoneUse(p,k){if(!rlStoneOn(k)||!(p[k]>0))return null;p[k]--;return rlSummon(p,1,rlStoneRates(k))}
-// rates: chances of its own, for a summon that isn't paid with gems. rates.least: the lowest rarity it can bring
+// rates: {rarity: chance}, for a summon that isn't paid with gems (those are the teacher's setting, odds). rates.least: the lowest rarity it can bring
 // fresh: the first one is a champion the student doesn't have yet, as long as there is one (the guided call, realm-lesson.js)
 function rlSummon(p,n,rates,fresh){
-  const c=rlCfg(),out=[],R=rates||c.rates,tot=(+R[3]||0)+(+R[4]||0)+(+R[5]||0)||100,feat=rlFeatured(),from=RL_HEROES.filter(h=>h.r>=(R.least||0)),
+  const c=rlCfg(),out=[],R=rates||c.odds,tot=[1,2,3,4,5].reduce((a,r)=>a+(+R[r]||0),0),feat=rlFeatured(),from=RL_HEROES.filter(h=>h.r>=(R.least||0)),
     sure=R.least>=5;   // a sure legendary leaves the count to the promised one as it is
   for(let i=0;i<n;i++){
     if(!sure)p.pity++;p.pulls++;
     let all=fresh&&!i?from.filter(h=>!p.heroes[h.id]):from;if(!all.length)all=from;
-    let x=Math.random()*tot,r=x<(+R[5]||0)?5:x<(+R[5]||0)+(+R[4]||0)?4:3;
+    let x=Math.random()*tot,r=5;while(r>1&&x>=(+R[r]||0))x-=+R[r--]||0;
     if(!sure&&c.pity>0&&p.pity>=c.pity)r=5;
     if(n>=10&&i===n-1&&!out.some(o=>RL_H[o.id].r>=4)&&r<4)r=4;
-    // the 3★ slot also covers Common/Uncommon heroes: 40% of those pulls land on one when any exist
-    if(r===3&&all.some(h=>h.r<3)&&Math.random()<.4)r=Math.random()<.6||!all.some(h=>h.r===2)?(all.some(h=>h.r===1)?1:2):2;
     let pool=all.filter(h=>h.r===r);if(!pool.length){const rs=[...new Set(all.map(h=>h.r))].sort((a,b)=>Math.abs(a-r)-Math.abs(b-r)||b-a);pool=all.filter(h=>h.r===rs[0])}let id=(r===5&&Math.random()<.5&&all.some(h=>h.id===feat))?feat:rlRand(pool).id;
     if(r===5&&!sure)p.pity=0;
     const isNew=rlAddHero(p,id),note=isNew?'new':rlCopy(p,id);
