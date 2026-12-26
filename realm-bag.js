@@ -4,8 +4,9 @@
    The tracker sits in the world's top right corner. It lists only what the pinned piece needs (p.pin),
    or, with nothing pinned, what was picked up a moment ago. The menus are in realm-menu.js.
    ============================================================ */
-// pictures in art/items of single story items. Keys and pages share theirs (rlStoryPic); the list itself is RL_STORYITEMS in realm-story.js
-const RL_STORYPIC={axe:'axe',tools:'tools',hammer:'hammer',bell:'bell',lens:'lens',lantern:'lantern',ember:'ember'};
+// pictures in art/items of single story items. Every land has its own key, every lost chapter its own page; the list itself is RL_STORYITEMS in realm-story.js
+const RL_STORYPIC={axe:'axe',tools:'tools',hammer:'hammer',bell:'bell',lens:'lens',lantern:'lantern',ember:'ember',
+  key:'key-g',key2:'key-e',key3:'key-t',key4:'key-l',key5:'key-d',key6:'key-s',key7:'key-a',...Object.fromEntries([1,2,3,4,5,6,7].map(n=>['ch'+n,'ch'+n]))};
 const RL_REGMATS=reg=>[['wood'],['ore'],['plant'],['core']].map(([t])=>Object.keys(RL_MAT).filter(k=>RL_MAT[k].reg===reg&&RL_MAT[k].t===t));
 // what a material is for
 function rlMatUse(k){const M=RL_MAT[k];if(M.t==='core')return`Raises ${RL_SETS[rlRegSet(M.reg)].n} gear to epic and legendary.`;

@@ -433,11 +433,11 @@ const RL_STORYITEMS=[['key','Key to Gale Hollow','Opens the labyrinth under Gale
 const rlWhere=at=>RL_N[at]?RL_N[at].n:'Orcutt Village';
 /* THE JOURNAL. Data: the next step (rlNext), the side quests that are open (RL_SIDE), the day's three (rlDailies), what the story gave (RL_STORYITEMS), the records.
    Actions: rlTutGo (go to the next step), rlFollow (a side quest, or back to the main story), rlMapShow (a camp taken back), rlClaim and rlClaimD (a reward). */
-const rlStoryPic=k=>{const f=RL_STORYPIC[k]||(k.startsWith('key')?'key-gold':/^(ch|page)/.test(k)?'lostpage':'');return f?`<img data-it="q|${k}" src="art/items/${f}.webp" alt="">`:rlMenuIcon(RL_MENUS.summon.i)};   // a thing without a picture of its own gets the drawn star
+const rlStoryPic=k=>{const f=RL_STORYPIC[k]||(k.startsWith('page')?'lostpage':'');return f?`<img data-it="q|${k}" src="art/items/${f}.webp" alt="">`:rlMenuIcon(RL_MENUS.summon.i)};   // a thing without a picture of its own gets the drawn star
 // who a quest is about: the person it names, else the boss, captain or monster at its place, else a key (a labyrinth) or a page
 function rlQuestPic(o){const n=RL_N[o.at],Q=RL_CAMPS[o.at],by=t=>Object.keys(RL_CAST).map(k=>[t.search(new RegExp('\\b'+RL_CAST[k].n+'\\b')),k]).filter(x=>x[0]>=0).sort((a,b)=>a[0]-b[0]).map(x=>x[1])[0];
   const who=RL_CAST[o.talk]?o.talk:by(o.d)||o.all&&by(o.all.join(' ')),q=Q&&(Q.packs.find(x=>x.cap)||Q.packs[0]),m=q&&q.m[rlLead(q)];
-  return`<div class="rl-qpic" aria-hidden="true">${who?rlCastSVG(who):n&&n.boss?rlMonSVG(n.boss[0],n.boss[1],true,{reg:n.reg}):m?rlMonSVG(m[0],m[1],false,{reg:n.reg,art:q.cap&&RL_CAP[q.cap]?.art}):`<img src="art/items/${n&&n.t==='dungeon'?'key-gold':'lostpage'}.webp" alt="">`}</div>`}
+  return`<div class="rl-qpic" aria-hidden="true">${who?rlCastSVG(who):n&&n.boss?rlMonSVG(n.boss[0],n.boss[1],true,{reg:n.reg}):m?rlMonSVG(m[0],m[1],false,{reg:n.reg,art:q.cap&&RL_CAP[q.cap]?.art}):`<img src="art/items/${n&&n.t==='dungeon'?RL_STORYPIC[(RL_MAZE[n.id]||{}).key||'key']:'lostpage'}.webp" alt="">`}</div>`}
 function rlQuestView(s,p){const st=rlSt(p),N=rlNext(p),tut=rlTut(p),side=Object.keys(RL_SIDE).filter(k=>rlSideOpen(p,k)&&k!==N.side),re=rlRetaken(p),M=!tut&&!N.side&&rlMainNow(st);
   const items=RL_STORYITEMS.filter(x=>st.flags[x[0]]),SQ=N.side&&RL_SIDE[N.side],pay=(Q,more='')=>`<p class="rl-rws num">${rlRwRow(Object.fromEntries(Object.entries(Q.rw).filter(([k])=>k!=='xp'&&k!=='set')),Q.rw.xp)}${more}</p>`;
   // after the last boss the daily quests come first
