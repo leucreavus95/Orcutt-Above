@@ -1,6 +1,6 @@
 /* The look and the controls of Hamster Snack. The boards, the yarn and the strawberry are in nibble-rules.js; puzzle-kit.js has what all small puzzle games share. */
-import {THREE,P,V,clamp,mix,ease,TAU,J,any,CALM,seeded,part,join,ball,cube,rod,slab,flatSlab,canvas,texture,solid,star,starGeo,tone,hiss,notes,step5,FONT,PAPER,paintWood,makeKit} from './puzzle-kit.js?v=202612260105';
-import {newGame,LEVELS,W,H,SR,REACH} from './nibble-rules.js?v=202612260105';
+import {THREE,P,V,clamp,mix,ease,TAU,J,any,CALM,seeded,part,join,ball,cube,rod,slab,flatSlab,canvas,texture,solid,star,starGeo,tone,hiss,notes,step5,FONT,PAPER,paintWood,makeKit} from './puzzle-kit.js?v=202612260111';
+import {newGame,LEVELS,W,H,SR,REACH} from './nibble-rules.js?v=202612260111';
 const O='stroke="#1b2440" stroke-width="3" stroke-linejoin="round"',seedI=(x,y,s,r=0)=>`<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><path d="M0-11c6 6 7 14 0 19c-7-5-6-13 0-19z" fill="#4a4a58" ${O}/><path d="M0-6v11" stroke="#fff" stroke-width="2.500"/></g>`,POW={
   magnet:{n:'Seed magnet',d:'Seeds jump to the strawberry from farther away',i:`<path d="M10 20v10a14 14 0 0 0 28 0V20h-9v10a5 5 0 0 1-10 0V20z" fill="#e5453a" ${O}/><path d="M10 20h9v6h-9zM29 20h9v6h-9z" fill="#dfe6f2" ${O}/>${seedI(24,10,.7)}`},
   slow:{n:'Slow motion',d:'Once you cut, everything moves slower',i:`<circle cx="24" cy="24" r="18" fill="#bfe6ff" ${O}/><path d="M24 13v11l8 6" ${O} fill="none"/>`},

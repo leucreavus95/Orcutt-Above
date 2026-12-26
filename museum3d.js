@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Museum Dash. What counts is decided in museum-rules.js; this draws it.
    The museum is cut open like a doll's house: one cell of the rules is S wide, the student is at z = 0, the front of the walls at z = FRONT. Everything is made in code. */
-import {kit,failed,THREE,K,PI,TAU,V,clamp,mix,ease,J,near,noise,turnTo,LOOK,HOST,part,rod,ring,box,orb,bar,slab,flat,star,shift,solid,shiny,soft,glow,mesh} from './arcade-kit.js?v=202612260105';
-import {newGame,PLACES,PLACE,POWERS,DIRS,W,beamOn} from './museum-rules.js?v=202612260105';
+import {kit,failed,THREE,K,PI,TAU,V,clamp,mix,ease,J,near,noise,turnTo,LOOK,HOST,part,rod,ring,box,orb,bar,slab,flat,star,shift,solid,shiny,soft,glow,mesh} from './arcade-kit.js?v=202612260111';
+import {newGame,PLACES,PLACE,POWERS,DIRS,W,beamOn} from './museum-rules.js?v=202612260111';
 const col=c=>new THREE.Color(c),S=1.6,SIZE=1.36,FRONT=.8,X=x=>(x-4)*S,Y=y=>y*S;
 
 /* ---------- pictures for the bar on top ---------- */

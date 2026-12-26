@@ -497,8 +497,10 @@ function rlAct(B,u,i,tid,power){
   if((s.tg==='e1'||s.tg==='eA')&&!tg.length&&B.side[1-u.side].some(x=>x.alive))ev.push({k:'lost',u:u.uid}); // every enemy is Veiled
   if(s.cd)u.cds[i]=s.cd;
   const foe=s.tg==='e1'||s.tg==='eA';let critN=0;if(!B._counter)B._acting=u;
+  // someone who dodges (the bandit): a skill for one enemy misses him that often, with its damage and all its effects. A skill for every enemy never does. One throw for each skill
+  const away=new Set();if(s.tg==='e1')for(const t of new Set(tg))if(t.dodge&&Math.random()<t.dodge)away.add(t);if(away.size)ev[0].dg=[...away].map(t=>t.uid);
   if(foe&&s.m>0){
-    for(const t of tg){if(!t.alive)continue;
+    for(const t of tg){if(!t.alive)continue;if(away.has(t)){ev.push({k:'miss',u:t.uid,dg:1});continue}
       const adv=rlAdv(u.el,t.el);
       for(let h=0;h<(s.h||1);h++){if(!t.alive)break;
         if(rlHas(u,'blind')&&Math.random()<.4){ev.push({k:'miss',u:t.uid});continue} // Blinded
@@ -549,7 +551,7 @@ function rlAct(B,u,i,tid,power){
       if(u.alive&&rlHas(t,'ward')&&!B._ward){B._ward=true;rlApplyFx(B,t,u,['burn',2,50],1,ev,true);B._ward=false}
       if(t.alive&&t.pas.pas==='counter'&&s.tg==='e1'&&!B._counter&&Math.random()*100<t.pas.v){B._counter=true;ev.push({k:'counter',u:t.uid});ev.push(...rlAct(B,t,0,u.uid,1));B._counter=false}
     }
-  }else if(foe){for(const t of tg)for(const f of s.fx)if(f[0]!=='self'&&f[0]!=='team')rlApplyFx(B,u,t,f,pw*bonus,ev,true)}
+  }else if(foe){for(const t of tg)if(away.has(t))ev.push({k:'miss',u:t.uid,dg:1});else for(const f of s.fx)if(f[0]!=='self'&&f[0]!=='team')rlApplyFx(B,u,t,f,pw*bonus,ev,true)}
   else{
     // Second Dawn: raise the chosen fallen ally (a living target is fully mended instead)
     if(s.res){const t=tg[0];const rz=s.fx.find(f=>f[0]==='rez');if(t&&!t.alive){t.alive=true;t.hp=Math.min(t.maxHp,Math.round(t.maxHp*rz[1]/100*pw));t.atb=0;t.fx=[];ev.push({k:'revive',u:t.uid,hp:t.hp})}else if(t){rlHeal(t,t.maxHp*.35*pw,ev)}}
@@ -562,7 +564,7 @@ function rlAct(B,u,i,tid,power){
   // the add-on of this champion's stage (RL_ADDON)
   if(s.add)for(const f of s.add.fx){if(f[0]==='self'){if(u.alive)rlApplyFx(B,u,u,f.slice(1),pw*bonus,ev,false)}
     else if(f[0]==='team'){for(const t of B.side[u.side])if(t.alive)rlApplyFx(B,u,t,f.slice(1),pw*bonus,ev,false)}
-    else for(const t of tg)if(t.alive)rlApplyFx(B,u,t,f,pw*bonus,ev,true)}
+    else for(const t of tg)if(t.alive&&!away.has(t))rlApplyFx(B,u,t,f,pw*bonus,ev,true)}
   // Tempo: Rio's beats build up with each skill; Rhythm Burst spends them
   if(s.crescendo&&u.tempo){u.tempo=0;ev.push({k:'tempo',u:u.uid,v:0})}else if(s.tempo){const b=u.tempo||0;u.tempo=Math.min(3,b+s.tempo);if(u.tempo!==b)ev.push({k:'tempo',u:u.uid,v:u.tempo})}
   // Dusk Dash: landing the final blow lets her move again right away
@@ -581,7 +583,9 @@ function rlCheck(B,ev){
 /* simple tactical AI, used for enemies, arena defense and auto-battle */
 function rlAI(B,u){
   const mine=B.side[u.side].filter(x=>x.alive),foes=B.side[1-u.side].filter(x=>x.alive&&!rlHas(x,'veil')),dead=B.side[u.side].some(x=>!x.alive&&!x.revived);
-  for(let i=2;i>=0;i--){if(!rlUsable(u,i))continue;const s=u.sk[i];
+  // against someone who dodges, skills for every enemy come first
+  const L=[2,1,0];if(foes.length&&foes.every(x=>x.dodge))L.sort((a,b)=>(u.sk[a]&&u.sk[a].tg==='e1')-(u.sk[b]&&u.sk[b].tg==='e1'));
+  for(const i of L){if(!rlUsable(u,i))continue;const s=u.sk[i];
     const heals=s.fx.some(f=>f[0]==='heal'||f[0]==='healT');
     if(s.fx.some(f=>f[0]==='revive')&&!dead&&!mine.some(x=>x.hp/x.maxHp<.5))continue;
     if(s.res&&mine.length===B.side[u.side].length&&!mine.some(x=>x.hp/x.maxHp<.6))continue;   // Second Dawn waits for a fallen or badly hurt friend

@@ -6,15 +6,15 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {rigSheep,stepSheep} from './realm-sheep.js?v=202612260105';
-import {makeFire} from './realm-fire.js?v=202612260105';
-import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612260105';
-import {GATEWAY,offLeaf} from './realm-village.js?v=202612260105';
-import {fuse,inTurn,waitingTurns,turnUsed,turnDone} from './realm-light.js?v=202612260105';
-import {darkOf,hushModel} from './realm-dark.js?v=202612260105';
-import {coldOf,fireBowl} from './realm-cold.js?v=202612260105';
-import {goalsOf} from './realm-campgoals.js?v=202612260105';
-import {shelvesOf} from './realm-shelves.js?v=202612260105';
+import {rigSheep,stepSheep} from './realm-sheep.js?v=202612260111';
+import {makeFire} from './realm-fire.js?v=202612260111';
+import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612260111';
+import {GATEWAY,offLeaf} from './realm-village.js?v=202612260111';
+import {fuse,inTurn,waitingTurns,turnUsed,turnDone} from './realm-light.js?v=202612260111';
+import {darkOf,hushModel} from './realm-dark.js?v=202612260111';
+import {coldOf,fireBowl} from './realm-cold.js?v=202612260111';
+import {goalsOf} from './realm-campgoals.js?v=202612260111';
+import {shelvesOf} from './realm-shelves.js?v=202612260111';
 // what the gate doors are dyed with, by land
 const DOOR={g:'#ffffff',e:'#b08a80',t:'#cfe0dc',l:'#ffe2ac',d:'#a99cc8',s:'#cfe0f0',a:'#e8b890'};
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -453,7 +453,6 @@ export function makeCamps(A,spots){
      The wind comes every 7 seconds, with a second of warning. Walking in it or running at any time shrinks the flame. */
   const C={p:1,g:null},FLAME=p=>.17+p*.2;let rung=null;
   function carry(dt,now,speed,quiet){const T=[...things.values()].find(q=>q.s.kind==='flame'),on=!!(T&&T.s.on);if(!C.g){if(!on)return;C.g=flame();scene.add(C.g);C.box=document.createElement('div');C.box.className='flm hudbar';C.box.innerHTML='<b>Flame</b><u><i></i></u><span></span>';document.querySelector('.hud').appendChild(C.box);
-      const st=document.createElement('style');st.textContent='.flm{position:absolute;left:50%;top:max(16%,62px);transform:translateX(-50%);width:190px;text-align:center;font:700 13px system-ui,sans-serif;text-shadow:0 1px 3px #000}.flm u{display:block;height:11px;margin:4px 0;border-radius:6px;background:rgba(10,16,30,.75);border:1px solid rgba(255,255,255,.5);overflow:hidden}.flm i{display:block;height:100%;background:linear-gradient(90deg,#ff7a1c,#ffd23a)}';document.head.appendChild(st);
       C.dust=[];for(let i=0;i<18;i++){const q=new THREE.Mesh(new THREE.BoxGeometry(1.5,.03,.03),new THREE.MeshBasicMaterial({color:'#f4e6d4',transparent:true,opacity:0,depthWrite:false}));q.userData={o:i/18,a:(i*37%18)/18,y:.4+(i%6)*.4};scene.add(q);C.dust.push(q)}}
     C.g.visible=on;C.box.style.display=on?'':'none';if(!on){C.dust.forEach(q=>q.visible=false);C.t=0;C.p=1;return}
     if(!quiet)C.t=(C.t||0)+dt;const u=C.t%7,blow=u>4.6,warn=u>3.6&&!blow;

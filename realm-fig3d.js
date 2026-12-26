@@ -7,10 +7,10 @@
    All figures share one hidden WebGL canvas (a sheet with one cell per figure).
    In a land with a 3D arena (realm-arena3d.js) they stand in the place itself instead: one picture of everything, drawn by fig.draw. */
 import * as THREE from './three.module.min.js';
-import * as A3 from './realm-arena3d.js?v=202612260105';
+import * as A3 from './realm-arena3d.js?v=202612260111';
 import * as LFX from './renbattle/live-fx.js';
 import {clear} from './renbattle/shelf.js';
-import {thinShadows,letGo} from './realm-light.js?v=202612260105';
+import {thinShadows,letGo} from './realm-light.js?v=202612260111';
 
 const CHAMP={fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick',beav:'burl',crab:'brakk',lynx:'voltan',glass:'lysa',phx:'solenne',crane:'origa',tort:'garrow',bug:'tink',bas:'vexis',shroom:'pip',herb:'sage',stag:'thorne',lance:'milo',med:'brenna',pan:'kestran',sal:'ignis',raven:'corvin',star:'aster'};
 // champions made in Tripo have their own file: it faces them the right way, turns their heads and knows their moves
@@ -160,7 +160,7 @@ function moveInfo(F,name){const m=F.tripo[name]||{};return{a:0,b:m.end||1.5,hit:
 function strike(F,k,lead){const n=MOVE[k]||'slash',m=moveInfo(F,n),pre=m.hit-m.a,rate=Math.max(1,Math.min(1.7,pre/lead));if(window.rlSfxMove)rlSfxMove(F.unit.id.slice(4),k,lead);
   F.api.play(n,{fade:.12,done:()=>{F.move='';F.rate=1}});const from=Math.max(m.a,m.hit-lead*rate);F.api.seek(from);
   F.move=n;F.rate=((m.hit-from)/lead||1)/(m.sp||1);F.hitAt=m.hit;F.after=m.after||Math.max(1.15,Math.min(1.8,(m.b-m.hit)/.75))/(m.sp||1)}
-function react(F,name){const knee=F.move==='kneel',low=F.api.rest&&F.api.rest()==='under';if(knee&&name==='hit'){if(F.api.name!=='kneel')F.api.play('jolt',{fade:.05,then:'kneeling'});return}if(name==='hit'&&(F.move||low))return;if(knee){F.api.play('slump',{fade:.12,then:null});F.move='';F.dead=true;F.rate=1;return}F.api.play(name,{fade:low?.35:.1,then:name==='down'?null:'idle'});F.rate=1.5;
+function react(F,name){const knee=F.move==='kneel',low=F.api.rest&&F.api.rest()==='under';if(knee&&name==='hit'){if(F.api.name!=='kneel')F.api.play('jolt',{fade:.05,then:'kneeling'});return}if(name==='hit'&&F.sly){fig.slip(F.unit.id.slice(4));return}if(name==='hit'&&(F.move||low))return;if(knee){F.api.play('slump',{fade:.12,then:null});F.move='';F.dead=true;F.rate=1;return}F.api.play(name,{fade:low?.35:.1,then:name==='down'?null:'idle'});F.rate=1.5;
   // a fall is over in about 1.2 seconds, then he fades
   if(name==='down'){const m=moveInfo(F,'down');F.rate=Math.max(1.2,(m.b-m.a)/1.2)}F.move='';F.dead=name==='down';F.after=0}
 
@@ -244,7 +244,9 @@ function act(F,dt,i,slow,speed){const died=F.unit.classList.contains('dead');
     if(F.move!=='fall'){F.fall=F.over=null;if(!F.dead&&F.move!=='held')F.pin=0}
     if(died&&!F.dead){if(F.fall&&!F.over){F.fall=null;F.move='';F.dead=true;F.rate=1}else{react(F,'down');if(full)LFX.cast(F,3,[],[])}}else if(!died&&F.dead){F.dead=false;F.api.play('idle',{fade:.3});F.rate=1}
     F.wait+=dt;const busy=F.move||F.api.name!=='idle';
-    if(busy||(frameNo+i)%slow===0){let r=1;if(F.move||F.api.name==='hit'||F.dead)r=(F.move&&F.api.time()>=F.hitAt?F.after:F.rate)*(speed||1);const step=Math.min(.12,F.wait)*r;if(F.fall)fallStep(F,step);pose(F,step);F.wait=0}}
+    if(busy||(frameNo+i)%slow===0){let r=1;if(F.move||F.api.name==='hit'||F.dead)r=(F.move&&F.api.time()>=F.hitAt?F.after:F.rate)*(speed||1);const step=Math.min(.12,F.wait)*r;if(F.fall)fallStep(F,step);pose(F,step);F.wait=0}
+    // a blow from close by is about to land on someone who dodges it: he is out of its way just before
+    if(F.move&&F.hitAt<1e6&&full&&F.api.time()>=F.hitAt-.13*F.rate)for(const Q of figs.values())if(Q.sly===1&&Q!==F&&F.see&&Q.see&&F.see.p.distanceTo(Q.see.p)<1.4*(Q.unitH||0))fig.slip(Q.unit.id.slice(4))}
 /* ---------- in the 3D arena ---------- */
 const BLANK=[null,0,0,4,4];let spent=0;
 // everybody moves on by himself here; the picture is made by fig.draw, right after the camera has moved
@@ -340,8 +342,8 @@ export const fig={
   // the same with his real 3D effects (renbattle/live-fx.js). foes, team: the fighters it is for. liveSkill: what it needs (null: he has none, or it can't be shown now)
   liveSkill(uid,k){const F=full&&byUid(uid),M=F&&!F.dead&&LFX.skill(F.ch,k);return M?{...M,beat:F.tripo[MOVE[k]].beat}:null},
   // given(uid, effect): does this skill give it to him. wait: he only sets out now, and strikes with strike() on what this gives
-  // single 3D pieces of a captain's skill (renbattle/fx/captains.js): `what` for those it is for. False when they can't be shown now
-  thing(uid,foes,what,...a){const F=full&&byUid(uid),T=foes.map(byUid).filter(q=>q&&q.see);return!!(F&&!F.dead&&(T.length||!foes.length)&&LFX.cast(F,0,T,[],null,['captains',what,a]))},
+  // single 3D pieces of a captain's skill (renbattle/fx/captains.js): `what` for those it is for ('vanish@capways': from another file there). False when they can't be shown now
+  thing(uid,foes,what,...a){const F=full&&byUid(uid),T=foes.map(byUid).filter(q=>q&&q.see),[k,from='captains']=what.split('@');return!!(F&&!F.dead&&(T.length||!foes.length)&&LFX.cast(F,0,T,[],null,[from,k,a]))},
   // own way home after a blow. from: whose they are (bosses, monsters or capways in renbattle/fx/), land: whose colors it has. Null: he runs, as everybody does
   wayHome(uid,from,what,land){const F=full&&byUid(uid);return F&&!F.dead?LFX.cast(F,0,[],[F,...[...figs.values()].filter(G=>G!==F&&G.side===F.side&&!G.dead&&G.see&&G.unit.isConnected)],null,[from,what,[land],1]):null},
   // what a captain leaves behind him on his way in, for `time` seconds
@@ -365,9 +367,12 @@ export const fig={
   // brought to his knees: he drops, then breathes there until he rises or falls for good (needs the clips kneel, kneeling, jolt, rise and slump)
   kneel(uid){const F=byUid(uid);if(!F||F.dead||F.move==='kneel'||!(F.tripo&&F.tripo.kneel))return;F.api.play('kneel',{fade:.12,then:'kneeling'});F.move='kneel';F.rate=1;F.hitAt=Infinity},
   rise(uid){const F=byUid(uid);if(!F||F.dead||F.move!=='kneel')return;F.api.play('rise',{fade:.2,done:()=>{F.move=''}});F.move='rise';F.rate=1;F.hitAt=Infinity},
+  // the skill that is played now misses these: instead of flinching they slip aside, once, when the blow would land (or when the battle says that it missed)
+  dodges(L){for(const F of figs.values())F.sly=L.includes(+F.unit.id.slice(4))?1:0},
+  slip(uid){const F=byUid(uid);if(!F||!F.sly)return false;if(F.sly===1){F.sly=2;if(full&&!F.dead&&!F.move)LFX.cast(F,0,[],[F],null,['capways','slip',[],1])}return true},
   // knocked off his feet by something big: he plays his hit once and takes no other hits meanwhile. Then he just stands, or everyone would wait
   // for him (busy, below). stay: he is thrown or lifted, and whoever does that puts him down again with the next loop, idle or fall
-  knock(uid,stay){const F=byUid(uid);if(F&&!F.dead){F.api.play('hit',{fade:.06,done:()=>{if(F.move==='knock'&&!F.stay){F.move='';F.rate=1}}});F.move='knock';F.stay=!!stay;F.rate=1.2;F.hitAt=1e9}},
+  knock(uid,stay){const F=byUid(uid);if(fig.slip(uid))return;if(F&&!F.dead){F.api.play('hit',{fade:.06,done:()=>{if(F.move==='knock'&&!F.stay){F.move='';F.rate=1}}});F.move='knock';F.stay=!!stay;F.rate=1.2;F.hitAt=1e9}},
   // hurled to the floor: he lands in his defeat pose, lies there for `lie` seconds and gets up. Gives the seconds until he stands
   fall(uid,lie=.5){const F=byUid(uid);if(!F||F.dead)return 0;fallTo(F,lie);return LAND+lie+RISE+.2},
   // grabbed and lifted: like knock, but he hangs where he was
