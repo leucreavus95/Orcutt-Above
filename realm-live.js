@@ -14,7 +14,7 @@ const rlLvRide=k=>{if(k===RLLV.ride)return;RLLV.ride=k;rlLvSync()};
 const rlLvTell=(k,o)=>{if(RLLV.also&&k!=='at')RLLV.also();for(const f of RLLV.ears)try{f(k,o)}catch(e){RLLV.ears.delete(f)}};
 const rlLvSay=o=>{const w=RLLV.ws;if(!w||w.readyState!==1||!RLLV.me)return false;w.send(JSON.stringify(o));RLLV.n++;return true};
 const RLLV_NEAR=110,RLLV_FAST=400,RLLV_SLOW=3000;   // messages that come in are what the server counts, so a student nobody can see says little
-function rlLvStop(){clearTimeout(RLLV.timer);clearInterval(RLLV.ping);const w=RLLV.ws;Object.assign(RLLV,{ws:null,key:'',taken:false,me:'',tries:0,last:null});if(w)try{w.close(1000)}catch(e){}if(RLLV.all.size){RLLV.all.clear();rlLvTell('all')}rlRbLost()}
+function rlLvStop(){clearTimeout(RLLV.timer);clearInterval(RLLV.ping);const w=RLLV.ws;Object.assign(RLLV,{ws:null,key:'',taken:false,me:'',tries:0,last:null});RLRB.call=null;if(w)try{w.close(1000)}catch(e){}if(RLLV.all.size){RLLV.all.clear();rlLvTell('all')}rlRbLost()}
 function rlLvSync(){const s=ui.mode==='student'&&ui.sTab==='realm'?S(ui.sId):null,p=s&&RLS.cache[s.id];
   if(!s||!p||!p.started||rlCfg().live===false||rlOut()||!rlLvCan()){if(RLLV.key)rlLvStop();return}
   const room=rlHmIsle(s.classId),key=room+'|'+s.id;if(RLLV.key!==key){rlLvStop();RLLV.key=key;RLLV.open=()=>rlLvOpen(room,s.id,key);RLLV.open()}
@@ -31,6 +31,7 @@ async function rlLvOpen(room,sid,key){let w,tok;try{tok=await rlLvToken();if(RLL
     if(m.k==='all'){A.clear();for(const o of m.who)A.set(o.id,o);RLLV.me=m.me;RLLV.tries=0;RLLV.last=null;if(m.now){const d=m.now-Date.now();if(RLLV.skew===undefined||Math.abs(d-RLLV.skew)>1e4)RLLV.skew=d;rlLvTime(w)}if(m.mon){RLLV.mon.clear();rlLvMonGot(m.mon)}RLTV.knows=false;if(m.tv)rlTvGot(m.tv,true);if(RLLV.pos){const[p,x,z,u,,w,h]=RLLV.pos,E=RLLV.emo;rlLvMe(p,x,z,u,E&&/^(dance|disco|sit)$/.test(E[0])&&E[1]===p&&Math.hypot(E[2]-x,E[3]-z)<.3?E[0]:undefined,w,h)}rlLvTell('all')}
     else if(m.k==='now')rlLvTimeGot(m.now);
     else if(m.k==='mon')rlLvMonGot(m.l);
+    else if(m.k==='rbv')RLRB.call=m.call;   // the boss the teacher summoned last
     else if(m.k==='tv')rlTvGot(m.l);   // the travelers and the bandit (realm-travelers.js)
     else if(/^rb(:|$)/.test(m.k))rlRbGot(m);   // a roaming boss (realm-roamdoor.js)
     else if(m.k==='pv')rlPvGot(m);   // the Live Arena (realm-pvp.js)

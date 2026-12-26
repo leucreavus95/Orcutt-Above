@@ -190,7 +190,7 @@ function rl3dData(){
     seen:!!p.seen[n.id],vis:!!p.vis[n.id],open:rlNodeOpen(p,n.id),clr:p.clr[n.id]||0,done:!!((n.t==='chest'&&p.chests[n.id])||(n.t==='shrine'&&p.shr[n.id]))}));
   const eq=s.equip,key=JSON.stringify(eq);
   const d={nodes,edges:RL_EDGES,regs,land,mons,el:Object.fromEntries(Object.entries(RL_EL).map(([k,v])=>[k,v.c])),
-    npc:Object.fromEntries(RL_NODES.filter(n=>n.t==='town').map(n=>[n.id,rlFolk('merchant '+n.id)])),folk:Object.fromEntries(RL_NODES.filter(n=>n.t==='town').map(n=>[n.id,rlVillagers(n.id)])),wch:Object.assign({},p.wch||{}),hunt:RL_HUNT,finds:Object.assign({},p.finds||{}),song:rlSong(),clock:rlNow()-Date.now(),seenKey:Object.keys(p.seen).length,
+    npc:Object.fromEntries(RL_NODES.filter(n=>n.t==='town').map(n=>[n.id,rlFolk('merchant '+n.id)])),folk:Object.fromEntries(RL_NODES.filter(n=>n.t==='town').map(n=>[n.id,rlVillagers(n.id)])),wch:Object.assign({},p.wch||{}),hunt:RL_HUNT,finds:Object.assign({},p.finds||{}),lamps:rlLamps(p),song:rlSong(),clock:rlNow()-Date.now(),seenKey:Object.keys(p.seen).length,
     me:{key,look:lookOf(eq),mount:p.mount||null,pos:p.pos,wpos:p.wpos||null},
     lastWild:RL3.lastWild};
   RL3.lastWild=null;return d;
@@ -204,8 +204,9 @@ function rl3dBridge(){
     near(id){const p=P_(),R=rlUI();if(!p)return;if(id&&rlNodeOpen(p,id)){if(!p.vis[id]){rlVisit(p,id);rl3dPush()}else p.pos=id;rlSave(ui.sId)}R.node=id||null;rl3dPanel()},
     wild(o){return rlLaunchWild(o)},
     chest(id,r){return rl3dChest(id,r)},
-    find:id=>rl3dFind(id),read(id){rlScene({card:1,t:RL_FINDS[id].t,d:id==='pz-g'?rlSongTold():'All five bowls must burn at the same moment. The wind here blows small fires out first.'});rlSceneShow()},
-    tip:id=>rlDotSays(id==='pz-g'?`Listen, Keeper. I think the ${rlSong()[0]} rings first.`:'The big bowls burn the longest. Light the biggest one first and the smallest one last!'),
+    find:id=>rl3dFind(id),read(id){rlScene({card:1,t:RL_FINDS[id].t,d:RL_FINDS[id].note()});rlSceneShow()},
+    tip:id=>rlDotSays(id==='pz-g'?`Listen, Keeper. I think the ${rlSong()[0]} rings first.`:id==='pz-t'?'Say it out loud while they sing. And if you wait a moment, I think the next one will shine for you.':id==='pz-l'?'Start at the end! Set the mirror next to the chest first, then work your way back to the lamp.':'The big bowls burn the longest. Light the biggest one first and the smallest one last!'),
+    lamps:o=>rlLampCamp(o),
     openHere:rlOpenHere,
     sound:()=>rlSoundNow(),
     savePos(mx,my){const p=P_();if(!p)return;p.wpos=[Math.round(mx),Math.round(my)];rlSave(ui.sId)},
@@ -230,17 +231,37 @@ function rl3dChest(id,r){const p=P_();if(!p)return'';p.wch=p.wch||{};const w=p.w
   const all=got.map(g=>g.k==='gear'?`${g.g.r} ${rlGearName(g.g)}`:`${rlNum(g.v)} ${g.k}`).join(', '),f=rlHiddenFound(p,r);
   return'Hidden chest: '+all+(n?'':f<RL_HIDDEN?`. ${f} of ${RL_HIDDEN} found in ${RL_REG[r].n}`:`. You found all ${RL_HIDDEN} in ${RL_REG[r].n}!`)}
 const RL_HIDDEN=8,rlHiddenFound=(p,r)=>Object.keys(p.wch||{}).filter(k=>k.startsWith('h'+(r||''))).length;   // how many of a land's hidden chests (or of all) were found at least once
-/* What stands off the roads in the first two lands (realm-finds.js), paid once each. t: over the card, d: what Dot says.
+/* What stands off the roads in the first four lands (realm-finds.js), paid once each. t: over the card, d: what Dot says, note: what the stone beside it says,
+   key: one of the three keys to the captain's chest.
    p.finds[id]: 1 when found or solved */
 const RL_FINDS={
   'lm-g':{t:'The giant turtle',d:'It lay down for a nap so long ago that trees grew on its back. Shh, let it sleep. You can see all of Greenhollow from here!',rw:{gold:200,gems:5}},
   'lm-e':{t:'The dragon skull',d:'And this is only its head! Even the hot wind goes quiet around it. From here you can see all of Emberpeak.',rw:{gold:800,gems:10}},
-  'pz-g':{t:'The song of the wind',d:'You played it! I have not heard that song since before the ink ran out.',rw:{gold:800,gems:10}},
-  'pz-e':{t:'The five fires',d:'All five at once! You were faster than the wind.',rw:{gold:3200,gems:20}},
+  'pz-g':{t:'The song of the wind',d:'You played it! I have not heard that song since before the ink ran out.',note:()=>rlSongTold(),rw:{gold:800,gems:10}},
+  'pz-e':{t:'The five fires',d:'All five at once! You were faster than the wind.',note:()=>'All five bowls must burn at the same moment. The wind here blows small fires out first.',rw:{gold:3200,gems:20}},
   'sc-g':{t:'A boat on the shore',d:'The ashes are still warm. Somebody slept here last night, and walked off toward the trees.',rw:{gold:100,gems:5}},
-  'sc-e':{t:'An egg in the ashes',d:'It is warm, and something in it is knocking. Let’s leave it here. Its mother will be back soon.',rw:{gold:400,gems:5}}};
+  'sc-e':{t:'An egg in the ashes',d:'It is warm, and something in it is knocking. Let’s leave it here. Its mother will be back soon.',rw:{gold:400,gems:5}},
+  'lm-t':{t:'The great ship',d:'She sailed so far inland that nobody knows how. Look, you can see the whole coast from up here!',rw:{gold:800,gems:10}},
+  'pz-t':{t:'The singing shells',d:'Five shells, and you kept every one in your head! I lost count after two.',note:()=>'When the sea draws back, the shells sing. Touch them in the same order before the sea returns. They sing three times, and each song is longer.',rw:{gold:3600,gems:20}},
+  'k1-t':{t:'The forgotten catch',key:1,d:'Somebody hung these fish up to dry and never came back. And look what this one swallowed!',rw:{gold:300,gems:3}},
+  'k2-t':{t:'The giant shell',key:1,d:'You put your whole arm in there? I would have looked for a stick. No pearl, but this is better!',rw:{gold:300,gems:3}},
+  'k3-t':{t:'Under the flag',key:1,d:'Pirates always dig under a flag. It is like writing “look here” in the sand!',rw:{gold:300,gems:3}},
+  'ch-t':{t:'The captain’s chest',d:'Three keys, three far corners of the coast, and you found them all. The captain would shake your hand!',note:()=>rlKeysTold(),rw:{gold:3000,gems:20,find:['t']}},
+  'lm-l':{t:'The giant sundial',d:'It tells the time for the whole land. It says it is exactly now! From up here you can see every tower of Lumen Spires.',rw:{gold:1500,gems:10}},
+  'pz-l':{t:'The four mirrors',d:'All the way around and right into the crystal! Even the light looks proud of itself.',note:()=>'Lead the light from mirror to mirror, all the way around, until it reaches the crystal over the chest. But take care: every mirror you turn also turns the one before it.',rw:{gold:6000,gems:20}},
+  'r1-l':{t:'The runaway light',d:'It is warm, and it giggles! Hey, come back! It flew south, past Dawn Stair, to the bench where a singer used to practice.',rw:{gold:500,gems:3}},
+  'r2-l':{t:'The singer’s bench',d:'It sat on the music stand as if it could read the notes. Now it is off to the shore south of Sunspire. Something shiny stands there.',rw:{gold:500,gems:3}},
+  'r3-l':{t:'The mirror by the sea',d:'It thought it had found a friend, but it was only a mirror. Now it flies north, past the Light Shrine, to the big lens on the shore.',rw:{gold:500,gems:3}},
+  'r4-l':{t:'The great lens',d:'For a moment it was as big as the sun! I think it is looking for its lamp. There is a dark one on the west shore, between the Prism Garden and the Gleaming Vault.',rw:{gold:500,gems:3}},
+  'ch-l':{t:'The light comes home',d:'Look, the lamp burns again! It never ran away. It was lost, and you walked it all the way home.',note:()=>rlStrayTold(),rw:{gold:5000,gems:20,find:['l']}}};
+// where the runaway light of Lumen Spires waits, for the stone beside its lamp
+const RL_STRAY={'r1-l':'at the giant sundial','r2-l':'at a singer’s bench on the south shore, past Dawn Stair','r3-l':'at a mirror on the shore south of Sunspire','r4-l':'at a big lens on the shore north of the Light Shrine'};
+const rlStrayTold=()=>{const F=P_().finds||{},k=Object.keys(RL_STRAY).find(k=>!F[k]);return k?'The light of this lamp has run away, and without it the chest stays shut. It was last seen '+RL_STRAY[k]+'.':'The light is home, and the chest is open to whoever brought it.'};
+const RL_KEYS={'k1-t':'where fish hang up to dry, on the northwest shore, behind the Tide Shrine','k2-t':'in the mouth of the giant shell, on the west shore','k3-t':'under the flag, among the palms between Coral Shallows and the Abyss Grotto'};
+const rlKeysTold=()=>{const F=P_().finds||{},L=Object.keys(RL_KEYS).filter(k=>!F[k]);return L.length?'Three keys for three locks. '+(L.length<3?'Still missing: ':'')+L.map((k,i)=>(i||L.length<3?'one ':'One ')+RL_KEYS[k]).join('; ')+'.':'You have all three keys. The chest is waiting.'};
 function rl3dFind(id){const p=P_(),F=RL_FINDS[id];if(!p||!F)return;p.finds=p.finds||{};if(p.finds[id])return;p.finds[id]=1;
-  rlScene({card:1,t:F.t,s:'',d:'Dot: “'+F.d+'”',got:rlReward(p,F.rw)});rlSave(ui.sId);rl3dPush();rlSceneShow()}
+  const n=Object.keys(RL_KEYS).filter(k=>p.finds[k]).length;
+  rlScene({card:1,t:F.t,s:'',d:'Dot: “'+F.d+'”'+(F.key?` You have ${n<3?n+' of the 3':'all three'} keys to the chest beside the great ship.`:''),got:rlReward(p,F.rw)});rlSave(ui.sId);rl3dPush();rlSceneShow()}
 // the order of Greenhollow's wind chimes: every student has their own. The stone tells it in three steps that fit one order only
 const rlSong=()=>{const r=rlSeed('song '+ui.sId),L=['sun','leaf','moon','star'];for(let i=4;i>1;){const k=r()*i--|0;[L[i],L[k]]=[L[k],L[i]]}return L};
 const rlSongTold=()=>{const[a,b,c,d]=rlSong();return`The ${d} rings last. The ${b} comes right after the ${a}. The ${c} waits for the ${b}.`};
@@ -500,7 +521,7 @@ function rlbEnd(){
   const R=rlUI(),b=R.b,s=S(ui.sId),p=RLS.cache[ui.sId];const won=b.B.status==='win';if(typeof rlSfxEnd==='function')rlSfxEnd(won);
   if(b.ctx.friend)b.res={won,items:[],xp:{},ups:{}};   // a friendly battle (realm-mate.js) changes nothing
   else if(b.ctx.arenaVs){const opp=b.ctx.arenaVs,me=rlArena(s.id);me.used++;const d=rlArenaResult(s.id,opp,won);let items=[];if(won){p.gems+=15;p.gold+=1500;items=[{k:'gems',v:15},{k:'gold',v:1500}];rlQ(p,'arena',{})}else{p.gems+=3;items=[{k:'gems',v:3}]}b.res={won,items,xp:{},ups:{},arenaD:d,rating:me.r};save()}
-  else{const res=rlFinish(p,{...b.ctx,right:rlFought(p,b).ok,kills:b.kills,mons:b.mons,clean:b.B.side[0].every(u=>u.alive)},won,b.team);if(won&&b.ctx.tier!=null)p.clr[b.ctx.node+':'+b.ctx.tier]=1;b.res=res;if(b.ctx.wild){RL3.lastWild={key:b.ctx.wild,won};rlLvMonEnd(won)}if(b.ctx.trav)res.items.push(...rlTvEnd(p,won))}
+  else{const res=rlFinish(p,{...b.ctx,right:rlFought(p,b).ok,kills:b.kills,mons:b.mons,clean:b.B.side[0].every(u=>u.alive)},won,b.team);if(won&&b.ctx.tier!=null)p.clr[b.ctx.node+':'+b.ctx.tier]=1;b.res=res;if(b.ctx.wild){RL3.lastWild={key:b.ctx.wild,won};rlLvMonEnd(won)}if(b.ctx.lamp)rlLampEnd(p,b.ctx,won);if(b.ctx.trav)res.items.push(...rlTvEnd(p,won))}
   if(typeof rlStoryEnd==='function')rlStoryEnd(s,p,b,won);
   try{RL3.f.contentWindow.__rlRest(false)}catch(e){}   // the world makes itself ready while the result is read
   b.actor=null;rlSave(s.id);rlbSync();rlbPanel();const q=document.querySelector('.rlb-top [data-a="rlbQuit"]');if(q)q.textContent='Leave';

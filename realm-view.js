@@ -9,11 +9,11 @@
    alive (halfway between the outermost two; one left alone is the middle himself) and strikes everyone at once.
    A new fighter gets a line in BH_RUN. Loaded before realm-arenafx.js.
    ================================================================ */
-const BH={wide:{pos:[0,16.5,34],at:[0,2.3,-4],fov:33,asp:16/9},tall:{pos:[0,25.5,44],at:[0,2,-4],fov:38,asp:9/16},
+const BH={wide:{pos:[0,19,37],at:[0,2.78,-4],fov:33,asp:16/9},tall:{pos:[0,25.5,44],at:[0,2,-4],fov:38,asp:9/16},
   floor:.5,        // height of the arena floor in the picture's world
   man:4.15,        // height of a fighter's square there
   // places on the floor: how far across, for a team of 1, 2, 3 or 4. Each team stands in one straight row, so far away from the middle
-  row:{a:6.2,e:-9.5,pa:8,pe:-8.5,pn:5.6,ps:6.6},   // pn: the champions on an upright but nearly square screen (an open folding phone), clear of the skill buttons; ps: on a short upright phone, for the same reason
+  row:{a:6.2,e:-16,el:-14.5,pa:8,pe:-14.9,pl:-13.3,pn:5.6,ps:6.6},   // el, pl: the enemies on a low screen (a phone held sideways) and on a short upright one, where a tall one would reach the buttons and signs at the top; pn: the champions on an upright but nearly square screen (an open folding phone), clear of the skill buttons; ps: on a short upright phone, for the same reason
   a:[[0],[-4.6,4.6],[-7.6,0,7.6],[-9.6,-3.2,3.2,9.6]],e:[[0],[-4.6,4.6],[-7.8,0,7.8],[-9.6,-3.2,3.2,9.6]],
   // on an upright phone the rows are shorter
   pa:[[0],[-2.6,2.6],[-4.4,0,4.4],[-5,-1.7,1.7,5]],pe:[[0],[-3,3],[-4.8,0,4.8],[-6,-2,2,6]]};
@@ -33,7 +33,9 @@ function bhSpots(B,u){const side=B.side[u.side],n=Math.min(4,side.length),k=(bhT
   if(boss&&n===3){const o=side.filter(q=>q!==boss);list=[o[0],boss,o[1]]}
   // on a nearly square screen the rows move together, so that nobody stands past its edge
   const S=bhStage(),r=S.width/S.height,near=Math.min(1,r/(bhTall()?.5625:1.3));
-  return[X[Math.max(0,Math.min(n-1,list.indexOf(u)))]*near,k!=='pa'?BH.row[k]:r>.7?BH.row.pn:bhShort()?BH.row.ps:BH.row.pa]}
+  return[X[Math.max(0,Math.min(n-1,list.indexOf(u)))]*near,bhRows()[u.side?1:0]]}
+// how far away each team's row is on this screen: [champions, enemies]. The middle of the arena lies halfway between them (realm-arena3d.js)
+function bhRows(){const S=bhStage(),R=BH.row;return bhTall()?[S.width/S.height>.7?R.pn:bhShort()?R.ps:R.pa,bhShort()?R.pl:R.pe]:[R.a,S.height<=500?R.el:R.e]}
 /* ---------- which way everybody faces ----------
    An angle on the floor: 0 is straight away from the viewer (how the champions stand), PI straight at him (the monsters).
    Whoever has nothing to do turns back to face the other team. */

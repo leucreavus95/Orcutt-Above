@@ -13,7 +13,7 @@ const LINKS=[['g0','e2'],['g0','t1'],['e2','l2'],['t1','d1'],['d1','s2'],['l2','
   console.log(bad.length?'IN THE WAY: '+bad.join('; '):'all ways are free');await s.stop();process.exit(bad.length?1:0)}
  const out=await f.evaluate(LINKS=>{const R=__rl3,{settled,atGate,bossWay,MEADOWS}=R.land,{sampleLand,regAt,roadDist,PADS,CAMPS}=__env,T=Object.fromEntries(R.workers.towns.map(t=>[t.id,t]));
   const X0=-300,Z0=-280,W=620,H=560,N=W*H,cost=new Float32Array(N);
-  const inCamp=(x,z,m)=>CAMPS.some(c=>Math.hypot(c.x-x,c.z-z)<c.r+m);
+  const inCamp=(x,z,m)=>R.lamps.at(x,z,m)||CAMPS.some(c=>Math.hypot(c.x-x,c.z-z)<c.r+m);
   for(let j=0;j<H;j++)for(let i=0;i<W;i++){const x=X0+i,z=Z0+j;if(!R.room(x,z,.6)||bossWay(x,z)||inCamp(x,z,3))continue;const d=roadDist(x,z);cost[j*W+i]=(d<1.6?1:d<4?1.7:2.6)+(R.room(x,z,1.2)?0:.5)}
   const xz=k=>[X0+k%W,Z0+Math.floor(k/W)],cell=(x,z)=>Math.round(z-Z0)*W+Math.round(x-X0);
   const nb=k=>{const o=[],i=k%W;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const q=k+a+b*W;if(i+a<0||i+a>=W||q<0||q>=N||!cost[q])continue;if(a&&b&&(!cost[k+a]||!cost[k+b*W]))continue;o.push(q,a&&b?1.414:1)}return o};

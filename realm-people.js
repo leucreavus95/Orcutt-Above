@@ -136,4 +136,4 @@ function rlVillagers(town,many=8+RL_TRAVELERS[town[0]]){const out=[],kind=id=>(W
   return out}
 // Dot takes the colour of the ending the student picked
 function rlDotEl(){const p=typeof P_==='function'&&P_(),E=p&&typeof RL_ENDINGS!=='undefined'&&RL_ENDINGS[((p.st||{}).flags||{}).end];return E?E.el:'dark'}
-const rlCastSVG=who=>who==='dot'?rlMonSVG('dot',rlDotEl(),false,{reg:rlDotEl(),name:'Dot'}):avatarSVG(rlFolkEq(who),true);
+const rlCastSVG=who=>typeof RL_LAMPFOLK==='object'&&RL_LAMPFOLK[who]?rlLampFace(who):who==='dot'?rlMonSVG('dot',rlDotEl(),false,{reg:rlDotEl(),name:'Dot'}):avatarSVG(rlFolkEq(who),true);

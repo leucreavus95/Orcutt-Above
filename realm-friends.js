@@ -11,8 +11,8 @@
    held    names of the doors and gates classmates here keep open
    step(dt,now,me,up,mine) mine: those this student keeps open. Once per frame, after the student has moved. now in seconds.
    ================================================================ */
-import {makeEmoter} from './realm-emotes.js?v=202612252332';
-import {makeCrowd,nameTag} from './realm-crowd.js?v=202612252332';
+import {makeEmoter} from './realm-emotes.js?v=202612260108';
+import {makeCrowd,nameTag} from './realm-crowd.js?v=202612260108';
 const COME=75,GO=100,MOST=24,GAP=.4;
 export function makeFriends({scene,camera,heightAt,live,place,look,room}){
   const crowd=makeCrowd({scene,camera,heightAt,late:.65,step:GAP,close:5}),off=new Map(),held=new Set();crowd.free=room||null;let slow=0,here='',mine='';
@@ -39,13 +39,15 @@ export function makeFriends({scene,camera,heightAt,live,place,look,room}){
   // Two who use the same workbench or cooking pot stand on the same spot. This page draws the second one beside it, facing the same way: at work, and
   // standing still (everyone who walks straight up to a counter, a cage or a boss ends on the same spot), the student themselves keeps the spot, between others the one at work, then the one whose id comes first. room: is a place free to stand on? work: this student is at work
   const SIDE=[[.9,0],[-.9,0],[.8,-.6],[-.8,-.6],[0,-.95],[1.25,-.3],[-1.25,-.3]],WIDE=[[1.7,0],[-1.7,0],[0,-2.9],[1.7,-2.9],[-1.7,-2.9],[3.4,0],[-3.4,0]];   // WIDE: for a mount, which is long, too
+  // hides: whoever stood there would be between the camera and this student, so such a place is only taken when no other one is free
+  const hides=(me,x,z,r)=>{const cx=camera.position.x-me.x,cz=camera.position.z-me.z,c=Math.hypot(cx,cz)||1,dx=x-me.x,dz=z-me.z,d=(dx*cx+dz*cz)/c;return d>0&&d<c&&Math.abs(dx*cz-dz*cx)/c<(r?1.1:.6)};
   // a mount needs twice the room. me.rides: this student sits on one
   // APART: how far from each other. tight: at least this far, where there is no space for that
   function part(me,work,APART,tight=APART){let one=APART;const gap=(a,b)=>a||b?1.5:one,L=work||Math.hypot(me.vx||0,me.vz||0)<.3?[[me.x,me.z,me.rides]]:[],free=(x,z,r)=>L.every(p=>Math.hypot(p[0]-x,p[1]-z)>gap(r,p[2])),open=(x,z,r)=>free(x,z,r)&&Math.hypot(me.x-x,me.z-z)>gap(r,me.rides);
     for(const o of[...crowd.all.values()].sort((a,b)=>!!(b.work&&b.work.on)-!!(a.work&&a.work.on)||(a.id<b.id?-1:1))){const r=!!(o.mount||o.ride);if(!o.placed||o.off||o.spd>.8){o.aside=null;continue}
       if(o.aside&&Math.hypot(o.x-o.aside.x,o.z-o.aside.z)>.5)o.aside=null;   // they have been to another place
       if(o.aside&&free(o.x+o.aside[0],o.z+o.aside[1],r)){}   // whoever stands beside their place stays there until they walk on themselves, also when the place is free again
-      else if(free(o.x,o.z,r))o.aside=null;else{const m=r||L.some(p=>p[2]&&Math.hypot(p[0]-o.x,p[1]-o.z)<1.5),s=Math.sin(o.yaw),c=Math.cos(o.yaw),at=(m?WIDE:SIDE).map(([a,b])=>[c*a+s*b,-s*a+c*b]);const place=()=>at.find(([x,z])=>open(o.x+x,o.z+z,r)&&room(o.x+x,o.z+z)&&room(o.x+x/2,o.z+z/2));o.aside=place()||null;if(!o.aside&&tight<one){one=tight;o.aside=free(o.x,o.z,r)?null:place()||null;one=APART}if(o.aside){o.aside.x=o.x;o.aside.z=o.z}}   // halfway too: not on the other side of a wall
+      else if(free(o.x,o.z,r))o.aside=null;else{const m=r||L.some(p=>p[2]&&Math.hypot(p[0]-o.x,p[1]-o.z)<1.5),s=Math.sin(o.yaw),c=Math.cos(o.yaw),at=(m?WIDE:SIDE).map(([a,b])=>[c*a+s*b,-s*a+c*b]).map(p=>[hides(me,o.x+p[0],o.z+p[1],r),p]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);const place=()=>at.find(([x,z])=>open(o.x+x,o.z+z,r)&&room(o.x+x,o.z+z)&&room(o.x+x/2,o.z+z/2));o.aside=place()||null;if(!o.aside&&tight<one){one=tight;o.aside=free(o.x,o.z,r)?null:place()||null;one=APART}if(o.aside){o.aside.x=o.x;o.aside.z=o.z}}   // halfway too: not on the other side of a wall
       // clear: is a place away from those before them in the list, and free to stand on (X, Z: a little farther out, as whoever works stands close to the pot)? At a tree, a fire or a pot they are drawn on another place beside it (realm-matework.js), and the next ones keep away from that one
       const n=L.length;o.clear=o.aside&&o.work?(x,z,X=x,Z=z,more=0)=>L.every((p,i)=>i>=n||Math.hypot(p[0]-x,p[1]-z)>gap(r,p[2])+more)&&room(X,Z):null;
       const at=o.aside&&o.work&&o.work.round?o.work.goal:null;L.push(at?[at.x,at.z,r]:o.aside?[o.x+o.aside[0],o.z+o.aside[1],r]:[o.x,o.z,r])}}

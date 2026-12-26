@@ -23,9 +23,12 @@ const rlTvOf=k=>{let o=RLTV.book.get(k);if(!o)RLTV.book.set(k,o={by:'',f:0,held:
 function rlTvHelp(key,o){const s=S(ui.sId),p=P_(),R=rlUI(),c=rlCfg();if(!p||!p.team.length)return{ok:false,msg:rlNoTeam()};
   const cost=2;if(c.energy&&rlEnergy(p)<cost)return{ok:false,msg:`Not enough energy to fight. It refills 1 every ${c.energyMin} minutes.`};
   const B=rlTvOf(key),now=rlTvNow();if(B.won||B.got||B.by&&now-B.f<RLTV_FIGHT)return{ok:false,msg:'Somebody is already helping.'};
-  const lv=Math.max(1,o.lv|0),reg=RL_REG[o.reg]?o.reg:'g',wave=rlWildWave(reg,{id:'wolf',el:'dark',unit:rlBandit},lv,rlSeed(key+Date.now()));
+  const lv=Math.max(1,o.lv|0),reg=RL_REG[o.reg]?o.reg:'g',wave=rlBanditWave(lv);
   if(c.energy)p.energy-=cost;rlSave(s.id);R.node=null;Object.assign(B,{by:rlTvMe(),f:now});RLTV.fight={key,by:B.by,reg,lv};rlLvSay({k:'tv',t:key,s:'on'});
-  rlStartBattle(s,p,{lv,kind:'battle',trav:key,reg,title:'Bandit',el:RL_REG[reg].el,loseNote:'The bandit is still there.'},p.team.map(id=>rlHeroUnit(p,id)),[wave]);return{ok:true}}
+  rlStartBattle(s,p,{lv,kind:'battle',how:'sly',trav:key,reg,title:'Bandit',el:RL_REG[reg].el,loseNote:'The bandit is still there.'},p.team.map(id=>rlHeroUnit(p,id)),[wave]);return{ok:true}}
+// while a student chooses: how to hit someone who dodges
+const _rlbPanelTv=rlbPanel;rlbPanel=function(){_rlbPanelTv();const b=rlUI().b;if(!b||b.res||b.math||b.phase!=='pick'||!b.B.side[1].some(u=>u.alive&&u.dodge))return;const h=document.getElementById('rlb-hint'),u=b.B.find(b.actor);if(!h||!u)return;
+  h.textContent=b.pick!=null?u.sk[b.pick].tg==='e1'?'He dodges this 3 times out of 4. Tap him to try.':h.textContent:'He dodges. Skills that hit all enemies never miss.'};
 // the battle is over, or was left. Won: the gift, for the result window
 function rlTvEnd(p,won){const F=RLTV.fight;if(!F)return[];RLTV.fight=null;const B=rlTvOf(F.key),now=rlTvNow();if(!B.by||B.by===F.by){if(won)B.won=now;else B.held+=Math.min(RLTV_FIGHT,now-B.f);B.by='';B.f=0}
   rlLvSay({k:'tv',t:F.key,s:won?'won':'lost'});return won?rlTravPay(p,'gift',F.reg,F.lv):[]}

@@ -131,6 +131,7 @@ const RL_FXG={windup:'burst',atkUp:['sword',1],defUp:['shield',1],spdUp:['dash',
   defBreak:['shield',-1],atkBreak:['sword',-1],slow:['dash',-1],stun:'swirl',burn:'flame',poison:'poison',sigil:'sigil',static:'bolt',soak:'dew',blind:'veil',chill:'snow',freeze:'crystal',
   rime:'shieldrune',daze:'bell',seed:'vine',bulwark:'wall',guard:'guard',ward:'shieldflame',veil:'moon',
   seal:'<circle cx="12" cy="12" r="8.500"/><path d="M6 6l12 12"/>',mark:'<circle cx="12" cy="12" r="6.500"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/>',
+  sly:'<path d="M2.500 8.500c6-2.500 13-2.500 19 0 .5 5-2.500 8-5.500 8-2 0-3-1.500-4-3-1 1.500-2 3-4 3-3 0-6-3-5.500-8z"/><path d="M6.500 11.500h3M14.500 11.500h3"/>',
   drowsy:'<path d="M4 9h8l-8 10h8M14.500 3.500H21l-6.500 8H21"/>',snare:'<ellipse cx="12" cy="8.500" rx="7.500" ry="5"/><path d="M12 13.500v3l-3 5M12 16.500l3 5"/>',taunt:'<path d="M6 21.500V3M6 4h13l-4 4.500 4 4.500H6"/>'};
 function rlbFxIcon(k){const G=RL_FXG[k]||'star',[g,d]=Array.isArray(G)?G:[G,0],p=g[0]==='<'?g:RL_GLYPH[g]||'';
   if(RL_FXPIC.has(k))return`<img src="art/items/fx-${k.toLowerCase()}.webp" alt="">${/Up$/.test(k)?'<svg class="pa" viewBox="0 0 12 14" aria-hidden="true"><path d="M6 1l5 5.500H8V13H4V6.500H1z"/></svg>':''}`;
@@ -139,7 +140,7 @@ function rlbFxIcon(k){const G=RL_FXG[k]||'star',[g,d]=Array.isArray(G)?G:[G,0],p
 function rlSkFx(s,named){const K=[...new Set([...s.fx||[],...s.add?s.add.fx:[]].map(f=>f[0]==='self'||f[0]==='team'?f[1]:f[0]))].filter(k=>RL_FX[k]).sort((a,b)=>(RL_FX[b].buff||0)-(RL_FX[a].buff||0));
   return K.length?`<span class="rl-skfx${named?' named':K.length>3?' n3 n4':K.length>2?' n3':''}"${named?'':' aria-hidden="true"'}>${K.map(k=>{const F=RL_FX[k],c=`<span class="rlb-fx ${F.buff?'up':'dn'}" style="--fc:${F.c}">${rlbFxIcon(k)}</span>`;return named?`<span title="${esc(F.n+': '+F.d)}">${c}</span>`:c}).join('')}</span>`:''}
 // round and green-edged: a buff. Square and red-edged: a debuff. Big number: stacks. Small number: turns left.
-function rlbChips(u,box){const m=new Map();for(const f of u.fx){const x=m.get(f.k)||{n:0,t:0};x.n++;x.t=Math.max(x.t,f.t);m.set(f.k,x)}
+function rlbChips(u,box){const m=new Map();if(u.dodge&&u.alive)m.set('sly',{n:0,t:99});for(const f of u.fx){const x=m.get(f.k)||{n:0,t:0};x.n++;x.t=Math.max(x.t,f.t);m.set(f.k,x)}
   const L=[...m].filter(([k])=>RL_FX[k]).sort((a,b)=>(RL_FX[b[0]].buff||0)-(RL_FX[a[0]].buff||0)),key=L.map(([k,x])=>k+x.n+'.'+x.t).join();
   if(box.dataset.k===key)return;const had=(box.dataset.h||'').split(' ');box.dataset.k=key;box.dataset.h=L.map(x=>x[0]).join(' ');
   box.classList.toggle('many',L.length>4);
@@ -256,7 +257,7 @@ async function rlbPlay(ev){
     // he will fall in his own turn, to a counter: until that blow lands he is seen alive (rlbSync)
     if(e.k==='act'&&ev.slice(at+1).some(x=>x.k==='counter')&&ev.slice(at+1).some(x=>x.k==='die'&&x.u===e.u))b.owed=e.u;
     if(b.owed!=null&&(e.k==='die'||e.k==='hit')&&e.u===b.owed)b.owed=null;
-    if(e.k==='act'){if(ev.slice(0,at).some(x=>x.k==='act'))await rlbSettle();if(!rlUI().b)return;if(typeof rlSfxEvent==='function')rlSfxEvent(e,B);
+    if(e.k==='act'){if(ev.slice(0,at).some(x=>x.k==='act'))await rlbSettle();if(!rlUI().b)return;if(typeof rlSfxEvent==='function')rlSfxEvent(e,B);if(window.RlFig3d&&RlFig3d.dodges)RlFig3d.dodges(e.dg||[]);
       const u=B.find(e.u),s=u.sk[e.s],el=document.getElementById('rlu-'+e.u),spr=el&&el.querySelector('.rlb-spr');lastEl=u.el;b.actor=e.u;if(s.res){b.rezPend=new Set(e.t.filter(t=>{const x=document.getElementById('rlu-'+t);return x&&x.classList.contains('dead')}))}rlbTurn(e.u);
       const foe=s.tg==='e1'||s.tg==='eA',ult=e.s===(u.tale?3:2),col=RL_EL[u.el].c,src=rlbPt(e.u);
       const half=e.p<1?`${Math.round(e.p*100)}% power`:e.p>1?`+${Math.round((e.p-1)*100)}% power`:'';rlbHush();if(!ult||STILL)rlbSay(e.u,s.n,half,col);
@@ -297,7 +298,7 @@ async function rlbPlay(ev){
     else if(e.k==='bound'){rlbFloat(e.u,'Bound!','muted');await rlbDelay(120)}
     else if(e.k==='iced'){rlbFloat(e.u,'Frozen','debuff');await rlbDelay(340)}
     else if(e.k==='lost'){rlbFloat(e.u,'No target!','muted');await rlbDelay(300)}
-    else if(e.k==='miss'){rlbFloat(e.u,'Miss!','muted');await rlbDelay(140)}
+    else if(e.k==='miss'){if(e.dg){if(window.RlFig3d&&RlFig3d.slip)RlFig3d.slip(e.u);rlbFloat(e.u,'Dodged!','dodge');await rlbDelay(260)}else{rlbFloat(e.u,'Miss!','muted');await rlbDelay(140)}}
     else if(e.k==='doze'){rlbFloat(e.u,'Zzz… dozed off','debuff');await rlbDelay(340)}
     else if(e.k==='tempo'){rlbFloat(e.u,e.v?('♪'.repeat(e.v)+' Tempo '+e.v):'Crescendo!',e.v?'buff':'crit');await rlbDelay(e.v?120:220)}
     else if(e.k==='frozen'){rlbFloat(e.u,'Frozen!','crit');const p=rlbPt(e.u);if(p&&!own){vfxP({x:p.x,y:p.y,life:.5,s:10,grow:240,c:'#bfe4ff',shape:'shock'});for(let i=0;i<22;i++){const a=Math.random()*6.283,v=vR(60,200);vfxP({x:p.x,y:p.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,drag:.9,life:vR(.4,.8),s:vR(3,6),c:rlRand(['#ffffff','#bfe4ff','#7cc4ff']),shape:'dia',vr:4})}}rlbShake(true);await rlbDelay(260)}
@@ -387,7 +388,7 @@ html:has(#rlb){overflow:hidden}
 @keyframes rlShake{20%{transform:translate(-5px,3px)}40%{transform:translate(5px,-3px)}60%{transform:translate(-3px,2px)}80%{transform:translate(2px,-1px)}}
 @keyframes rlShake2{10%{transform:translate(-9px,5px) scale(1.02)}30%{transform:translate(9px,-6px) scale(1.02)}50%{transform:translate(-7px,4px)}70%{transform:translate(5px,-2px)}90%{transform:translate(-2px,1px)}}
 .rlb-float{position:absolute;transform:translateX(-50%);font-family:var(--display);font-size:24px;pointer-events:none;text-shadow:0 2px 0 #000,0 0 10px rgba(0,0,0,.8);animation:rlRise 1.1s ease-out forwards;white-space:nowrap}
-.rlb-float.crit{color:#ffb800;font-size:34px}.rlb-float.dmg{color:#fff}.rlb-float.dot{color:#ff8a3d;font-size:18px}.rlb-float.heal{color:#5ef0b0}.rlb-float.buff{color:#7ab8ff;font-size:15px}.rlb-float.debuff{color:#ff7a8f;font-size:15px}.rlb-float.adv{color:#ffd60a;font-size:13px;margin-top:26px}.rlb-float.weak{color:#c9bfd6;font-size:13px;margin-top:26px}.rlb-float.muted{color:#c9bfd6;font-size:14px}
+.rlb-float.crit{color:#ffb800;font-size:34px}.rlb-float.dodge{color:#e9dcff;font-size:24px}.rlb-float.dmg{color:#fff}.rlb-float.dot{color:#ff8a3d;font-size:18px}.rlb-float.heal{color:#5ef0b0}.rlb-float.buff{color:#7ab8ff;font-size:15px}.rlb-float.debuff{color:#ff7a8f;font-size:15px}.rlb-float.adv{color:#ffd60a;font-size:13px;margin-top:26px}.rlb-float.weak{color:#c9bfd6;font-size:13px;margin-top:26px}.rlb-float.muted{color:#c9bfd6;font-size:14px}
 @keyframes rlRise{0%{transform:translate(-50%,8px) scale(.7);opacity:0}15%{transform:translate(-50%,0) scale(1.12);opacity:1}100%{transform:translate(-50%,-40px);opacity:0}}
 .rlb-say{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;white-space:nowrap;animation:rlSay .2s cubic-bezier(.2,1.5,.4,1)}
 .rlb-say b{font-family:var(--display);font-weight:700;font-synthesis:none;font-size:clamp(19px,1.9vw,30px);line-height:1.15;letter-spacing:.03em;color:#fff;padding:3px 12px 4px;border-radius:8px;background:color-mix(in srgb,var(--uc) 38%,rgba(12,9,18,.94));box-shadow:0 0 0 2px var(--uc),0 3px 10px rgba(0,0,0,.6);text-shadow:0 2px 0 rgba(0,0,0,.7)}

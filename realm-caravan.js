@@ -13,8 +13,8 @@
          others(), now(), looks, locked(x,z), level(x,z), land(x,z), door (B.trav), quiet(): the student is busy, say, hear, mates()
    A person's key is 'way lane - how manyth': '02-3489' */
 import * as THREE from './three.module.min.js';
-import {dice,around,pass,turnTo} from './realm-same.js?v=202612252332';
-import {ROUTES} from './realm-routes.js?v=202612252332';
+import {dice,around,pass,turnTo} from './realm-same.js?v=0';
+import {ROUTES} from './realm-routes.js?v=0';
 const STEP=1.35,REST=6,LONG=200,BODY=84,LIVE=62,TRIPS=3;   // metres a second, seconds in a town; on ways longer than LONG metres there are three lanes, else two; where they get a body, and where it moves; on every so many trips a bandit waits
 const LOOM=1,GAP=1.24,DART=.28,BACK=.17,STICK=.35,FIRST=1.1,BLOW=1.5,BLOWS=30,LIFE=FIRST+(BLOWS-1)*BLOW;   // seconds for the bandit to come out of hiding; how far apart they fight; how far the bandit darts in for a blow, and how far the stick knocks him back; when in each beat the stick lands; when the first blow lands and how often, and how many the traveler can take
 const THANKS=4,LIES=180,FALL=.9,DROP=.3,LEFT=7,FIGHT=15*60;   // seconds: they get their breath back; how long the pack lies there; the fall, and when in it the pack slips off the back; when the body is gone; how long somebody's fight holds everything

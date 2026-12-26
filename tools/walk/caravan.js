@@ -22,7 +22,10 @@ const{start}=require(process.env.H||'/mnt/project-files/walk-check/tools/h.js'),
  await f.evaluate(()=>__run(10));const q2=await S();ok(`the health goes down (${q.hp} to ${q2.hp})`,q2.hp<q.hp&&q2.hp>.3);await pic('4-later');
  // help
  await f.evaluate(k=>{const w=__rl3.caravan.near.get(k);__rl3.moveTo(w.x+2.6,w.z+1.6,0)},A.key);await f.evaluate(()=>__run(.4));q=await S();ok('F says "'+q.use+'"',/Help the traveler/.test(q.use));await pic('5-help');
- await f.evaluate(()=>{const b=document.getElementById('use');b.click()});await pg.waitForTimeout(500);R=await pg.evaluate(()=>{const b=rlUI().b;return b&&{t:b.ctx.title,trav:b.ctx.trav,lv:b.ctx.lv,mons:b.B.side[1].map(u=>u.name+' '+u.lv)}});ok('the battle begins: '+JSON.stringify(R),!!R&&R.trav===A.key);
+ await f.evaluate(()=>{const b=document.getElementById('use');b.click()});await pg.waitForTimeout(500);R=await pg.evaluate(()=>{const b=rlUI().b;return b&&{t:b.ctx.title,trav:b.ctx.trav,lv:b.ctx.lv,mons:b.B.side[1].map(u=>u.name+' '+u.lv)}});ok('the battle begins, against him alone: '+JSON.stringify(R),!!R&&R.trav===A.key&&R.mons.length===1);
+ // he dodges 3 of 4 skills for one enemy, with everything they bring, and none for all enemies; nobody else dodges
+ R=await pg.evaluate(()=>{const T=(tg,foe)=>{let hit=0,fx=0;for(let i=0;i<4000;i++){const B=rlBattle([rlHeroUnit(P_(),'fox')],[[foe()]]),u=B.side[0][0],e=B.side[1][0];e.hp=e.maxHp=1e9;u.stats={...u.stats,acc:999};u.sk=[rlSk('x',{tg,m:1,fx:[['burn',2,100]]})];rlAct(B,u,0,e.uid,1);if(e.hp<1e9)hit++;if(rlHas(e,'burn')&&e.hp===1e9)fx++}return[+(hit/4000).toFixed(3),fx]},b=()=>rlBanditWave(20)[0];return{one:T('e1',b),all:T('eA',b),wolf:T('e1',()=>rlMonUnit('wolf','dark',20))}});
+ ok('hits of 4000, and effects without a hit: '+JSON.stringify(R),Math.abs(R.one[0]-.25)<.03&&!R.one[1]&&R.all[0]===1&&R.wolf[0]===1);
  // left without an end: the attack goes on
  await home();q=await S();ok('left: the bandit goes on, '+JSON.stringify(q),q.st==='fight');
  const g0=await pg.evaluate(()=>P_().gold);await f.evaluate(()=>{__run(.2)});await f.evaluate(()=>document.getElementById('use').click());await pg.waitForTimeout(300);

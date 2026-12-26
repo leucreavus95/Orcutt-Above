@@ -59,8 +59,14 @@ for(const k in CAP_WAY)BH_RUN['m:'+k+':'+CAP_WAY[k].run[0]]=CAP_WAY[k].run[1];
 // which body a fighter has: his own, or that of his kind
 const rlMonArt=u=>u.art||u.id;
 {const _unit=rlMonUnit;rlMonUnit=function(type,el,lv,o){const u=_unit(type,el,lv,o),C=o&&o.elite&&RL_CAP[o.name];if(C){u.art=C.art;u.capBeat=C.beat;u.sk=u.sk.map((s,i)=>C.sk[i]?{...s,n:C.sk[i]}:s)}return u}}
-// the bandit who waits for travelers beside the road: a wolf's strength, with a body and skills of his own
-const rlBandit=(el,lv)=>{const u=rlMonUnit('wolf',el,lv),C=RL_CAP.Bandit;return Object.assign(u,{name:'Bandit',art:C.art,capBeat:C.beat,sk:[rlSk('Twin Cut',{m:3.4}),rlSk('Vanish',{cd:4,tg:'self',fx:[['shield',16,2],['atkUp',2]]})]})};
+/* the bandit who waits for travelers beside the road: a wolf's kind, with a body and skills of his own. He fights alone, and he dodges (`dodge`, rlAct in realm-core.js):
+   a skill for one enemy misses him 3 times out of 4, a skill for all enemies never does (Albert, Dec 25, 2026) */
+RL_FX.sly={n:'Dodges',buff:1,c:'#b9a2e8',g:'~',d:'A skill for one enemy misses 3 times out of 4. A skill for all enemies never misses'};
+// how strong he is, by level: [level, health, attack, speed], each times a wolf's of that level, a straight line between two points
+const RL_HARD_BANDIT=[[1,.6,1.5,1.3],[3,.7,1.9,1.3],[5,.8,2.1,1.3],[8,1,2.4,1.3],[12,1.25,2.6,1.3],[18,1.35,2.9,1.3],[32,1.35,3,1.3],[38,1.2,2.8,1.3],[50,1.1,2.4,1.3]];
+const rlBanditWave=lv=>{const T=RL_HARD_BANDIT,i=Math.max(1,T.findIndex(r=>r[0]>=lv)),a=T[i-1],b=T[i],k=rlClamp((lv-a[0])/(b[0]-a[0]),0,1),[H,A,V]=[1,2,3].map(n=>a[n]+(b[n]-a[n])*k),u=rlBandit('dark',lv);
+  u.stats={...u.stats,hp:Math.round(u.stats.hp*H),atk:rlR1(u.stats.atk*A),spd:Math.round(u.stats.spd*V)};return[u]};
+const rlBandit=(el,lv)=>{const u=rlMonUnit('wolf',el,lv),C=RL_CAP.Bandit;return Object.assign(u,{name:'Bandit',art:C.art,capBeat:C.beat,dodge:.75,sk:[rlSk('Twin Cut',{m:3.4}),rlSk('Vanish',{cd:4,tg:'self',fx:[['shield',16,2],['atkUp',2]]})]})};
 
 /* ---------- tools ---------- */
 const capRun=(u,e,reach,lead,after,k=0)=>{const W=CAP_WAY[u.art];return fxRunIn(capU=u,e.t[0],k,{reach,own:true,lead,early:.05,after,...(W?{run:W.run[0],go:W.go,path:W.path,flow:W.flow,sets:time=>RlFig3d.wayIn(u.uid,W.run[0],rlFoeSkin(u),time)}:{})})};

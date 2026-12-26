@@ -23,6 +23,8 @@ const wave=(C,o)=>{const S=PROF.getPoints(NU),n=(NU+1)*(NV+1),pos=new Float32Arr
       pos[a]=P.x*(.45+.55*e)-.28*z*z+.03*Math.sin(z*7+t*6)*P.y;pos[a+1]=y;pos[a+2]=z*(1-.12*P.y);
       const s=back?Math.sin(z*11+2.2*Math.sin(P.x*3+z*2)+.6)*.5+.5:0,f=clamp(P.y*.95+(back?.3*(s>.78?1:0)*P.y:0),0,1)*(.55+.45*e),k=f*(K.length-1),b=Math.min(K.length-2,k|0);q.copy(K[b]).lerp(K[b+1],k-b);col[a]=q.r;col[a+1]=q.g;col[a+2]=q.b}
     g.attributes.position.needsUpdate=g.attributes.color.needsUpdate=true;g.computeVertexNormals()}}};
+// the light of the lantern people, white hot, in the middle, at the edge
+const LAMPS={g:['#fff3c4','#ffc24a','#e8871a'],e:['#ffe6a8','#ff8a34','#d0380c'],t:['#e6fdff','#4fdce6','#0f86b8'],l:['#fffbe6','#ffe08a','#d99a1e'],d:['#f2e4ff','#bd86ff','#6a2cc0'],s:['#ffffff','#a8e4ff','#4c97d8'],a:['#fff0c8','#ffb45a','#c8681a']};
 const SLIME=['#1b5222','#3f9a2e','#6fc044','#a6dc78'],SNOW=['#c4dbee','#d6e7f5','#ebf5fd','#ffffff'],WATER=['#0f5f8c','#1f8fb8','#4fc3dc','#aeeaf2','#f4fdff'];
 
 /* ---------- running slag and wet floor: bands on the ground ---------- */
@@ -94,6 +96,7 @@ export default E=>{const{MATES,add,later,HOME,HOMEZ,put,squash,shake,heat,clip,s
     /* ---------- on the way in ----------
        what: his way in, r: the land, time: how long it takes. With every step (when his clip begins anew) something happens under him */
     rush(what,r,time){let was=9,next=0,n=0;const fire=MFIRE.e,X={
+        roll:[q=>{dust(q,4,soil(r),.38,.8);rock(q,2,r)},.07,()=>M.tools.flame(bone('pHead'),rr(.12,.2),LAMPS[r]||LAMPS.g,.28,V(0,.3,0),rnd(.5),true)],
         hop:[q=>{K.pour(q,'slime',.26,.16,3);dust(q,3,soil(r),.3,.6)}],
         gallop:[r==='e'?q=>{for(const w of['R_Claw','L_Claw'])blaze(bone(w).setY(.02),rr(.34,.46),fire,.5);dust(q,3,soil(r),.36,.7)}:q=>{dust(q,5,soil(r),.42,.9);rock(q,3,r);leaves(q.clone().setY(I.h*.6),3)}],
         // the mace plows the ground
@@ -115,6 +118,14 @@ export default E=>{const{MATES,add,later,HOME,HOMEZ,put,squash,shake,heat,clip,s
         lance:[null,.07,()=>bits(bone(n%2?'pR_W2':'pL_W2'),1,GLEAF,MIVORY,.13,.4,.3,1.7,{drag:1.8,life:1.4,light:1})]}[what];
       if(!X)return;add(new T.Object3D(),e=>{const q=E.here().p.setY(0),c=E.clock();if(e.t>.1&&c<was&&X[0])X[0](q);was=c;if(X[1]&&e.t>.12&&e.t>next){next=e.t+X[1];n++;X[2](q)}return e.t<time&&!E.dead()})},
 
+    /* The Lampkeeper: he bounces off whoever he bumped, tumbles home through the air as a ball, touches down once and pops back onto his feet */
+    rebound(r){const{p,d,a}=start(),DOWN=.72,LAND=1,END=1.62,K1=.84,C=LAMPS[r]||LAMPS.g,N=2;clip('roll',.06);seek(.46);let next=.04,up=0;
+      const hop=q=>{dust(q,6,soil(r),.42,1);rock(q,4,r,.045,1.7);for(let i=0;i<3;i++)M.tools.flame(bone('pHead'),rr(.16,.24),C,.34,V(rnd(1.2),1.1,rnd(1.2)))};later(DOWN,()=>{hop(p.clone().addScaledVector(d,K1));shake(.05)});later(LAND,()=>hop(h));
+      go(t=>{const u=clamp(t/DOWN,0,1),w=clamp((t-DOWN)/(LAND-DOWN),0,1),k=t<DOWN?K1*u:mix(K1,1,w),y=t<DOWN?4*u*(1-u)*(.62+.1*d.length()):4*w*(1-w)*.24,q=p.clone().addScaledVector(d,k),z=t-LAND;
+        // two turns backward on the way; then the end of his blow, where he comes out of the ball
+        if(z<0)seek((N-Math.min(1,t/LAND)*N)*.5%.5);else{if(!up){up=1;clip('bump',.1)}seek(Math.min(1.79,1.13+z*1.08))}
+        put(q.x,q.z,a*(1-soft(k)));I.lift(0,y,0);if(t>next&&z<-.1){next=t+.05;M.tools.flame(bone('pHead'),rr(.13,.22),C,.3,V(0,.3,0),rnd(.5),true)}
+        land(z,.08);return t<END},.3)},
     /* Puddle: a swell of pond slime comes up under him and carries him home */
     pond(r){surf(r,{clip:'surf',col:SLIME,mat:{roughness:.32},foam:'#7fd63e',high:.52,wide:.86,begin(p){K.pour(p,'slime',.62,.3,7);dust(p,5,soil(r),.4,.8)},trail(q,f,s,n){if(n%2)K.pour(q.clone().addScaledVector(f,-.42).addScaledVector(s,rnd(.3)),'slime',rr(.2,.3),.12,2);K.bits(q.clone().addScaledVector(f,.55).setY(.5),1,()=>K.drop('slime',rr(.03,.06)),1.2)},
       end(p){K.pour(p,'slime',.8,.34,10);shake(.06)}})},
@@ -218,6 +229,10 @@ export default E=>{const{MATES,add,later,HOME,HOMEZ,put,squash,shake,heat,clip,s
       add(new T.Object3D(),q=>{const t=q.t;if(E.dead()||t>END){E.show(true);E.cut();return false}
         if(t<IN)E.cut(I.h*(1.12-1.3*clamp((t-.06)/(IN-.06),0,1)),.2,.1,8,SMOKE[0]);else if(t<OUT){if(!part){part=1;E.show(false);E.cut(-.4)}if(t>.5&&part<2){part=2;for(const g of[.16,.34])later(g-.1,()=>puff(p.clone().add(V(rnd(.3),.3,rnd(.3))),.5,puffTex(...SMOKE2),.6,V(0,.4,0),.8))}}
         else{if(part<3){part=3;E.show(true)}E.cut(I.h*(1.3*clamp((t-OUT)/.28,0,1)-.1),.2,.1,8,SMOKE[0])}return true})},
+    /* The bandit dodges: he ducks under his cape and slips aside, and the blow lands in the smoke he leaves behind. He stays in sight all the way, then hops back onto his place */
+    slip(){const a=start().a,w=Math.random()<.5?1:-1,p=h.clone(),OUT=.17,STAY=.46,BACK=.8,END=.98,X=-.3,Z=1.3*w;clip('rise',.07);smoke(p,9,.55);later(.05,()=>smoke(p,5,.5));later(BACK-.02,()=>dust(p,4,soil('g'),.3,.6));let up=0;
+      go(t=>{const o=EO(clamp(t/OUT,0,1)),k=o*(1-sstep(t,STAY,BACK)),low=o*(1-sstep(t,STAY-.1,STAY+.12));if(t<STAY-.08)seek(.05+.12*t);if(t>STAY+.14&&!up){up=1;clip('idle',.2)}
+        I.lift(X*k,.2*Math.sin(Math.PI*clamp((t-STAY)/(BACK-STAY),0,1)),Z*k,.3*w*low);if(t<END)return true;I.lift();return false},.2)},
     /* Coins out of a pocket he has cut open */
     coins(){const Q=E.FOES&&E.FOES[0];if(Q)bits(Q.at(.75),7,GCOIN,MCOIN,.11,1,2.1,7,{life:1})},
     /* Vane: he rises on two beats of his wings, folds them over his place and drops into it, blade first. Where others stand close (an upright phone) the wings stay folded */

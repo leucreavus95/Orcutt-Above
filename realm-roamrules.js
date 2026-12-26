@@ -5,12 +5,13 @@
    gets what. It runs wherever the fight is kept: in the live server for a
    class, or in the page for a mock.
    Where it walks comes from the clock alone (roamAt), so every page and the server agree without telling each other.
-     new Roam({now, tell(id,msg), where(id), rnd})   now: milliseconds, the time of day   where: {x,z} of a student, or null
+   At most one of them is out at a time, and never for good: when, and which one, says visitAt, also from the clock.
+     new Roam({now, tell(id,msg), where(id), rnd, out(t)})   now: milliseconds, the time of day   where: {x,z} of a student, or null   out: its visit at that time, or null while it isn't on the map
      say(id, msg)   a student did something          leave(id, broke)   they are gone (broke: their line did, so they may be back)      meet(id, key)   they are back, on a new connection
      tick()         several times a second
    Every message carries k: 'rb' for Boulderback, 'rb:' and the land for the others (tagOf).  From students:  a:'in' {n: name, p: gear, 0 to 1}   a:'out'
      a:'ans' {ok, q: how much of the quick time was left, 0 to 1}   a:'hurt'   a:'get' {i: shard}
-   To students:  e:'s' the whole state   e:'hit'   e:'move' what the boss is about to do   e:'down' a student was knocked over {ms: how long, life: hearts left, out: it was the last one}
+   To students:  e:'s' the whole state {on: 'roam', 'fight', 'beaten', 'gone' (it walked off after a lost fight and is back in a moment) or 'off' (not on the map)}   e:'hit'   e:'move' what the boss is about to do   e:'down' a student was knocked over {ms: how long, life: hearts left, out: it was the last one}
      e:'hit' with id 'npc0' to 'npc4': a villager's
      e:'shard' / 'got'   e:'stone' {on}   e:'end' the scores and the gold
      (ago: ms since the end, for a student who wasn't connected then)
@@ -60,6 +61,20 @@ export const tagOf=b=>b.reg==='g'?'rb':'rb:'+b.reg,ofTag=k=>k==='rb'?'g':typeof 
 // the lane it walks, as pieces [x, z, x, z]: nothing grows within LANE of it (realm3d.html), so its arms never go through a tree
 export const LANE=5.5,lanes=b=>b.fly?[]:b.stops.flatMap((s,i)=>{const P=[s.at,...s.way,b.stops[(i+1)%b.stops.length].at];return P.slice(1).map((q,k)=>[P[k][0],P[k][1],q[0],q[1]])});
 const STROLL=1.3,MARCH=2,FIGHT_IN=6;
+/* ---------- when one is out ----------
+   Albert, Dec 25, 2026: "If I dont summon a boss, I want the game to choose one to spawn every 3 hours, with it also despawning on its own. They should
+   never be persistent and they should never be more than 1 on the map at a time". So every 3 hours (every) one comes for a while (stay), each land's once
+   before any comes again. One the teacher summons takes the place of whichever is out (that one leaves at once), and the game's own next one only comes when nobody was summoned
+   in the 3 hours before it. A fight that is on always goes on to its end. lead: so long before its time a summoned one is announced, and so long before
+   the end no fight begins any more */
+export const VISIT={every:3*3600e3,stay:30*60e3,lead:10e3};
+const LANDS=Object.keys(ROAMERS),bag=k=>{const L=[...LANDS];let h=(k*2654435761^0x5bd1e995)>>>0;for(let i=L.length;i-->1;){h=Math.imul(h^h>>>15,2246822519)>>>0;const j=h%(i+1);[L[i],L[j]]=[L[j],L[i]]}return L};
+const turnOf=n=>{const k=Math.floor(n/LANDS.length),L=bag(k);if(L[0]===bag(k-1).at(-1))[L[0],L[1]]=[L[1],L[0]];return L[n-k*LANDS.length]};
+// call: what the teacher summoned last, {r: the land, from: when it comes}, or null. Gives {r, from, until}, or null when no boss is out at time t
+export function visitAt(t,call){if(call&&t>=call.from&&t<call.from+VISIT.stay)return{r:call.r,from:call.from,until:call.from+VISIT.stay};
+  const n=Math.floor(t/VISIT.every),from=n*VISIT.every;return t>=from+VISIT.stay||call&&call.from>from-VISIT.every?null:{r:turnOf(n),from,until:from+VISIT.stay}}
+// when the game sends its next one by itself
+export function nextVisit(t,call){let from=(Math.floor(t/VISIT.every)+1)*VISIT.every;while(call&&call.from>from-VISIT.every)from+=VISIT.every;return from}
 // everything it does while nobody fights it, as straight walks: [when it sets off, ms on the way, from, to, meadow or -1]
 function plan(boss){if(boss.plan)return boss.plan;const L=[];let t=0;const go=(a,b,v,i,rest=0)=>{const ms=hypot(b[0]-a[0],b[1]-a[1])/v*1000;L.push([t,ms,a,b,i]);t+=ms+rest};
   boss.stops.forEach((s,i)=>{const[x,z]=s.at,to=boss.stops[(i+1)%boss.stops.length].at,end=t+s.stay;let a=[x,z],k=0;
@@ -145,11 +160,13 @@ export function hurts(h,x,z,t,soon){const u=t-h.T;if(u>h.D||u<0&&(!soon||t<(h.S|
   return false}
 const turn=a=>Math.atan2(sin(a),cos(a));
 export class Roam{
-  constructor({now,tell,where,rnd=Math.random,boss}){Object.assign(this,{now,tell,where,rnd,boss,k:tagOf(boss),R:{...RB,...boss.rb}});this.start()}
+  constructor({now,tell,where,rnd=Math.random,boss,out=()=>({until:0})}){Object.assign(this,{now,tell,where,rnd,boss,out,k:tagOf(boss),R:{...RB,...boss.rb}});this.start()}
   start(){Object.assign(this,{on:'roam',who:new Map(),hp:this.R.hp,top:this.R.hp,stone:null,weak:0,act:null,next:0,end:0,shards:[],seq:0,last:'',go:null,home:null,stones:0,rows:null,back:0,alone:0,dirty:false});this.state()}
   // until: it was beaten before this was made, and comes back then. past: what past() gave when that fight ended, so whoever missed the end can still be paid
   away(until,past){this.on=past&&!past.won?'gone':'beaten';this.back=until;if(!past)return;this.endAt=past.endAt;this.rows=past.rows.map(({key,...r})=>{this.who.set(r.id,{key,n:r.n,dmg:r.dmg,right:r.right,streak:0,in:false});return r})}
-  past(){return{won:this.on==='beaten',endAt:this.endAt,rows:this.rows.map(r=>({...r,key:this.who.get(r.id).key}))}}
+  // it is summoned: whatever happened before, it is there again at that time
+  again(from){if(this.back<=from)return false;this.back=from;this.state();return true}
+  past(){return this.rows&&{won:this.on==='beaten',endAt:this.endAt,rows:this.rows.map(r=>({...r,key:this.who.get(r.id).key}))}}
   /* ---------- where the boss is ---------- */
   // the way it is on: of several leaps in a row the one it is in, or the last one it made
   leg(t=this.now()){const g=this.go;if(!g||!g.hops)return g;return g.hops.filter(h=>h.t<=t).pop()||{a:g.hops[0].a,b:g.hops[0].a,t,ms:0}}
@@ -159,13 +176,13 @@ export class Roam{
   to(x,z,speed,wait=0){const t=this.now()+wait,p=this.at(this.now()),d=hypot(x-p.x,z-p.z);this.go={a:[p.x,p.z],b:[x,z],t,ms:d/speed*1000}}
   /* ---------- messages ---------- */
   all(m){for(const id of this.hears?this.hears():this.who.keys())this.tell(id,{k:this.k,...m})}
-  state(id){if(this.back&&this.now()>=this.back)return this.start();const t=this.now(),g=this.leg(t),m={k:this.k,e:'s',on:this.on,t,back:max(0,this.back-t),hp:round(this.hp),top:this.top,left:this.end?this.end-t:0,go:g&&{a:g.a,b:g.b,gone:t-g.t,ms:g.ms,up:g.up},stone:this.stone&&{got:this.stone.got,need:this.stone.need,at:this.stone.at},weak:max(0,this.weak-t),shards:this.shards,help:this.on==='fight'?HELP.of(this.crew()):0,
+  state(id){if(this.back&&this.now()>=this.back)return this.start();const t=this.now(),g=this.leg(t),m={k:this.k,e:'s',on:this.on==='roam'&&!this.out(t)?'off':this.on,t,back:max(0,this.back-t),ago:this.endAt?t-this.endAt:1e9,hp:round(this.hp),top:this.top,left:this.end?this.end-t:0,go:g&&{a:g.a,b:g.b,gone:t-g.t,ms:g.ms,up:g.up},stone:this.stone&&{got:this.stone.got,need:this.stone.need,at:this.stone.at},weak:max(0,this.weak-t),shards:this.shards,help:this.on==='fight'?HELP.of(this.crew()):0,
       who:[...this.who].map(([i,w])=>({id:i,n:w.n,dmg:round(w.dmg),right:w.right,streak:w.streak,life:w.life,in:w.in,...(w.in&&this.on==='fight'&&!this.awake(w)?{idle:true}:{})})),rows:this.rows};this.dirty=false;if(id!=null)this.tell(id,m);else this.all(m)}
   /* ---------- what students do ---------- */
   say(id,m){const w=this.who.get(id),t=this.now();if(!m)return;if(this.back&&t>=this.back)this.start();
     if(m.a==='look')return this.state(id);
     // key: who it is, from whoever keeps the fight. The same student on a new connection goes on where they were
-    if(m.a==='in'){if(!/roam|fight/.test(this.on))return;const p=this.where(id),b=this.at();if(!p||hypot(p.x-b.x,p.z-b.z)>this.R.join+4||this.on==='roam'&&b.meadow<0)return;
+    if(m.a==='in'){if(!/roam|fight/.test(this.on))return;if(this.on==='roam'&&!(this.out(t)&&this.out(t+VISIT.lead)))return this.state(id);const p=this.where(id),b=this.at();if(!p||hypot(p.x-b.x,p.z-b.z)>this.R.join+4||this.on==='roam'&&b.meadow<0)return;
       const old=!w&&m.key&&[...this.who].find(([,o])=>o.key===m.key&&!o.in);if(old){this.renamed(old[0],id);old[1].in=true}else if(w)w.in=true;else{this.who.set(id,{key:m.key,n:String(m.n||'Student').slice(0,24),p:cut(m.p,0,1)*this.R.gear,dmg:0,right:0,wrong:0,miss:0,streak:0,best:0,boost:false,down:0,life:this.R.hearts,outs:0,last:0,in:true})}
       if(this.on==='roam'){this.on='fight';this.end=t+this.R.time;const h=this.boss.stops[b.meadow].at;this.home=[h[0],h[1],FIGHT_IN];this.run=max(FIGHT_IN,h[2]-3);this.go={a:[b.x,b.z],b:[b.x,b.z],t,ms:0};this.next=t+3500;this.helpAt=t+HELP.first}this.who.get(id).at=t;this.share();return this.state()}
     if(!w||!w.in||this.on!=='fight')return;
@@ -224,5 +241,5 @@ export class Roam{
   /* ---------- the end ---------- */
   finish(won){this.halt(won);const G=this.R.gold,L=[...this.who].map(([id,w])=>({id,n:w.n,dmg:round(w.dmg),right:w.right,wrong:w.wrong,best:w.best,outs:w.outs,gold:0})).sort((a,b)=>b.dmg-a.dmg),top=L.length?L[0].dmg:0;
     L.forEach((r,i)=>{if(r.right<this.R.enough)return;r.gold=round((G.base+G.share*r.dmg/top)*(won?1:G.lost*(1-this.hp/this.top))*(1-min(this.R.feeMost,this.R.fee*r.outs))/10)*10+(won&&!i&&L.length>1?G.top:0)});
-    this.on=won?'beaten':'gone';this.rows=L;this.endAt=this.now();this.act=this.stone=null;this.shards=[];this.back=this.now()+(won?this.R.rest:this.R.shy);this.all({e:'end',won,rows:L,least:this.R.enough});this.state();if(this.over)this.over(won,this.back)}
+    this.on=won?'beaten':'gone';this.rows=L;this.endAt=this.now();this.act=this.stone=null;this.shards=[];this.back=won?max(this.now()+this.R.rest,(this.out(this.now())||{until:0}).until):this.now()+this.R.shy;this.all({e:'end',won,rows:L,least:this.R.enough});this.state();if(this.over)this.over(won,this.back)}
 }
