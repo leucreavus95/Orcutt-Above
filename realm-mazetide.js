@@ -6,6 +6,7 @@
    here; the rules and the saves are in realm-tide.js.
    ================================================================ */
 const T=2,N=8;
+const LOOKAT=[-.1,4.2,17.5];   // where the camera looks on an upright phone, from the middle of the room with the scale, and how many metres it shows from side to side: all nine pearls and the scale
 const LAY={in:[16,0,'round',3.8,3.6],store:[-2,1,'cloud'],drift:[34,-3,'pool'],guard:[56,-1,'six',4.3],scale:[57,18,'soft',4.6,4.4,5],fire:[38,20,'round',4.1,3.7],flood:[17,17,'clover'],
   drain:[18,35,'round',4.6,4.3],rope:[39,37,'cloud'],chest:[58,35,'round',3.6,3.7],bell:[16,53,'soft',4.9,4.6,4.6],clap:[37,54,'six',4.5],gate:[-6,52,'six',4.5],warden:[-5,69,'flower'],nook:[36,65,'round',3.1,2.5],under:[-4,13,'round',3.1,2.6]};
 const NICHES=[['fire',-Math.PI/2,2.9],['drain',0,3.8],['guard',0,3.7],['store',Math.PI,4],['flood',Math.PI,3.6],['clap',0,3.8]];
@@ -77,7 +78,7 @@ export const GROTTO={X0:3000,real:{door:'maze-t-askdoor',tablet:'maze-t-tablet'}
         {const[x,z]=tile(M.rooms.scale,3.5,3.5),q=new THREE.Group(),b=new THREE.Group();q.position.set(x,0,z);q.add(real('maze-t-scale',{part:'post',shape:b=>b.scale(1.35,PIVOT/2.17,1.35)}));b.position.y=PIVOT;b.add(real('maze-t-scale',{part:'beam',shape:b=>b.translate(0,-2.17,0).scale(ARM/.99,1.35,1.35)}));q.add(b);g.add(q);A.solidC(x,z,.8);
           Z.pans=[-1,1].map(()=>{const p=real('maze-t-scalepan',{col:[1.9,1.7,1.5],shape:b=>b.scale(1.7,1.55,1.7)});q.add(p);return p});Z.beam=b;Z.scaleAt=[x,z];Z.tip=0;
           Z.pearl=PEARLS.map(([i,j],n)=>{const[u,v]=tile(M.rooms.scale,i,j),o=new THREE.Group();o.add(real('maze-t-shellcup',{col:[1.35,1.3,1.35],shape:b=>b.scale(.95,.95,.95)}));o.rotation.y=n*1.57;const L=label(.7);L.userData.set(n+1);L.position.y=1.95;o.add(L);put('pearl'+n,o,u,v,.5);
-            const m=G(new THREE.SphereGeometry(.25,18,14),new THREE.MeshPhongMaterial({color:'#f3eee6',emissive:'#3c5a5c',specular:'#ffffff',shininess:60}),u,REST,v);g.add(m);return{m,u,v}})}
+            const m=G(new THREE.SphereGeometry(.25,18,14),new THREE.MeshPhongMaterial({color:'#f3eee6',emissive:'#3c5a5c',specular:'#ffffff',shininess:60}),u,REST,v);g.add(m);return{m,u,v,L}})}
         // the two wheels, and the post that shows how high the sea stands
         Z.wheels={};for(const[k,x0,y0,d]of[['flood',1.5,5.3,1],['drain',5.6,3.5,-1]]){const[x,z]=tile(M.rooms[k],x0,y0),q=new THREE.Group(),w=new THREE.Group();q.add(real('camp-turnwheel',{col:green,shape:b=>b.scale(.8,.72,.8)}));w.position.y=1.31;w.add(real('camp-turnwheeltop',{col:green,shape:b=>b.scale(.85,.85,.85)}));
           const a=G(new THREE.ConeGeometry(.26,.5,4),lit,0,2.3,0);if(d<0)a.rotation.x=Math.PI;q.add(w,a);put('wheel'+k,q,x,z,.5);Z.wheels[k]=w}
@@ -107,11 +108,12 @@ export const GROTTO={X0:3000,real:{door:'maze-t-askdoor',tablet:'maze-t-tablet'}
         if(k==='bell'&&!s.open)add(P.bell.position,2.6,s.rope&&s.clap?'Hang them, and ring the bell':'Look at the bell',()=>{const m=act('ring');if(m&&m.ok)Z.ringT=4;return m})},
       sync(s,P){for(const k of['rope','clap'])P[k].userData.m.visible=!s[k];Z.bell.userData.c.visible=Z.bell.userData.r.visible=!!s.open;for(const r of Z.gauge)r.forEach((m,i)=>m.material=i<=s.tide?lit:dark);
         Z.pearl.forEach((q,i)=>{q.side=s.pan[0].includes(i)?0:s.pan[1].includes(i)?1:-1;q.n=q.side<0?0:s.pan[q.side].indexOf(i);P['pearl'+i].visible=true;q.m.visible=!(s.calm&&i===s.heavy)})},
-      hud(s,box){const line=t=>{const q=document.createElement('p');q.textContent=t;box.appendChild(q)},no=l=>l.map(i=>i+1).join(' ')||'none';
+      hud(s,box){const line=t=>{const q=document.createElement('p');q.className='keep';q.textContent=t;box.appendChild(q)},no=l=>l.map(i=>i+1).join(' ')||'none';
         if(Z.room==='scale'&&!s.calm){for(const[l,r,t]of s.log)line(no(l)+(t<0?'  is heavier than  ':t>0?'  is lighter than  ':'  weighs the same as  ')+no(r));if(s.log.length<2)line('Left: '+no(s.pan[0])+'. Right: '+no(s.pan[1])+'.')}
         if(s.calm)line('Sea at mark '+['one','two','three'][s.tide]);if((s.rope||s.clap)&&!s.open)line('You carry the '+[s.rope&&'rope',s.clap&&'clapper'].filter(Boolean).join(' and the '))},
       // an upright phone: the camera rises, so that more stones and pearls are in sight
-      board:(k,s)=>k==='drift'&&!s.still,far:()=>innerWidth>=innerHeight?0:Z.room==='drift'&&!Z.M.st.still?8:Z.room==='scale'&&!Z.M.st.calm?6:0,
+      board:(k,s)=>k==='drift'&&!s.still||k==='scale'&&!s.calm&&innerWidth<innerHeight,far:()=>innerWidth<innerHeight&&Z.room==='drift'&&!Z.M.st.still?8:0,
+      aim(){if(innerWidth>=innerHeight||Z.room!=='scale'||Z.M.st.calm)return null;const[a,b]=mid(Z.M.rooms.scale);return[a+LOOKAT[0],b+LOOKAT[1],LOOKAT[2]]},
       enter(){Z.ride=null},into(){K.hud()},
       step(dt,now,k,s,quiet,P){
         if(Z.lv==null)Z.lv=s.tide;const d=s.tide-Z.lv;Z.lv+=Math.sign(d)*Math.min(Math.abs(d),dt*.8);Z.sea.position.y=MARK[0]+(MARK[2]-MARK[0])*Z.lv/2+Math.sin(now*.0011)*.03;Z.sea.material.map.offset.set(now*.000012,now*.00002);Z.stream.material.map.offset.set(now*.00003,0);
@@ -119,6 +121,7 @@ export const GROTTO={X0:3000,real:{door:'maze-t-askdoor',tablet:'maze-t-tablet'}
         Z.spinT=Math.max(0,(Z.spinT||0)-dt*1.1);if(Z.spin&&Z.spinT>0)Z.wheels[Z.spin].rotation.y+=dt*(s.calm?5:.6)*Z.spinT;
         Z.ringT=Math.max(0,(Z.ringT||0)-dt);Z.bell.rotation.z=Math.sin(now*.004)*(.02+.42*Math.min(1,Z.ringT/3));
         for(const m of Z.bub){const u=m.userData;u.o=(u.o+dt*.22)%1;m.position.y=.2+u.o*2.3;m.material.opacity=.6*(1-u.o);m.visible=!s.crack}
+        if(k==='scale'){const w=this.aim()?1.15:.7;if(Z.pearl[0].L.scale.x!==w)for(const q of Z.pearl)q.L.scale.set(w,w,1)}   // seen from high up on an upright phone, the numbers grow
         if(k==='scale'||k==='guard'||k==='chest'){Z.tip+=(s.tilt*.24-Z.tip)*Math.min(1,dt*3);Z.beam.rotation.z=-Z.tip;Z.pans.forEach((p,i)=>{const e=i?1:-1;p.position.set(e*ARM*Math.cos(Z.tip),PIVOT-.09-1.86-e*ARM*Math.sin(Z.tip),0)});
           for(const q of Z.pearl){const p=q.side>=0&&Z.pans[q.side].position,a=q.n*1.57+.6,x=p?Z.scaleAt[0]+p.x+Math.sin(a)*.38:q.u,z=p?Z.scaleAt[1]+Math.cos(a)*.38:q.v,y=p?p.y+.42:REST,f=Math.min(1,dt*7);q.m.position.x+=(x-q.m.position.x)*f;q.m.position.y+=(y-q.m.position.y)*f;q.m.position.z+=(z-q.m.position.z)*f}}
         if(k!=='drift'&&k!=='in'&&k!=='guard'){Z.ride=null;return}

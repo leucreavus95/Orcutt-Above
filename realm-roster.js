@@ -164,12 +164,12 @@ const RL_ROSTER=[
      sk:[rlSk('Venom Fang',{m:3.6,fx:[['poison',3,85,2]]}),
          rlSk('Twin Toxin Crescents',{cd:3,m:1.7,h:2,vsPoison:.12,fx:[['poison',3,70,1]]}),
          rlSk('Caustic Mireburst',{cd:5,tg:'eA',m:1.8,pburst:1.5,fx:[['poison',3,75,2]]})]}},
-  // Aurelle, the moon deer (chibi art). LEGENDARY healer. Every spell lands on her allies:
-  // a moonwater stream heals and cleanses one ally, dew rains healing and Regen on the team,
-  // and Sanctuary Bloom revives the fallen and wraps everyone in a shielded, Immune dome.
+  // Aurelle, the moon deer with a harp. LEGENDARY healer. Everything she plays is for her friends: Moonwell Mend heals and cleanses one
+  // of them, Dewfall Blessing lets healing dew fall on the team (Regen), and Sanctuary Bloom revives the fallen among white flowers
+  // and leaves everyone shielded and Immune.
   {id:'deer',col:{c:'#4fc6c6',l:'#e6fbff',d:'#0e3a3e'},vp:['#ffffff','#e6fbff','#8fe6f0','#2a8a96'],
    hero:{n:'Aurelle',r:5,role:'sup',spd:112,it:'staff',o:'robe',hg:'',lk:[4,9,1,4,1,2,1,1,3,4],ld:{s:'hp',v:20},
-     ev:['Aurelle','Aurelle Dewhorn','Aurelle, the Moonwell Sage'],
+     ev:['Aurelle','Aurelle Dewhorn','Aurelle, the Moon Harpist'],
      sk:[rlSk('Moonwell Mend',{tg:'a1',fx:[['heal',32],['cleanse'],['shield',10,1]]}),
          rlSk('Dewfall Blessing',{cd:3,tg:'aA',fx:[['heal',18],['regen',2]]}),
          rlSk('Sanctuary Bloom',{cd:5,tg:'aA',fx:[['revive',35],['heal',12],['shield',15,2],['immune',1]]})]}},
@@ -192,7 +192,7 @@ const RL_ROSTER=[
      sk:[rlSk('Jade Tailbreaker',{m:3.6,sc:'def',ign:.5,fx:[['defBreak',2,55]]}),
          rlSk('Rain of Scales',{cd:3,tg:'eA',m:1.9,sc:'def',fx:[['atbDown',25,60],['self','shield',18,2]]}),
          rlSk('Emerald Quake',{cd:5,tg:'eA',m:2.4,sc:'def',vsBreak:.7,fx:[['defBreak',1,40]]})]}},
-  // Rowan, the standard-bearer (chibi art). EPIC support. Rally Standard plants his banner and lifts the whole
+  // Rowan, the standard-bearer. EPIC support. Rally Standard plants his banner and lifts the whole
   // team's ATK, Banner Feint dashes in and snaps the flag in an enemy's face (Blind), and Commanding Sweep
   // swings the banner through every enemy, delaying their turns while pushing his team's turns forward.
   {id:'flag',col:{c:'#a83a30',l:'#fff0d0',d:'#1a2238'},vp:['#ffffff','#fff0d0','#e8c070','#8a2a24'],
@@ -238,13 +238,13 @@ const RL_ROSTER=[
      sk:[rlSk('Trunk Whack',{m:3.0,sc:'def'}),
          rlSk('Timber Toss',{cd:3,m:2.2,sc:'def',fx:[['stun',1,30]]}),
          rlSk('Quick Barricade',{cd:4,tg:'aA',fx:[['shield',14,2],['defUp',2]]})]}},
-  // Marla, the marsh trapper (chibi art). RARE. Hooked Jab dashes in with her boat hook, Snare Toss
-  // throws her noose: the Snared enemy can't gain buffs (any that land are blocked), loses one it already
+  // Marla, the marsh angler. RARE. She fights with a long fishing rod: Hooked Jab dashes in with its hook, Snare Toss
+  // casts her line round an enemy: the Snared enemy can't gain buffs (any that land are blocked), loses one it already
   // has, and gets rope-burned each time it acts; Bog Sweep drags a wave of bog mud through every enemy,
   // slowing them and hitting Snared enemies much harder.
   {id:'marsh',col:{c:'#7a8a4a',l:'#eef0d0',d:'#2a2a18'},vp:['#ffffff','#eef0d0','#b9b48a','#4a4a2a'],
    hero:{n:'Marla',r:3,role:'atk',spd:106,it:'staff',o:'cloak',hg:'',lk:[4,9,1,4,1,2,1,1,3,4],ld:{s:'spd',v:8},
-     ev:['Marla','Marla Reedcloak','Marla, the Bog Warden'],
+     ev:['Marla','Marla Reedcloak','Marla, the Marsh Angler'],
      sk:[rlSk('Hooked Jab',{m:3.4,fx:[['atbDown',10,40]]}),
          rlSk('Snare Toss',{cd:3,m:1.8,fx:[['strip',1],['snare',3,85]]}),
          rlSk('Bog Sweep',{cd:4,tg:'eA',m:1.5,vsSnare:.6,fx:[['slow',2,55]]})]}},
@@ -257,15 +257,41 @@ const RL_ROSTER=[
      sk:[rlSk('Quillshot',{m:3.6,fx:[['mark',2,45]]}),
          rlSk('Binding Script',{cd:3,m:2.2,fx:[['seal',2,80],['atkBreak',2,60]]}),
          rlSk('Blackwing Sigils',{cd:4,tg:'eA',m:1.7,fx:[['mark',2,70],['defBreak',2,55]]})]}},
-  // Kasim, the jackal dune duelist (chibi art). EPIC. Sandshear flings a blade of sand that can Blind,
-  // Twin Dune Cuts sends two sand slashes that crack DEF, and Dust Devil whips a sandstorm across every
+  // Kasim, the jackal dune duelist. EPIC. His hammer is an hourglass: Sandshear drives a wave of sand that can Blind,
+  // Twin Dune Cuts strikes twice and cracks DEF, and Dust Devil whips up a funnel of sand under every
   // enemy, Blinding them, while Kasim speeds up.
   {id:'jack',col:{c:'#d9a95a',l:'#fff1d0',d:'#2a2018'},vp:['#fff6dc','#f3d9a0','#d9a95a','#6a4a1e'],
    hero:{n:'Kasim',r:4,role:'atk',spd:118,it:'staff',o:'tunic',hg:'',lk:[4,9,1,4,1,2,1,1,3,4],ld:{s:'cr',v:15},
-     ev:['Kasim','Kasim Dune Blade','Kasim, the Dune Duelist'],
+     ev:['Kasim','Kasim Duneglass','Kasim, the Dune Duelist'],
      sk:[rlSk('Sandshear',{m:3.6,fx:[['blind',1,35]]}),
          rlSk('Twin Dune Cuts',{cd:3,m:1.9,h:2,fx:[['defBreak',2,50]]}),
          rlSk('Dust Devil',{cd:4,tg:'eA',m:1.6,fx:[['blind',2,60],['self','spdUp',2]]})]}},
+  // Maren, the sea otter captain. EPIC guardian. She fights with her own ship's wheel, and her hits scale from DEF: Ram drives it up into one
+  // enemy and pushes their turn back, Steady as She Goes shields the team and gives it speed, and Tidal Turn brings a wave down on
+  // every enemy, slowing them.
+  {id:'otter',col:{c:'#2c74b4',l:'#e2f2fc',d:'#0f2438'},vp:['#ffffff','#e2f2fc','#7ab8e0','#1f5c94'],
+   hero:{n:'Maren',r:4,role:'def',spd:101,it:'staff',o:'cloak',hg:'',lk:[4,9,1,4,1,2,1,1,3,4],ld:{s:'hp',v:18},
+     ev:['Maren','Maren Saltwheel','Maren, the Storm Captain'],
+     sk:[rlSk('Ram',{m:3.4,sc:'def',fx:[['atbDown',15,50]]}),
+         rlSk('Steady as She Goes',{cd:4,tg:'aA',fx:[['shield',15,2],['spdUp',2]]}),
+         rlSk('Tidal Turn',{cd:4,tg:'eA',m:1.9,sc:'def',fx:[['slow',2,55],['atbDown',15,50]]})]}},
+  // Bruna, the badger cook. RARE support. She fights with a frying pan as big as a shield: Skillet Smack may stun one enemy,
+  // Hearty Supper feeds the whole team (heal and Regen), and Flambé sets every enemy on fire.
+  {id:'badger',col:{c:'#b05a28',l:'#fcf3e8',d:'#2b1c12'},vp:['#fff6e0','#ffdca4','#dd9660','#8f3f1a'],
+   hero:{n:'Bruna',r:3,role:'sup',spd:102,it:'staff',o:'tunic',hg:'',lk:[4,9,1,4,1,2,1,1,3,4],ld:{s:'hp',v:12},
+     ev:['Bruna','Bruna Ironskillet','Bruna, the Camp Cook'],
+     sk:[rlSk('Skillet Smack',{m:3.3,fx:[['stun',1,20]]}),
+         rlSk('Hearty Supper',{cd:4,tg:'aA',fx:[['healT',18],['regen',2]]}),
+         rlSk('Flambé',{cd:4,tg:'eA',m:1.5,fx:[['burn',2,60]]})]}},
+  // Mirelle, the chameleon painter. LEGENDARY. She weakens enemies with a brush as tall as she is: Crimson Stroke Marks one enemy,
+  // Wet Paint sticks to one enemy, slowing them and breaking their DEF, and Masterpiece bursts over every enemy,
+  // breaking their ATK while it lifts the team's Crit Rate.
+  {id:'cham',col:{c:'#b8344a',l:'#fbeef0',d:'#1f2033'},vp:['#ffffff','#ffd9de','#e0637a','#3a55b8'],
+   hero:{n:'Mirelle',r:5,role:'sup',spd:113,it:'staff',o:'cloak',hg:'',lk:[4,9,1,4,1,2,1,1,3,4],ld:{s:'cr',v:18},
+     ev:['Mirelle','Mirelle Brightbrush','Mirelle, the Court Painter'],
+     sk:[rlSk('Crimson Stroke',{m:3.6,fx:[['mark',2,50]]}),
+         rlSk('Wet Paint',{cd:3,m:2.6,fx:[['slow',2,90],['defBreak',2,60]]}),
+         rlSk('Masterpiece',{cd:4,tg:'eA',m:1.8,fx:[['atkBreak',2,55],['team','critUp',2]]})]}},
   // Bram, the boar shieldbearer (chibi art). COMMON tank. Tusker Bash shoves one enemy with his shield
   // (DEF-scaled, may stun), Shield Brace digs in for a shield and DEF Up, and Hold the Line plants his
   // shield and taunts every enemy for 2 turns while he takes less damage.
@@ -352,7 +378,7 @@ const RL_ROSTER=[
    old paintings are concept art, kept outside the repository. To bring one in,
    add its models (CHAMP in realm-fig3d.js, MODELS in realm3d.html), its card pictures (art/3d) and its id here; students
    who had it get it back by themselves (rlShelve). */
-const RL_CARD3D=new Set(['fox','turtle','ram','moth','tree','ice','mole','bell','thun','wick','beav','crab','lynx','glass','phx','crane','tort','bug','bas','shroom','herb','stag','lance','med','pan','sal','raven','star','frowl']);
+const RL_CARD3D=new Set(['fox','turtle','ram','moth','tree','ice','mole','bell','thun','wick','beav','crab','lynx','glass','phx','crane','tort','bug','bas','shroom','herb','stag','lance','med','pan','sal','raven','star','frowl','jack','flag','deer','marsh','otter','badger','cham']);
 RL_EL.any={n:'Star',c:'#ffd96a',d:'#8a6a00',l:'#fff6c9',beats:null};
 (function(){
   for(const R of RL_ROSTER){

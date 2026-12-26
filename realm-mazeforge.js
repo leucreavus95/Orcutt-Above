@@ -6,6 +6,7 @@
    here; the rules and the saves are in realm-ember.js.
    ================================================================ */
 const T=2,N=8;
+const LOOKAT={pipes:[.4,2.6,12.5],cast:[.2,2.2,11]};   // where the camera looks on an upright phone, from the room's middle, and how many metres it shows from side to side: all the pipes, all the vessels
 const LAY={in:[16,0,'round',3.8,3.6],store:[-2,1,'cloud'],hall:[32,-3,'hall'],hall2:[42,-3,'none'],guard:[57,3,'six',4.3],pipes:[58,17,'soft',4.3,4.3,5],fire:[38,20,'round',4.1,3.7],lake:[16,17,'soft',9.5,6.5,4.4],
   cast:[-4,24,'round',4.6,4.4],chest:[40,34,'round',3.6,3.7],gate:[17,34,'six',4.5],warden:[15,50,'flower'],flue:[32,8,'round',3.1,2.5],under:[-4,13,'round',3.1,2.6]};
 const NICHES=[['fire',-Math.PI/2,2.9],['chest',0,3.1],['gate',Math.PI,3.9],['guard',0,3.7],['store',Math.PI,4]];
@@ -114,7 +115,9 @@ export const FORGE={X0:2000,real:{door:'maze-e-askdoor',tablet:'maze-e-tablet'},
       sync(s,P){P.mould.userData.m.visible=!s.mould;P.bench.userData.m.visible=!!s.mould&&!s.cast;P.bench.userData.L.visible=!s.cast;P.bench.userData.L.userData.set('needs '+s.jug.goal,false);
         Z.jug.forEach((q,i)=>{const v=s.jug.v[i],c=s.jug.size[i];q.L.userData.set(v+' / '+c,s.sel===i);q.f.visible=v>0;q.fy=.2+q.h*.9*v/c;if(!q.f.position.y)q.f.position.y=q.fy});
         const on=s.flow||{};Z.pipe.forEach((q,i)=>q.glow(on[i]));Z.drain.glow(s.lit)},
-      hud(s,box){if(Z.room==='lake'&&s.lit){const q=document.createElement('p');q.textContent='Lava at mark '+['one','two','three'][s.lava];box.appendChild(q)}if(s.mould&&!s.cast||s.cast&&!s.open){const q=document.createElement('p');q.textContent=s.cast?'You carry the forge key':'You carry the mould';box.appendChild(q)}},
+      hud(s,box){if(Z.room==='lake'&&s.lit){const q=document.createElement('p');q.textContent='Lava at mark '+['one','two','three'][s.lava];box.appendChild(q)}if(s.mould&&!s.cast||s.cast&&!s.open){const q=document.createElement('p');q.className='keep';q.textContent=s.cast?'You carry the forge key':'You carry the mould';box.appendChild(q)}},
+      board:(k,s)=>innerWidth<innerHeight&&(k==='pipes'&&!s.lit||k==='cast'&&!!s.k.cast&&!s.cast),
+      aim(){const k=Z.room;if(!this.board(k,Z.M.st))return null;const[a,b]=mid(Z.M.rooms[k]),[x,z,w]=LOOKAT[k];return[a+x,b+z,w]},
       into(k){K.hud()},
       step(dt,now,k,s,quiet,P){
         // the lava moves slowly to its new mark, and rafts ride on it
@@ -128,7 +131,9 @@ export const FORGE={X0:2000,real:{door:'maze-e-askdoor',tablet:'maze-e-tablet'},
         const cyc=BURN+REST,t=now/1000;for(const v of Z.vents){const u=(((t-v.n*LATER)%cyc)+cyc)%cyc,on=u<BURN,h=on?Math.min(1,u*5,(BURN-u)*5+.25):Math.max(0,(u-cyc+.45)*.5);v.on=on;v.f.userData.up(now,h);
           // fire throws the student out of the hall, back to the end they came from, and it hurts. Nobody runs through this by luck.
           if(!quiet&&!Z.fly&&on&&Math.abs(me.x-v.x)<1&&Math.abs(me.z-Z.hallZ)<7){const w=(Z.lastX==null?me.x-1:Z.lastX)<v.x?-1:1,V=Z.vents;Z.fly={a:me.x,b:w<0?V[0].x-3.4:V[V.length-1].x+3.4,t:0};const m=act('burn');if(m&&m.msg)say(m.msg,4200)}}
-        if(Z.fly){const f=Z.fly;f.t=Math.min(1,f.t+dt/.55);const x=f.a+(f.b-f.a)*(1-(1-f.t)**2),q=A.pushOut(x,me.z,A.BODY);me.x=q?q[0]:x;me.vx=me.vz=0;if(f.t>=1){Z.lastX=me.x;Z.fly=null}}
+        if(Z.fly){const f=Z.fly;f.t=Math.min(1,f.t+dt/.55);const x0=me.x,x=f.a+(f.b-f.a)*(1-(1-f.t)**2),n=Math.max(1,Math.ceil(Math.abs(x-x0)/.4));
+          // in short steps along the wall, never through a bulge of it
+          for(let i=1;i<=n;i++){const u=x0+(x-x0)*i/n,q=A.pushOut(u,me.z,A.BODY);if(q&&floorAt(q[0],q[1])<0){me.x=q[0];me.z=q[1]}else me.x=u}me.vx=me.vz=0;if(f.t>=1){Z.lastX=me.x;Z.fly=null}}
         if(!Z.vents.some(v=>Math.abs(me.x-v.x)<1.6))Z.lastX=me.x},
       touch(s,p){},
       doorSay(s,D){if(!s.lit)touch('dflow',D.flow.x,D.flow.z,2.6,()=>({msg:'Hot iron should run under this gate and lift it. The pipes in this room are turned the wrong way.'}))}}}};
