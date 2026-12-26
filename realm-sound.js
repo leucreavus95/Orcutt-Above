@@ -94,6 +94,8 @@ export function makeSound(ctx,rand=Math.random){
     shell(t,g,n){const f=[293.66,349.23,440,523.25,659.25][n]||440;bell(steps,f,t,1.5,.085);tone(steps,'sine',f/2,f/2,t,.9,.03,.03)},
     surf(t,g){puff(steps,1,'lowpass',700,.6,t,1.5,.34*g,.35);puff(steps,0,'bandpass',1500,.5,t+.2,1.2,.09*g,.3)},
     hum(t,g,n){const v=.006+.016*n;for(const f of[293.66,440])tone(steps,'sine',f,f,t,1.7,v,.5);bell(steps,1174.66,t+.55,1.1,v*.5)},
+    // a shovel going into the ground: grit, and the weight of the earth under it. n: which one, a little deeper each time
+    dig(t,g,n){puff(steps,0,'bandpass',R(1500,1900),.7,t,.16,.2*g,.004);puff(steps,1,'lowpass',520-n*30,.8,t+.02,.24,.3*g,.01);tone(steps,'triangle',150-n*8,70,t,.1,.14*g,.003);puff(steps,0,'bandpass',2600,.7,t+1.08,.22,.07*g,.05)},
     pick(t,g){for(let i=0;i<3;i++)puff(steps,0,'bandpass',R(2600,4200),.8,t+i*.05,.06,.045*g,.015)},
   };
 

@@ -23,6 +23,17 @@ export const MOVES={
         {p:1.35,hand:[-0.084,0.578,0.245],slide:0.084,az:0,el:87, side:-.32,tilt:90,hips:-6,chest:-10,lean:-0.12,dip:.03,shift:0},
         {p:1.65,hand:[0.005,0.432,0.276],slide:0.093,az:0,el:58, side:-.14,tilt:90,hips:2, chest:0,  lean:-0.008,dip:.07,shift:.05},
         {p:2,  hand:[-0.089,0.347,0.209],slide:0.091,az:0,el:9,side:0,  tilt:90,hips:4, chest:4,  lean:0.377, dip:.12,shift:.07}],
+  // a shovel: into the ground in front, a push, the lever, round to the right, a turn of the wrists, and back
+  dig:[{p:0,  hand:[-.05,.615,.11],slide:.169,az:0, el:-48,side:0,tilt:90,hips:0,  chest:2,  lean:.12,dip:.03,shift:-.02},
+        {p:1,  hand:[-.044,.547,.188],slide:.159,az:0,el:-61,side:0,tilt:90,hips:3,  chest:4,  lean:.36,dip:.08,shift:.05},
+        {p:1.5,hand:[-.048,.465,.2],slide:.153,az:0,el:-61,side:0,tilt:90,hips:3,  chest:4,  lean:.42,dip:.11,shift:.06},
+        {p:2,  hand:[.053,.467,.092],slide:.169,az:-4,el:-32,side:0,tilt:90,hips:0,  chest:0,  lean:.36,dip:.1, shift:.01},
+        {p:2.55,hand:[.036,.564,.101],slide:.158,az:-31,el:-19,side:0,tilt:90,hips:-9,chest:-12,lean:.28,dip:.075,shift:0},
+        {p:3,  hand:[.144,.436,.048],slide:.185,az:-52,el:-8,side:0,tilt:90,hips:-16,chest:-20,lean:.2, dip:.05,shift:-.01},
+        {p:3.5,hand:[.099,.46,.096],slide:.21,az:-76,el:4,  side:0,tilt:50,hips:-22,chest:-28,lean:.16,dip:.04,shift:0},
+        {p:4,  hand:[.142,.48,.14],slide:.205,az:-68,el:-4,side:0,tilt:60,hips:-18,chest:-22,lean:.14,dip:.04,shift:0},
+        {p:4.5,hand:[.036,.546,.08],slide:.185,az:-33,el:-29,side:0,tilt:77,hips:-9,chest:-10,lean:.13,dip:.035,shift:-.01},
+        {p:5,  hand:[-.05,.615,.11],slide:.169,az:0, el:-48,side:0,tilt:90,hips:0,  chest:2,  lean:.12,dip:.03,shift:-.02}],
   // a short hammer at the workbench: up beside the head, then straight down onto the anvil. The handle still points up a little at the blow: held level,
   // it would lie along the forearms, and to hold it so the hands turn so far round that the arms come through the sleeves
   hammer:[{p:0,  hand:[-.03,.52,.18],slide:.085,az:-12,el:38,side:0,   tilt:90,hips:-3, chest:-5, lean:.12,dip:.02,shift:0},
@@ -127,7 +138,7 @@ export function rig(group,height,{grip=[.0095,-.055,.005],bend=10}={}){
       // degrees, so the arm stays one clean line; past that the handle lies at an angle across the palm. Of all the places the elbow could be,
       // it takes the most comfortable one: low and outside the body, with little turn in the forearm and the shoulder.
       const wrap=(k,at,axis,sd)=>{const a=[B[k+'Shoulder'],B[k+'Arm'],B[k+'ForeArm'],B[k+'Hand']],rest=a.map(b=>b.quaternion.clone()),g=V(grip[0]*sd,grip[1],grip[2]).multiplyScalar(scale),m=new THREE.Matrix4();
-        const down=up.clone().multiplyScalar(-1).addScaledVector(right,sd*.5).addScaledVector(fwd,-.35);
+        const o0=s.out&&s.out[k]||[1,.5,.35],down=up.clone().multiplyScalar(-o0[0]).addScaledVector(right,sd*o0[1]).addScaledVector(fwd,-o0[2]);   // s.out: where the elbows point, down, out and back. s.thumb: 1 the thumb toward the tool's head, -1 toward the other end. s.swing: a fixed place for an elbow, in degrees
         const A0=p(a[1]),far=at.distanceTo(A0)/scale-.2;if(far>0)turnTo(a[0],a[1],A0.clone().addScaledVector(at.clone().sub(A0).normalize(),Math.min(.055,far)*scale));
         const S=p(a[1]),l1=S.distanceTo(p(a[2])),l2=p(a[2]).distanceTo(p(a[3])),iq=B.Spine01.getWorldQuaternion(Qt()).invert(),mid=p(B.Spine01);
         const clear=e=>{const c=e.clone().sub(mid).applyQuaternion(iq).divideScalar(scale);return Math.hypot(c.x/.118,c.z/.092)};   // 1 = the elbow just touches the side
@@ -140,10 +151,11 @@ export function rig(group,height,{grip=[.0095,-.055,.005],bend=10}={}){
           q=face(f);const o=hinge(a,S,e,wr,n);return{...o,e,wr,n,q,f,turn:about(o.fore.clone().invert().multiply(q),o.v0)}};
         const pain=o=>{const c=o.f.dot(axis),t=o.turn/D,r=o.roll/D*sd;return c*c*1.5+(t/75)**2*.6+Math.max(0,Math.abs(t)-75)**2*.002+(r/80)**2*.4+Math.max(0,Math.abs(r)-80)**2*.002+Math.max(0,1.05-clear(o.e))**2*14};
         let sum=0,mean=0;for(let j=-4;j<=10;j++){const ang=j*9*D,c=pain(solve(ang))+(ang/(80*D))**2*.7,z=Math.exp(-c*9);sum+=z;mean+=z*ang}
+        if(s.swing&&s.swing[k]!=null){mean=s.swing[k]*D;sum=1}
         const o=solve(mean/sum),T=B[k+'ForeArmTwist'];put(a[1],o.arm);put(a[2],o.fore);if(T){T.quaternion.setFromAxisAngle(o.v0,o.turn*w*.5);B[k+'ForeArmTwist2'].quaternion.setFromAxisAngle(o.v0,o.turn*w)}put(a[3],o.q);
         this.swing[k]=mean/sum/D;this.roll[k]=o.roll/D*sd;this.clear[k]=clear(o.e);this.twist[k]=o.turn/D*sd;this.wrist[k]=Math.acos(Math.min(1,long.clone().applyQuaternion(o.q).dot(o.f)))/D;this.off[k]=Math.acos(Math.min(1,V(0,0,1).applyQuaternion(o.q).dot(axis)))/D;
         this.fold[k]=Math.acos(Math.min(1,o.e.clone().sub(S).normalize().dot(o.f)))/D;this.gaps[k]=p(a[3]).add(g.clone().applyQuaternion(o.q)).distanceTo(at)/scale;this.gap=Math.max(this.gap,this.gaps[k]);
         if(w<1)a.forEach((b,i)=>b.quaternion.copy(rest[i].slerp(b.quaternion,w)))};
       if(s.left){hold('Left',toWorld(s.left.clone()),1);hold('Right',toWorld(s.right.clone()),-1);return}   // bare hands
-      const low=toWorld(s.hand.clone()),along=s.dir.clone().applyQuaternion(gq);wrap('Left',low,along,1);wrap('Right',low.clone().addScaledVector(along,s.slide*scale),along,-1);
+      const low=toWorld(s.hand.clone()),along=s.dir.clone().applyQuaternion(gq);const T=s.thumb||[1,1];wrap('Left',low,along.clone().multiplyScalar(T[0]),1);wrap('Right',low.clone().addScaledVector(along,s.slide*scale),along.clone().multiplyScalar(T[1]),-1);
       if(tool)place(tool,group,height,s)}}}

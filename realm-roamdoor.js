@@ -30,7 +30,7 @@ function rlRbPay(F,m){const me=F.live?RLLV.me:'me',r=m.rows.find(r=>r.id===me),p
   if(m.ago!=null&&(s[k]||0)>now-30e3)return;   // and that was paid already
   if(now-(s[k]||0)<RLRB_PAID[k]){r.gold=0;r.again=true;return}
   if(m.won&&new Date(s.w||0).toDateString()===new Date(now).toDateString()){r.gold=Math.round(r.gold/20)*10;r.half=true}   // the first win of the day over each boss pays in full, the others half
-  s[k]=now;m.paid=true;const got=rlReward(p,{gold:r.gold,...(m.won?rlRbLoot(F.r):{})});r.loot=got.filter(g=>g.k!=='gold').map(g=>g.k==='gear'?{i:rlGearIcon(g.g.s,g.g.set),n:rlGearName(g.g)}:{i:rlMatIcon(g.m),n:g.v+' '+RL_MAT[g.m].n});rlSave(ui.sId);render()}
+  s[k]=now;m.paid=true;const got=rlReward(p,{gold:r.gold,...(m.won?rlRbLoot(F.r):{})});r.loot=got.filter(g=>g.k!=='gold').map(g=>g.k==='gear'?{i:rlGearIcon(g.g.s,g.g.set,g.g),n:rlGearName(g.g)}:{i:rlMatIcon(g.m),n:g.v+' '+RL_MAT[g.m].n});rlSave(ui.sId);render()}
 function rlRbHear(F,m){if(m.e==='end'){rlRbScores(F,m);rlRbPay(F,m);if(m.ago!=null&&!m.paid)return;
     if(m.paid&&!F.ear)toast(`The fight with the roaming boss is over. You earned ${m.rows.find(r=>r.id===(F.live?RLLV.me:'me')).gold} gold`)}
   if(F.live&&m.e==='s'&&m.on==='beaten'){const p=RLS.cache[ui.sId];if(p)rlRbSaved(p,F.r).back=Date.now()+m.back}   // beaten for the class: it isn't there without a connection either
@@ -52,7 +52,7 @@ function rlRbLost(){for(const F of Object.values(RLRB.of))if(F.live){F.live=fals
 // the page's own fight is over and its scores were read: on to how it is for the class
 function rlRbFree(F){if(!F.wait||F.on||RLRB.due===Infinity)return;F.wait=false;rlLvSay({k:F.k,a:'look'})}
 function rlRbOwn(F,f){clearInterval(F.beat);F.beat=0;F.own=f;F.made++}
-async function rlRbAlone(F){const n=++F.made,sid=ui.sId,{Roam,ROAMERS,visitAt}=await import('./realm-roamrules.js?v=202612260046');if(n!==F.made||F.live)return;const p=RLS.cache[sid],mine=()=>F.own===f;
+async function rlRbAlone(F){const n=++F.made,sid=ui.sId,{Roam,ROAMERS,visitAt}=await import('./realm-roamrules.js?v=202612260551');if(n!==F.made||F.live)return;const p=RLS.cache[sid],mine=()=>F.own===f;
   const f=new Roam({now:()=>Date.now(),tell:(id,m)=>{if(mine())rlRbHear(F,m)},where:()=>RLLV.pos&&RLLV.pos[0]==='w'?{x:RLLV.pos[1],z:RLLV.pos[2]}:null,boss:ROAMERS[F.r],out:t=>{const v=visitAt(t,RLRB.call);return v&&v.r===F.r?v:null}});
   f.hears=()=>['me'];f.over=(won,back)=>{if(won&&p){rlRbSaved(p,F.r).back=back;rlSave(sid)}};const b=p&&rlRbSaved(p,F.r).back;if(b>Date.now())f.away(b);rlRbOwn(F,f);f.state()}
 function rlRbAsk(){const s=S(ui.sId),q=genQuestion((C(s.classId)||{level:2}).level);return{topic:q.topic,q:mathHTML(q.q),c:q.choices.map(c=>mathHTML(c)),a:q.choices.indexOf(q.answer),slow:q.slow}}
