@@ -237,10 +237,8 @@ const RL_STONES={
  mythics:{c:'Red',r:6,rates:{5:100}}};
 const rlStoneRates=k=>({...(RL_STONES[k].rates||rlCfg().odds),least:RL_STONES[k].r}),rlStoneOn=k=>!!RL_STONES[k]&&RL_HEROES.some(h=>h.r>=RL_STONES[k].r),
   rlStonesOf=p=>Object.keys(RL_STONES).filter(k=>p[k]>0&&rlStoneOn(k));
-// ten summons with white stones cost nine
-const rlStoneCost=n=>n===10?9:n;
-// n summons (1, or 10 with white ones). null: the student has too few
-function rlStoneUse(p,k,n=1){const c=rlStoneCost(n);if(!rlStoneOn(k)||!(p[k]>=c))return null;p[k]-=c;return rlSummon(p,n,rlStoneRates(k))}
+// n summons (1, or 10 with white ones), one stone each: ten at once cost no less (Albert, Dec 26, 2026). null: the student has too few
+function rlStoneUse(p,k,n=1){if(!rlStoneOn(k)||!(p[k]>=n))return null;p[k]-=n;return rlSummon(p,n,rlStoneRates(k))}
 // rates: {rarity: chance}, without it the teacher's setting counts (odds). rates.least: the lowest rarity it can bring
 // fresh: the first one is a champion the student doesn't have yet, as long as there is one (the guided call, realm-lesson.js)
 function rlSummon(p,n,rates,fresh){
