@@ -29,21 +29,28 @@ addEventListener('resize',()=>{for(const k of['sumF','pull']){const u=document.g
 
 /* ---------- the window ---------- */
 // the real chance of every rarity in percent: two in five of the 3★ summons give a common or uncommon champion (rlSummon)
-function rlSumOdds(R){const tot=(+R[3])+(+R[4])+(+R[5])||100,has=r=>RL_HEROES.some(h=>h.r===r),low=has(1)||has(2)?.4:0,one=!has(1)?0:has(2)?.6:1,
+// R.least: the lowest rarity it brings, as with a stone
+function rlSumOdds(R){const tot=(+R[3])+(+R[4])+(+R[5])||100,has=r=>r>=(R.least||0)&&RL_HEROES.some(h=>h.r===r),low=has(1)||has(2)?.4:0,one=!has(1)?0:has(2)?.6:1,
   part={5:+R[5],4:+R[4],3:R[3]*(1-low),2:R[3]*low*(1-one),1:R[3]*low*one};
   return[5,4,3,2,1].filter(r=>part[r]>0).map(r=>{const v=part[r]/tot*100;return[r,v<10?Math.round(v*10)/10:Math.round(v)]})}
+// what a stone brings, in words
+const rlStoneSay=k=>{const r=RL_STONES[k].r;return r===1?'Any rarity':r>=5?`Always ${r===5?'legendary':'mythical'}`:`${RL_RAR[r][0]} or higher`};
 function rlSummonView(s,p){
-  const c=rlCfg(),f=RL_H[rlFeatured()],cost=n=>n===10?c.summonCost*9:c.summonCost*n,left=Math.max(1,c.pity-p.pity),
+  const c=rlCfg(),f=RL_H[rlFeatured()],own=rlStonesOf(p),on=own.includes(rlUI().stone)?rlUI().stone:null,cost=n=>n===10?c.summonCost*9:c.summonCost*n,left=Math.max(1,c.pity-p.pity),
     buy=(n,say)=>`<button class="btn pri sm-buy" data-a="rlSummon" data-v="${n}" ${p.gems<cost(n)?'disabled':''}><span><b>Summon ×${n}</b>${say?`<small>${say}</small>`:''}</span><span class="num">${RL_ICON.gems}${rlNum(cost(n))}</span></button>`;
   return`<div class="sm-win"><div class="sm-stage">${rlSumHall('sumF',f.id,1,`<button class="sm-tap" data-a="rlSumMove" title="Tap to see a move" aria-label="${esc(f.n)}: see a move"></button>`)}
     <div class="sm-name"><p class="rl-kicker">Featured this week</p><h3>${esc(f.n)}</h3>${rlStars(f.r)}<p>${RL_ROLE[f.role]} · ${esc(rlLeadText(f))}</p></div></div>
-   <div class="sm-side"><span class="rl-pill sm-gems">${RL_ICON.gems}<b class="num">${rlNum(p.gems)}</b></span>${buy(1)}${buy(10,'At least one 4★ or 5★')}
-    <div class="rates">${rlSumOdds(c.rates).map(([r,v])=>`<div style="--c:${RL_RAR[r][1]}"><b class="num">${v}%</b><span class="rl-stars">${'★'.repeat(r)}</span></div>`).join('')}</div>
-    ${c.pity>0?`<div class="sm-pity"><div><span>5★ guaranteed</span><b class="num">${left===1?'next summon':`within ${left}`}</b></div><div class="bar"><i style="width:${Math.min(100,(c.pity-left)/c.pity*100)}%"></i></div></div>`:''}</div></div>`;
+   <div class="sm-side"><span class="rl-pill sm-gems">${RL_ICON.gems}<b class="num">${rlNum(p.gems)}</b></span>${own.length?`<div class="sm-pay" role="group" aria-label="Summon with">${[null,...own].map(k=>`<button data-a="rlSumPay" data-v="${k||''}" aria-pressed="${k===on}" aria-label="${k?`${rlGotName(k,p[k])}, ${p[k]}`:'Gems'}">${k?RL_ICON[k]:RL_ICON.gems}<b class="num">${k?'×'+rlNum(p[k]):'Gems'}</b></button>`).join('')}</div>`:''}
+    ${on?`<button class="btn pri sm-buy" data-a="rlSummonStone" data-v="${on}"><span><b>Use ${RL_STONES[on].c.toLowerCase()} stone</b><small>${rlStoneSay(on)}</small></span>${RL_ICON[on]}</button>`:buy(1)+buy(10,'At least one 4★ or 5★')}
+    <div class="rates">${rlSumOdds(on?rlStoneRates(on):c.rates).map(([r,v])=>`<div style="--c:${RL_RAR[r][1]}"><b class="num">${v}%</b><span class="rl-stars">${'★'.repeat(r)}</span></div>`).join('')}</div>
+    ${c.pity>0&&!(on&&RL_STONES[on].r>=5)?`<div class="sm-pity"><div><span>5★ guaranteed</span><b class="num">${left===1?'next summon':`within ${left}`}</b></div><div class="bar"><i style="width:${Math.min(100,(c.pity-left)/c.pity*100)}%"></i></div></div>`:''}</div></div>`;
 }
 let rlSumK=0;
 Object.assign(REALM_ACTIONS,{
   rlSummon(d){const p=P_(),c=rlCfg(),n=+d.v,cost=n===10?c.summonCost*9:c.summonCost*n;if(RLPULL.el||p.gems<cost)return;p.gems-=cost;const out=rlSummon(p,n);rlQ(p,'summon',{n});rlSave(ui.sId);render();rlPull(out)},
+  // what the next summon is paid with: gems, or one of the student's stones
+  rlSumPay(d){rlUI().stone=d.v||null;render();const b=document.querySelector(`.sm-pay [data-v="${d.v}"]`);if(b)b.focus({preventScroll:true})},
+  rlSummonStone(d){const p=P_(),out=RLPULL.el?null:rlStoneUse(p,d.v);if(!out)return;rlQ(p,'summon',{n:1});rlSave(ui.sId);render();rlPull(out)},
   // the featured champion shows his three moves, one after another
   rlSumMove(){const cv=document.querySelector('#rlu-sumF .rl-artcv');if(!cv||!window.RlFig3d||!RlFig3d.has('sumF'))return;RlFig3d.cast(cv,rlSumK++%3,.6)}
 });
@@ -93,11 +100,14 @@ function rlPull(out,then){rlPullEnd();const top=Math.max(...out.map(o=>RL_H[o.id
 .sm-gems{display:none}.sm-side>.row{gap:8px;flex-wrap:nowrap}.sm-side>.row .btn{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;padding:8px;white-space:nowrap}.sm-side>.muted{margin:0;font-size:14px}
 .sm-buy{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:60px;padding:8px 18px;text-align:left}.sm-buy>span{display:flex;align-items:center}.sm-buy>span:first-child{flex-direction:column;align-items:flex-start;gap:3px}.sm-buy b{font-size:19px;line-height:1}.sm-buy small{font-size:13px;line-height:1;text-transform:none;letter-spacing:0;font-weight:700;opacity:.8}.sm-buy .num{font-size:18px;gap:4px}.sm-buy svg,.sm-buy .num img{margin:0;position:static}
 .sm-side .rates{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.sm-side .rates>div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:10px;background:color-mix(in srgb,var(--c) 14%,transparent);box-shadow:inset 0 -3px var(--c)}.sm-side .rates b{font-size:19px;line-height:1.1}.sm-side .rates .rl-stars{font-size:12px;white-space:nowrap}
+.sm-pay{display:flex;gap:5px}.sm-pay button{flex:1 1 0;min-width:0;max-width:84px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0 6px;border-radius:10px;border:2px solid transparent;background:rgba(255,255,255,.08);color:#fff;font:inherit;cursor:pointer}.sm-pay button[aria-pressed=true]{border-color:#ffd60a;background:rgba(255,214,10,.14)}.sm-pay button:focus-visible{outline:3px solid #fff}.sm-pay :is(.rl-gem,.rl-sts){width:28px;height:28px;margin:0}.sm-pay b{font-size:14px;line-height:1}.sm-buy .rl-sts{width:40px;height:40px}
 .sm-pity>div:first-child{display:flex;justify-content:space-between;font-size:15px;margin-bottom:6px}.sm-pity .bar i{background:linear-gradient(90deg,#ffb347,#ff8a1f)}
 @media(max-width:820px) and (min-height:501px){
 .rlm-win.m-summon .rlm-body{overflow:auto}.sm-win{container-type:normal;overflow:visible;display:flex;flex-direction:column;flex:1 0 auto}.sm-stage{position:relative;inset:auto;flex:1 0 300px;container-type:size;overflow:hidden}.sm-win .sm-hall{left:50%;height:max(112cqh,42cqw);top:40%}
 .sm-side{position:static;width:100%;border-radius:0;border-width:1px 0 0;padding:14px;gap:11px}.sm-gems{display:inline-flex;align-self:flex-end;margin-bottom:-2px}}
 @media(max-height:500px){.sm-side{right:10px;top:8px;bottom:auto;width:290px;max-height:calc(100% - 16px);overflow:auto;padding:10px 12px;gap:8px}.sm-win .sm-hall{left:calc(50cqw - 150px);top:39%;height:max(116cqh,58cqw)}.sm-buy{min-height:46px;padding:6px 14px}.sm-buy b{font-size:17px}.sm-side .rates>div{padding:4px}.sm-side .rates b{font-size:16px}.sm-pity>div:first-child{font-size:14px;margin-bottom:4px}}
+@media(max-height:500px){.sm-pay button{padding:4px 0 3px;gap:2px}.sm-pay :is(.rl-gem,.rl-sts){width:22px;height:22px}.sm-buy .rl-sts{width:32px;height:32px}
+.sm-side:has(.sm-pay){gap:6px;padding:8px 12px}.sm-side:has(.sm-pay) .sm-buy{min-height:42px;padding:4px 14px}.sm-side:has(.sm-pay) .rates{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}.sm-side:has(.sm-pay) .rates>div{padding:3px 0;min-width:0}.sm-side:has(.sm-pay) .rates .rl-stars{font-size:9px;letter-spacing:-.4px}.sm-side:has(.sm-pay) .see-open{min-height:32px;padding:3px}}
 /* on phones the name stands below the champion, so wide ones have the whole hall */
 @media(max-width:820px),(max-height:500px){.sm-name{left:0;right:0;top:auto;bottom:0;max-width:none;padding:26px 10px 8px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 10px;text-align:center;background:linear-gradient(transparent,rgba(11,9,24,.8) 45%)}.sm-name>p{width:100%}.sm-name h3{font-size:28px;margin:0}.sm-name .rl-stars{font-size:17px}.sm-name p:last-child{font-size:14px;margin:0}}
 @media(max-height:500px){.sm-name{right:300px;background:radial-gradient(50% 100% at 50% 100%,rgba(11,9,24,.9),rgba(11,9,24,.6) 55%,transparent)}}

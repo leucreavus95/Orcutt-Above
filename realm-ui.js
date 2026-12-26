@@ -6,10 +6,11 @@
 const RLU={map:null};
 function rlUI(){if(!ui.rl)ui.rl={v:'world',hero:null,hf:'all',gsel:null,gf:{s:-1,set:'',r:''},node:null,tier:0,pan:null,b:null,modal:null,tsel:'team'};return ui.rl}
 const rlNum=n=>n>=1e6?(n/1e6).toFixed(1)+'M':n>=1e4?Math.round(n/1e3)+'k':String(Math.round(n));
-const RL_ICON={gems:'<i class="rl-gem"></i>',gold:'<i class="rl-gold"></i>',energy:'<i class="rl-en"></i>',tomes:'<i class="rl-tome"></i>',...Object.fromEntries([1,2,3,4,5].map(r=>['sk'+r,`<i class="rl-tome k${r}"></i>`]))};
+const RL_ICON={gems:'<i class="rl-gem"></i>',gold:'<i class="rl-gold"></i>',energy:'<i class="rl-en"></i>',tomes:'<i class="rl-tome"></i>',...Object.fromEntries([1,2,3,4,5].map(r=>['sk'+r,`<i class="rl-tome k${r}"></i>`])),
+  ...Object.fromEntries(Object.keys(RL_STONES).map(k=>[k,`<img class="rl-sts" src="art/items/summon-${RL_STONES[k].r}.webp" alt="">`]))};
 // 'sk3' -> 3, anything else -> 0, and what a reward is called
 const rlSktK=k=>/^sk[1-5]$/.test(k)?+k[2]:0;
-const rlGotName=(k,n)=>rlSktK(k)?`${RL_SKTN[rlSktK(k)]} Skill Tome${n>1?'s':''}`:k==='tomes'?`Experience Tome${n>1?'s':''}`:k==='XP'?'XP for each champion':k;
+const rlGotName=(k,n)=>rlSktK(k)?`${RL_SKTN[rlSktK(k)]} Skill Tome${n>1?'s':''}`:k==='tomes'?`Experience Tome${n>1?'s':''}`:RL_STONES[k]?`${RL_STONES[k].c} summon stone${n>1?'s':''}`:k==='XP'?'XP for each champion':k;
 
 /* ---------- skill text ---------- */
 // Rarity by base stars: 1 common (white), 2 uncommon (green), 3 rare (blue), 4 epic (purple), 5 legendary (orange)
@@ -482,7 +483,7 @@ function rlArenaView(s,p){
 }
 
 /* ---------- quests ---------- */
-function rlRwText(rw,sep){return Object.entries(rw).map(([k,v])=>k==='gems'?`${RL_ICON.gems}${v}`:k==='gold'?`${RL_ICON.gold}${rlNum(v)}`:k==='tomes'?`${RL_ICON.tomes}${v}`:k==='energy'?`${RL_ICON.energy}${v}`:rlSktK(k)?`<span title="${rlGotName(k,v)}">${RL_ICON[k]}${v}</span>`:k==='gear'?`${v} gear`:k==='find'?esc(rlPieceName(rlFindSet(v[0]),v[1])):k==='core'?`${v[1]} ${esc(RL_MAT['core_'+v[0]].n)}`:'').join(sep||' ')}
+function rlRwText(rw,sep){return Object.entries(rw).map(([k,v])=>k==='gems'?`${RL_ICON.gems}${v}`:k==='gold'?`${RL_ICON.gold}${rlNum(v)}`:k==='tomes'?`${RL_ICON.tomes}${v}`:k==='energy'?`${RL_ICON.energy}${v}`:rlSktK(k)||RL_STONES[k]?`<span title="${rlGotName(k,v)}">${RL_ICON[k]}${v}</span>`:k==='gear'?`${v} gear`:k==='find'?esc(rlPieceName(rlFindSet(v[0]),v[1])):k==='core'?`${v[1]} ${esc(RL_MAT['core_'+v[0]].n)}`:'').join(sep||' ')}
 // the row of a quest that is claimed by hand, and the day's three
 // one reward each, so that a line never breaks between a picture and its number
 const rlRwRow=(rw,xp)=>Object.entries(rw).map(([k,v])=>`<span>${rlRwText({[k]:v})}</span>`).join('')+(xp?`<span>${xp} XP</span>`:'');
@@ -689,7 +690,7 @@ const REALM_TCHANGE={
 .rl-res{display:flex;gap:6px;flex-wrap:wrap}
 .rl-pill{display:inline-flex;align-items:center;gap:6px;background:linear-gradient(180deg,#2a2634,#1f1c27);border:1px solid rgba(255,255,255,.09);border-radius:99px;padding:5px 12px;font-size:14px}
 .rl-gem,.rl-gold,.rl-en,.rl-tome{display:inline-block;width:20px;height:20px;margin:-3px 0;flex:none;vertical-align:-5px;background:url(art/items/coin.webp) center/contain no-repeat}
-.btn>:is(.rl-gem,.rl-gold,.rl-en,.rl-tome){margin:-3px 4px}.rl-gem{background-image:url(art/items/gem.webp)}.rl-en{background-image:url(art/items/energy.webp)}.rl-tome{background-image:url(art/items/tome.webp)}.rl-tome.k1{background-image:url(art/items/skt1.webp)}.rl-tome.k2{background-image:url(art/items/skt2.webp)}.rl-tome.k3{background-image:url(art/items/skt3.webp)}.rl-tome.k4{background-image:url(art/items/skt4.webp)}.rl-tome.k5{background-image:url(art/items/skt5.webp)}
+.rl-sts{width:22px;height:22px;object-fit:contain;flex:none;vertical-align:-6px}.btn>:is(.rl-gem,.rl-gold,.rl-en,.rl-tome){margin:-3px 4px}.rl-gem{background-image:url(art/items/gem.webp)}.rl-en{background-image:url(art/items/energy.webp)}.rl-tome{background-image:url(art/items/tome.webp)}.rl-tome.k1{background-image:url(art/items/skt1.webp)}.rl-tome.k2{background-image:url(art/items/skt2.webp)}.rl-tome.k3{background-image:url(art/items/skt3.webp)}.rl-tome.k4{background-image:url(art/items/skt4.webp)}.rl-tome.k5{background-image:url(art/items/skt5.webp)}
 .rl-flash{background:linear-gradient(90deg,rgba(56,211,159,.2),rgba(56,211,159,.04));border:1px solid rgba(56,211,159,.4);border-radius:10px;padding:10px 14px;font-weight:600}
 .rl-kicker{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#c9b3ff}
 .rl-stars{color:#ffd60a;letter-spacing:-1px;text-shadow:0 0 8px rgba(255,214,10,.5);font-size:13px}.rl-stars.dim{opacity:.35}

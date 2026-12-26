@@ -21,7 +21,7 @@ const RL_MENUS={
   quests:{n:'Quests',k:'KeyJ',i:'<path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H19v17H7.5A2.5 2.5 0 0 0 5 21.5z"/><path d="M5 21.5A2.5 2.5 0 0 0 7.5 22H19M9 7h6M9 11h4"/>',
     view:(s,p)=>rlQuestView(s,p),sub:(s,p)=>{const n=rlClaimable(p);return n?`${rlPlural(n,'reward')} to claim`:'Story and daily'},dot:(s,p)=>rlClaimable(p)>0},
   summon:{n:'Summon',k:'KeyU',i:'<path d="M12 2l2.6 6.4L21 11l-6.4 2.6L12 20l-2.6-6.4L3 11l6.4-2.6z"/><path d="M19 17v4M17 19h4"/>',
-    view:(s,p)=>rlSummonView(s,p),sub:(s,p)=>{const c=rlCfg().summonCost,n=c>0?Math.floor(p.gems/c):0;return n?`${rlPlural(n,'summon')} ready`:`${rlNum(Math.max(0,c-p.gems))} more gems for a summon`},dot:(s,p)=>p.gems>=rlCfg().summonCost},
+    view:(s,p)=>rlSummonView(s,p),sub:(s,p)=>{const c=rlCfg().summonCost,n=(c>0?Math.floor(p.gems/c):0)+rlStonesOf(p).reduce((v,k)=>v+p[k],0);return n?`${rlPlural(n,'summon')} ready`:`${rlNum(Math.max(0,c-p.gems))} more gems for a summon`},dot:(s,p)=>p.gems>=rlCfg().summonCost||rlStonesOf(p).length>0},
   arena:{n:'Arena',k:'KeyP',i:'<path d="M4 3l10.5 10.5M20 3L9.5 13.5M12.5 15.5l3-3M8.5 12.5l3 3M16 15l4.5 4.5M8 15l-4.5 4.5"/>',
     view:(s,p)=>rlArenaView(s,p),sub:(s,p)=>{if(!rlCfg().arena)return'Closed right now';const n=rlArenaLeft(s.id);return`${rlTier(rlArena(s.id).r).n} · ${n===Infinity?'battle classmates':rlPlural(n,'battle')+' left today'}`}},
   map:{n:'Map',k:'KeyM',i:'<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/>',

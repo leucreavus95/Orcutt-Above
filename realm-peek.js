@@ -23,7 +23,7 @@ if(site){
     energy:p=>({n:'Energy',tag:'Currency',t:'Starts battles. It fills up again by itself.',h:p&&have(p.energy)}),
     tome:p=>({n:'Experience Tome',tag:'Tome',t:`${rlNum(RL_TOME)} XP for one champion. Use it on the champion’s page.`,h:p&&have(p.tomes||0)}),
     'key-gold':()=>({n:'Gold key',tag:'Key',t:'Opens a boss floor of the Tower. New ones come at midnight.'}),'key-silver':()=>({n:'Silver key',tag:'Key',t:'Opens one floor of the Tower. New ones come at midnight.'}),
-    summon:()=>({n:'Summon stone',tag:'Summoning',t:'Calls one new champion for free.'}),'summon-epic':()=>({n:'Epic summon stone',tag:'Summoning',t:'Calls one champion that is at least epic, for free.'})};
+    ...Object.fromEntries(Object.entries(RL_STONES).map(([k,T])=>['summon-'+T.r,p=>({n:T.c+' summon stone',tag:'Summoning',t:'Calls one champion for free. '+rlStoneSay(k)+'.',h:p&&have(p[k]||0)})]))};
   // what the card says, or null
   window.rlPeekOf=it=>{try{const[k,...a]=it.split('|'),p=P();
     if(k==='g'){const[i,s,set,r,lv,m,sub]=a,g={i:+i,s:+s,set,r,lv:+lv,m,sub:sub?sub.split(',').map(q=>{const[n,v]=q.split(':');return[n,+v]}):[]},S=RL_SETS[set],mine=p&&p.gear.find(x=>x.i===g.i&&x.s===g.s&&x.set===set&&x.m===m),own=mine&&rlOwner(p,g.i);
