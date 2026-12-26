@@ -142,10 +142,10 @@ export function makeFinds(A){
     else{const b=at(.2,-.7);stand(S.g,'pc-rowboat',...b,yaw+1.2,{flat:1,y:-.12});solidB(...b,1.6,3.2,yaw+1.2)}}
 
   // the snowman behind his table, with the crystals on it
-  function buildGame(S){const{x,z,yaw}=S,at=(u,v)=>[x+u*Math.cos(yaw)+v*Math.sin(yaw),z-u*Math.sin(yaw)+v*Math.cos(yaw)],m=at(0,-1.7),t=at(0,-.3),k=1.2;S.round=S.miss=S.wait=S.back=0;
+  function buildGame(S){const{x,z,yaw}=S,at=(u,v)=>[x+u*Math.cos(yaw)+v*Math.sin(yaw),z-u*Math.sin(yaw)+v*Math.cos(yaw)],m=at(0,-1.8),t=at(0,-.3),k=1.35;S.round=S.miss=S.wait=S.back=0;
     stand(S.g,'camp-snowman',...m,yaw,{y:-.05});solidC(...m,.85);stand(S.g,'camp-table',...t,yaw,{y:-.03,s:k});solidB(...t,2*k,k,yaw);S.table=t;
-    S.chest=lockedChest(...at(2.5,-.8),yaw-.25);S.tab=at(-2.5,.1);stand(S.g,'maze-s-tablet',...S.tab,yaw+.25,{y:-.05,s:.85});solidC(...S.tab,.55);
-    later(...t,()=>prop('camp-icespike',p=>{if(!p)return;const I=S.ice=new THREE.InstancedMesh(partOf(p),propMat('camp-icespike',p),16),y=heightAt(...t)-.05+.88*k;for(let i=0;i<16;i++){const[a,b]=at((i%8-3.5)*.27,-.3+(i<8?.24:-.24));o3.position.set(a,y,b);o3.rotation.set(0,i*2.1,0);o3.scale.setScalar(.36+i%3*.04);o3.updateMatrix();I.setMatrixAt(i,o3.matrix)}o3.rotation.set(0,0,0);o3.scale.setScalar(1);I.castShadow=true;I.computeBoundingSphere();S.g.add(I)}));
+    S.chest=lockedChest(...at(2.6,-.8),yaw-.25);S.tab=at(-2.5,.1);stand(S.g,'maze-s-tablet',...S.tab,yaw+.25,{y:-.05,s:.85});solidC(...S.tab,.55);
+    later(...t,()=>prop('camp-icespike',p=>{if(!p)return;const I=S.ice=new THREE.InstancedMesh(partOf(p),propMat('camp-icespike',p),16),y=heightAt(...t)-.05+.88*k;for(let i=0;i<16;i++){const[a,b]=at((i%8-3.5)*.31,-.3+(i<8?.28:-.28));o3.position.set(a,y,b);o3.rotation.set(0,i*2.1,0);o3.scale.setScalar(.5+i%3*.05);o3.updateMatrix();I.setMatrixAt(i,o3.matrix)}o3.rotation.set(0,0,0);o3.scale.setScalar(1);I.castShadow=true;I.computeBoundingSphere();S.g.add(I)}));
     deal(S)}
   function deal(S){const L=GAME[S.round];S.left=L[Math.random()*L.length|0];S.fresh=true;S.wait=S.back=0}
   const some=n=>n===1?'1 crystal':n+' crystals';
@@ -166,7 +166,7 @@ export function makeFinds(A){
     S.shards=[[-.62,.3,1],[.62,.3,1.1],[0,.62,.8]].map(([u,v,s],i)=>stand(S.g,'camp-icespike',...at(u,v),yaw+i*2,{y:-.05,s}))}
   const embers=()=>EMBERS.filter(done).length;
   function stepFrozen(S,dt){const n=done('ch-s')?3:embers();S.shards.forEach((q,i)=>{const to=i<n?0:1;q.userData.k=q.userData.k===undefined?to:q.userData.k+Math.max(-dt*.7,Math.min(dt*.7,to-q.userData.k));q.visible=q.userData.k>.02;q.scale.y=[1,1.1,.8][i]*Math.max(.02,q.userData.k)});
-    if(S.lit!==n){S.lit=n;S.bowl.userData.lit(n>0);S.bowl.userData.f.scale.setScalar(.35+n*.22)}}
+    if(S.lit!==n){S.lit=n;S.bowl.userData.lit(n>0);S.bowl.userData.f.visible=n>0;S.bowl.userData.f.scale.setScalar(.35+n*.22)}}
   // an ember: only its glow in the snow, and only from close by
   function buildEmber(S){const m=new THREE.Mesh(new THREE.PlaneGeometry(3.4,3.4).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:halo(),color:'#ff9a4a',transparent:true,opacity:0,depthWrite:false}));m.position.set(S.x,heightAt(S.x,S.z)+.07,S.z);A.lean(m,S.x,S.z,0);S.g.add(m);S.warm=m;S.band=0;S.talk=0}
   function stepEmber(id,S,dt,now,D,free){const on=!done(id)&&A.data().regs.s.open;S.warm.visible=on&&D<7;if(!on)return;S.warm.material.opacity=Math.max(0,1-D/7)*(.8+.2*Math.sin(now*.003));S.talk-=dt;if(!free||S.talk>0)return;
