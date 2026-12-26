@@ -6,24 +6,24 @@
    ground away from the camps, and wandering monsters let a racer pass.
    Times are kept by realm-races.js (the page around this one).
    COURSES come from crafting-build/tools/courses.js, which keeps
-   every leg straight, open and clear of houses. Run it again when houses, camps or trees move.
+   every leg straight, open and clear of houses. A ring needs 3 m to each side without a tree, fence or shelf. Run it again when houses, camps or trees move.
    ================================================================ */
 // the start, then the rings, in metres. The last ring is the finish: the start line again, except where the way back is too long
 export const COURSES={
- g:[[-168,134],[-154,92],[-92,92],[-106,124],[-166,110],[-138,64],[-120,98],[-134,112],[-168,134]],
+ g:[[-168,134],[-154,92],[-92,92],[-106,124],[-166,110],[-138,64],[-120,88],[-134,112],[-169,129]],
  e:[[61,79],[66,58],[100,82],[166,88],[184,122],[166,152],[116,168],[120,102],[61,79]],
- t:[[-155,7],[-106,20],[-100,56],[-66,22],[-106,-4],[-142,-36],[-176,-40],[-196,-16],[-155,7]],
- l:[[153,-14],[130,-56],[188,-78],[166,-118],[128,-104],[96,-108],[82,-32],[92,-13],[153,-14]],
- d:[[-146,-83],[-98,-82],[-114,-116],[-104,-138],[-82,-160],[-64,-124],[-40,-116],[-50,-84]],
+ t:[[-155,7],[-106,20],[-100,56],[-66,22],[-106,-4],[-142,-36],[-174,-38],[-196,-16],[-155,7]],
+ l:[[153,-14],[132,-58],[188,-78],[166,-118],[128,-104],[96,-108],[82,-32],[92,-13],[153,-14]],
+ d:[[-146,-83],[-101,-78],[-114,-116],[-105,-136],[-82,-160],[-64,-124],[-40,-116],[-50,-84]],
  s:[[6,-206],[48,-210],[64,-244],[14,-254],[14,-226],[26,-186],[69,-217],[34,-258],[6,-206]],
- a:[[25,-35],[46,-42],[15,-47],[8,-16],[66,-52],[69,-74],[27,-83],[32,-66],[25,-35]]};
+ a:[[25,-35],[45,-44],[17,-47],[8,-16],[66,-52],[69,-74],[27,-83],[32,-66],[25,-35]]};
 const REACH=4.2,TALLEST=240,ROCK=5,REACHES=3.6,ASIDE=3.9,MINE=2.4;   // how near a ring counts, and the seconds after which a race is over. ROCK: how far a keeper stands from a tree, rock or bush, ASIDE: how far if that means a few steps behind the start line, REACHES: how far at the least. MINE: whoever stands this near a keeper gets the race, whatever grows beside them
 const tenths=ms=>Math.round(Math.max(0,ms)/100);
 export const raceTime=ms=>{const t=tenths(ms);return`${Math.floor(t/600)}:${(t%600/10).toFixed(1).padStart(4,'0')}`};
 const LANES=[0,1.7,-1.7,3.4,-3.4],JUMP=12;   // where racers stand on the start line, in metres to the side, so several can start at once. JUMP: nobody rides this far in one picture, so they traveled
 /* A: {THREE, scene, me, heightAt, pushOut, works: the trees, rocks and bushes, which use F too [{x, z}], labelTex, shy, ride, person, others(): classmates nearby [{id, x, z, ride}], myId(): this student among them, racers(): classmates in a race, also far away (racing() in realm-friends.js), clock(): the live server's time in ms, data(), raced(reg, ms, mount) -> what to say, say, hold(on), camYaw (get and set)} */
 export function makeRace(A){
-  const{THREE,scene,me,ride}=A,keepers=new Map();let R=null,near=null,look=0,over=null,ask=0;const told=new Map(),news=[];
+  const{THREE,scene,me,ride}=A,keepers=new Map();let R=null,near=null,ours=false,look=0,over=null,ask=0;const told=new Map(),news=[];
   const box=document.createElement('div');box.id='race';box.setAttribute('role','status');document.querySelector('.hud').append(box);
   const st=document.createElement('style');st.textContent=`
   #race{display:none;position:absolute;left:50%;top:74px;transform:translateX(-50%);padding:10px 18px;border-radius:14px;background:rgba(18,16,30,.82);text-align:center;font:700 15px system-ui,sans-serif;white-space:nowrap}#race.on{display:block}
@@ -78,7 +78,7 @@ export function makeRace(A){
     while(news.length&&news[0].till<now)news.shift();if(news.length&&!A.saying())A.say(news.shift().t,3000)}
   function step(dt){mates(dt);if(!R&&(look-=dt)<0){look=.5;around()}
     near=null;box.classList.toggle('ask',!R);if(!R){for(const k of keepers.values())if(Math.hypot(k.x-me.x,k.z-me.z)<3.4)near=k;
-      if(near){const b=best(near.reg);show(`Race through ${COURSES[near.reg].length-1} rings<ol>${b.top.map(([n,ms])=>`<li><span>${b.top.findIndex(o=>tenths(o[1])===tenths(ms))+1}. ${esc(n)}</span><span>${raceTime(ms)}</span></li>`).join('')}</ol><small>${b.me?`Your best is ${raceTime(b.me)}`:'You have no time here yet'}</small>`)}else show('');return}
+      if(near&&ours){const b=best(near.reg);show(`Race through ${COURSES[near.reg].length-1} rings<ol>${b.top.map(([n,ms])=>`<li><span>${b.top.findIndex(o=>tenths(o[1])===tenths(ms))+1}. ${esc(n)}</span><span>${raceTime(ms)}</span></li>`).join('')}</ol><small>${b.me?`Your best is ${raceTime(b.me)}`:'You have no time here yet'}</small>`)}else show('');ours=false;return}
     if(Math.hypot(me.x-R.x,me.z-R.z)>JUMP)return end('You left the course, so the race is over.');R.x=me.x;R.z=me.z;
     if(ride.state==='on'||ride.state==='come')R.came=true;else if(R.came)return end('You got off, so the race is over.');
     if(R.go>0){// the mount comes first, then the count
@@ -91,6 +91,7 @@ export function makeRace(A){
   return{step,end,
     // for the classmates: the ring this student rides to, and for some seconds the time they finished in
     get telling(){if(R)return`R${R.reg}-${R.at==null?0:R.i+'-'+R.at}`;if(over&&Date.now()>over.till)over=null;return over?over.w:''},
+    // ours: F means the race right now, so its card may show. It never stands there while F would pick a plant.
     // mine: how far off the tree, rock or bush F would work on is (gather.reach, 0 while working). Whichever is nearer gets the F button, but the keeper always does within MINE metres
-    use:(mine=9)=>near&&Math.hypot(near.x-me.x,near.z-me.z)<=(mine&&Math.max(mine,MINE))?[ride.has?'Race':'About the race',()=>start(near)]:null,get on(){return!!R},// wandering monsters keep away from a racer and from the keepers
+    use:(mine=9)=>near&&Math.hypot(near.x-me.x,near.z-me.z)<=(mine&&Math.max(mine,MINE))?(ours=true,[ride.has?'Race':'About the race',()=>start(near)]):null,get on(){return!!R},// wandering monsters keep away from a racer and from the keepers
     get safe(){return!!R||[...keepers.values()].some(k=>Math.hypot(k.x-me.x,k.z-me.z)<12)},get R(){return R},spots,keepers,COURSES}}

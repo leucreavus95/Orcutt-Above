@@ -335,6 +335,8 @@ export function makeFinds(A){
   const HUSH=1.5;let hush=0;   // for so many seconds after a press at one of these places
 
   return{
+    // do the stone pages of a lie here? No grass grows there. All 20 places count, because every round uses others
+    paged(x,z){const S=spots['pz-a'];if(!S||!S.mid)return false;const a=x-S.x,b=z-S.z,c=Math.cos(S.yaw),s=Math.sin(S.yaw);return Math.abs(a*c-b*s)<PAGE*2.5+.3&&Math.abs(a*s+b*c-.5)<PAGE*2+.3},
     SPOTS,
     build(){for(const id in SPOTS){const S=spots[id]={...SPOTS[id],id,reg:id.slice(-1),g:new THREE.Group()},R=S.road=S.from?{x:S.from[0],z:S.from[1],d:Math.hypot(S.from[0]-S.x,S.from[1]-S.z)}:roadTo(S.x,S.z,S.room);S.yaw=Math.atan2(R.x-S.x,R.z-S.z);scene.add(S.g);A.room(S.x,S.z,S.room+1.3);
         id==='pz-g'?buildChimes(S):id==='pz-e'?buildBowls(S):id==='pz-t'?buildShells(S):id==='ch-t'?buildCaptain(S):id==='pz-l'?buildMirrors(S):id===HOME?buildHome(S):id==='pz-d'?buildStones(S):id==='ch-d'?buildNameless(S):CLIMBS[id]?buildClimb(S):BURIED[id]?buildBuried(S):LETTERS.includes(id)?buildThing(id,S):id==='pz-s'?buildGame(S):id==='ch-s'?buildFrozen(S):EMBERS.includes(id)?buildEmber(S):id==='pz-a'?buildPages(S):id==='ch-a'?buildBook(S):VIEWS.includes(id)?buildView(S):STRAY.includes(id)?buildStray(id,S):buildScene(id,S);buildTrail(id,S)}
