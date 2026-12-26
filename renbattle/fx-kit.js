@@ -93,11 +93,11 @@ export function kit(E,INK,SAW){const{FOES,MATES,add,bone,stage,here,put,clip,hom
   function floaty(G,MS,p,n,o={}){for(let i=0;i<n;i++){const m=new T.Mesh(G,MS[i%MS.length]),s=(o.size||.12)*(.7+Math.random()*.6),v=V(rnd(o.sp??.9),(o.up??.8)*(.5+Math.random()),rnd(o.sp??.9)),L=(o.life||1.2)*(.7+Math.random()*.5),a=rnd(6),b=rnd(6),R=o.r??.2;m.position.copy(at(p)).add(V(rnd(R),rnd(R*.6),rnd(R)));add(m,(f,dt)=>{v.multiplyScalar(1-1.4*dt);v.y-=(o.g??.6)*dt;m.position.addScaledVector(v,dt);if(m.position.y<.03)m.position.y=.03;const k=f.t/L;m.rotation.set(a+f.t*2.2,b+f.t*1.6,a*.5+f.t*1.9);m.scale.setScalar(s*Math.min(1,k*8,(1-k)*4)+.0002);return k<1})}}
   // something that always shows the eye the same side
   const face=(m,f)=>{m.onBeforeRender=(_,s,v)=>look(m,v);m.quaternion.copy(EYEQ)};
-  /* his own way home. W: clip and its length T, x0 and x1: from when until when he is on his way (ease: how, along it), turn: when he turns to the enemies again,
+  /* his own way home. W: clip and its length T, x0 and x1: from when until when he is on his way (ease: how, along it), turn: when he turns to the enemies again, quiet: when his feet raise no dust on his way there,
      snd: his sounds [moment, kind, length], fx(z,t,past): what is seen on the way. z.on: he is still on it */
   function way(W){let z=null,foot=-1;
     const backAt=t=>{const w=clamp((t-W.x0)/(W.x1-W.x0),0,1);return W.ease?W.ease(w):w*w*(3-2*w)*.6+w*.4};
     return{backAt,goHome(){const o=here();z={on:true,t:0,p:o.p.setY(0),h:V(HOME,0,HOMEZ),a:o.a};put(o.p.x,o.p.z,o.a);clip(W.clip,.05)},
-      tick(dt){const w=leg();if(w&&w.n==='in'){if(foot<0){foot=0;dust(ME(),7,.34,.8)}if(w.t>=foot*.09+.05){foot++;puff(ME().setY(.05),2,.26,{v:fwd().multiplyScalar(-.8).setY(.15),life:.4,r:.12,rise:.05})}}
+      tick(dt){const w=leg();if(w&&w.n==='in'&&!(W.quiet&&W.quiet())){if(foot<0){foot=0;dust(ME(),7,.34,.8)}if(w.t>=foot*.09+.05){foot++;puff(ME().setY(.05),2,.26,{v:fwd().multiplyScalar(-.8).setY(.15),life:.4,r:.12,rise:.05})}}
         if(!z)return;const b=z.t,t=z.t=b+dt,p=z.p.clone().lerp(z.h,backAt(t)),past=x=>b<x&&t>=x;put(p.x,p.z,z.a*(1-sstep(t,...W.turn)));for(const[x,k,len]of W.snd)if(past(x))sound(k,len);W.fx(z,t,past);if(t>=W.T-.02){z.on=false;z=null;home()}}}}
   return{puff,dust,bits,strip,crest,fly,stain,soft,ME,facing,fwd,side,fling,trail,fire,veil,comet,burnt,saw,edge,ROW,TEAM,FRIEND,swirl,bow,cord,floaty,face,way}}
