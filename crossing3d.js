@@ -1,7 +1,7 @@
 /* The look and the controls of Bus Bridge. The gaps, the parts and how a bridge bends and snaps are in crossing-rules.js; puzzle-kit.js has what all small puzzle games share.
    Everything is built in the plane z=0, seen from the side; pencils and yarn stand on both sides of the road. */
 import {THREE,P,V,clamp,mix,ease,TAU,J,any,CALM,seeded,part,join,ball,cube,rod,slab,flatSlab,canvas,texture,solid,tone,hiss,notes,FONT,PAPER,paintWood,makeKit} from './puzzle-kit.js?v=202612261936';
-import {newGame,PARTS,KINDS,ROUNDS,WATER,WHEEL,BASE,pins,wayParts} from './crossing-rules.js?v=202612261936';
+import {newGame,PARTS,KINDS,ROUNDS,WATER,WHEEL,BASE,START,pins,wayParts} from './crossing-rules.js?v=202612261936';
 const O='stroke="#1b2440" stroke-width="3"',POW={
   glue:{n:'Super glue',d:'Every part holds a third more',i:`<path d="M17 18h14l4 24H13z" fill="#ffffff" ${O}/><path d="M20 18l2-10h4l2 10z" fill="#ff5a4d" ${O}/><path d="M18 30h12" stroke="#2f8bff" stroke-width="6"/>`},
   money:{n:'Bake sale',d:'30% more money for every bridge',i:`<ellipse cx="24" cy="36" rx="15" ry="6" fill="#ffc62e" ${O}/><ellipse cx="24" cy="28" rx="15" ry="6" fill="#ffd45a" ${O}/><ellipse cx="24" cy="20" rx="15" ry="6" fill="#ffe27a" ${O}/><path d="M24 6v8M20 10h8" stroke="#28a35c" stroke-width="4"/>`},
@@ -52,14 +52,15 @@ function build(G){const{gap:g,up:u,at,stack:s,duck:d}=G.L;if(set){scene.remove(s
   {const y=u;L.push(part(slab(2.6,.34,1.7,.05,.02),'#37b77c',[g+5.6,y+.17,-.5]),part(slab(2.3,.3,1.6,.05,.02),'#ffc62e',[g+5.5,y+.49,-.5],[0,.1,0]),part(ball,'#e5352b',[g+5.5,y+.98,-.5],[0,0,0],[.36,.33,.36]),part(rod(.03,.03,.24,6),'#6b4423',[g+5.5,y+1.36,-.5]));
    L.push(part(rod(.5,.42,1.1,24),'#8d4be0',[-6,.55,-.9]));for(let i=0;i<4;i++)L.push(part(rod(.06,.06,1.5,7),PAPER[i],[-6.2+i*.14,1.3,-.9+(i%2)*.2],[0,0,.16-i*.1]));
    L.push(part(rod(.05,.05,1.5,8),'#8b97ad',[g+2.9,y+.75,-1.1]),part(slab(.9,.55,.06,.04,.01),'#37c97a',[g+3.32,y+1.25,-1.1]));}
-  // the tank: sand, plants, stones
+  // the tank stands on a low cabinet: sand, plants, stones
+  L.push(part(slab(g-.06,.24,D+.1,.05,.03),'#b87a43',[g/2,-6.4,0]),part(cube,'#c98d52',[g/2,-7.6,0],[0,0,0],[g-.12,2.2,D-.1]));{const n=Math.max(2,Math.round(g/3)),w=(g-.4)/n;for(let i=0;i<n;i++){const X=.2+w*(i+.5);L.push(part(slab(w-.16,1.5,.12,.1,.04),'#dba066',[X,-7.45,D/2-.03]),part(ball,'#ffe08a',[X+(i%2?-1:1)*(w/2-.4),-7.2,D/2+.1],[0,0,0],[.12,.12,.1]))}}
   L.push(part(cube,'#ead3a0',[g/2,-5.95,0],[0,0,0],[g-.16,.7,D-.1]));const r=seeded(3+G.n);for(let i=0;i<g*2.4;i++)L.push(part(ball,any(['#d8bd84','#c9d3dc','#f5e4bb','#b6a27c']),[.3+r()*(g-.6),-5.6,r()*2.6-1.3],[0,r()*3,0],[.12+r()*.16,.1+r()*.08,.14]));
   for(let i=0;i<g*.8;i++){const x=.4+r()*(g-.8);if(s&&Math.abs(x-s[0])<1.1)continue;const h=.8+r()*1.1;for(let k=0;k<3;k++)L.push(part(ball,k%2?'#3fae62':'#57c47a',[x+(k-1)*.13,-5.6+h/2*(1-Math.abs(k-1)*.2),-1.1+r()*.3],[0,0,(1-k)*.18],[.07,h/2,.05]))}
-  if(s){const[x,y]=s,h=y+5.7,c='#b9b4c9',e='#9d97b3';L.push(part(rod(.72,.82,h-.4,20),c,[x,-5.7+(h-.4)/2,0]),part(rod(.86,.76,.4,20),e,[x,y-.3,0]));for(let i=0;i<8;i++){const a=i*TAU/8+.4;L.push(part(cube,e,[x+Math.cos(a)*.74,y-.05,Math.sin(a)*.74],[0,-a,0],[.2,.24,.26]))}for(let i=0;i<Math.floor(h/.7);i++)for(let k=0;k<3;k++)L.push(part(slab(.34,.2,.06,.04,.01),(i+k)%2?'#cbc7d8':'#a8a2bd',[x+(k-1)*.42+(i%2)*.16-.08,-5.2+i*.66,.78-Math.abs((k-1)*.42+(i%2)*.16-.08)*.3],[0,((k-1)*.42)*.8,0]));L.push(part(slab(.4,.7,.1,.19,.02),'#5b5470',[x,-4.4,.76]))}
+  if(s){const[x,y]=s,h=y+5.7,c='#b9b4c9',e='#9d97b3';L.push(part(rod(.72,.82,h-.4,20),c,[x,-5.7+(h-.4)/2,0]),part(rod(.86,.76,.4,20),e,[x,y-.3,0]));for(let i=0;i<8;i++){const a=i*TAU/8+.4;L.push(part(cube,e,[x+Math.cos(a)*.74,y-.17,Math.sin(a)*.74],[0,-a,0],[.2,.24,.26]))}for(let i=0;i<Math.floor(h/.7);i++)for(let k=0;k<3;k++)L.push(part(slab(.34,.2,.06,.04,.01),(i+k)%2?'#cbc7d8':'#a8a2bd',[x+(k-1)*.42+(i%2)*.16-.08,-5.2+i*.66,.78-Math.abs((k-1)*.42+(i%2)*.16-.08)*.3],[0,((k-1)*.42)*.8,0]));L.push(part(slab(.4,.7,.1,.19,.02),'#5b5470',[x,-4.4,.76]))}
   for(const[x,y]of at){L.push(part(rod(.06,.06,20,8),'#8b97ad',[x,y+10.2,0]),part(rod(.09,.09,2.3,12),'#6d7a94',[x,y,0],[Math.PI/2,0,0]),part(ball,'#6d7a94',[x,y+.2,0],[0,0,0],[.2,.2,.2]))}
   mesh(join(L),solid,set);for(const w of W){const p=w.attributes.position,uv=w.attributes.uv;for(let i=0;i<p.count;i++)uv.setXY(i,p.getX(i),p.getZ(i));mesh(w,new THREE.MeshStandardMaterial({map:woodT,roughness:.55}),set)}
-  const box=(w,h,q,m,x,y,z,o)=>{const a=mesh(new THREE.BoxGeometry(w,h,q),m,set,false,false);a.position.set(x,y,z);a.renderOrder=o;return a};box(g-.1,WATER+6.2,D-.12,waterM,g/2,(WATER-6.2)/2,0,2);set.top=mesh(new THREE.PlaneGeometry(g-.1,D-.12,24,4).rotateX(-Math.PI/2),topM,set,false,false);set.top.position.set(g/2,WATER,0);set.top.renderOrder=3;box(g-.02,3.9,.06,glassM,g/2,-4.35,D/2,4);
-  const rim=mesh(join([part(cube,'#dfeaf3',[g/2,-2.4,D/2],[0,0,0],[g,.12,.14]),part(cube,'#dfeaf3',[g/2,-2.4,-D/2],[0,0,0],[g,.12,.14])]),solid,set);rim.renderOrder=5;
+  const box=(w,h,q,m,x,y,z,o)=>{const a=mesh(new THREE.BoxGeometry(w,h,q),m,set,false,false);a.position.set(x,y,z);a.renderOrder=o;return a};box(g-.1,WATER+6.2,D-.12,waterM,g/2,(WATER-6.2)/2,0,2);set.top=mesh(new THREE.PlaneGeometry(g-.1,D-.12,24,4).rotateX(-Math.PI/2),topM,set,false,false);set.top.position.set(g/2,WATER,0);set.top.renderOrder=3;box(g-.02,3.9,.06,glassM,g/2,-4.35,D/2,4);box(g-.02,3.9,.06,glassM,g/2,-4.35,-D/2,1);
+  const rim=mesh(join([part(cube,'#dfeaf3',[g/2,-2.4,D/2],[0,0,0],[g,.12,.14]),part(cube,'#dfeaf3',[g/2,-2.4,-D/2],[0,0,0],[g,.12,.14]),...[.06,g-.06].map(x=>part(cube,'#dfeaf3',[x,-2.4,0],[0,0,0],[.12,.12,D]))]),solid,set);rim.renderOrder=5;
   if(d){const z=mesh(new THREE.PlaneGeometry(d[1]-d[0],d[3]-d[2]-.05),zoneM,set,false,false);z.position.set((d[0]+d[1])/2,(d[2]+d[3])/2,1);z.renderOrder=6;const uv=z.geometry.attributes.uv;for(let i=0;i<4;i++)uv.setXY(i,uv.getX(i)*(d[1]-d[0])/1.4,uv.getY(i)*(d[3]-d[2])/1.4)}}
 
 /* ---------- parts, joints and the building grid ---------- */
@@ -119,10 +120,10 @@ function key(c,again){const G=K.G;if(/^Digit[123]$|^Numpad[123]$/.test(c))return
   if(c==='Space'&&!again){if(!cur)cur=sel||[0,0];tapAt(cur);plan=null}if((c==='KeyX'||c==='Delete')&&cur){const p=G.near(...cur,.7);if(p)G.remove(p)}}
 
 /* ---------- drawing one moment ---------- */
-let me=null,duckT=0,hold=0,wide=1,creakT=0,motorT=0,tilt=0;
+let me=null,duckT=0,dive=[0,0,0],hold=0,wide=1,creakT=0,motorT=0,tilt=0;
 function draw(G,dt,t){const L=G.L,g=L.gap,tall=innerHeight>innerWidth*1.02,low=innerHeight<430,ti=K.title,id=G.n+'/'+g+L.up+(L.at||'')+(L.stack||'')+(L.duck||'');if(made!==id&&G.n<ROUNDS){made=id;build(G)}
-  const S=G.sim,busy=G.mode!=='build'||ti;wide=dt?mix(wide,busy?1:0,1-Math.exp(-dt*5)):wide;const e=tall?mix(Math.max(.75,(7-g)/2),2.6,wide):mix(3.7,4.1,wide),y1=Math.max(2.3,L.up+2.3,L.at.length?4.5:0,L.duck?2.9:0),y0=mix(-3.6,-4.7,wide);
-  K.fit([[-e,y0,1],[g+e,y0,1],[-e,y1,0],[g+e,y1,0]],[-.05,-.13,-1],ti?{top:innerHeight*.17,bottom:innerHeight*.34,left:8,right:8}:{top:tall?110:low?62:92,bottom:tall?84:low?52:72,left:6,right:6});K.lamp([g/2-5,13,12],[g/2,-1,0],g/2+6.5,45);
+  const S=G.sim,busy=G.mode!=='build'||ti;wide=dt?mix(wide,busy?1:0,1-Math.exp(-dt*5)):wide;const room=clamp(9.5-g,1.5,3.1)-.5,e=tall?mix(.5,3.3,wide):mix(3.7,4.1,wide),l=tall?mix(room,3.3,wide):e,y1=Math.max(2.3,L.up+2.3,L.at.length?4.5:0,L.duck?2.9:0),y0=mix(-3.6,-4.7,wide);
+  K.fit([[-l,y0,1],[g+e,y0,1],[-l,y1,0],[g+e,y1,0]],[-.05,-.13,-1],ti?{top:innerHeight*.17,bottom:innerHeight*.34,left:8,right:8}:{top:tall?110:low?62:92,bottom:tall?84:low?52:72,left:6,right:6});K.lamp([g/2-5,13,12],[g/2,-1,0],g/2+6.5,45);
   for(const m of ALL)m.begin();const tense=S?1:0;duckT=Math.max(0,duckT-dt);zoneM.opacity=L.duck&&G.mode==='build'&&!ti?.3+(duckT>0?.5*Math.abs(Math.sin(duckT*12)):0):0;
   if(set.top){const p=set.top.geometry.attributes.position,k=S&&S.wet?.16:.035;for(let i=0;i<p.count;i++)p.setY(i,Math.sin(p.getX(i)*2.3+t*2.4)*k+Math.sin(p.getZ(i)*3+t*1.7)*k*.6);p.needsUpdate=true}
   // parts: as planned, or as the load bends them
@@ -135,15 +136,15 @@ function draw(G,dt,t){const L=G.L,g=L.gap,tall=innerHeight>innerWidth*1.02,low=i
     if(a)ringM.put(a[0],a[1],1.35,0,0,0,1+Math.sin(t*7)*.08,'#fff04d');if(cur)ringM.put(cur[0],cur[1],1.36,0,0,0,.8,'#ffffff');
     if(plan){const[x,y]=plan.a,[X,Y]=plan.b,d=Math.hypot(X-x,Y-y);planM.put((x+X)/2,(y+Y)/2,1.2,0,0,Math.atan2(Y-y,X-x),d,plan.bad?'#ff5a4d':{ruler:'#ffd98a',pencil:'#ffb524',yarn:'#ff7ab5'}[G.kind],1.3,1.3);ringM.put(X,Y,1.35,0,0,0,.9,plan.bad?'#ff5a4d':'#ffffff')}
     if(G.tries>1){for(const[k,x,y,X,Y]of wayParts(L.way)){if(G.at(x,y,X,Y))continue;const n=Math.round(Math.hypot(X-x,Y-y)*3.4);for(let i=0;i<=n;i++)ghostM.put(mix(x,X,i/n),mix(y,Y,i/n),1.2,0,0,0,.055+.02*Math.sin(t*5-i*.7),{ruler:'#fff6d8',pencil:'#ffb524',yarn:'#ff7ab5'}[k])}}}
-  if(L.duck){const c=(L.duck[0]+L.duck[1])/2;[[0,1.75,1],[-2.1,1.05,1],[1.95,.95,-1]].forEach(([x,s,f],i)=>duckM.put(c+x*(g>7?1:.86),WATER-.12+Math.sin(t*1.6+i*2)*.06,i?.35:-.25,0,f<0?Math.PI-.3:-.3,Math.sin(t*1.3+i)*.05,s))}
+  if(L.duck){const c=(L.duck[0]+L.duck[1])/2;const b=S&&S.B,bx=b?(b.w[0].x+b.w[1].x)/2:0,by=b?Math.min(b.w[0].y,b.w[1].y)-WHEEL:9;[[0,1.5,1],[-2.55,.72,1],[2.65,.72,-1]].forEach(([x,s,f],i)=>{const X=c+x*(g>7?1.08:1),y=WATER-.12+Math.sin(t*1.6+i*2)*.06,to=Math.abs(bx-X)<1.6+s?clamp(by-y-s*1.62,-1.9,0):0;dive[i]=S?mix(dive[i],to,1-Math.exp(-dt*14)):0;duckM.put(X,y+dive[i],i?.35:-.1,0,f<0?Math.PI+.3:-.3,Math.sin(t*1.3+i)*.05,s)})}
   for(let i=0;i<4;i++){const s=i%2?-1:1,w=g-1.6,u=((t*(.28+i*.06)+i*1.7)%(2*w)),x=u<w?u:2*w-u,f=u<w?0:Math.PI;fishM.put(.8+x,WATER-.75-i*.42+Math.sin(t*1.5+i)*.12,-.9+i*.45,0,f+Math.sin(t*7+i)*.16,0,.85+i*.1)}
   for(const m of ALL)m.end();
   // the bus
-  const B=S?S.B:null,w0=B?B.w[0]:{x:ti?-2.9:-3.4,y:WHEEL},w1=B?B.w[1]:{x:w0.x+BASE,y:WHEEL},a=Math.atan2(w1.y-w0.y,w1.x-w0.x),jig=S&&G.mode==='drive'?Math.sin(t*46)*.008:0;bus.position.set((w0.x+w1.x)/2,(w0.y+w1.y)/2+jig,0);bus.rotation.z=a;for(const m of wheels){const w=m.w?w1:w0;m.position.set(w.x,w.y,m.z);m.rotation.z=B?-B.turn:0}
+  const B=S?S.B:null,w0=B?B.w[0]:{x:START,y:WHEEL},w1=B?B.w[1]:{x:w0.x+BASE,y:WHEEL},a=Math.atan2(w1.y-w0.y,w1.x-w0.x),jig=S&&G.mode==='drive'?Math.sin(t*46)*.008:0;bus.position.set((w0.x+w1.x)/2,(w0.y+w1.y)/2+jig,0);bus.rotation.z=a;for(const m of wheels){const w=m.w?w1:w0;m.position.set(w.x,w.y,m.z);m.rotation.z=B?-B.turn:0}
   bowl.visible=L.load>1;balloons.visible=G.powers.has('lift');balloons.rotation.z=Math.sin(t*1.8)*.06-a*.7;balloons.position.x=L.load>1?-1.3:-1.05;
   if(G.mode==='drive'&&dt){motorT-=dt;if(motorT<0){motorT=.1;K.sound('motor')}creakT-=dt;if(most>.62&&creakT<0){creakT=.34-most*.15;K.sound('creak')}}
   // the student rides along
-  hold=mix(hold,S&&(G.mode==='drive')?1:0,1-Math.exp(-dt*8));const fear=S&&G.mode==='drive'?clamp((most-.6)*3):0,z=1.75;bus.updateMatrixWorld();me.root.position.set(.3,-.06,0).applyMatrix4(bus.matrixWorld);me.root.scale.setScalar(z);me.root.rotation.set(0,0,0);me.root.rotation.order='ZYX';me.root.rotation.z=a;me.root.rotation.y=mix(.75,Math.PI/2-.12,ease(hold));
+  hold=mix(hold,S&&(G.mode==='drive')?1:0,1-Math.exp(-dt*8));const fear=S&&G.mode==='drive'?clamp((most-.6)*3):0,z=1.75;bus.updateMatrixWorld();me.root.position.set(.3,.14,0).applyMatrix4(bus.matrixWorld);me.root.scale.setScalar(z);me.root.rotation.set(0,0,0);me.root.rotation.order='ZYX';me.root.rotation.z=a;me.root.rotation.y=mix(.75,Math.PI/2-.12,ease(hold));
   me.act(dt,t,(A,Q)=>{const f=ease(hold);if(f>0){const s=Math.sin(t*13)*.03*(1+fear);P.blend(A,P.build(Q,{hip:[0,0,0],hips:[0,0,0],chest:[4,0,s*60],head:[-4,0,-s*40],armL:{u:[mix(.42,.5,fear),mix(-.45,.35,fear),.75],f:[mix(-.25,-.3,fear),mix(-.05,.75,fear),.9]},armR:{u:[-mix(.42,.5,fear),mix(-.45,.35,fear),.75],f:[mix(.25,.3,fear),mix(-.05,.75,fear),.9]},legL:{at:[.1,.068,0],out:8},legR:{at:[-.1,.068,0],out:8}}),f)}},[0,S?0:-14]);
   // the buttons
   for(const k of KINDS){partB[k].classList.toggle('on',G.kind===k);partB[k].disabled=G.mode!=='build'}undoB.disabled=G.mode!=='build'||!G.parts.length;const run=G.mode==='drive';if(goB.run!==run){goB.run=run;goB.classList.toggle('stop',run);goB.lastChild.textContent=run?'Stop':'GO!'}goB.disabled=G.mode==='won'||G.mode==='lost'}
