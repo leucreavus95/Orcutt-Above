@@ -203,7 +203,7 @@ export function makeFinds(A){
     const o=c.userData.solid=solidC(c.position.x,c.position.z,.5),h=top.y-heightAt(c.position.x,c.position.z);o.lo=h-.6;o.hi=h+2;   // solid up there only
     S.solved=true;S.at=-1;S.falls=0;S.prints=new THREE.InstancedMesh(PRINT,new THREE.MeshBasicMaterial({color:'#fff0b8',transparent:true,opacity:.9,depthWrite:false,side:THREE.DoubleSide}),C.n*2);S.prints.count=0;S.prints.frustumCulled=false;S.g.add(S.prints)}
   // floor: the height the student stands on or falls to while a climb holds them, or null. eye: the same for the camera, which follows softly
-  let floor=null,eye=null,wasX=0,wasZ=0,wind=false;
+  let floor=null,eye=null,stood=0,wasX=0,wasZ=0,wind=false;
   // a student has come up on step i: their own prints light up on it, and stay for the next try
   function stand1(S,i){const q=S.steps[i],top=i===S.steps.length-1;S.at=i;if(q.seen)return;q.seen=true;A.hear('chime',top?3:i%4);if(!i)A.say('You are standing on something nobody can see!',3000);if(top)return;
     for(const o of[-.13,.13]){const c=Math.cos(me.yaw||0),s=Math.sin(me.yaw||0);o3.position.set(me.x+c*o,q.y+.03,me.z-s*o);o3.rotation.set(0,me.yaw||0,0);o3.scale.setScalar(1.15);o3.updateMatrix();S.prints.setMatrixAt(S.prints.count++,o3.matrix)}
@@ -315,8 +315,10 @@ export function makeFinds(A){
       me.jy=Math.max(feet-to,me.jy>0?.001:0);if(me.jy<.02&&me.jv<=0&&at>=0)me.jy=0;
       if(wind)me.jv=Math.max(me.jv,-FLOAT);if(at>=0&&!me.jy&&at!==S.at)stand1(S,at);
       if(at<0&&me.jy<.02){floor=null;wind=false;if(S){if(S.at>=0&&!S.gone&&++S.falls%3===1)A.say('Watch for the small sparkle. It shows where the next step is.',4200);S.at=-1}return fl}
-      floor=to;return to-y},
+      floor=to;if(at>=0&&!me.jy)stood=to;return to-y},
     get up(){return floor!==null},
+    // how high classmates see the student: on the step they jumped off until they land on the next one (the jump itself is seen anyway), or where they are when they fall
+    high(fl){return floor===null?fl:Math.min(stood,floor+me.jy)-heightAt(me.x,me.z)},
     // the height the camera goes by
     eye(y,dt){if(floor===null&&eye===null)return y;const to=y+Math.max(0,me.jy-1.2);eye=eye===null?to:eye+(to-eye)*(1-Math.exp(-dt*7));const e=eye;if(floor===null&&Math.abs(e-y)<.03)eye=null;return e},
     // the look over the land (from in front of the lantern tree, which is too tall to look past): moves the camera's place (to) and what it looks at (aim) and gives how much of that counts, 0 to 1
