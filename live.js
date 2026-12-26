@@ -90,7 +90,7 @@ function lProject(st){
   return out;
 }
 // Linked classes meet in the Realm arena. A student can't read another class's students, so an arena
-// record carries its name (n) and island (isle). The teacher's page keeps both right after a rename or a new link.
+// record carries its name (n) and island (isle), and the student's best arcade scores (arc, see arcShare in index.html). The teacher's page keeps both right after a rename or a new link.
 function lArenaTag(st,s,a){if(!a.isle)return{};const c=(st.classes||[]).find(c=>c.id===s.classId);return{isle:c&&c.isle||s.classId,n:s.name}}
 // The school-wide chess ladder. Students can only read their own class, so the
 // teacher's page keeps a short public list of the best players in its config.
