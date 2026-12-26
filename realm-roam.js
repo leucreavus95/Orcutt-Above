@@ -111,7 +111,7 @@ let styled=false;
 // ms before he sets off from a meadow: from then on his fight isn't offered, because the answer would reach the server too late
 const LEAVES=600;
 const STONE={on:'Stone skin! {n} more right answers to crack it',off:'It is open! Double damage for {s} s',hit:'Crack!',skin:['#5b6b88',.28]};
-export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:boss0,door,call,act,sound:worldSound,ride,turnCam,say,folk,helpers,sheltered,lairs=[]}){
+export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:boss0,door,call,act,sound:worldSound,ride,turnCam,say,folk,helpers,lairs=[]}){
   const name=boss0.n,test=boss0.test||STONE,tall=boss0.tall||TALL,own=boss0.clips,SLAM=own?[.9,1]:[1.2,.75],R_={...RB,...boss0.rb};let came=false,on=null,S=null,fight=false,boss=null,M=null,got=0,down=0,mode='',modeT=0,yaw=0,bx=0,bz=0,flash=0,left=0,weak=0,shake=0,Q=null,lock=0,cam=0,ended=null,off=null,after=0,out=false,life=null,taught=false;
   const el=document.createElement('div'),st=document.createElement('style');if(!styled){styled=true;st.textContent=CSS;document.head.append(st)}el.className='rb';
   el.innerHTML='<div class="rb-red"></div><div class="rb-list"></div><div class="rb-top"><span></span><b></b><div class="rb-hp" role="progressbar" aria-label="Boss health"><u></u><i></i><s style="left:66.7%"></s><s style="left:33.3%"></s><em></em></div><div class="rb-note" aria-live="polite"></div></div><div class="rb-warn" aria-live="assertive"></div><div class="rb-q"><div class="bar"><i></i></div><small><span></span><em class="rb-life" role="img"></em><span></span></small><p></p><div class="rb-out"><span>Knocked out! Back in</span><b></b></div><div class="rb-a"></div></div><div class="rb-end" role="dialog" aria-label="How the fight went"></div>';document.body.append(el);
@@ -153,7 +153,7 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
   const zones=makeZones({scene,heightAt,me,add,glow,puff,stones,shake:k=>{shake=max(shake,k)}});
   // after: how long nothing hurts a student who just got up, so there is time to get off the hot ground
   const mineNow=()=>S&&S.who.find(w=>w.id===door.me());
-  function hurt(){const t=performance.now(),w=mineNow();if(!fight||line||t<down||t<after||sheltered&&sheltered())return;const last=!!w&&w.life===1;fell(last?R_.outFor:RB.downFor,last);door.say({a:'hurt'});me.vx=me.vz=0;act(last?'out':'floor');shake=.6;flash=.5;number(V(me.x,heightAt(me.x,me.z)+1.7,me.z),'\u2212\u2665','#ff6f62',true)}
+  function hurt(){const t=performance.now(),w=mineNow();if(!fight||line||t<down||t<after)return;const last=!!w&&w.life===1;fell(last?R_.outFor:RB.downFor,last);door.say({a:'hurt'});me.vx=me.vz=0;act(last?'out':'floor');shake=.6;flash=.5;number(V(me.x,heightAt(me.x,me.z)+1.7,me.z),'\u2212\u2665','#ff6f62',true)}
   // on the ground for so long (ms). last: it was the last heart. Whoever is knocked out stays down until just before the end
   function fell(ms,last){down=performance.now()+ms;after=down+1500;out=last}
   const wake=(ms,f)=>add(new THREE.Object3D(),max(.1,ms/1000-.6),()=>{},f);
