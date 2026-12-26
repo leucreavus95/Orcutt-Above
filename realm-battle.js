@@ -395,7 +395,6 @@ html:has(#rlb){overflow:hidden}
 .rlb-u.stunned .rlb-spr::after{content:"✦ ✦ ✦";position:absolute;left:0;right:0;top:-2%;text-align:center;color:#ffd60a;font-size:14px;letter-spacing:4px;animation:rlSpin 1.2s linear infinite;text-shadow:0 0 6px #ffd60a}
 .rlb-u.dead .rlb-spr{opacity:0;transform:translateY(8%) scale(.9);filter:grayscale(1) brightness(.4);animation:none!important;transition:opacity .7s .1s,transform .7s,filter .4s}
 .rlb-u.dead .rlb-tag,.rlb-u.dead .rlb-shadow{opacity:0;transition:opacity .4s}
-.rlb-u.knees.dead .rlb-spr{transition:opacity calc(.6s*var(--dn,1)) calc(1.5s*var(--dn,1)),transform calc(.6s*var(--dn,1)) calc(1.5s*var(--dn,1)),filter calc(.5s*var(--dn,1)) calc(1.4s*var(--dn,1))}
 .rlb-u.knees.dead .rlb-shadow{transition:opacity calc(.5s*var(--dn,1)) calc(1.5s*var(--dn,1))}
 .rlb-u.dead.targetable .rlb-spr{opacity:.45;filter:grayscale(1) brightness(.8)}.rlb-u.dead.targetable{cursor:pointer}
 .rlb-cam.shake{animation:rlShake .3s}.rlb-cam.shake2{animation:rlShake2 .42s}

@@ -161,7 +161,7 @@ function strike(F,k,lead){const n=MOVE[k]||'slash',m=moveInfo(F,n),pre=m.hit-m.a
   F.api.play(n,{fade:.12,done:()=>{F.move='';F.rate=1}});const from=Math.max(m.a,m.hit-lead*rate);F.api.seek(from);
   F.move=n;F.rate=((m.hit-from)/lead||1)/(m.sp||1);F.hitAt=m.hit;F.after=m.after||Math.max(1.15,Math.min(1.8,(m.b-m.hit)/.75))/(m.sp||1)}
 function react(F,name){const knee=F.move==='kneel',low=F.api.rest&&F.api.rest()==='under';if(knee&&name==='hit'){if(F.api.name!=='kneel')F.api.play('jolt',{fade:.05,then:'kneeling'});return}if(name==='hit'&&F.sly){fig.slip(F.unit.id.slice(4));return}if(name==='hit'&&(F.move||low))return;if(knee){F.api.play('slump',{fade:.12,then:null});F.move='';F.dead=true;F.rate=1;return}F.api.play(name,{fade:low?.35:.1,then:name==='down'?null:'idle'});F.rate=1.5;
-  // a monster's fall is over in about 1.2 seconds, then it fades. A champion kneels at the speed it was made for (on his knees at .62, his head down at 1.24), and fades after that (.knees, realm-battle.js)
+  // a monster's fall is over in about 1.2 seconds, then it fades. A champion kneels at the speed it was made for (on his knees at .62, his head down at 1.24), and fades after that (.knees, realm-images.js)
   if(name==='down'){const m=moveInfo(F,'down');F.rate=kneels(F)?1:Math.max(1.2,(m.b-m.a)/1.2)}F.move='';F.dead=name==='down';F.after=0}
 
 // thrown to the floor and up again, both made from his defeat: [on his feet, lying], in seconds of that clip.
