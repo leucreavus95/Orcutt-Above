@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Fizz Jet. What is where and what counts is decided in fizz-rules.js; this draws it.
    The school is cut open like a doll's house: x runs along the hall, y is up, the back wall stands at z = BACK. Everything is made in code. */
-import {kit,failed,THREE,K,PI,TAU,V,clamp,mix,ease,J,near,noise,turnTo,CALM,LOOK,HOST,part,ball,cube,rod,ring,box,orb,bar,slab,flat,star,shift,paint,solid,shiny,soft,mesh,texture,repeat,FONT} from './arcade-kit.js?v=202612260111';
-import {newGame,ROOM,TALL,PLACES,PLACE,POWERS,CHARGE,SHINE,WARN,endsOf} from './fizz-rules.js?v=202612260111';
+import {kit,failed,THREE,K,PI,TAU,V,clamp,mix,ease,J,near,noise,turnTo,CALM,LOOK,HOST,part,ball,cube,rod,ring,box,orb,bar,slab,flat,star,shift,paint,solid,shiny,soft,mesh,texture,repeat,FONT} from './arcade-kit.js?v=202612260112';
+import {newGame,ROOM,TALL,PLACES,PLACE,POWERS,CHARGE,SHINE,WARN,endsOf} from './fizz-rules.js?v=202612260112';
 const BACK=-2.7,FRONT=1.5,WALL=16,col=c=>new THREE.Color(c);
 
 /* ---------- pictures for the bar on top ---------- */

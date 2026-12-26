@@ -10,7 +10,7 @@
    lighter(R,scene,camera,sun)    the programs of the picture without shadows, made during play. ask() starts it, step() once a picture, done: all are there
    nextStep(TIER,tier)            the next step that changes anything: on a screen of plain density some are the same */
 import * as THREE from './three.module.min.js';
-import {ahead} from './student3d.js?v=202612260111';
+import {ahead} from './student3d.js?v=202612260112';
 const LATE=9000,used=new WeakSet();
 // true once every program is finished. Each finished one is opened, `most` in a turn, because its first use costs too
 function opened(R,most){let all=true;for(const p of R.info.programs){if(used.has(p))continue;if(!p.isReady()||most--<=0){all=false;continue}used.add(p);p.getUniforms();p.getAttributes()}return all}
