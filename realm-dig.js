@@ -10,13 +10,15 @@
 import * as THREE from './three.module.min.js';
 import {sample} from './realm-moves.js?v=202612260046';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),lerp=THREE.MathUtils.lerp;
-export const SCOOP=1.95,OFF=.78;   // one shovel of earth, in seconds, and how far in front of the student it is dug
+export const SCOOP=2.1,OFF=.78;   // one shovel of earth, in seconds, and how far in front of the student it is dug
 const IN=.34,OUT=1.42;             // when the blade goes in, and when the earth flies off it
 // what the ground is made of in each land
 const EARTH={g:'#6b4a2d',e:'#4a322a',t:'#b3925c',l:'#7a6038',d:'#4c4056',s:'#8f98a6',a:'#5c4a3c'};
+// how the arms go: where each elbow points (down, out, back) and stays, and the thumbs up the handle. With elbows chosen anew in every picture, the left one jumped twice in a scoop
+const ARMS={out:{Left:[0,1,.4],Right:[1,1,.8]},thumb:[-1,-1],swing:{Left:-50,Right:5}};
 // the time in a scoop to the place in the move: [seconds, p]. In quickly, a push, the lever, up and round, the throw, back
 const WAY=[[0,0],[IN,1],[.55,1.5],[.95,2],[1.28,3],[1.46,3.5],[1.62,4],[SCOOP,5]];
-export function digPose(s){s%=SCOOP;let i=0;while(i<WAY.length-2&&s>=WAY[i+1][0])i++;const[a,p]=WAY[i],[b,q]=WAY[i+1],k=(s-a)/(b-a);return sample('dig',lerp(p,q,i===0?k*k:i===3||i===4?k:ease(k)))}
+export function digPose(s){s%=SCOOP;let i=0;while(i<WAY.length-2&&s>=WAY[i+1][0])i++;const[a,p]=WAY[i],[b,q]=WAY[i+1],k=(s-a)/(b-a);const v=sample('dig',lerp(p,q,i===0?k*k:i===3||i===4?k:ease(k)));return Object.assign(v,ARMS)}
 /* The shovel, in heights of the student: its handle runs along +z from the left hand, the hollow side of the blade faces +y. earth: the colour of what lies on it */
 export function shovel(){const g=new THREE.Group(),L=(c,o)=>new THREE.MeshLambertMaterial({color:c,...o}),oak=L('#a87440'),steel=L('#b9c3ca',{side:THREE.DoubleSide}),iron=L('#5d6870'),add=(geo,m)=>{const q=new THREE.Mesh(geo,m);q.castShadow=true;g.add(q);return q};
   add(new THREE.CylinderGeometry(.0112,.0125,.46,12).rotateX(Math.PI/2).translate(0,0,.18),oak);add(new THREE.SphereGeometry(.0165,12,8).translate(0,0,-.052),oak);
