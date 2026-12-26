@@ -442,7 +442,7 @@ function rlGearView(s,p){
 const rlLvTag=g=>`<span class="rl-lv${g.lv>9?' x':g.lv>6?' h':''}">+${g.lv}</span>`;
 // the upgrade box: the chance, what a success gives, what a failure does and the price, all before the student presses
 function rlUpBox(p,g){const L=rlUI().upd,o=L&&L.i===g.i?L:null,u=RL_STAT[g.m].p?'%':'';
-  const say=o?`<p class="rl-upsay ${o.r}" role="status">${o.r==='ok'?`Success! Now +${g.lv}`:o.r==='fail'?`Failed. Still +${g.lv}`:`Failed. Down to +${g.lv}${g.lv+2<=RL_UPMAX?` <small class="num">+${g.lv+2} guarantee ${(g.no&&g.no[g.lv+2])||0}/${rlUpPity(g.lv+2)}</small>`:''}`}</p>`:'';
+  const say=o?`<p class="rl-upsay ${o.r}" role="status"><i aria-hidden="true">${o.r==='ok'?'✓':'✕'}</i>${o.r==='ok'?`Success! Now +${g.lv}`:o.r==='fail'?`Failed. Still +${g.lv}`:`Failed. Down to +${g.lv}${g.lv+2<=RL_UPMAX?` <small class="num">+${g.lv+2} guarantee ${(g.no&&g.no[g.lv+2])||0}/${rlUpPity(g.lv+2)}</small>`:''}`}</p>`:'';
   if(g.lv>=rlGearMax(g))return`<div class="rl-up${o?' '+o.r:''}">${say}<b>Fully upgraded</b></div>`;
   const c=rlUpCost(g),n=g.lv+1,ch=rlUpOdds(g),falls=rlUpFalls(g),st=rlUpStones(g),has=rlMatHave(p,'pstone'),poor=p.gold<c,gold=`<span class="${poor?'bad':''}">${RL_ICON.gold}${rlNum(c)}</span>`;
   const pick=(safe,off,nm,cost,then,good)=>`<button class="btn${safe?'':' pri'} rl-upgo" data-a="rlUp" data-v="${g.i}" ${safe?'data-safe="1"':''} ${off?'disabled':''}><b>${nm}</b><span class="rl-upcost">${cost}</span>${then?`<small class="${good?'good':'bad'}">Fail: ${then}</small>`:''}</button>`;
@@ -636,7 +636,7 @@ const REALM_ACTIONS={
   rlEquipG(d){const p=P_(),R=rlUI();rlEquip(p,R.hero,+d.v,R.modal&&R.modal.slot);rlQ(p,'equip',{});rlSave(ui.sId);R.modal=null;render()},
   rlUnequip(d){const p=P_();for(const id in p.heroes){const h=p.heroes[id];h.g=h.g.map(x=>x===+d.v?0:x)}rlSave(ui.sId);render()},
   // stored before it is shown, so nothing can undo a failure
-  rlUp(d){const i=+d.v,safe=!!d.safe;return rlStep(p=>{const g=p.gear.find(x=>x.i===i),r=g&&rlUpgrade(p,g,safe);if(!r||['max','gold','stone'].includes(r))return null;rlQ(p,'upgrade',{});return r},r=>{rlUI().upd={i,r,safe};render()})},
+  rlUp(d){const i=+d.v,safe=!!d.safe;return rlStep(p=>{const g=p.gear.find(x=>x.i===i),r=g&&rlUpgrade(p,g,safe);if(!r||['max','gold','stone'].includes(r))return null;rlQ(p,'upgrade',{});return{r,g:{...g}}},({r,g})=>rlUpShow(g,r,()=>{rlUI().upd={i,r,safe};render()}))},
   rlSetDef(){const s=S(ui.sId),p=P_(),a=rlArena(s.id);a.def=rlSnapshot(p,p.team);rlArenaSign(s);save();rlUI().flash='Defense team saved';render()},
   rlArenaGo(d){const s=S(ui.sId),p=P_();if(rlArenaLeft(s.id)<=0||!p.team.length)return;
     const opp=d.v.startsWith('bot')?rlBots().find(b=>b.id===d.v):{id:d.v,name:rlArenaName(d.v),r:rlArena(d.v).r,def:rlArena(d.v).def&&rlDefTeam(rlArena(d.v).def)};if(!opp||!opp.def)return;
@@ -807,7 +807,7 @@ const REALM_TCHANGE={
 .rl-upbar{height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}.rl-upbar i{display:block;height:100%;background:var(--accent)}
 .rl-up .rl-mi{display:inline-block;width:20px;height:20px;vertical-align:-4px;margin-right:3px}.rl-up i{font-style:normal}.rl-uphead{font-size:20px}.rl-uppity{align-items:center;font-size:13px;color:var(--muted)}.rl-uppb{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}.rl-uppb i{display:block;height:100%;background:#7fd4ff}
 .rl-upgos{display:flex;gap:8px;margin-top:4px}.rl-upgo{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px 6px}.rl-upcost{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 8px}.rl-upcost>span{display:inline-flex;align-items:center;gap:3px}.rl-upcost .rl-mi,.rl-upcost svg,.rl-upcost img{margin:0;vertical-align:0;position:static}.rl-upgo{justify-content:flex-start}.rl-upgo small{font-size:12px;font-weight:700;text-transform:none;letter-spacing:0}.rl-upgo.pri small{color:#3a2c00}.rl-upgo.pri .bad{color:#8a0f1c;font-weight:800}.rl-upgo.pri:disabled{opacity:.6}.rl-upfind{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-size:13px}.rl-gain{float:right;font-size:15px;font-weight:700}.rl-gain.bad{color:#ff8f8f}.rl-upgo .good{color:#5fe3a1}
-.rl-upsay{font-weight:700}.rl-upsay small{margin-left:6px;font-size:13px;color:#7fd4ff;white-space:nowrap}.rl-upsay.ok{color:#5fe3a1}.rl-upsay.fail{color:#ffc266}.rl-upsay.down,.rl-up .bad{color:#ff8f8f}
+.rl-upsay{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;padding:6px 10px;border-radius:8px;background:rgba(95,227,161,.15);font-weight:800;font-size:16px}.rl-upsay i{font-weight:900}.rl-upsay.fail{background:rgba(255,194,102,.15)}.rl-upsay.down{background:rgba(255,90,90,.2)}.rl-upsay small{margin-left:6px;font-size:13px;color:#7fd4ff;white-space:nowrap}.rl-upsay.ok{color:#5fe3a1}.rl-upsay.fail{color:#ffc266}.rl-upsay.down,.rl-up .bad{color:#ff8f8f}
 .rl-up.ok{animation:rlUpOk .6s ease-out}.rl-up.fail,.rl-up.down{animation:rlUpNo .4s}
 @keyframes rlUpOk{0%{box-shadow:0 0 0 3px #5fe3a1,0 0 34px #5fe3a1}100%{box-shadow:0 0 0 0 transparent}}@keyframes rlUpNo{20%{transform:translateX(-6px)}50%{transform:translateX(5px)}80%{transform:translateX(-3px)}}
 @media(prefers-reduced-motion:reduce){.rl-up{animation:none!important}}
