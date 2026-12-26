@@ -1,6 +1,6 @@
 /* The look, the sound and the controls of Leaf Day. How leaves fly and what gear costs is decided in leaf-rules.js; this draws it. Everything is made in code. */
-import {THREE,K,V,clamp,mix,ease,near,turnTo,PI,TAU,J,any,seeded,FEET,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,moved,canvas,texture,matte,solid,shiny,wait,wave,myLook,classmate,arcade} from './grow-kit.js?v=202612261657';
-import {newGame,YARDS,SHOP,HEAP,FAR,ANG,NEED} from './leaf-rules.js?v=202612261657';
+import {THREE,K,V,clamp,mix,ease,near,turnTo,PI,TAU,J,any,seeded,FEET,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,moved,canvas,texture,matte,solid,shiny,wait,wave,myLook,classmate,arcade} from './grow-kit.js?v=202612261932';
+import {newGame,YARDS,SHOP,HEAP,FAR,ANG,NEED} from './leaf-rules.js?v=202612261932';
 
 const A=await arcade({id:'leaf3d',stick:true,test:'LEAF',name:'Leaf Day',intro:'It\'s fall, and the schoolyard is full of leaves! Blow them onto one giant heap before the bell, and buy a bigger blower for the next yard.',go:'Start the blower',dark:'92,44,16',sky:'#cfe9f2',fog:[45,95],light:['#fff4e2','#a8925a',1.8,'#ffe6bd',2.3],shade:12,music:{speed:106,seed:52,calm:.32,chords:[[0,4,7,11],[9,12,16,19],[5,9,12,16],[7,11,14,17]]},
   html:`<div id="goal" class="hud"><i></i><b></b></div><button id="blow" class="hud" aria-label="Blow"></button>`,css:`#goal{position:fixed;left:14px;top:62px;width:290px;height:29px;border-radius:9px;border:3px solid #fff;background:rgba(80,40,14,.7);overflow:hidden;z-index:2;pointer-events:none}#goal i{position:absolute;inset:0;background:#d9701e;transform-origin:0 50%;transform:scaleX(0)}#goal b{position:absolute;inset:0;text-align:center;font:400 17px/23px Anton,Impact,sans-serif;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.8)}
