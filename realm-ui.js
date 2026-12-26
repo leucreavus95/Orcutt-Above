@@ -205,7 +205,8 @@ function rl3dBridge(){
     wild(o){return rlLaunchWild(o)},
     chest(id,r){return rl3dChest(id,r)},
     find:id=>rl3dFind(id),read(id,x){rlScene({card:1,t:RL_FINDS[id].t,d:RL_FINDS[id].note(x)});rlSceneShow()},spell:()=>rl3dSpell(),
-    tip:id=>rlDotSays(id==='pz-g'?`Listen, Keeper. I think the ${rlSong()[0]} rings first.`:id==='pz-t'?'Say it out loud while they sing. And if you wait a moment, I think the next one will shine for you.':id==='pz-l'?'Start at the end! Set the mirror next to the chest first, then work your way back to the lamp.':id==='pz-d'?'Try this: pretend the key is under the sun stone, and count how many stones would be telling the truth. Wrong number? Pretend the next one!':'The big bowls burn the longest. Light the biggest one first and the smallest one last!'),
+    game(text,most,go){rlScene({quiz:1,talk:[['dot',text]],opts:[...Array.from({length:most},(_,i)=>['Take '+(i+1),()=>go(i+1)]),['Not now',()=>{}]]});rlSceneShow()},
+    tip:id=>rlDotSays(id==='pz-g'?`Listen, Keeper. I think the ${rlSong()[0]} rings first.`:id==='pz-t'?'Say it out loud while they sing. And if you wait a moment, I think the next one will shine for you.':id==='pz-l'?'Start at the end! Set the mirror next to the chest first, then work your way back to the lamp.':id==='pz-d'?'Try this: pretend the key is under the sun stone, and count how many stones would be telling the truth. Wrong number? Pretend the next one!':id==='pz-s'?'He can’t win when four crystals are left and it is his turn. So leave him four! And to get there, leave him eight before that.':'The big bowls burn the longest. Light the biggest one first and the smallest one last!'),
     lamps:o=>rlLampCamp(o),
     openHere:rlOpenHere,
     sound:()=>rlSoundNow(),
@@ -231,8 +232,8 @@ function rl3dChest(id,r){const p=P_();if(!p)return'';p.wch=p.wch||{};const w=p.w
   const all=got.map(g=>g.k==='gear'?`${g.g.r} ${rlGearName(g.g)}`:`${rlNum(g.v)} ${g.k}`).join(', '),f=rlHiddenFound(p,r);
   return'Hidden chest: '+all+(n?'':f<RL_HIDDEN?`. ${f} of ${RL_HIDDEN} found in ${RL_REG[r].n}`:`. You found all ${RL_HIDDEN} in ${RL_REG[r].n}!`)}
 const RL_HIDDEN=8,rlHiddenFound=(p,r)=>Object.keys(p.wch||{}).filter(k=>k.startsWith('h'+(r||''))).length;   // how many of a land's hidden chests (or of all) were found at least once
-/* What stands off the roads in the first five lands (realm-finds.js), paid once each. t: over the card, d: what Dot says, note: what the stone beside it says,
-   key: one of the three keys to the captain's chest. letter: one of the four letters of the lost name.
+/* What stands off the roads in the first six lands (realm-finds.js), paid once each. t: over the card, d: what Dot says, note: what the stone beside it says,
+   key: one of the three keys to the captain's chest. letter: one of the four letters of the lost name. ember: one of the three that melt the frozen chest.
    p.finds[id]: 1 when found or solved */
 const RL_FINDS={
   'lm-g':{t:'The giant turtle',d:'It lay down for a nap so long ago that trees grew on its back. Shh, let it sleep. You can see all of Greenhollow from here!',rw:{gold:200,gems:5}},
@@ -261,12 +262,22 @@ const RL_FINDS={
   'n3-d':{t:'The forgotten globe',letter:2,d:'Hollowmere is missing on it. Somebody wrote a letter there instead.',rw:{gold:500,gems:3}},
   'n4-d':{t:'The boat with no name',letter:3,d:'Boats always have a name on the side. On this one, only a single letter is left.',rw:{gold:500,gems:3}},
   'ch-d':{t:'A name comes home',d:'That is it! The letterbox has a name again, and tomorrow there will be mail in it. I will write the first letter myself!',note:()=>rlLettersTold(),rw:{gold:5000,gems:20,find:['d']}},
+  'lm-s':{t:'The blue mammoth',d:'It walked all the way up here and then stood still to listen. That was a very long winter ago. From its back you can see all of Frostfall!',rw:{gold:2000,gems:10}},
+  'pz-s':{t:'The snowman’s game',d:'He has been practicing all winter, and you beat him! He says it is because his hands are cold.',note:()=>'You and the snowman take turns. Each takes one, two or three crystals from the table. Whoever takes the last crystal wins. Win three rounds, and the chest opens.',rw:{gold:7000,gems:20}},
+  'b1-s':{t:'An ember under the snow',ember:1,d:'It is still warm after all this time! Somebody buried it here so that the wind could not blow it out.',rw:{gold:600,gems:3}},
+  'b2-s':{t:'An ember behind the shrine',ember:1,d:'Ooh, that is nice and warm. Can we keep it? No? Oh, right, the chest.',rw:{gold:600,gems:3}},
+  'b3-s':{t:'An ember by the sea',ember:1,d:'So much snow, and right in the middle of it something that never gave up!',rw:{gold:600,gems:3}},
+  'ch-s':{t:'The frozen chest',d:'Three small fires, and even the oldest ice lets go. Leave them in the bowl. Somebody else will be cold tonight.',note:()=>rlEmbersTold(),rw:{gold:6000,gems:20,find:['s']}},
   // the chests at the top of the steps that nobody can see: opened once, and then the steps are gone
   'up-g':{t:'A chest in the air',d:'I saw you walk up into the sky! There was nothing under your shoes. Do it again! Oh, the steps are gone.',rw:{gold:800,gems:10}},
   'up-e':{t:'The chest over the ashes',d:'Six steps made of nothing, and you trusted every one. I kept my eyes shut the whole time!',rw:{gold:3200,gems:15}},
   'up-t':{t:'The chest over the coast',d:'Even the gulls looked confused. They have to flap to get up here, you know!',rw:{gold:3600,gems:15,find:['t']}},
   'up-l':{t:'The chest in the light',d:'In a land full of light, somebody hid a whole staircase. And you climbed it one jump at a time!',rw:{gold:5000,gems:15,find:['l']}},
-  'up-d':{t:'The chest over the mist',d:'Somebody forgot these steps so hard that they turned invisible. Your feet remembered them anyway!',rw:{gold:5000,gems:15,find:['d']}}};
+  'up-d':{t:'The chest over the mist',d:'Somebody forgot these steps so hard that they turned invisible. Your feet remembered them anyway!',rw:{gold:5000,gems:15,find:['d']}},
+  'up-s':{t:'The chest above the snow',d:'Ten steps, higher than the pines! I counted them, and then I stopped looking down. The wind says you earned this.',rw:{gold:6000,gems:15,find:['s']}}};
+// where the embers of Frostfall lie, for the stone beside the frozen chest
+const RL_EMBERS={'b1-s':'on the west shore, between the Aurora Shrine and Frostgate Pass','b2-s':'in the trees behind the Aurora Shrine, near the northwest shore','b3-s':'on the east shore, south of Howling Ridge'};
+const rlEmbersTold=()=>{const F=P_().finds||{},L=Object.keys(RL_EMBERS).filter(k=>!F[k]);return L.length?'Only three embers melt this ice. They lie under the snow, and no footprints lead to them. Dot feels it when you come close. '+(L.length<3?'Still missing: ':'')+L.map((k,i)=>(i||L.length<3?'one ':'One lies ')+RL_EMBERS[k]).join('; ')+'.':'All three embers burn in the bowl, and the ice is gone.'};
 // where the runaway light of Lumen Spires waits, for the stone beside its lamp
 const RL_STRAY={'r1-l':'at the giant sundial','r2-l':'at a singer’s bench on the south shore, past Dawn Stair','r3-l':'at a mirror on the shore south of Sunspire','r4-l':'at a big lens on the shore north of the Light Shrine'};
 const rlStrayTold=()=>{const F=P_().finds||{},k=Object.keys(RL_STRAY).find(k=>!F[k]);return k?'The light of this lamp has run away, and without it the chest stays shut. It was last seen '+RL_STRAY[k]+'.':'The light is home, and the chest is open to whoever brought it.'};
@@ -282,8 +293,8 @@ function rl3dSpell(s=''){const{name,mix}=rlLost(),left=mix.filter(c=>!s.includes
   if(!left.length){if(s===name)return rl3dFind('ch-d');RL3.spelt=(RL3.spelt||0)+1;rlScene({talk:[['dot',`“${s[0]+s.slice(1).toLowerCase()}”? The letters fade away again. That was not it.`+(RL3.spelt>1?` I have a feeling it starts with ${name[0]}.`:'')]]});return rlSceneShow()}
   rlScene({quiz:1,talk:[['dot',s?`${[...s.padEnd(4,'_')].join(' ')}  And then?`:'Four letters and one name. Which letter comes first?']],opts:[...left.map(c=>[c,()=>rl3dSpell(s+c)]),['Not now',()=>{}]]});rlSceneShow()}
 function rl3dFind(id){const p=P_(),F=RL_FINDS[id];if(!p||!F)return;p.finds=p.finds||{};if(p.finds[id])return;p.finds[id]=1;
-  const n=Object.keys(RL_KEYS).filter(k=>p.finds[k]).length,m=Object.keys(RL_LETTERS).filter(k=>p.finds[k]).length;
-  rlScene({card:1,t:F.t,s:'',d:'Dot: “'+F.d+'”'+(F.key?` You have ${n<3?n+' of the 3':'all three'} keys to the chest beside the great ship.`:'')+(F.letter>=0?` You found the letter ${rlLost().mix[F.letter]}. ${m<4?`That is ${m} of 4.`:'That is all four! Take them to the letterbox by the lantern tree.'}`:''),got:rlReward(p,F.rw)});rlSave(ui.sId);rl3dPush();rlSceneShow()}
+  const n=Object.keys(RL_KEYS).filter(k=>p.finds[k]).length,m=Object.keys(RL_LETTERS).filter(k=>p.finds[k]).length,e=Object.keys(RL_EMBERS).filter(k=>p.finds[k]).length;
+  rlScene({card:1,t:F.t,s:'',d:'Dot: “'+F.d+'”'+(F.key?` You have ${n<3?n+' of the 3':'all three'} keys to the chest beside the great ship.`:'')+(F.letter>=0?` You found the letter ${rlLost().mix[F.letter]}. ${m<4?`That is ${m} of 4.`:'That is all four! Take them to the letterbox by the lantern tree.'}`:'')+(F.ember?e<3?` That is ${e} of 3 embers for the frozen chest between Frostgate Pass and Hearthfrost.`:' That is all three! Go to the frozen chest between Frostgate Pass and Hearthfrost.':''),got:rlReward(p,F.rw)});rlSave(ui.sId);rl3dPush();rlSceneShow()}
 // the order of Greenhollow's wind chimes: every student has their own. The stone tells it in three steps that fit one order only
 const rlSong=()=>{const r=rlSeed('song '+ui.sId),L=['sun','leaf','moon','star'];for(let i=4;i>1;){const k=r()*i--|0;[L[i],L[k]]=[L[k],L[i]]}return L};
 const rlSongTold=()=>{const[a,b,c,d]=rlSong();return`The ${d} rings last. The ${b} comes right after the ${a}. The ${c} waits for the ${b}.`};
