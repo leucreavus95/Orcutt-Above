@@ -1,6 +1,6 @@
 /* The look and the controls of Sprinkle Day. The boards, the falling sprinkles and the points are in sprinkle-rules.js; puzzle-kit.js has what all small puzzle games share. */
-import {THREE,P,V,clamp,mix,ease,TAU,J,any,CALM,seeded,part,join,ball,cube,rod,slab,flatSlab,canvas,texture,solid,star,starGeo,tone,hiss,notes,step5,FONT,PAPER,paintWood,signs,makeKit} from './puzzle-kit.js?v=202612260828';
-import {newGame,LEVELS,W,H,CUP} from './sprinkle-rules.js?v=202612260828';
+import {THREE,P,V,clamp,mix,ease,TAU,J,any,CALM,seeded,part,join,ball,cube,rod,slab,flatSlab,canvas,texture,solid,star,starGeo,tone,hiss,notes,step5,FONT,PAPER,paintWood,signs,makeKit} from './puzzle-kit.js?v=202612260836';
+import {newGame,LEVELS,W,H,CUP} from './sprinkle-rules.js?v=202612260836';
 const O='stroke="#1b2440" stroke-width="3"',bit=(x,y,r,c)=>`<path d="M${x} ${y}l${Math.cos(r)*7} ${Math.sin(r)*7}" stroke="${c}" stroke-width="5"/>`,cup=(w,c)=>`<path d="M${24-w} 20h${w*2}l-4 22H${28-w}z" fill="#eef6ff" ${O}/><path d="M${27-w} 30h${w*2-6}l-1.500 9H${28.5-w}z" fill="${c}"/>`,POW={
   more:{n:'Big shaker',d:'Many more sprinkles before the shaker is empty',i:`<path d="M12 6h24v20H12z" fill="#9fb0c8" ${O}/>${bit(13,33,1,'#ff5a4d')}${bit(24,34,.6,'#ffc62e')}${bit(33,32,1.8,'#2f8bff')}${bit(20,41,-.4,'#37c97a')}`},
   time:{n:'Extra time',d:'40 more seconds, right now',i:`<circle cx="24" cy="26" r="16" fill="#ffd45a" ${O}/><path d="M24 17v9l6 5" ${O}/><path d="M19 5h10" stroke="#e5453a" stroke-width="5"/>`},
