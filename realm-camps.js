@@ -6,15 +6,15 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {rigSheep,stepSheep} from './realm-sheep.js?v=202612262013';
-import {makeFire} from './realm-fire.js?v=202612262013';
-import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612262013';
-import {GATEWAY,offLeaf} from './realm-village.js?v=202612262013';
-import {fuse,inTurn,waitingTurns,turnUsed,turnDone} from './realm-light.js?v=202612262013';
-import {darkOf,hushModel} from './realm-dark.js?v=202612262013';
-import {coldOf,fireBowl} from './realm-cold.js?v=202612262013';
-import {goalsOf} from './realm-campgoals.js?v=202612262013';
-import {shelvesOf} from './realm-shelves.js?v=202612262013';
+import {rigSheep,stepSheep} from './realm-sheep.js?v=202612262020';
+import {makeFire} from './realm-fire.js?v=202612262020';
+import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612262020';
+import {GATEWAY,offLeaf} from './realm-village.js?v=202612262020';
+import {fuse,inTurn,waitingTurns,turnUsed,turnDone} from './realm-light.js?v=202612262020';
+import {darkOf,hushModel} from './realm-dark.js?v=202612262020';
+import {coldOf,fireBowl} from './realm-cold.js?v=202612262020';
+import {goalsOf} from './realm-campgoals.js?v=202612262020';
+import {shelvesOf} from './realm-shelves.js?v=202612262020';
 // what the gate doors are dyed with, by land
 const DOOR={g:'#ffffff',e:'#b08a80',t:'#cfe0dc',l:'#ffe2ac',d:'#a99cc8',s:'#cfe0f0',a:'#e8b890'};
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -117,11 +117,11 @@ export function makeCamps(A,spots){
         if(P.path){const ox=P.x,oz=P.z;[P.x,P.z]=spot();if(Math.hypot(P.x-ox,P.z-oz)>1e-4)P.yaw+=wrap(Math.atan2(P.x-ox,P.z-oz)-P.yaw)*Math.min(1,dt*4)}
         else P.yaw=P.yaw0+(P.still?0:Math.sin(P.t*.55)*.55);
         const inView=!P.sleep&&d<(P.view||VIEW)&&Math.abs(wrap(Math.atan2(dx,dz)-P.yaw))<HALF&&!(P.hides&&P.hides())&&sees(),near=Math.min(...P.ms.map(q=>Math.hypot(q.x-me.x,q.z-me.z)-q.big*.2));
-        if(!P.cd){if(near<1.15)hit='sneak';else if(inView||speed>RUN&&d<(P.sleep?6.5:5.2))P.alert()}}
+        if(!P.cd&&!A.covered()){if(near<1.15)hit='sneak';else if(inView||speed>RUN&&d<(P.sleep?6.5:5.2))P.alert()}}
       else if(P.st==='alert'){P.w-=dt;if(P.w<=0)P.st='chase'}
       else if(P.st==='back'){const[tx,tz]=spot(),ex=tx-P.x,ez=tz-P.z,e=Math.hypot(ex,ez),v=BACK*dt;
         if(e<=v+.02){P.x=tx;P.z=tz;P.st='idle';P.cd=1.5}else if(!toward(tx,tz,v,dt,.3)){P.lost=(P.lost||0)+dt;if(P.lost>4)P.home()}else P.lost=0}
-      else{const v=3.9*dt;P.ran+=dt;if(d>.4){if(dt>.075){toward(me.x,me.z,v/2,dt/2,1.42);toward(me.x,me.z,v/2,dt/2,1.42)}else toward(me.x,me.z,v,dt,1.42)}if(d<1.5)hit='face';
+      else{const v=3.9*dt;P.ran+=dt;if(d>.4){if(dt>.075){toward(me.x,me.z,v/2,dt/2,1.42);toward(me.x,me.z,v/2,dt/2,1.42)}else toward(me.x,me.z,v,dt,1.42)}if(d<1.5){if(!A.covered())hit='face'}   // it waits beside a student who has a window open
         else if(P.ran>LONG||Math.hypot(P.x-P.hx,P.z-P.hz)>FAR||leash&&!leash(me.x,me.z))P.st='back'}
       const mad=P.st==='alert'||P.st==='chase';P.bang.visible=mad;P.g.position.set(P.x,A.heightAt(P.x,P.z),P.z);if(P.cone){P.cone.rotation.y=P.yaw;P.cone.material.color.set(mad?'#ff5a3a':'#ffe27a');P.cone.visible=P.st==='idle'&&!P.sleep}
       for(const q of P.ms){const tx=P.x+q.ox,tz=P.z+q.oz,ex=tx-q.x,ez=tz-q.z,e=Math.hypot(ex,ez),mv=Math.min(e,(P.st==='chase'?4.9:2.4)*dt);if(e>.02){q.x+=ex/e*mv;q.z+=ez/e*mv}
@@ -486,7 +486,7 @@ export function makeCamps(A,spots){
     if(C.p<=0){C.p=1;const r=B.touch('flamelost');if(r&&r.msg)say(r.msg,4200)}}
 
   const SIGHT=165;   // a camp stands from this far on, where the haze still hides most of it, so it never appears in front of a student
-  function step(dt,now,speed){const S=A.data().story,quiet=A.busy();
+  function step(dt,now,speed){const S=A.data().story,quiet=A.tied();
     beam.visible=!!next&&!next.n.look&&!shown&&Math.hypot(next.x-me.x,next.z-me.z)>5;const task=GO.hud(camps);tell(task);if(next){if(next.n.go&&(next.t+=dt)>.5){next.t=0;aimNext()}beam.material.opacity=.16+Math.sin(now*.003)*.06;box.firstChild.style.display=next.n.look&&!task?'none':'';const[ax,az]=task?task.to||[next.x,next.z]:[next.x,next.z],a=Math.atan2(ax-me.x,az-me.z);box.firstChild.style.transform='rotate('+(-(a-A.camYaw())*180/Math.PI+90).toFixed(0)+'deg)'}
     {const q=quiet?null:kickable();aim.visible=!!q;if(q){aim.position.set(q.x,A.heightAt(q.x,q.z),q.z);aim.rotation.y=q.a}}
     for(let i=booms.length;i--;){const b=booms[i],t=b.t+=dt,k=Math.min(1,t/.6),m=t/1.6,e=1-(1-k)**3;if(m>=1){scene.remove(b.g);for(const q of b.g.children)q.material.dispose();booms.splice(i,1);continue}
@@ -521,7 +521,7 @@ export function makeCamps(A,spots){
       if(c.beams.length&&left.length){const lit=raid&&!A.peace()&&inC&&c.beams.some(b=>b.on<0&&litBy(b,lx,lz));c.hot=lit?c.hot+dt:Math.max(0,c.hot-dt*2);if(c.hot>.42&&!c.horn){c.horn=true;c.packs.forEach(P=>P.blind=false);say('The light has found you! The whole camp is coming.',3200);left.forEach(i=>c.packs[i].alert())}}
       // the one that got away has reached the alarm (realm-campgoals.js). It runs right after a battle, so the camp sets out when the quiet seconds are over
       if(c.call&&!A.peace()){c.call=false;c.horn=true;left.forEach(i=>c.packs[i].alert())}
-      for(const b of c.barrels)if(b.v)roll(c,b,dt);if(A.busy())break;
+      for(const b of c.barrels)if(b.v)roll(c,b,dt);if(A.tied())break;
       const leash=(x,z)=>Math.hypot(c.x-x,c.z-z)<c.r+5;
       for(const i of left){const P=c.packs[i],hit=P.step(dt,now,raid?speed:0,leash);if(!raid){if(P.st==='alert'||P.st==='chase'){P.home();P.bang.visible=false}continue}
         // a pack that gave chase fights wherever it catches the student. One that hasn't noticed can only be surprised from inside, never through the wall

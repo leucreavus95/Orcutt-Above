@@ -1,6 +1,6 @@
 /* The look, the sound and the controls of Bake Sale. What everything costs and bakes is decided in bake-rules.js; this draws it. Everything is made in code. */
-import {THREE,K,V,clamp,mix,ease,near,PI,TAU,J,any,seeded,FEET,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,moved,canvas,texture,matte,solid,shiny,wait,wave,myLook,classmate,arcade} from './grow-kit.js?v=202612262013';
-import {newGame,SHOP,KEYS,GOAL,DAY,HOT} from './bake-rules.js?v=202612262013';
+import {THREE,K,V,clamp,mix,ease,near,PI,TAU,J,any,seeded,FEET,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,moved,canvas,texture,matte,solid,shiny,wait,wave,myLook,classmate,arcade} from './grow-kit.js?v=202612262020';
+import {newGame,SHOP,KEYS,GOAL,DAY,HOT} from './bake-rules.js?v=202612262020';
 
 const fmt=n=>n<1e4?Math.floor(n).toLocaleString('en-US'):n<1e6?(n/1e3).toFixed(n<1e5?1:0)+'K':(n/1e6).toFixed(n<1e7?2:1)+'M';
 const A=await arcade({id:'bake3d',test:'BAKE',name:'Bake Sale',intro:'Tap the giant cookie, and spend your cookies on classmates, ovens, trucks and robots that bake for you. Can you bake ten million before the bell?',go:'Start baking',dark:'84,42,20',sky:'#bfe6f5',fog:[40,90],light:['#ffffff','#d9a877',1.8,'#fff0d2',2.3],shade:12,music:{speed:116,seed:12,calm:.28,chords:[[0,4,7,12],[9,12,16,21],[5,9,12,17],[7,11,14,19]]},

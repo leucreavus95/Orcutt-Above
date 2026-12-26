@@ -36,7 +36,7 @@ function rlTomeWaits(p,id){if(!p.team.includes(id)||!p.heroes[id])return false;c
 const rlMenuIcon=d=>`<svg class="rlm-i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const rlKeyName=k=>k.replace('Key','');
 const rlMenuOn=()=>{const v=rlUI().v;return v==='menu'||!!RL_MENUS[v]};
-// does the open window stop the world?
+// does the open window cover the world? The world goes on behind it, but the student stands still and nothing attacks them (rl3dSync in realm-ui.js)
 const rlMenuPauses=()=>{const v=rlUI().v;return v==='menu'||!!RL_MENUS[v]&&!RL_MENUS[v].side&&!RL_MENUS[v].own};
 
 /* the map is the world from above; this is what the page adds to it: a card for the place the student picked */
@@ -153,6 +153,8 @@ body:has(.rlb) .toast:not(:has(button)){top:64px;bottom:auto;pointer-events:none
 .rl3d-panel{top:60px;max-height:calc(100% - 72px)}
 .rlm{position:fixed;inset:0;z-index:45;display:grid;place-items:center;padding:20px;box-sizing:border-box}
 .rlm-back{position:absolute;inset:0;background:rgba(8,6,16,.62)}
+/* no blur over the world: it goes on behind the window, so it would be worked out again for every picture */
+:where(.rl-game)>.scrim{background:rgba(8,6,16,.74);-webkit-backdrop-filter:none;backdrop-filter:none}
 .rlm-win{position:relative;width:min(1180px,100%);max-height:100%;display:flex;flex-direction:column;background:rgba(18,16,30,.96);border:1px solid rgba(255,255,255,.14);border-radius:14px;box-shadow:0 30px 80px -20px #000;outline:none;overflow:hidden}
 .rlm-win:not(.m-menu){height:100%}.rlm-win.m-menu{width:min(900px,100%)}
 .rlm.side{pointer-events:none;place-items:start end;padding-top:60px}.rlm.side .rlm-win{pointer-events:auto;width:min(360px,100%);height:auto}
