@@ -10,7 +10,7 @@
    Messages go through realm-live.js. Loaded after realm-coop.js.
    ================================================================ */
 const PV={lv:20,hp:.7,pick:20,ask:30,moves:40,back:30,held:60,   // the level everyone has (less health, for shorter matches); seconds for a skill, for a question and for a broken line to come back, each time and in the whole match; after this many moves the team with more health left wins
-  win:{gems:15,gold:1500},lose:{gems:3,gold:300},paid:5};   // rewards, for the first few matches of a day
+  win:{gold:1500},lose:{gold:300},paid:5};   // rewards, for the first few matches of a day
 const RL_ARENAS={live:'Live Arena',saved:'Challenger Arena'};
 const RLPV={find:false,ask:null,no:{},inv:null,line:[],again:false,me:''};   // again: the line broke while looking for a match, me: the line this page last knew
 const rlPvOn=()=>{const b=rlUI().b;return b&&b.pv?b.pv:null};
@@ -127,10 +127,10 @@ function rlPvNote(c){const b=rlUI().b;if(c.gap&&!b.res&&!b.math&&b.phase!=='pick
 function rlPvEnd(c,m){const b=rlUI().b,p=P_(),s=S(ui.sId),a=rlArena(s.id);c.done=true;clearInterval(c.watch);rlCoNoLine(c);const w=m.w===c.me?1:m.w===2?.5:m.w==='void'?null:0,won=w===1;let items=[],d=null;
   const why=m.why==='left'?`${c.foe.n} left the match.`:m.why==='away'?`${c.foe.n} lost the connection.${w==null?' Your rating stays the same.':''}`:m.why==='quiet'&&w!=null?won?`${c.foe.n} stopped answering.`:'Your page stopped answering.':m.why==='idle'?won?`${c.foe.n} missed 3 turns.`:'You missed 3 turns.':m.why==='lost'?'The connection to the class was lost. Your rating stays the same.':w==null?'The match was called off. Your rating stays the same.':'';
   if(w==null)a.live=c.was;else{d=c.d(w);a.live={r:Math.max(0,c.was.r+d),w:c.was.w+(won?1:0),l:c.was.l+(w===0?1:0)};
-    if(!p.pvp||p.pvp.d!==rlDay())p.pvp={d:rlDay(),n:0};if(p.pvp.n<PV.paid&&m.why!=='idle'&&m.why!=='quiet'||won&&p.pvp.n<PV.paid){p.pvp.n++;const r=won?PV.win:PV.lose;p.gems+=r.gems;p.gold+=r.gold;items=[{k:'gems',v:r.gems},{k:'gold',v:r.gold}]}
+    if(!p.pvp||p.pvp.d!==rlDay())p.pvp={d:rlDay(),n:0};if(p.pvp.n<PV.paid&&m.why!=='idle'&&m.why!=='quiet'||won&&p.pvp.n<PV.paid){p.pvp.n++;const r=won?PV.win:PV.lose;items=rlReward(p,{...won&&!p.pvp.w&&{stones:1},...r});if(won)p.pvp.w=1}
     if(won)rlQ(p,'arena',{})}
   if(typeof rlSfxEnd==='function'&&w!=null)rlSfxEnd(won);b.math=null;b.phase='go';b.pick=null;b.actor=null;b.res={won,items,xp:{},ups:{},...d!=null?{arenaD:d,rating:a.live.r}:{},pv:{w,why,none:w!=null&&!items.length}};
-  rlArenaSign(s);save();rlSave(s.id);rlbSync();rlbPanel();const q=document.querySelector('.rlb-top [data-a="rlbQuit"]');if(q)q.textContent='Leave'}
+  rlArenaSign(s);save();flush();rlSave(s.id);rlbSync();rlbPanel();const q=document.querySelector('.rlb-top [data-a="rlbQuit"]');if(q)q.textContent='Leave'}
 const _rlbResultPv=rlbResult;rlbResult=function(b){if(!b.pv)return _rlbResultPv(b);const r=b.res,box=document.createElement('div');box.innerHTML=_rlbResultPv({...b,ctx:{...b.ctx,node:null}});const o=box.querySelector('.rlb-res'),h=o.querySelector('h2');
   if(r.pv.w==null){h.textContent='Match called off';h.className='';h.nextElementSibling?.remove()}else if(r.pv.w===.5){h.textContent='Draw';h.className=''}
   if(r.pv.none){const L=o.querySelector('.rl-ritems');if(L)L.outerHTML=`<p class="muted">Rewards come from your first ${PV.paid} matches of the day.</p>`}
@@ -182,7 +182,7 @@ const _rlMatePaintPv=rlMatePaint;rlMatePaint=function(o,c,late){_rlMatePaintPv(o
 .rl-opp.pv-row{grid-template-columns:auto 1fr auto auto}.pv-row .pic{width:44px;height:48px;border-radius:9px;overflow:hidden;background:radial-gradient(circle at 50% 35%,#4c4370,#241f38)}.pv-row .pic svg{display:block;width:100%;height:100%}.pv-row b{min-width:0;overflow-wrap:anywhere}@media(max-width:600px){.pv-tabs{display:flex}.pv-tabs button{flex:1;padding:8px 6px;font-size:12px}.rl-opp.pv-row{grid-template-columns:auto minmax(0,1fr) auto;gap:0 9px}.pv-row .pic,.pv-row .btn{grid-row:1/3}.pv-row .btn{grid-column:3}.pv-row b{align-self:end}.pv-row .muted{grid-area:2/2;align-self:start;font-size:12px}.pv-row .muted:empty{display:none}.pv-row:has(.muted:empty) b{grid-row:1/3;align-self:center}}
 .pv-box{position:fixed;z-index:60;left:50%;top:22%;transform:translateX(-50%);width:min(360px,calc(100vw - 28px));box-sizing:border-box;padding:18px;border-radius:18px;background:#17141f;color:#f4f1fa;border:1px solid rgba(255,255,255,.18);box-shadow:0 24px 60px rgba(0,0,0,.6);text-align:center}.pv-box .pic{width:84px;height:92px;margin:0 auto 10px;border-radius:14px;overflow:hidden;background:radial-gradient(circle at 50% 35%,#4c4370,#241f38)}.pv-box .pic svg{display:block;width:100%;height:100%}.pv-box p{margin:0 0 14px;font-size:17px;line-height:1.35}.pv-box .row{justify-content:center}.pv-box .btn{min-height:44px;min-width:110px}
 #rl-pvfind{position:fixed;z-index:45;left:50%;top:14px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:8px 10px 8px 16px;border-radius:999px;background:#17141f;color:#f4f1fa;border:1px solid rgba(255,255,255,.18);font-weight:700;white-space:nowrap}
-/* an upright phone: under the quest box in the world, so that energy, gold and gems stay in sight, and at the lower edge of a window */
+/* an upright phone: under the quest box in the world, so that energy, gold and stones stay in sight, and at the lower edge of a window */
 @media(max-width:600px) and (min-height:501px){#rl-pvfind{top:196px;left:12px;transform:none;gap:9px;padding:6px 8px 6px 14px;font-size:14px}body:has(.modal,.rlm-win) #rl-pvfind{top:auto;bottom:12px;left:50%;transform:translateX(-50%)}body:has(#rl-pvfind) .rl-bmodal-s{padding-bottom:68px}body:has(#rl-pvfind) .rlk{max-height:calc(100dvh - 90px)}body:has(#rl-pvfind) .rlm-body{padding-bottom:70px}}
 #rl-mate .m-two{display:grid;grid-template-columns:1fr 1fr;gap:9px}#rl-mate .m-two .btn{padding-left:6px;padding-right:6px;font-size:14px;line-height:1.15}
 .rlb.pv .rlb-nm .num{display:none!important}`;document.head.append(st)})();

@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Splash Maze. What happens in the game is decided in splash-rules.js; this draws it. Shared parts: party-kit.js.
    Metres. The yard lies around 0,0 and the camera looks from +z. */
-import {party,THREE,V,K,clamp,mix,ease,PI,TAU,wrap,J,$,SIZE,noise,COLORS,part,join,rod,box,bar,ball,cube,paint,solid,canvas,texture,tone,hiss} from './party-kit.js?v=202612260847';
-import {newGame,W,H,T,X,Z,POWERS,ROUNDS,YARDS,FUSE,WET} from './splash-rules.js?v=202612260847';
+import {party,THREE,V,K,clamp,mix,ease,PI,TAU,wrap,J,$,SIZE,noise,COLORS,part,join,rod,box,bar,ball,cube,paint,solid,canvas,texture,tone,hiss} from './party-kit.js?v=202612262039';
+import {newGame,W,H,T,X,Z,POWERS,ROUNDS,YARDS,FUSE,WET} from './splash-rules.js?v=202612262039';
 let k,n_=0;const NAMES=['You','Maya','Leo','Priya','Theo','Zoe'],HUE=COLORS.map((c,i)=>new THREE.Color(i?c:'#ff4d5e'));
 
 /* ---------- the school yard ---------- */
@@ -69,7 +69,7 @@ party({id:'splash3d',test:'SPLASH',key:'splash',men:6,newGame,POWERS,ICON,HINT,S
   hud(G){k.set('round',G.round,v=>$('round').textContent='Round '+(v+1)+' of '+ROUNDS);k.set('n',G.alive().length,v=>$('count').textContent=v);k.set('dry',Math.max(0,Math.ceil(G.dry-G.t)),v=>{$('secs').textContent=v?v:'Now!';$('secs').classList.toggle('hot',v<6)});k.set('have',G.me.balls+'/'+G.me.range,()=>{$('nb').textContent=G.me.balls;$('nr').textContent=G.me.range});
     if(G.phase==='play'&&!G.round){if(G.t>.1)k.teach('start',3.5);if(G.t>3.5)k.teach('drop',6);if(G.t>11)k.teach('mark',4)}},
   happened(e,G){const p=e.p,me=p===G.me;switch(e.k){
-    case'round':k.men.forEach(q=>{k.soften(q);q.up=0;q.gone=false});k.cut();k.say(G.R.yard.n,G.R.yard.d,2.5);break;case'go':k.sound('go');k.say('Go!','',.7);break;
+    case'round':k.men.forEach(q=>{k.soften(q);q.up=0;q.gone=false});k.cut();k.say(G.R.yard.n,G.R.need>1?G.R.yard.d:'Now only the last dry one keeps the heart',2.5);break;case'go':k.sound('go');k.say('Go!','',.7);break;
     case'drop':k.sound('plop',me?0:120);break;case'empty':k.sound('no',150);break;case'kick':k.sound('kick');break;
     case'burst':{const b=e.b;k.sound('burst',70);k.shake(b.who?.16:.26);for(const s of e.l){const x=X(s.i%W),z=Z((s.i/W)|0);for(let n=0;n<(s.d?3:9);n++)k.fling('drop',x+J(.5),.4,z+J(.5),['#d8f4ff','#8fdcff','#ffffff'][n%3],1.8,.085,.8,2.6)}for(let n=0;n<7;n++)k.fling('scrap',b.x,.6,b.z,'#'+HUE[b.who].getHexString(),2.4,.1,1,2);break}
     case'box':k.sound('box',60);for(let n=0;n<6;n++)k.fling('scrap',e.x+J(.4),.6,e.z+J(.4),['#d9a566','#b98247','#f0d9a8'][n%3],2.2,.2,1.2,2);break;

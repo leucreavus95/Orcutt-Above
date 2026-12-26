@@ -77,20 +77,20 @@ RL_MAZE.l6={n:'Gleaming Vault',todo:z=>z.open?'Find the Judge’s Lens':!z.sun?'
       z.open=1;return done('White light runs through every wall. The gate opens, and all the bridges stay.')}
     if(act==='crack'){if(z.crack)return{ok:false};z.crack=1;return done('Where the light leaks out there is no stone at all. A secret room!')}
     if(act==='loot'&&(arg==='nook'||arg==='under'||arg==='chest')){const k='loot_'+arg,t=z.tier||0,first=z.tier==null;if(z[k])return{ok:false};z[k]=1;
-      const rw=arg==='chest'?{gold:3500*(t+1),find:['l',3]}:arg==='nook'?{gems:first?60:10,tomes:3}:{core:['l',1],gems:first?50:10};
+      const rw=arg==='chest'?{gold:3500*(t+1),find:['l',3]}:arg==='nook'?{...first&&{stones:1},tomes:3}:{core:['l',1]};
       rlScene({card:1,t:arg==='chest'?'Treasure room':arg==='nook'?'Behind the cutters':'Over the white bridge',d:arg==='nook'?'Etched into a broken mirror: “It asked me who it was. I did not know what to say.”':arg==='under'?'A child’s letter to the judge: “Please, can you ask the empty page what it wants?”':'',got:rlReward(p,rw)});rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}}
     return null}};
 
 /* ---------- the main quest ---------- */
 const RL_SUNSPIRE={ilse:[1720,644],fenn:[1680,616]};   // where they stand in Sunspire
 RL_MAIN.push(
- {id:'remy',node:'l0',n:'The Song at Dawn',d:'The towers of Lumen Spires sing, and people obey. A singer who got away is held at Dawn Stair. Stay out of the light and free him.',rw:{xp:120,gold:8000,gems:50},pick:'l1',scene:'remy'},
- {id:'ilse',talk:'ilse',at:'l2',xy:RL_SUNSPIRE.ilse,n:'Wax in Both Ears',d:'Find Ilse, who tunes the towers, in Sunspire.',rw:{xp:70,gems:40,tomes:1},scene:'ilse'},
+ {id:'remy',node:'l0',n:'The Song at Dawn',d:'The towers of Lumen Spires sing, and people obey. A singer who got away is held at Dawn Stair. Stay out of the light and free him.',rw:{xp:120,gold:8000,stones:1},pick:'l1',scene:'remy'},
+ {id:'ilse',talk:'ilse',at:'l2',xy:RL_SUNSPIRE.ilse,n:'Wax in Both Ears',d:'Find Ilse, who tunes the towers, in Sunspire.',rw:{xp:70,tomes:1},scene:'ilse'},
  {id:'wren',node:'l1',n:'Lenses Ground Wrong',d:'Wren the glass blower is held at Radiant Terrace. Two lamps guard the yard. Turn one of them on the guards.',rw:{xp:150,gold:8500,tomes:3,find:['l',8]},scene:'wren'},
  {id:'corin',node:'l4',n:'Case Four Thousand and Eleven',d:'The court’s clerk is held at the Choir of Glass. He knows who has the key to the Gleaming Vault.',rw:{xp:160,gold:9500,tomes:3},pick:'l2',scene:'corin'},
- {id:'maud',node:'l7',n:'The Lamps of the Watch',d:'Maud kept the lamps at Seraph’s Watch until somebody turned them round. Free her and get the key.',rw:{xp:180,gems:90,tomes:3},flag:'key4',item:'Key to the Gleaming Vault',scene:'maud'},
- {id:'vault',node:'l6',n:'Into the Gleaming Vault',d:'The Judge’s Lens lies in the Gleaming Vault. It shows the other side of things, and what the Arbiter does next.',rw:{xp:210,gems:100,core:['l',1],find:['l',7]},flag:'lens',item:'The Judge’s Lens',scene:'lens'},
- {id:'arbiter',node:'l8',n:'The Fourth Chapter',d:'The Gilded Arbiter punishes a champion who uses the same skill as the one before. Take turns with your skills, and he has nothing to say.',rw:{xp:210,gems:250,gold:17500,core:['l',2]},pick:'l3',flag:'ch4',item:'Lost chapter 4: The Judge Who Listened',scene:'arbiter'});
+ {id:'maud',node:'l7',n:'The Lamps of the Watch',d:'Maud kept the lamps at Seraph’s Watch until somebody turned them round. Free her and get the key.',rw:{xp:180,stones:1,tomes:3},flag:'key4',item:'Key to the Gleaming Vault',scene:'maud'},
+ {id:'vault',node:'l6',n:'Into the Gleaming Vault',d:'The Judge’s Lens lies in the Gleaming Vault. It shows the other side of things, and what the Arbiter does next.',rw:{xp:210,stones:1,core:['l',1],find:['l',7]},flag:'lens',item:'The Judge’s Lens',scene:'lens'},
+ {id:'arbiter',node:'l8',n:'The Fourth Chapter',d:'The Gilded Arbiter punishes a champion who uses the same skill as the one before. Take turns with your skills, and he has nothing to say.',rw:{xp:210,stones:3,rares:1,gold:17500,core:['l',2]},pick:'l3',flag:'ch4',item:'Lost chapter 4: The Judge Who Listened',scene:'arbiter'});
 RL_STORYITEMS.push(['key4','Key to the Gleaming Vault','Opens the labyrinth in the Gleaming Vault.'],['lens','The Judge’s Lens','Shows what the Arbiter does next.'],['ch4','Lost chapter 4 of 7','A torn page from the missing book.']);
 Object.assign(RL_PICKS,{l1:{r:'rare',o:[[9,'cr','pilgrim'],[7,'hp','pilgrim'],[11,'spd','pilgrim']]},l2:{r:'rare',o:[[1,'spd','pilgrim'],[3,'cr','pilgrim'],[8,'def','pilgrim']]},l3:{r:'rare',o:[[10,'hpP','pilgrim'],[6,'atk','pilgrim'],[2,'res','pilgrim']]},
   tune:{r:'rare',o:[[0,'cr','pilgrim'],[5,'hpP','pilgrim'],[0,'atkP','pilgrim']]}});
@@ -100,8 +100,8 @@ Object.assign(RL_PICKS,{l1:{r:'rare',o:[[9,'cr','pilgrim'],[7,'hp','pilgrim'],[1
    The Honest Mirror: a fight against the reflection of the student's own team. One champion gets better at a skill. */
 const RL_TUNE=[['l1','the tower at Radiant Terrace',[7,-6.5]],['l3','the tower in the Prism Garden',[7.5,6]],['l5','the tower by the Light Shrine',[-11,9.5]]],RL_MIRROR=['l3',[-7,-2]];
 Object.assign(RL_SIDE,{
- tune:{n:'Out of Tune',d:['Three towers still sing the wrong note. Ask Ilse in Sunspire.','Tune the three towers. Each one wants two right answers.','All three towers sing again. Tell Ilse in Sunspire.'],at:'l2',rw:{xp:120,gold:8000,gems:40},pick:'tune',open:(p,st)=>!!p.clr.l4&&!!st.flags.met_ilse},
- mirror:{n:'The Honest Mirror',d:['Fenn, the mirror maker in Sunspire, has a mirror he cannot sell. Ask him why.','Go to the mirror in the Prism Garden and beat your own team’s reflection.','Tell Fenn in Sunspire that you beat the mirror.'],at:'l3',rw:{xp:120,gems:80},open:(p,st)=>!!st.flags.met_ilse}});
+ tune:{n:'Out of Tune',d:['Three towers still sing the wrong note. Ask Ilse in Sunspire.','Tune the three towers. Each one wants two right answers.','All three towers sing again. Tell Ilse in Sunspire.'],at:'l2',rw:{xp:120,gold:8000},pick:'tune',open:(p,st)=>!!p.clr.l4&&!!st.flags.met_ilse},
+ mirror:{n:'The Honest Mirror',d:['Fenn, the mirror maker in Sunspire, has a mirror he cannot sell. Ask him why.','Go to the mirror in the Prism Garden and beat your own team’s reflection.','Tell Fenn in Sunspire that you beat the mirror.'],at:'l3',rw:{xp:120,stones:1},open:(p,st)=>!!st.flags.met_ilse}});
 // which towers are left, in the journal and in the corner
 const _rlTideCluesL=rlTideClues;
 rlTideClues=function(p){_rlTideCluesL(p);const T=rlSt(p).side.tune;if(T&&T.s)RL_SIDE.tune.d[1]=`Each tower wants two right answers. Still out of tune: ${RL_TUNE.map((q,i)=>T.t[i]?'':q[1]+((T.h||{})[i]?' (1 of 2)':'')).filter(Boolean).join(', ')}.`};

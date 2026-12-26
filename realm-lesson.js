@@ -28,8 +28,8 @@ Object.assign(RL_TALK,{
  edgehow:[['miller','Open your champions and pick one. Tap a piece of gear they wear, then press Upgrade. Come out again when it is done.']],
  edgeone:[['miller','Well done! The first upgrade of a piece never fails. After that, you need some luck.'],['miller','Now make two more. Up to plus three, a failed try only costs you the gold. And after enough failed tries, the next one is certain.']],
  edgedone:[['miller','That is how it is done! Every third upgrade of a piece makes a bonus better, or adds a new one.'],['miller','One warning. From plus four on, a failed try can take a level away. Protection stones stop that, but you need crystals to make them, and those are far from here.']]});
-RL_SIDE.craft={n:'The Keeper’s Workshop',d:['Bram wants to show you how to craft your own gear. Talk to him in Orcutt Village.'],at:'g0',rw:{xp:80,gold:600,gems:30,tomes:1},open:p=>rlHasTools(p)};
-RL_SIDE.edge={n:'A Better Edge',d:['Bram wants to show you how to make your gear stronger. Talk to him in Orcutt Village.'],at:'g0',rw:{xp:80,gold:300,gems:20},open:(p,st)=>!!(st.side.craft||{}).done};
+RL_SIDE.craft={n:'The Keeper’s Workshop',d:['Bram wants to show you how to craft your own gear. Talk to him in Orcutt Village.'],at:'g0',rw:{xp:80,gold:600,tomes:1},open:p=>rlHasTools(p)};
+RL_SIDE.edge={n:'A Better Edge',d:['Bram wants to show you how to make your gear stronger. Talk to him in Orcutt Village.'],at:'g0',rw:{xp:80,gold:300},open:(p,st)=>!!(st.side.craft||{}).done};
 
 /* ---------- the steps ---------- */
 const RL_BRAM=[RL_N.g0.x-20,RL_N.g0.y+14],RL_GIFT={wood:30,ore:30,plant:33},RL_GIFTPART=3,RL_GIFTGOLD=400;   // enough for any one Thornwood piece
@@ -88,17 +88,17 @@ for(const k of['rlWho','rlBest','rlEquipG','rlOldGo','rlEat','rlModalX','rlModal
    The team is full since the first ten, so the student chooses who makes room, or keeps the team; both count.
    The one who comes is always new (Albert, Dec 24, 2026), because a copy fills no place and the lesson would end there. All other summons keep their chances.
    Saved in p.st.side.call: s 1, id who came, nu 1 when that one is new, room 1 once that is decided, tome 1 once a tome is used, done. */
-RL_TALK.callmore=[['dot','You have gems, too! Gems call even more champions out of the lost pages.'],['odette','Nobody knows who will answer. Try it.']];   // the team is full since the first ten
-RL_TALK.call=[['odette','Your team has room for one more, and you have gems. Gems call champions out of the lost pages.'],['odette','Nobody knows who will answer. Try it.']];
+RL_TALK.callmore=[['dot','Call even more champions out of the lost pages!'],['odette','Nobody knows who will answer. Try it.']];   // the team is full since the first ten
+RL_TALK.call=[['odette','Your team has room for one more. Call champions out of the lost pages.'],['odette','Nobody knows who will answer. Try it.']];
 const rlCallQ=p=>{const q=rlSt(p).side.call;return q&&!q.done?q:null};
-// false: there is nothing to teach, because the gems are gone
-function rlCallGo(p){if(p.gems<rlCfg().summonCost)return false;rlSt(p).side.call={s:1};rlScene(p.team.length<4?'call':'callmore');return true}
+// false: there is nothing to teach, because the white stones are gone
+function rlCallGo(p){if(!(p.stones>0))return false;rlSt(p).side.call={s:1};rlScene(p.team.length<4?'call':'callmore');return true}
 function rlCallOver(){rlScene('open',{end:()=>{rlUI().v='quests';render()}})}
 // what is left: call, team, tome, or nothing
 // who gets the tome: the new one, or the best of a full team that was kept as it is
 const rlCallWho=(p,q)=>p.team.includes(q.id)||p.team.length<4||!q.room?q.id:p.team.slice().sort((a,b)=>RL_H[b].r-RL_H[a].r)[0];
 const rlCallStep=(p,q)=>!q.id?'call':!q.nu?'':!p.team.includes(q.id)&&(p.team.length<4||!q.room)?'team':!q.tome&&p.tomes>0&&p.heroes[rlCallWho(p,q)].lv<rlMaxLv(rlCallWho(p,q))?'tome':'';
-const _rlSummonL=rlSummon;rlSummon=function(p,n,rates){const q=rlCallQ(p),first=!!q&&!q.id,out=_rlSummonL(p,n,rates,first);if(first){q.id=out[0].id;q.nu=out[0].note==='new'?1:0}return out};
+const _rlSummonL=rlSummon;rlSummon=function(p,n,rates,fresh,same){const q=rlCallQ(p),first=!!q&&!q.id,out=_rlSummonL(p,n,rates,fresh||first,same);if(first){q.id=out[0].id;q.nu=out[0].note==='new'?1:0}return out};
 const _rlUseTomeL=rlUseTome;rlUseTome=function(p,id){const r=_rlUseTomeL(p,id),q=rlCallQ(p);if(q&&q.id)q.tome=1;return r};
 function rlCallCheck(p){const q=p&&rlCallQ(p);if(!q||rlCallStep(p,q))return;q.done=1;rlCallOver();rlSave(ui.sId);rlTeachShow()}
 const _rlMenuCloseC=rlMenuClose;rlMenuClose=function(){_rlMenuCloseC();rlCallCheck(P_())};

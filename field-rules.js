@@ -12,10 +12,10 @@ export const POWERS={
 export const LEVELS=[
   {need:5,s:['hurdle','doors','ball','belts','hurdle','walls']},
   {need:4,s:['beams','spin','doors','ball','hops','hurdle']},
-  {need:4,s:['walls','tramp','hurdle','spin','belts','ball','doors']},
+  {need:3,s:['walls','tramp','hurdle','spin','belts','ball','doors']},
   {need:3,s:['doors','hops','ball','beams','spin','walls','hurdle']},
-  {need:3,s:['spin','belts','hops','walls','tramp','ball','hurdle','beams']},
-  {need:2,s:['ball','beams','doors','walls','spin','hops','tramp','ball']}];
+  {need:2,s:['spin','belts','hops','walls','tramp','ball','hurdle','beams']},
+  {need:1,s:['ball','beams','doors','walls','spin','hops','tramp','ball']}];
 export const LEN={hurdle:12,spin:10.5,ball:12.5,doors:11,beams:11,hops:13.4,belts:10,walls:12.5,tramp:8};
 const START=6,REST=3.2;
 export function newGame(R=Math.random,o={}){
@@ -48,7 +48,7 @@ export function newGame(R=Math.random,o={}){
   function bubbles(m){if(m===G.me&&has('bubble'))m.bub=true}
   function move(m,I,dt){const mine=m===G.me;for(const k of['down','stun','safe','boost'])if(m[k]>0)m[k]=Math.max(0,m[k]-dt);
     if(m.fall){m.fall+=dt;m.vy-=GRAV*dt*.8;m.y+=m.vy*dt;m.x+=m.vx*dt*.6;m.z+=m.vz*dt*.6;if(m.y<PIT&&!m.in){m.in=true;ev('pit',{m})}if(m.y<PIT-.9){m.y=PIT-.9;m.vy=0}if(m.fall>1.25){const f=G.flagAt(m.flag);m.fall=0;m.in=false;m.x=clamp(m.x*.6+rr(-.6,.6),-3.2,3.2);m.z=f.z;m.y=2.4;m.vx=m.vz=m.vy=m.kx=m.kz=0;m.down=m.stun=0;m.safe=.9;m.ground=false;m.air=.2;m.face=Math.PI;m.back=true;bubbles(m);ev('back',{m})}return}
-    const free=!m.down&&!m.stun,s=G.sec(m.z);let sp=(mine?5.35:4.6+m.lv*.95)*(m.boost>0?1.4:1);if(!mine&&!m.done&&m.z>G.me.z+5)sp*=1.07;let ix=free?I.mx:0,iz=free?I.mz:0;const l=Math.hypot(ix,iz);if(l>1){ix/=l;iz/=l}
+    const free=!m.down&&!m.stun,s=G.sec(m.z);let sp=(mine?5.35:4.6+m.lv*1.05)*(m.boost>0?1.4:1);if(!mine&&!m.done&&m.z>G.me.z+5)sp*=1.07;let ix=free?I.mx:0,iz=free?I.mz:0;const l=Math.hypot(ix,iz);if(l>1){ix/=l;iz/=l}
     const k=1-Math.exp(-dt*(m.ground?m.down?4:9:4.6));m.vx+=(ix*sp-m.vx)*k;m.vz+=(iz*sp-m.vz)*k;const f=Math.exp(-dt*(m.ground?3.6:1.2));m.kx*=f;m.kz*=f;if(Math.hypot(m.kx,m.kz)<.25)m.kx=m.kz=0;
     // belts carry everybody who stands on them
     m.belt=0;if(s&&s.k==='belts'&&m.ground)for(const b of s.lanes)if(m.z<b.z&&m.z>b.z-b.len)m.belt=-b.v[clamp(Math.floor((m.x+WIDE)/(WIDE*2/3)),0,2)]*2.7;

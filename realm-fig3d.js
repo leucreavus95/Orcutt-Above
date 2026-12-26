@@ -7,17 +7,17 @@
    All figures share one hidden WebGL canvas (a sheet with one cell per figure).
    In a land with a 3D arena (realm-arena3d.js) they stand in the place itself instead: one picture of everything, drawn by fig.draw. */
 import * as THREE from './three.module.min.js';
-import * as A3 from './realm-arena3d.js?v=202612260847';
+import * as A3 from './realm-arena3d.js?v=202612262039';
 import * as LFX from './renbattle/live-fx.js';
 import {clear} from './renbattle/shelf.js';
-import {thinShadows,letGo} from './realm-light.js?v=202612260847';
+import {thinShadows,letGo} from './realm-light.js?v=202612262039';
 
-const CHAMP={fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick',beav:'burl',crab:'brakk',lynx:'voltan',glass:'lysa',phx:'solenne',crane:'origa',tort:'garrow',bug:'tink',bas:'vexis',shroom:'pip',herb:'sage',stag:'thorne',lance:'milo',med:'brenna',pan:'kestran',sal:'ignis',raven:'corvin',star:'aster',frowl:'kael'};
+const CHAMP={fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick',beav:'burl',crab:'brakk',lynx:'voltan',glass:'lysa',phx:'solenne',crane:'origa',tort:'garrow',bug:'tink',bas:'vexis',shroom:'pip',herb:'sage',stag:'thorne',lance:'milo',med:'brenna',pan:'kestran',sal:'ignis',raven:'corvin',star:'aster',frowl:'kael',jack:'kasim',flag:'rowan',deer:'aurelle',marsh:'marla',otter:'maren',badger:'bruna',cham:'mirelle'};
 // champions made in Tripo have their own file: it faces them the right way, turns their heads and knows their moves
-// (the first seven were rebuilt together and share one, Origa, Garrow, Tink, Vexis, Pip, Sage, Thorne, Milo, Brenna, Brontos, Kestran, Ignis, Corvin, Aster and Kael too)
+// (the first seven were rebuilt together and share one, Origa, Garrow, Tink, Vexis, Pip, Sage, Thorne, Milo, Brenna, Brontos, Kestran, Ignis, Corvin, Aster, Kael, Kasim, Rowan, Aurelle, Marla, Maren, Bruna and Mirelle too)
 const code=f=>rlAgain(f);   // asked for again when the connection was lost (realm-line.js)
 const rebuilt=name=>()=>code(()=>import('./renbattle/rebuilt3d.js')).then(m=>{LFX.fetchFx(name).catch(()=>{});return m.champion(name)});
-const TRIPO={...Object.fromEntries(['kai','fern','crag','nyx','arlo','digby','chime','origa','garrow','tink','vexis','pip','sage','thorne','milo','brenna','brontos','kestran','ignis','corvin','aster','kael'].map(n=>[n,rebuilt(n)])),
+const TRIPO={...Object.fromEntries(['kai','fern','crag','nyx','arlo','digby','chime','origa','garrow','tink','vexis','pip','sage','thorne','milo','brenna','brontos','kestran','ignis','corvin','aster','kael','kasim','rowan','aurelle','marla','maren','bruna','mirelle'].map(n=>[n,rebuilt(n)])),
   renfire:()=>code(()=>import('./renbattle/renfire3d.js')).then(m=>[m.makeRenfire,m.RENFIRE]),
   wick:()=>code(()=>import('./renbattle/wick3d.js')).then(m=>[m.makeWick,m.WICK]),
   burl:()=>code(()=>import('./renbattle/burl3d.js')).then(m=>[m.makeBurl,m.BURL]),
@@ -167,7 +167,7 @@ function react(F,name){const knee=F.move==='kneel',low=F.api.rest&&F.api.rest()=
 // thrown to the floor and up again, both made from his defeat: [on his feet, lying], in seconds of that clip.
 // A third number: he gets up straight from the one pose to the other (Pip: his cap flies high in between and would do so again).
 // He lands on his own spot, his hips right under the place he was dropped from, and he gets up along the same way (learnRise)
-const FALL={renfire:[.28,1],kai:[.6,1.1],digby:[.6,1.1],chime:[.6,1.1],brontos:[.4,1],crag:[.6,1.1],wick:[.46,1],burl:[.5,1],brakk:[.5,1],nyx:[.6,1.1],fern:[.6,1.1],arlo:[.6,1.1],voltan:[.5,1],lysa:[.52,1.02],solenne:[.62,1.14],origa:[.6,1.1],garrow:[.2,.92],tink:[1.22,1.9],vexis:[.85,1.5],pip:[.03,1.06,1],sage:[.56,1.16],thorne:[.66,1.44],milo:[.4,1],brenna:[.4,1.25],kestran:[.5,1.3],ignis:[.5,1.3],corvin:[.5,1.3],aster:[.5,1.3],kael:[.5,1.4]};
+const FALL={renfire:[.28,1],kai:[.6,1.1],digby:[.6,1.1],chime:[.6,1.1],brontos:[.4,1],crag:[.6,1.1],wick:[.46,1],burl:[.5,1],brakk:[.5,1],nyx:[.6,1.1],fern:[.6,1.1],arlo:[.6,1.1],voltan:[.5,1],lysa:[.52,1.02],solenne:[.62,1.14],origa:[.6,1.1],garrow:[.2,.92],tink:[1.22,1.9],vexis:[.85,1.5],pip:[.03,1.06,1],sage:[.56,1.16],thorne:[.66,1.44],milo:[.4,1],brenna:[.4,1.25],kestran:[.5,1.3],ignis:[.5,1.3],corvin:[.5,1.3],aster:[.5,1.3],kael:[.5,1.4],kasim:[.5,1.4],rowan:[.5,1.4],aurelle:[.5,1.4],marla:[.5,1.4],maren:[.5,1.4],bruna:[.5,1.4],mirelle:[.5,1.4]};
 const LAND=.24,RISE=1.25;                    // seconds until he lies still, and to get up
 const kneels=F=>!!(F.tripo&&F.tripo.down&&F.tripo.down.knees);
 const lies=F=>F.tripo&&F.tripo.thrown?'thrown':'down';   // most champions sink to their knees when they are beaten; thrown on their backs is a clip of its own
@@ -199,7 +199,7 @@ function fallStep(F,dt){const f=F.fall,up=(f.t+dt-LAND-f.lie)/RISE;f.t+=dt;if(up
 
 /* ---------- drawing ---------- */
 // download a team's models ahead of time, so they are at hand when a battle starts (files only: nothing is built or drawn)
-const asked=new Set(),NEW={renfire:'?4',kai:'?8',fern:'?8',crag:'?8',nyx:'?10',arlo:'?8',digby:'?8',chime:'?8',origa:'?8',garrow:'?8',tink:'?8',vexis:'?8',pip:'?8',sage:'?8',thorne:'?8',milo:'?8',brenna:'?8',kestran:'?8',ignis:'?8',corvin:'?8',aster:'?6',kael:'?6',wick:'?8',brontos:'?8',brakk:'?3',burl:'?3',voltan:'?2',lysa:'?2',solenne:'?2'}; // NEW: VER in renbattle/rebuilt3d.js, for wick VER in wick3d.js, for renfire, brakk and burl VER in their own files
+const asked=new Set(),NEW={renfire:'?4',kai:'?8',fern:'?8',crag:'?8',nyx:'?10',arlo:'?8',digby:'?8',chime:'?8',origa:'?8',garrow:'?8',tink:'?8',vexis:'?8',pip:'?8',sage:'?8',thorne:'?8',milo:'?8',brenna:'?8',kestran:'?8',ignis:'?8',corvin:'?8',aster:'?6',kael:'?6',kasim:'?6',rowan:'?6',aurelle:'?6',marla:'?6',maren:'?6',bruna:'?6',mirelle:'?6',wick:'?8',brontos:'?8',brakk:'?3',burl:'?3',voltan:'?2',lysa:'?2',solenne:'?2'}; // NEW: VER in renbattle/rebuilt3d.js, for wick VER in wick3d.js, for renfire, brakk and burl VER in their own files
 function fetchTeam(list){for(const[id,stage]of list){const ch=CHAMP[id],k=ch+'-'+stage;if(!ch||asked.has(k))continue;asked.add(k);
   fetch(new URL('models/'+k+'.glb'+(NEW[ch]||''),import.meta.url),{priority:'low'}).then(r=>r.arrayBuffer()).catch(()=>{});
   TRIPO[ch]().catch(()=>{})}}

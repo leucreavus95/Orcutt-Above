@@ -19,7 +19,7 @@ Object.assign(RL_CAST,{
   emil:{n:'Emil',r:'Climber',g:'m'},
   rasmus:{n:'Rasmus',r:'Leader of the patrol',g:'m'}});
 Object.assign(RL_TALK,{
- halla:[['halla','“Th—” Oh! Out here it works. In the camp every word I shouted fell on the ground and broke.'],['halla','It is the cold on the Heights. You open your mouth, the word freezes, and it drops into the snow before anyone can hear it.'],['dot','So nobody has said anything all winter?'],['halla','They have said plenty. Nobody has heard it. Go to Hearthfrost. Sanna keeps one great fire there, and next to it you can still have a talk.']],
+ halla:[['halla','Oh! Out here it works. In the camp every word I shouted fell on the ground and broke.'],['halla','It is the cold on the Heights. You open your mouth, the word freezes, and it drops into the snow before anyone can hear it.'],['dot','So nobody has said anything all winter?'],['halla','They have said plenty. Nobody has heard it. Go to Hearthfrost. One great fire there, and next to it you can still have a talk.']],
  sanna:[['sanna','Closer to the fire, please. Closer. … There, now I can hear you.'],['sanna','At night something flies over the roofs and picks our words out of the snow. All of them. It carries them up the mountain.'],['dot','What does it want with them?'],['sanna','Kaspar thinks he knows. He cuts ice for the whole village, and he has seen what is in it. They have him at Icicle Hollow.'],['sanna','Listen now. In those camps the cold gets into your bones. Light the fire bowls and get warm. The monsters like a fire, too. They will walk right up to it and turn their backs on you.']],
  kaspar:[['kaspar','I cut a block last month, as clear as glass. In the middle of it was the word “sorry”. Somebody said that, and it never arrived.'],['kaspar','He keeps them in the Glacier Vault. Frostfang. He sleeps on top of our words the way other dragons sleep on gold.'],['dot','Can we just ask him to give them back?'],['kaspar','Ask him in what? It would freeze. Find Bruni, she knows the way up. She went looking for her patrol on the Snowdrift Trail, and then the storm came.']],
  bruni:[['bruni','I can’t feel my nose. Is it still there? Good.'],['bruni','You want to go to the Vault? The door is locked, and Ylva has the key. She lives up there and puts her ear on the ice. She says she can hear people talking in it.'],['jory','She can. I heard one, too.'],['dot','Jory! What did it say?'],['jory','My name. Somebody said it a long time ago, and stopped in the middle of the sentence. … Never mind. Howling Ridge is that way. Watch out for the wind, it blows out the fires.']],
@@ -85,20 +85,20 @@ RL_MAZE.s6={n:'Glacier Vault',todo:z=>z.open?'Find the First Ember':z.page<2?`Sl
     if(act==='lock'){if(z.open)return{ok:false};if(z.lit!==RL_FIREGATE)return{ok:false,msg:'Two stones glow in the gate, a green one and a white one. '+(z.lit&3&&(z.lit&12)===12?'Both fires burn, but another one is making it too wet.':'It stays frozen.')};z.open=1;return done('The gate opens, and every wall of ice in the Vault comes down as rain.')}
     if(act==='crack'){if(z.crack)return{ok:false};z.crack=1;return done('Behind the thin ice there is a hollow. A secret room!')}
     if(act==='loot'&&(arg==='nook'||arg==='under'||arg==='chest')){const k='loot_'+arg,t=z.tier||0,first=z.tier==null;if(z[k])return{ok:false};z[k]=1;
-      const rw=arg==='chest'?{gold:3500*(t+1),find:['s',3]}:arg==='nook'?{gems:first?60:10,tomes:3}:{core:['s',1],gems:first?50:10};
+      const rw=arg==='chest'?{gold:3500*(t+1),find:['s',3]}:arg==='nook'?{...first&&{stones:1},tomes:3}:{core:['s',1]};
       rlScene({card:1,t:arg==='chest'?'Treasure room':arg==='nook'?'The listening room':'The first winter',d:arg==='nook'?'You put your ear on the ice. A hundred voices, all very small. One of them says: “Are you still there?”':arg==='under'?'A single word, frozen deep in the wall. It is the oldest one here. It says: “Hello.”':'',got:rlReward(p,rw)});rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}}
     return null}};
 
 /* ---------- the main quest ---------- */
 const RL_HEARTH={sanna:[1013,-38],halla:[948,-40],bruni:[968,-104]};   // where they stand in Hearthfrost
 RL_MAIN.push(
- {id:'halla',node:'s0',n:'Words That Fall',d:'In Frostfall every word freezes before anyone can hear it. The warden is held at Frostgate Pass. Keep warm in there: light the fire bowls.',rw:{xp:130,gold:9500,gems:50},pick:'s1',scene:'halla'},
- {id:'sanna',talk:'sanna',at:'s2',xy:RL_HEARTH.sanna,n:'A Fire to Talk By',d:'Find Sanna in Hearthfrost. She keeps the one fire that people can still talk beside.',rw:{xp:80,gems:40,tomes:3},scene:'sanna'},
+ {id:'halla',node:'s0',n:'Words That Fall',d:'In Frostfall every word freezes before anyone can hear it. The warden is held at Frostgate Pass. Keep warm in there: light the fire bowls.',rw:{xp:130,gold:9500,stones:1},pick:'s1',scene:'halla'},
+ {id:'sanna',talk:'sanna',at:'s2',xy:RL_HEARTH.sanna,n:'A Fire to Talk By',d:'Find Sanna in Hearthfrost. She keeps the one fire that people can still talk beside.',rw:{xp:80,tomes:3},scene:'sanna'},
  {id:'kaspar',node:'s1',n:'Sorry, in Ice',d:'Kaspar cuts ice, and he has seen what is frozen in it. He is held at Icicle Hollow.',rw:{xp:160,gold:11000,tomes:4,find:['s',8]},scene:'kaspar'},
  {id:'bruni',node:'s4',n:'The Guide in the Storm',d:'Bruni knows the way up to the Glacier Vault. She is held on the Snowdrift Trail, where the snow hides everything.',rw:{xp:170,gold:11500,tomes:4},pick:'s2',scene:'bruni'},
- {id:'ylva',node:'s7',n:'An Ear on the Ice',d:'Ylva has the key to the Vault. She is held at Howling Ridge, where the wind blows the fires out.',rw:{xp:190,gems:90,tomes:4},flag:'key6',item:'Key to the Glacier Vault',scene:'ylva'},
- {id:'glacier',node:'s6',n:'Fire Under the Ice',d:'The First Ember burns at the bottom of the Glacier Vault. It thaws whoever Frostfang freezes.',rw:{xp:220,gems:100,core:['s',1],find:['s',7]},flag:'ember',item:'The First Ember',scene:'glacier'},
- {id:'fang',node:'s8',n:'The Sixth Chapter',d:'Frostfang freezes the team a little more with every breath. Right answers thaw them, and fire makes him cough.',rw:{xp:220,gems:250,gold:20500,core:['s',2]},pick:'s3',flag:'ch6',item:'Lost chapter 6: The Winter That Listened',scene:'fang'});
+ {id:'ylva',node:'s7',n:'An Ear on the Ice',d:'Ylva has the key to the Vault. She is held at Howling Ridge, where the wind blows the fires out.',rw:{xp:190,stones:1,tomes:4},flag:'key6',item:'Key to the Glacier Vault',scene:'ylva'},
+ {id:'glacier',node:'s6',n:'Fire Under the Ice',d:'The First Ember burns at the bottom of the Glacier Vault. It thaws whoever Frostfang freezes.',rw:{xp:220,stones:1,core:['s',1],find:['s',7]},flag:'ember',item:'The First Ember',scene:'glacier'},
+ {id:'fang',node:'s8',n:'The Sixth Chapter',d:'Frostfang freezes the team a little more with every breath. Right answers thaw them, and fire makes him cough.',rw:{xp:220,stones:3,rares:1,gold:20500,core:['s',2]},pick:'s3',flag:'ch6',item:'Lost chapter 6: The Winter That Listened',scene:'fang'});
 RL_STORYITEMS.push(['key6','Key to the Glacier Vault','Opens the labyrinth in the Glacier Vault.'],['ember','The First Ember','Thaws whoever Frostfang freezes.'],['ch6','Lost chapter 6 of 7','A torn page from the missing book.']);
 Object.assign(RL_PICKS,{s1:{r:'rare',o:[[11,'spd','trapper'],[9,'cr','trapper'],[7,'hp','trapper']]},s2:{r:'rare',o:[[3,'cr','trapper'],[8,'def','trapper'],[1,'spd','trapper']]},s3:{r:'rare',o:[[6,'atk','trapper'],[10,'hpP','trapper'],[0,'res','trapper']]},
   patrol:{r:'rare',o:[[2,'cr','trapper'],[4,'hpP','trapper'],[2,'atkP','trapper']]}});
@@ -119,8 +119,8 @@ const RL_PATROLSAY=[null,
   [['tove','Oda’s fire! I can see it from here now. I am staying right beside this one until I have knees again.'],['tove','Emil was with me until the big rock. You can’t miss his tracks. He has the smallest feet of all of us, and he never takes a long step.']],
   [['emil','I had the map. The wind wanted it more than I did.'],['emil','Rasmus gave me his left boot to put my hands in. So look for one boot, and one sock.']]];
 Object.assign(RL_SIDE,{
- words:{n:'Frozen Words',d:['Sanna in Hearthfrost walks past three frozen sentences every day. Ask her about them.','Thaw the three sentences and put the pieces in order: one in Hearthfrost, one near the Aurora Shrine, one at the Frozen Cache.','Go back to Sanna in Hearthfrost.'],at:'s2',rw:{xp:150,gems:60,core:['s',1]},open:(p,st)=>!!p.clr.s1&&!!st.flags.met_sanna},
- patrol:{n:'The Lost Patrol',d:['Bruni lost four climbers on the ridge. Ask her in Hearthfrost.','Follow the tracks from the red flag, north of the village, where the road goes up to the Glacier Vault, and find the four climbers in the storm.'],at:'s2',rw:{xp:150,gems:120,tomes:3},pick:'patrol',open:(p,st)=>!!p.clr.s4&&!!st.flags.met_sanna}});
+ words:{n:'Frozen Words',d:['Sanna in Hearthfrost walks past three frozen sentences every day. Ask her about them.','Thaw the three sentences and put the pieces in order: one in Hearthfrost, one near the Aurora Shrine, one at the Frozen Cache.','Go back to Sanna in Hearthfrost.'],at:'s2',rw:{xp:150,stones:1,core:['s',1]},open:(p,st)=>!!p.clr.s1&&!!st.flags.met_sanna},
+ patrol:{n:'The Lost Patrol',d:['Bruni lost four climbers on the ridge. Ask her in Hearthfrost.','Follow the tracks from the red flag, north of the village, where the road goes up to the Glacier Vault, and find the four climbers in the storm.'],at:'s2',rw:{xp:150,stones:1,tomes:3},pick:'patrol',open:(p,st)=>!!p.clr.s4&&!!st.flags.met_sanna}});
 // how many are found, and whose tracks come next: in the journal, and in the corner
 const _rlTideCluesS=rlTideClues,RL_PATROLD=RL_SIDE.patrol.d[1];
 rlTideClues=function(p){_rlTideCluesS(p);const n=(rlSt(p).side.patrol||{}).n;RL_SIDE.patrol.d[1]=n&&n<4?`Climbers found: ${n} of 4. Start at the last fire and look for ${RL_WALKS[RL_PATROL[n][1]]}.`:RL_PATROLD};
@@ -135,7 +135,7 @@ RL_SPOTS.push((p,st,add)=>{if(!rlRegOpen(p,'s'))return;const M=rlMainNow(st),N=k
     RL_PATROL.forEach(([k],i)=>{if(i<n)add('camp-'+k,RL_CLIMB[i].at,'hearth',{real:1});if(i<=n)add(k,RL_CLIMB[i].at.map((v,j)=>v+(j?8:0)),'npc',{...N(k),mark:i<n?'':i===3?'?':'talk',real:1})});
     if(n<4){const a=n?RL_CLIMB[n-1].at:RL_FLAG,q=RL_CLIMB[n],side=q.side||(n%2?1:-1),tr=(id,L,w)=>L.slice(1,-1).forEach((xy,i)=>add(id+n+'_'+i,xy,'track',{to:L[i+2],w,real:1}));
       tr('tr',rlTrail(a,q.at,.12*side),RL_PATROL[n][1]);tr('lie',rlTrail(a,q.lie,-.12*side),['plain','small','drag','stick'][n])}}});
-RL_SAYS.sanna=(p,st)=>{return !p.clr.s0?'Did you see Halla on your way in? No? Then something is wrong at the pass.':p.clr.s8?'It is so loud here now! Isn’t it lovely?':rlSideOpen(p,'words')?'When the pieces fall out, look for the one that could start a sentence. The rest will follow.':rlNext(p).d};
+RL_SAYS.sanna=(p,st)=>{return !p.clr.s0?'Did you see Halla on your way in? No? Then something is wrong at the pass.':p.clr.s8?'It is so loud here now! Isn’t it lovely?':rlSideOpen(p,'words')?'When the pieces fall out, look for the one that could start a sentence. The rest will follow.':'I keep the fire, Keeper, and you keep the story going. Look in your journal if you lose the page.'};
 RL_TOUCH.sanna=(p,st)=>{const M=rlMainNow(st),W=st.side.words||(st.side.words={});
   if(M&&M.talk==='sanna'){st.flags.met_sanna=1;rlStoryTick(p)}
   else if(rlSideOpen(p,'words')&&!W.s){W.s=1;W.t=[0,0,0];rlScene('words')}
@@ -153,7 +153,7 @@ function rlThaw(p,i,got){const st=rlSt(p),W=st.side.words,Q=RL_FROZEN[i],n=Q.t.l
   rlSave(ui.sId);rl3dPush()}
 RL_FROZEN.forEach((q,i)=>RL_TOUCH['ice'+i]=(p,st)=>{const W=st.side.words;if(!W||!W.s||W.t[i])return{ok:false};
   const left=Math.ceil((((W.w||{})[i]||0)-Date.now())/1000);if(left>0)return{ok:false,msg:'The coals are still too cold. Try again in '+left+' seconds.'};rlThaw(p,i,[]);rlSceneShow();return{ok:true}});
-RL_SAYS.bruni=(p,st)=>{const C=st.side.patrol||{};return C.done?'We go up again next week. With a longer rope.':rlSideOpen(p,'patrol')?'Start at the red flag, north of the village, where the road goes up to the Glacier Vault. '+(C.n?'You have found '+C.n+' of 4 already!':'Oda walks with a stick. There will be a little hole next to each step.'):'I am thawing. Slowly. From the feet up.'};
+RL_SAYS.bruni=(p,st)=>{const C=st.side.patrol||{};return C.done?'We go up again next week. With a longer rope.':rlSideOpen(p,'patrol')?C.n?'You have found some of them already! Go on from the last fire, and look closely at the tracks.':'Start at the red flag, north of the village, where the road goes up to the Glacier Vault. Oda walks with a stick. There will be a little hole next to each step.':'I am thawing. Slowly. From the feet up.'};
 RL_TOUCH.bruni=(p,st)=>{const C=st.side.patrol||(st.side.patrol={});
   if(rlSideOpen(p,'patrol')&&!C.s){C.s=1;C.n=0;rlScene('patrol')}
   else rlSays(p,'bruni','bruni');

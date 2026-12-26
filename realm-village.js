@@ -7,7 +7,7 @@
    and the room is open from above, like a doll's house: its walls
    only show their inner side.
    ================================================================ */
-import {makeKit} from './realm-campart.js?v=202612260847';
+import {makeKit} from './realm-campart.js?v=202612262039';
 
 /* Every style, in the model's own units (1 = as tall as the model box; the door faces +z).
    s: size in metres. w, d: half the outside at the walls. out: the same with the roof and everything that sticks out. door: [middle, half its width, height].
@@ -166,9 +166,10 @@ export function placeVillages(PADS){const all=[];
   return all}
 /* where a house's sign stands: under the edge of its own roof, close to the front wall beside the door, so the walkways and roads stay
    free. In the house's own axes, in metres: [x, z]; measured from the models by tools/signs.mjs, which keeps it within an arm's
-   length of the doorway. On the housing island the plot has a sign of its own */
+   length of the doorway. On the housing island the plot has a sign of its own.
+   bld-g-shop's stands on the other side of the door: seen from its path, the bakery's roof hid it. There it keeps clear of the open door and of the place where the villagers put their goods */
 const SIGN={
-  'bld-g-hall':[2,5.45],'bld-g-inn':[2.5,5.39],'bld-g-bakery':[4.8,3.45],'bld-g-smithy':[1.75,4.13],'bld-g-shop':[1.75,4.27],'bld-g-healer':[1.85,3.78],'bld-g-home':[1.9,4.46],'bld-e-library':[2.05,4.59],
+  'bld-g-hall':[2,5.45],'bld-g-inn':[2.5,5.39],'bld-g-bakery':[4.8,3.45],'bld-g-smithy':[1.75,4.13],'bld-g-shop':[-3.05,4.27],'bld-g-healer':[1.85,3.78],'bld-g-home':[1.9,4.46],'bld-e-library':[2.05,4.59],
   'bld-e-smithy':[1.9,4.93],'bld-e-inn':[2,4.88],'bld-e-shop':[0.7,4.55],'bld-e-bakery':[2.1,5.07],'bld-e-healer':[1.15,4.58],'bld-e-home':[4,4.56],'bld-t-library':[4.6,5.3],
   'bld-t-smithy':[2.4,4.78],'bld-t-inn':[2.4,4.92],'bld-t-shop':[-0.6,5.08],'bld-t-bakery':[1.9,5.11],'bld-t-healer':[1.9,4.08],'bld-t-home':[2.5,4.32],'bld-l-library':[1.95,4.83],
   'bld-l-smithy':[1.75,4.53],'bld-l-inn':[1.45,4.76],'bld-l-shop':[1.95,4.68],'bld-l-bakery':[2.25,4.48],'bld-l-healer':[2.35,4.03],'bld-l-home':[2.9,4.58],'bld-d-library':[2.25,4.96],
@@ -368,11 +369,11 @@ export function buildRoom(A,q,only){if(HOUSES[q.k].floors)return buildFloors(A,q
 export function signPost(A,to,q){if(!q.post)return;const{THREE}=A,cv=document.createElement('canvas');cv.width=512;cv.height=188;const x=cv.getContext('2d');x.fillStyle='#4a3220';x.fillRect(0,0,512,188);x.strokeStyle='#d9b46a';x.lineWidth=10;x.strokeRect(9,9,494,170);x.fillStyle='#ffe9b8';x.textAlign='center';x.textBaseline='middle';words(x,q,92);
   const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;
   const face=new THREE.MeshLambertMaterial({map:t}),wood=A.mat('#6f4c30'),g=new THREE.Group(),put=(w,h,d,y,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.y=y;o.castShadow=true;g.add(o)};
-  g.position.set(q.post[0],0,q.post[1]);g.rotation.y=q.post[2];if(q.k)g.scale.setScalar(.65);to.add(g);
+  g.position.set(q.post[0],0,q.post[1]);g.rotation.y=q.post[2];if(q.k)g.scale.setScalar(.8);to.add(g);
   const drawn=()=>{put(1.9,.7,.2,1.62,[0,1,2,3,4,5].map(i=>i>3?face:wood));put(.16,2.4,.16,.85,wood);put(.26,.08,.26,2.07,wood)};
   // the carved post. One that stands free is there twice, back to back, so the words can be read from both sides; a house's has its wall behind it
   if(!post)return drawn();
-  post.prop('pc-signpost',m=>{if(!m)return drawn();x.clearRect(0,0,512,188);x.fillStyle=x.strokeStyle='#1c0d03';x.lineWidth=7;x.lineJoin='round';words(x,q,112,true);t.needsUpdate=true;
+  post.prop('pc-signpost',m=>{if(!m)return drawn();x.clearRect(0,0,512,188);if(q.k){x.fillStyle='#ffe2a0';x.beginPath();x.roundRect(6,6,500,176,26);x.fill()}x.fillStyle=x.strokeStyle='#1c0d03';x.lineWidth=7;x.lineJoin='round';words(x,q,112,true);t.needsUpdate=true;
     const ink=new THREE.MeshLambertMaterial({map:t,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}),geo=new THREE.PlaneGeometry(1.7,.624);
     for(const e of q.k?[0]:[0,Math.PI]){const s=new THREE.Group(),o=new THREE.Mesh(post.partOf(m),post.propMat('pc-signpost',m)),w=new THREE.Mesh(geo,ink);o.castShadow=o.receiveShadow=true;w.position.set(0,INK[0],INK[1]);s.rotation.y=e;s.add(o,w);g.add(s)}})}
 // the sign's model, handed over by the page that has it. INK: how high the words stand and how far in front of the middle

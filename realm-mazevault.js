@@ -5,7 +5,9 @@
    realm-maze.js builds everything a labyrinth shares and calls in
    here; the rules and the saves are in realm-lumen.js.
    ================================================================ */
+import {WICKS} from './realm-fire.js?v=0';
 const T=2,N=8;
+const TWINAT=[-2,-.3,14];   // where the camera looks then, from the middle of the student's half, and how many metres it shows from side to side
 const LAY={in:[18,0,'round',3.8,3.6],store:[39,0,'cloud'],shade:[-3,-2,'hall'],guard:[-24,0,'six',4.3],twin:[-24,19,'glass'],fire:[-4,20,'round',4.1,3.7],red:[17,19,'soft',4.5,4.2,4.6],
   blue:[-4,38,'round',4.7,4.2],green:[18,38,'clover'],cut:[38,37,'soft',4.6,4.4,5],chest:[-24,37,'round',3.6,3.7],gate:[18,57,'six',4.5],warden:[39,58,'flower'],nook:[38,48,'round',3.1,2.5],under:[40,12,'round',3.1,2.6]};
 const NICHES=[['in',-Math.PI/2+.7,3],['red',0,3.8],['blue',Math.PI,3.7],['guard',Math.PI,3.7],['store',0,4],['cut',0,3.8],['fire',Math.PI/2+2.3,3]];
@@ -24,7 +26,6 @@ const SHADE=[[6.5,1.3,.9],[2.6,.8,.88],[-.3,1.6,.84],[-2.6,2.4,.91],[-6.4,3.1,1.
    pair of plates takes 34 steps, the second 35. */
 const CELL=1.6,MINE=[[0,2],[3,4],[3,5]],ITS=[[2,0],[4,1],[1,3],[4,5]],PLATES=[[[0,0],[3,5]],[[3,6],[0,5]]],BEGIN=[2,6],FAR=-9.8,EDGE=[3.55,5.15];
 const RING=Array.from({length:8},(_,i)=>(i+.5)/8*6.28);   // the benches of the last hall stand in a ring
-const WICKS=[[.17,-.12,.83],[-.12,-.17,.7],[-.15,.16,.62],[.09,.17,.51]];   // the candles' tips: across, back, up
 const spot=([c,r])=>[(c-2)*CELL,(r-3)*CELL];
 
 export const VAULT={X0:4000,real:{door:'maze-l-askdoor',tablet:'maze-l-tablet'},LAY,NICHES,MAPS,look:{stone:'#efe3c6',floor:'#d9cba8',slab:'#8a7a9a',cut:[2.5,2.05,1.9],top:'models/realm/gilt.webp',tint:[1.25,1.2,1.1],under:'#120f2e',sky:'#262052',base:-3},
@@ -117,7 +118,9 @@ export const VAULT={X0:4000,real:{door:'maze-l-askdoor',tablet:'maze-l-tablet'},
       sync(s,P){P.glass.userData.m.visible=!s.glass;for(const n in LAMPS){const on=s.open||s.lamp&LAMPS[n],f=Z.flame[n];f.visible=n!=='blue'||!!s.glass&&(!!on||!!s.k.cut);f.material.emissiveIntensity=on?1:.06;f.material.opacity=on?.95:.4}dye();
         Z.plate.forEach((P2,i)=>P2.forEach(p=>{const now=!s.sun&&s.twin===i;p.visible=!s.sun&&i<=s.twin;p.material.color.set(now?'#ffd23a':'#6a5a3a');p.position.y=now?.07:.02}))},
       hud(s,box){const line=t=>{const q=document.createElement('p');q.textContent=t;box.appendChild(q)};if(s.sun&&!s.open)line('Light: '+(['none','red','green','yellow (red and green)','blue','magenta (red and blue)','cyan (green and blue)','white (all three)'][s.lamp]));if(s.glass&&!s.open&&!(s.lamp&4))line('You carry the blue glass')},
-      board:(k,s)=>k==='twin'&&!s.sun||k==='shade'&&!s.dim,far:()=>!upright()?0:Z.room==='twin'&&!Z.M.st.sun?9:Z.room==='shade'&&!Z.M.st.dim?5:0,
+      board:(k,s)=>k==='twin'&&!s.sun||k==='shade'&&!s.dim,far:()=>!upright()?0:Z.room==='twin'&&!Z.M.st.sun?(twin.on?0:9):Z.room==='shade'&&!Z.M.st.dim?5:0,
+      // beside the twin an upright phone shows both halves whole, whichever way the student has turned the camera
+      aim(){if(!upright()||Z.room!=='twin'||!twin.on||Z.M.st.sun)return null;const[a,b]=mid(Z.M.rooms.twin);return[a+TWINAT[0],b+TWINAT[1],TWINAT[2]]},
       enter(){twin.on=false;Z.glare=0;Z.last=null;twin.t=twin.tip=0},into(k,s){K.hud();if(k==='shade'&&!s.dim)say('The lamp sees everything that is not in the shade.',3000)},
       step(dt,now,k,s,quiet,P){
         for(const w of Z.ways){const on=shines(w.c);w.k+=((on?1:0)-w.k)*Math.min(1,dt*4);w.g.visible=w.k>.03;for(const p of w.g.children){const q=Math.max(0,Math.min(1,w.k*1.6-p.userData.i*.07));p.scale.set(q||.001,1,1);p.position.y=-.07+Math.sin(now*.002+p.userData.i)*.012}}

@@ -17,7 +17,7 @@ export const ROUNDS=[
   {rack:'two',need:7,n:'Two gangs'},
   {rack:'tri',need:8,n:'The library cart',ob:[['cart',0,-7.5,1.05,1.25]]},
   {rack:'row',need:9,n:'The long wall',ob:[['puddle',.5,-5],['puddle',-.6,-8.5]]},
-  {rack:'back',need:8,n:'Signs everywhere',ob:[['sign',-.95,-4.5],['sign',.8,-6],['sign',-.35,-9]]},
+  {rack:'back',need:9,n:'Signs everywhere',ob:[['sign',-.95,-4.5],['sign',.8,-6],['sign',-.35,-9]]},
   {rack:'tri',need:10,n:'The mat moves',ob:[['cart',0,-6.5,1.05,1.5]],sway:[1,1.7]},
   {rack:'ring',need:9,n:'Two carts',ob:[['cart',0,-5,1,1.7],['cart',0,-9,1,2,2]]},
   {rack:'zig',need:9,n:'The slippery hall',ob:[['puddle',0,-4],['sign',-.7,-7],['sign',.75,-8.2],['puddle',.4,-10]]},
@@ -67,7 +67,7 @@ export function newGame(R=Math.random,o={}){
     let tx=me.x,tz=START,sp=2.1;if(P==='aim'||P==='intro'){if(I.tx!==undefined)mx=clamp((I.tx-me.x)*4,-1,1);tx=clamp(me.x+mx*.7,-1.15,1.15);if(P==='aim')G.at+=dt;G.ang=swing();if(P==='aim'&&go&&me.z<START+.25&&me.z>START-.25&&G.at>.25){G.phase='run';G.run=0;G.a1=G.ang;ev('go')}}
     if(P==='run'){G.run+=dt;tz=.35;sp=3.3;G.ang=G.a1;if(G.run>=RUN)release()}
     if(P==='roll'){tz=G.rt<1.1?me.z:START}const dx=tx-me.x,dz=tz-me.z,d=Math.hypot(dx,dz),k=1-Math.exp(-dt*(P==='run'?12:9)),q=P==='run'?1:clamp(d/.35);me.vx+=((d>.01?dx/d:0)*sp*q-me.vx)*k;me.vz+=((d>.01?dz/d:0)*sp*q-me.vz)*k;if(P==='roll'&&G.rt<1.1){me.vz*=Math.exp(-dt*5);me.vx=0}me.x+=me.vx*dt;me.z+=me.vz*dt;me.z=Math.max(.2,me.z);
-    if(P==='roll'){G.rt+=dt;for(const b of G.balls)if(b.on){b.slip=Math.max(0,b.slip-dt);if(b.main&&!b.gut&&!b.slip&&!b.back&&b.z>-LEN+.3){if(I.tx!==undefined)mx=clamp((I.tx-b.x)*2.5-b.vx*.8,-1,1);b.vx=clamp(b.vx+mx*1.7*dt,-2,2);G.steer=mx}}
+    if(P==='roll'){G.rt+=dt;for(const b of G.balls)if(b.on){b.slip=Math.max(0,b.slip-dt);if(b.main&&!b.gut&&!b.slip&&!b.back&&b.z>-LEN+.3){if(I.tx!==undefined)mx=clamp((I.tx-b.x)*2.5-b.vx*.8,-1,1);b.vx=clamp(b.vx+mx*1.45*dt,-2,2);G.steer=mx}}
       if(has('split')&&!G.cut&&G.balls[0].on&&!G.balls[0].gut&&G.balls[0].z<-LEN*.5){G.cut=true;const b=G.balls[0];for(const s of[-1,1])G.balls.push({...b,main:false,x:clamp(b.x+s*b.r*1.1,-LANE+b.r,LANE-b.r),vx:b.vx+s*.75});ev('split',{b})}
       for(let i=0;i<5;i++)sub(dt/5);const moving=G.balls.some(b=>b.on),busy=G.pins.some(p=>!p.gone&&!p.up&&(p.fall<1||Math.hypot(p.vx,p.vz)>.35));G.calm=moving||busy?0:G.calm+dt;if(G.calm>.45||G.rt>8)judge()}
     else if(P==='done'){G.wait-=dt;if(G.wait<=0){if(G.res==='fail'){if(G.hearts<=0){G.phase='over';ev('over');return}rack();aim();return}if(G.last){G.phase='over';ev('over');return}const l=Object.keys(POWERS).filter(k=>!G.powers.has(k));if(PICKS.includes(G.round)&&l.length){G.offer=[];while(G.offer.length<3&&l.length)G.offer.push(l.splice(Math.floor(R()*l.length),1)[0]);G.phase='pick';ev('pick')}else{G.round++;rack();aim()}}}};

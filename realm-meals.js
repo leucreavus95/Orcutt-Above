@@ -44,8 +44,9 @@ rlStartBattle=function(s,p,ctx,defs,waves,opt){const f=p.food;if(f&&f.n>0&&RL_ME
 const rlCookOpt=(m,resume)=>{const M=RL_MEAL[m];return{kind:'cook',meal:M.dish,c:M.c,mats:M.need.map(x=>RL_MAT[x.k].c),fast:(P_().cooked||0)>0,resume}};
 function rlCamp(){const p=P_(),R=rlUI();if(p.pot){const F=rlForge();if(F&&!F.on)F.start(rlCookOpt(p.pot.m,true));rlCookAsk();return}
   R.modal={t:'cook',m:RL_MEAL[p.pos[0]]&&rlMealsSeen(p).includes(p.pos[0])?p.pos[0]:'g'};render()}
-function rlCookAsk(){const q=rlBenchQ();if(q){rlUI().modal={t:'cookask',q,pick:null};render()}else{rlCookEnd(true);rlServe()}}
-function rlCookEnd(ok){const p=P_(),o=rlCookDone(p,ok);if(!o)return;p.cooked=(p.cooked||0)+1;rlUI().served=o;rlSave(ui.sId)}
+function rlCookAsk(){const q=rlBenchQ();if(q){rlUI().modal={t:'cookask',q,pick:null};render()}else(function go(){rlCookEnd(null,rlServe).then(ok=>{const wait=()=>{const p=P_();if(!p||!p.pot||ui.sTab!=='realm'||rlUI().b)return;if(rlMkCut())return void setTimeout(wait,1000);go()};if(!ok)setTimeout(wait,1000)})})()}
+// ok: null when there was no question
+function rlCookEnd(ok,then){return rlStep(p=>{if(ok!=null&&p.pot){p.math.tot++;if(ok){p.math.ok++;rlQ(p,'math',{})}}const o=rlCookDone(p,ok!==false);if(o)p.cooked=(p.cooked||0)+1;return o},o=>{rlUI().served=o;then()})}
 function rlServe(){const R=rlUI(),F=rlForge(),o=R.served;if(!o)return;R.modal=null;if(F&&F.on)F.finish(o.n);else R.modal={t:'served'};render()}
 function rlEatRow(p,m){const M=RL_MEAL[m],n=rlMeals(p)[m]||0,on=p.food&&p.food.m===m;return`<div class="rl-meal"><span class="rl-mtile">${rlMealIcon(m)}<b class="num">${n}</b></span><div><b>${M.n}</b><span class="${on?'good':'muted'}">${M.d} · ${rlFights(on?p.food.n:RL_MEALF)}${on?' left':''}</span></div><button class="btn${n?' pri':''}" data-a="rlEat" data-v="${m}" ${rlCanEat(p,m)?'':'disabled'}>${p.food&&p.food.m!==m&&n?'Swap':'Eat'}</button></div>`}
 function rlCookHTML(p){const M=RL_MEAL[rlUI().modal.m],can=rlCanPay(p,M.need),seen=rlMealsSeen(p);
@@ -61,7 +62,7 @@ rlModal=function(s,p){const M=rlUI().modal,box=(c,l,h,shut=' data-a="rlModalClos
   return!M?'':M.t==='cook'?box('rl-bmodal rl-cmodal','Cooking pot',rlCookHTML(p)):M.t==='cookask'?box('rl-amodal','Cook’s question',rlCookAskHTML(),''):M.t==='served'?box('rl-bmodal rl-cmodal','Meal',rlServedHTML(p)):_rlModalF(s,p)};
 Object.assign(REALM_ACTIONS,{
   rlCookGo(){const p=P_(),R=rlUI(),m=R.modal.m;if(!rlCookStart(p,m))return;rlSave(ui.sId);const F=rlForge();if(F&&F.start(rlCookOpt(m))){R.modal=null;render()}else rlCookAsk()},
-  rlCookAns(d){const p=P_(),M=rlUI().modal;if(M.t!=='cookask'||M.pick!=null||!p.pot)return;M.m=p.pot.m;M.pick=+d.v;const ok=M.q.choices[M.pick]===M.q.answer;p.math.tot++;if(ok){p.math.ok++;rlQ(p,'math',{})}rlCookEnd(ok);render();setTimeout(()=>{if(rlUI().modal===M)rlServe()},ok?800:1800)},
+  rlCookAns(d){const p=P_(),M=rlUI().modal;if(M.t!=='cookask'||M.pick!=null||!p.pot)return;M.m=p.pot.m;const ok=M.q.choices[+d.v]===M.q.answer;return rlCookEnd(ok,()=>{M.pick=+d.v;render();setTimeout(()=>{if(rlUI().modal===M)rlServe()},ok?800:1800)})},
   rlEat(d){const p=P_(),R=rlUI();if(!rlEat(p,d.v))return;rlSave(ui.sId);if(R.modal&&R.modal.t==='served')R.modal=null;R.flash=`${RL_MEAL[d.v].n} eaten: ${RL_MEAL[d.v].d} for your next ${rlFights(p.food.n)}.`;render()},
   rlCookSel(d){rlUI().modal.m=d.v;render()},
   rlCookMore(){rlUI().modal=null;rlCamp()}

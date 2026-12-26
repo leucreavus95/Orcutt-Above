@@ -85,7 +85,7 @@ async function rlSafe(sid,paths,run){
   while(RLS.busy[sid]){await new Promise(r=>setTimeout(r,40));   // a normal save must not slip in between
     // without internet that save has no end. The step has not begun, so it is called off instead of happening long after the press
     if(rlMkOff()&&Date.now()-t0>6000){if(due)rlSave(sid);throw new Error('no connection')}}
-  RLS.busy[sid]=true;let hit=null,copy=null;
+  RLS.busy[sid]=RLS.held[sid]=true;let hit=null,copy=null;
   try{
     const p=RLS.cache[sid],tn=p.tn||0,tk=Math.random().toString(36).slice(2),next=docs=>{const c=JSON.parse(JSON.stringify(p)),w=run(c,docs);c.tn=tn+1;c.tk=tk;copy=c;return[c,w]};
     if(!rlMkLive()){const cols={},of=k=>{const[c,id]=k.split('/');return[cols[c]??=rlLocal.all(c),id,c]},docs={};for(const k of paths){const[c,id]=of(k);docs[k]=c[id]||null}
@@ -107,7 +107,9 @@ async function rlSafe(sid,paths,run){
     // the live save may have changed since, so it gets the same edit, not a copy. If it can't take it any more, what was stored counts
     try{run(p,hit);p.tn=tn+1;p.tk=tk}catch(e){RLS.cache[sid]=copy}
     return hit}
-  finally{RLS.busy[sid]=false;delete RLS.unsure[sid];if(hit||due||RLS.again[sid]){RLS.again[sid]=false;rlSave(sid)}}}
+  finally{RLS.busy[sid]=false;delete RLS.held[sid];delete RLS.unsure[sid];const p=RLS.cache[sid];
+    // saved again only if this page has more than was stored: a needless save would hold up the next step
+    if(RLS.again[sid]||(hit?p!==copy&&JSON.stringify(p)!==JSON.stringify(copy):due)){RLS.again[sid]=false;rlSave(sid)}}}
 // a step with one offer. pick(offer): is it still possible? edit(p,offer): changes the save, false if it can't. put(offer): the offer's new fields, null to remove it
 async function rlMkStep(sid,id,{pick,edit,put,also}){const k='market/'+id,q=also?rlVilPath(sid):'';RLMK.busy=true;let o=null;
   try{await rlSafe(sid,q?[k,q]:[k],(p,docs)=>{o=docs[k]&&rlMkParse(id,docs[k]);if(!pick(o))throw rlMkErr('gone');if(!edit(p,o))throw rlMkErr('short');return{[k]:put(o),...q&&{[q]:also(docs[q],o)}}});if(!rlMkLive()&&q)rlVilGot(rlLocal.all('stock')[q.slice(6)]);if(!rlMkLive())rlMkGot(Object.entries(rlLocal.all('market')));return o||{}}
@@ -118,9 +120,9 @@ async function rlMkStale(sid){if(!rlMkLive())return false;const d=await LIVE.db.
   if(lRealmOld(sid,d.data())){p.tn=d.data().tn;rlSave(sid);return true}   // a save from before the teacher's reset: this page's is the true one
   let v=null;try{v=rlMigrate(JSON.parse(d.data().json))}catch(e){}if(!v)return false;
   RLS.cache[sid]=v;RLS.again[sid]=false;if(ui.sId===sid&&ui.sTab==='realm'){Object.assign(rlUI(),{modal:null,hero:null});render();toast('You used the Realm in another tab or on another device, so it was loaded again.')}return true}
-const rlMkPost=(sid,give,want)=>{const id=(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random()).replace(/[^\w-]/g,''),s=S(sid),held=rlMkClean(give);
+const rlMkPost=(sid,give,want)=>{const id=(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random()).replace(/[^\w-]/g,''),s=S(sid);let held=rlMkClean(give);
   if(!held||held.k==='gold'||!rlMkClean(want)||want.k!=='gold'||!rlMkFair(held,want)||rlMkMine(sid).length>=RL_MKMAX)return Promise.reject(rlMkErr('short'));
-  return rlMkStep(sid,id,{pick:o=>!o,edit:p=>rlMkTake(p,give),put:()=>({sid,classId:s.classId,isle:rlHmIsle(s.classId),name:s.name,owner:rlMkLive()?LIVE.owner:'',give:JSON.stringify(held),want:JSON.stringify(want),st:'open',by:null,t:Date.now()})})};
+  return rlMkStep(sid,id,{pick:o=>!o,edit:p=>{const g=give.k==='gear'&&p.gear.find(g=>g.i===give.i);if(g)held=rlMkClean({k:'gear',g});return rlMkTake(p,give)},put:()=>({sid,classId:s.classId,isle:rlHmIsle(s.classId),name:s.name,owner:rlMkLive()?LIVE.owner:'',give:JSON.stringify(held),want:JSON.stringify(want),st:'open',by:null,t:Date.now()})})};
 const rlMkBuy=(sid,id)=>rlMkStep(sid,id,{pick:o=>o&&o.st==='open'&&o.sid!==sid&&!rlMkOld(o),edit:(p,o)=>rlMkOpen(p,o.give)&&rlMkTake(p,o.want)&&(rlMkAdd(p,o.give),true),put:()=>({st:'sold',by:sid,who:S(sid).name}),also:(d,o)=>rlVilSale(sid,d,o)});
 // the owner takes the goods: what was paid for a finished trade, or their own things back
 const rlMkFetch=(sid,id,st)=>rlMkStep(sid,id,{pick:o=>o&&o.sid===sid&&o.st===st,edit:(p,o)=>(rlMkAdd(p,st==='sold'?o.want:o.give),true),put:()=>null});

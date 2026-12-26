@@ -68,7 +68,7 @@ const RL_ITEMPIC=new Set(('greenwood charwood driftwood sunwood gloomwood icewoo
   'berry pepper kelp honey glowcap snowberry sweetleaf').split(' '));
 const RL_FXPIC=new Set(('windup atkUp defUp spdUp critUp shield immune regen defBreak atkBreak slow stun burn poison sigil static soak blind chill freeze '+
   'rime daze seed bulwark guard ward veil seal mark drowsy snare taunt lines guilty erased mist dive').split(' '));
-const rlItemPic=k=>`<img src="art/items/${k}.webp" class="rl-mi" alt="" decoding="async">`;
+const rlItemPic=k=>`<img src="art/items/${k}.webp" class="rl-mi" alt="" decoding="sync">`;   // sync: the page is drawn again after a click, and a picture that comes a moment later flashes
 const RL_SKICON={
   'Ember Slash':'sword','Foxfire Bolt':'fireball','Flame Ward':'shieldflame',
   'Tidal Thrust':'thrust','Shellspin Wave':'wave','Guardian Current':'guard',
@@ -101,10 +101,10 @@ function rlGlyphFor(s){if(RL_SKICON[s.n])return RL_SKICON[s.n];const f=s.fx.map(
   if(f.includes('burn'))return'flame';if(f.includes('poison'))return'poison';if(f.includes('chill'))return'snow';if(s.tg==='eA')return'burst';return(s.h||1)>1?'blades':'sword'}
 /* the icon tile: glyph on the hero's colour. dim: greyed (on cooldown) */
 // drawn in 3D by code, see-through, on a tile in the champion's colour (tools: project files, icons-3d)
-const RL_ICON_3D=new Set('fox turtle ram moth lynx ice phx crane thun tree mole bell wick beav crab glass tort bug bas shroom herb stag lance med pan sal raven star frowl'.split(' '));
+const RL_ICON_3D=new Set('fox turtle ram moth lynx ice phx crane thun tree mole bell wick beav crab glass tort bug bas shroom herb stag lance med pan sal raven star frowl jack flag deer marsh otter badger cham'.split(' '));
 function rlSkIcon(id,lv,i){const H=RL_H[id],s=H&&H.sk[i];if(!s||s.pas)return'';
   const E=RL_EL[H.el]||{c:'#888',d:'#222',l:'#fff'};
-  if(RL_ICON_3D.has(id))return`<span class="rl-skic d3" style="--ic:${E.c};--icd:${E.d}"><img src="art/icons/${id}-${i+1}.webp" alt="" loading="lazy" decoding="async">${i===2?'<i class="ult"></i>':''}</span>`;
+  if(RL_ICON_3D.has(id))return`<span class="rl-skic d3" style="--ic:${E.c};--icd:${E.d}"><img src="art/icons/${id}-${i+1}.webp" alt="" decoding="sync">${i===2?'<i class="ult"></i>':''}</span>`;
   const g=RL_GLYPH[rlGlyphFor(s)]||RL_GLYPH.sword;
   return`<span class="rl-skic" style="--ic:${E.c};--icd:${E.d};--icl:${E.l}"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="sh">${g}</g><g>${g}</g></svg>${i===2?'<i class="ult"></i>':''}</span>`}
 (function(){const st=document.createElement('style');st.textContent=`

@@ -9,13 +9,13 @@ const box=()=>{const L=[],c=[[-5.6,-5.6],[5.6,-5.6],[5.6,5.6],[-5.6,5.6],[-5.6,-
 const wave=()=>{const L=[];for(let i=0;i<=70;i++){const u=i/70,a=-2.4+u*T*1.72,r=5.1-u*2.2+Math.sin(a*5)*.4;L.push([Math.cos(-a)*r,Math.sin(-a)*r])}return L};
 /* The boards: track, where the student stands, how many marbles, colors, speed */
 export const BOARDS=[
-  {path:spin(5.6,2.9,1.75,-2.3),at:[0,0],n:30,kinds:4,v:.6},
-  {path:rows([-5.2,-3.5,-1.8,-.1],4.7),at:[0,4.3],n:34,kinds:4,v:.62},
-  {path:onion(),at:[0,0],n:38,kinds:4,v:.8},
-  {path:box(),at:[0,0],n:42,kinds:5,v:.86},
-  {path:wave(),at:[0,0],n:38,kinds:5,v:.68},
-  {path:rows([5.4,3.8,2.2],4.7).concat([[5.35,.6],[5.4,-1],[4.9,-3],[3.4,-4.6],[1.2,-5.3],[-1.2,-5.3],[-3.4,-4.6],[-4.9,-3],[-5.3,-1.2],[-4.4,.1]]),at:[0,-1.6],n:42,kinds:5,v:.78},
-  {path:spin(5.7,2.5,2.45,.6,-1),at:[0,0],n:48,kinds:6,v:.84}];
+  {path:spin(5.6,2.9,1.75,-2.3),at:[0,0],n:28,kinds:4,v:.6},
+  {path:rows([-5.2,-3.5,-1.8,-.1],4.7),at:[0,4.3],n:31,kinds:4,v:.62},
+  {path:onion(),at:[0,0],n:35,kinds:4,v:.8},
+  {path:box(),at:[0,0],n:38,kinds:5,v:.86},
+  {path:wave(),at:[0,0],n:35,kinds:5,v:.68},
+  {path:rows([5.4,3.8,2.2],4.7).concat([[5.35,.6],[5.4,-1],[4.9,-3],[3.4,-4.6],[1.2,-5.3],[-1.2,-5.3],[-3.4,-4.6],[-4.9,-3],[-5.3,-1.2],[-4.4,.1]]),at:[0,-1.6],n:38,kinds:5,v:.78},
+  {path:spin(5.7,2.5,2.45,.6,-1),at:[0,0],n:43,kinds:6,v:.84}];
 // evenly spaced places on a smooth curve through the points
 export function track(P){const S=[],c=(a,b,c,d,t)=>.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t*t*t);for(let i=0;i<P.length-1;i++){const p=[P[Math.max(0,i-1)],P[i],P[i+1],P[Math.min(P.length-1,i+2)]];for(let j=0;j<10;j++)S.push([0,1].map(k=>c(p[0][k],p[1][k],p[2][k],p[3][k],j/10)))}S.push(P.at(-1));const l=[0];for(let i=1;i<S.length;i++)l.push(l[i-1]+Math.hypot(S[i][0]-S[i-1][0],S[i][1]-S[i-1][1]));const L=l.at(-1),N=Math.round(L/.1),Q=[];let j=0;for(let i=0;i<=N;i++){const s=i/N*L;while(j<l.length-2&&l[j+1]<s)j++;const u=(s-l[j])/(l[j+1]-l[j]||1);Q.push([S[j][0]+(S[j+1][0]-S[j][0])*u,S[j][1]+(S[j+1][1]-S[j][1])*u])}
   return{L,Q,at(s){if(s<=0){const[a,b]=[Q[0],Q[1]],l=Math.hypot(b[0]-a[0],b[1]-a[1]);return[a[0]+(b[0]-a[0])/l*s,a[1]+(b[1]-a[1])/l*s]}const f=Math.min(N-.001,s/L*N),i=Math.floor(f),u=f-i;return[Q[i][0]+(Q[i+1][0]-Q[i][0])*u,Q[i][1]+(Q[i+1][1]-Q[i][1])*u]}}}

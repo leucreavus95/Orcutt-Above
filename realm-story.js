@@ -64,16 +64,16 @@ const RL_MAZE={g6:{n:'Gale Hollow',cost:6,todo:z=>{const n=(z.white?1:0)+(z.blac
 
 /* ---------- the main quest ---------- */
 const RL_MAIN=[
- {id:'brook',node:'g2',n:'Voices at the Brook',d:'Monsters hold the brook-keepers at Whispering Brook. Clear the camp and open the cage.',rw:{xp:70,gold:800,gems:30},pick:'a',scene:'brook'},
+ {id:'brook',node:'g2',n:'Voices at the Brook',d:'Monsters hold the brook-keepers at Whispering Brook. Clear the camp and open the cage.',rw:{xp:70,stones:1,gold:800},pick:'a',scene:'brook'},
  {id:'grove',node:'g4',n:'The Trampled Grove',d:'The gardeners of Sprout Grove are missing. Find them in the camp there.',rw:{xp:120,gold:1200},pick:'b',scene:'grove'},
- {id:'thicket',node:'g7',n:'The Thicket Stronghold',d:'Captain Briar carries the key to Gale Hollow. Break into the stronghold at Bramble Thicket.',rw:{xp:160,gems:50,tomes:1},flag:'key',item:'Key to Gale Hollow',scene:'thicket'},
- {id:'hollow',node:'g6',n:'Into Gale Hollow',d:'Thornback heals through his roots. The axe that can cut them lies deep in the labyrinth.',rw:{xp:200,gems:60,find:['g',10]},flag:'axe',item:'Root-cutter axe',scene:'hollow'},
- {id:'thorn',node:'g8',n:'The First Chapter',d:'Thornback the Elder sleeps on the first lost chapter. Cut his roots, then bring him down.',rw:{xp:200,gems:150,gold:3000,core:['g',2]},pick:'c',flag:'ch1',item:'Lost chapter 1: The Meadow That Remembered',scene:'thorn'}];
+ {id:'thicket',node:'g7',n:'The Thicket Stronghold',d:'Captain Briar carries the key to Gale Hollow. Break into the stronghold at Bramble Thicket.',rw:{xp:160,stones:1,tomes:1},flag:'key',item:'Key to Gale Hollow',scene:'thicket'},
+ {id:'hollow',node:'g6',n:'Into Gale Hollow',d:'Thornback heals through his roots. The axe that can cut them lies deep in the labyrinth.',rw:{xp:200,stones:1,find:['g',10]},flag:'axe',item:'Root-cutter axe',scene:'hollow'},
+ {id:'thorn',node:'g8',n:'The First Chapter',d:'Thornback the Elder sleeps on the first lost chapter. Cut his roots, then bring him down.',rw:{xp:200,stones:2,rares:1,gold:3000,core:['g',2]},pick:'c',flag:'ch1',item:'Lost chapter 1: The Meadow That Remembered',scene:'thorn'}];
 // the first region's battle set (Thornwood) comes from the story; trinkets come from the side of it
 const RL_PICKS={gift:{r:'rare',o:[[6,'atk','wayfarer']]},a:{r:'rare',o:[[9,'cr','wayfarer'],[8,'def','wayfarer'],[7,'hp','wayfarer']]},b:{r:'rare',o:[[1,'spd','wayfarer'],[3,'cr','wayfarer'],[5,'hpP','wayfarer']]},c:{r:'rare',o:[[11,'spd','wayfarer'],[8,'def','wayfarer'],[10,'hpP','wayfarer']]},belt:{r:'rare',o:[[2,'def','wayfarer'],[4,'hp','wayfarer'],[1,'defP','wayfarer']]}};
 const RL_SIDE={
- miller:{n:'The Miller’s Secret',d:['Bram dropped something on his way out of the Old Windmill. Look for footprints there.','Follow the footprints around the windmill.'],at:'g3',rw:{xp:60,gold:900,gems:20},flag:'tools',item:'Bram’s old tools (axe, pick and basket)'},
- fold:{n:'Wolf in the Fold',d:['Hazel says one of her sheep is not a sheep. Visit the fold by Sprout Grove and find it.'],at:'g4',rw:{xp:60,gold:700,gems:20},pick:'belt'}};
+ miller:{n:'The Miller’s Secret',d:['Bram dropped something on his way out of the Old Windmill. Look for footprints there.','Follow the footprints around the windmill.'],at:'g3',rw:{xp:60,gold:900},flag:'tools',item:'Bram’s old tools (axe, pick and basket)'},
+ fold:{n:'Wolf in the Fold',d:['Hazel says one of her sheep is not a sheep. Visit the fold by Sprout Grove and find it.'],at:'g4',rw:{xp:60,gold:700},pick:'belt'}};
 const RL_PRINTS=[[318,1034],[299,1026],[298,1043],[305,1059],[296,1074]];   // footprints on the map, the last one is the cellar. They keep outside the wall of Meadow Path (check: storyspots.js)
 
 /* ---------- scenes ---------- */
@@ -155,7 +155,7 @@ function rlCampFight(id,idx,how){const s=S(ui.sId),p=P_(),C=RL_CAMPS[id];if(!p||
   if(!p.team.length)return{ok:false,msg:rlNoTeam()};
   const st=rlCampSt(p,id);idx=idx.filter(i=>!st.k[i]);if(!idx.length)return{ok:false};
   const packs=idx.map(i=>C.packs[i]),lv=Math.max(...packs.map(q=>q.lv)),wild=rlWildUp(p,id,lv),up=st.re?Math.max(0,rlTeamLv(p)-lv):wild||rlUp(p,id[0]),burnt=how==='boom',dazed=how==='dazzle',blind=how==='dark',stiff=how==='cold';
-  rlUI().node=null;if(burnt&&id==='e0')rlSt(p).flags.boom=1;   // Marta talks about it
+  if(dazed)st.lamp=1;rlUI().node=null;if(burnt&&id==='e0')rlSt(p).flags.boom=1;   // Marta talks about it
   const team=rlTeamUnits(p).map(u=>blind||stiff?{...u,fx0:[[blind?'blind':'chill',2]]}:u),foes=packs.map((q,i)=>{const U=rlPackUnits(q,up,st.re||wild?'re':id+'/'+idx[i]);if(burnt)U.forEach(u=>{u.hp0=.65;u.fx0=[['burn',2]]});if(dazed)U.forEach(u=>{u.fx0=[['blind',2]]});return U});
   rlGoalFight(p,id,foes,team);
   rlStartBattle(s,p,{lv:lv+up,kind:packs.some(q=>q.cap)?'elite':'battle',camp:id,packs:idx,how,xpx:idx.length,reg:id[0],title:idx.length>1?'The whole camp':packs[0].cap||packs[0].n,el:RL_REG[id[0]].el,loseNote:'You wake up outside the gate. Packs you beat stay beaten.'},team,rlHorn(foes.map((U,i)=>rlLeadMid(packs[i],U))),{first:how==='sneak'||burnt||dazed?'a':how==='horn'||blind||stiff?'e':null,bar:how==='horn'?0:blind?RL_DARK_BAR:stiff?RL_COLD_BAR:0});
@@ -211,9 +211,9 @@ function rlCampWon(id,flat){const p=P_(),C=rlCampSt(p,id);if(!p||rlPackLeft(p,id
   // whoever went in before the camp's day came, or after it was over, has taken it back all the same
   const st=rlSt(p),first=!p.clr[id],today=!first&&rlRetaken(p)===id,re=C.re||today,lv=re?rlTeamLv(p):RL_N[id].lv+rlWildUp(p,id,RL_N[id].lv),goal=rlGoalPay(p,id,lv);
   p.clr[id]=(p.clr[id]||0)+1;st.camp[id]={k:{},at:Date.now()};rlQ(p,'win',{node:id});
-  if(first){const elite=RL_N[id].t==='elite',rw={gems:elite?50:20,gold:rlGoldAt(id,500+RL_N[id].lv*150),...rlSktRw(id)};rlCampBox(st,id,rw);rlScene({card:1,t:'Camp cleared',s:RL_N[id].n+' is safe',d:'It is now a rest stop. The camp chest is yours to open.'});
+  if(first){const elite=RL_N[id].t==='elite',rw={...elite&&{stones:1},gold:rlGoldAt(id,500+RL_N[id].lv*150),...rlSktRw(id)};rlCampBox(st,id,rw);rlScene({card:1,t:'Camp cleared',s:RL_N[id].n+' is safe',d:'It is now a rest stop. The camp chest is yours to open.'});
     if(id==='g1'&&st.tut===5){rlScene('miller',{ask:'charm',end:()=>{st.tut='done';if(!rlCallGo(p))rlCallOver()}})}}
-  else if(re){if(today)st.raid.c=1;rlScene({card:1,t:'Camp taken back',s:RL_N[id].n+' is safe again',d:'The people there cheer for you. There is something new in the camp chest.'});rlCampBox(st,id,{gems:15,gold:1200,tomes:1,['sk'+rlSktRoll('g')]:1})}
+  else if(re){if(today)st.raid.c=1;rlScene({card:1,t:'Camp taken back',s:RL_N[id].n+' is safe again',d:'The people there cheer for you. There is something new in the camp chest.'});rlCampBox(st,id,{gold:1200,tomes:1,['sk'+rlSktRoll('g')]:1})}
   else{rlScene({card:1,t:'Camp cleared again',s:RL_N[id].n+' is quiet for a while',d:'There is something in the camp chest.'});rlCampBox(st,id,{gold:rlGoldAt(id,200+lv*60),...(RL_N[id].t==='elite'?{tomes:1}:{})})}
   if(goal){rlCampBox(st,id,goal.rw);const q=RLSC.q.concat(RLSC.on||[]).filter(x=>x.card&&/^Camp (cleared|taken)/.test(x.t)).pop();if(q)q.d=goal.s+' '+(q.d||'')}
   rlStoryTick(p);rlSave(ui.sId);rl3dPush();rlSceneShow();return''}
@@ -229,12 +229,12 @@ function rlStoryTick(p){const st=rlSt(p);if(st.tut!=='done'||st.pick)return;
   // places won ahead of the story finish their quests one at a time: the next one waits until the student has walked around for a while
   const M=rlMainNow(st);if(!M||!rlMainDone(p,st,M)||RLSC.rest>0)return;
   st.main++;if(M.flag)st.flags[M.flag]=1;if(M.pick)st.pick={k:M.pick,n:M.n};
-  rlScene(typeof M.scene==='function'?M.scene(st):M.scene);rlScene({card:1,t:'Quest complete',s:M.n,item:M.item,got:rlReward(p,M.rw)});
+  rlScene(typeof M.scene==='function'?M.scene(st):M.scene);rlScene({card:1,t:'Quest complete',s:M.n,item:M.item,itemKey:M.flag,got:rlReward(p,M.rw)});
   if(st.pick)rlScene({pick:1});const N=rlMainNow(st);if(N&&rlMainDone(p,st,N))RLSC.rest=60}
 // Called the moment a side quest is marked done, before its last talk is read: the cards wait behind the talk, and a page closed during it loses nothing
 function rlSidePay(p,k){const Q=RL_SIDE[k],st=rlSt(p);if(Q.flag)st.flags[Q.flag]=1;const got=rlReward(p,Q.rw);
   if(Q.pick){const w={k:Q.pick,n:Q.n};if(st.pick)(st.picks||(st.picks=[])).push(w);else st.pick=w}   // a choice that is still open comes first
-  rlScene({card:1,t:'Side quest complete',s:Q.n,item:Q.item,got});if(st.pick)rlScene({pick:1})}
+  rlScene({card:1,t:'Side quest complete',s:Q.n,item:Q.item,itemKey:Q.flag,got});if(st.pick)rlScene({pick:1})}
 const rlSideOpen=(p,k)=>{const st=rlSt(p);if(st.tut!=='done'||(st.side[k]||{}).done)return false;const Q=RL_SIDE[k];return Q.open?Q.open(p,st):k==='miller'?true:st.main>=2};
 function rlNext(p){const st=rlSt(p),t=rlTut(p);
   if(t)return[null,{n:'A Page Goes Blank',d:`Walk to Odette outside the library and ${rlByHand()?'tap Talk to Odette':'press F to talk'}.`,at:'odette'},{n:'A Page Goes Blank',d:'Walk to the slime to fight it.',at:'slime1'},{n:'A Page Goes Blank',d:'A bigger slime is coming. Use your strong skill.',at:'slime2'},{n:'A Page Goes Blank',d:'Follow the road out of the village.',at:'void'},{n:'The Miller’s Cage',d:'Clear the camp on the Meadow Path and free Bram.',at:'g1'}][t];
@@ -316,7 +316,7 @@ function rlMazeDo(id,act,arg){const p=P_(),z=rlMazeSt(p,id),done=m=>{rlSave(ui.s
   if(act==='ask'){if(z.door)return{ok:false};if(z.ask)return{ok:false,msg:'The door is asleep. It will ask again after your next win.'};
     const s=S(ui.sId),q=genQuestion((C(s.classId)||{level:2}).level);
     rlScene({q,end:ok=>{p.math.tot++;if(ok){p.math.ok++;rlQ(p,'math',{});z.door=1}else z.ask=1;rlSave(ui.sId);rl3dPush();rl3dSay(ok?'The stone door grinds open.':'Wrong. The door falls asleep until your next win.')}});rlSceneShow();return{ok:true}}
-  if(act==='loot'){const k='loot_'+arg;if(z[k])return{ok:false};z[k]=1;const t=z.tier||0,rw=arg==='chest'?{gear:'rare',set:rlRand(RL_DUNGEON[id].sets),gold:800*(t+1)}:arg==='hidden'?{gems:z.tier==null?40:10,tomes:1,gold:1000*(t+1)}:arg==='loft'?{gear:z.tier==null?'epic':'rare',set:'thornwood',gems:z.tier==null?30:10}:{gold:250*(t+1)};
+  if(act==='loot'){const k='loot_'+arg;if(z[k])return{ok:false};z[k]=1;const t=z.tier||0,rw=arg==='chest'?{gear:'rare',set:rlRand(RL_DUNGEON[id].sets),gold:800*(t+1)}:arg==='hidden'?{...z.tier==null&&{stones:1},tomes:1,gold:1000*(t+1)}:arg==='loft'?{gear:z.tier==null?'epic':'rare',set:'thornwood'}:{gold:250*(t+1)};
     if(arg.startsWith('gold'))return done('Found '+250*(t+1)+' gold.');rlScene({card:1,t:arg==='hidden'?'The walled room':arg==='loft'?'The feather loft':'Treasure room',d:arg==='hidden'?'On the wall someone wrote: “The Blank was a story once. Nobody finished it.”':arg==='loft'?'A note under the chest: “I walked on air to hide this. The owls laughed at me.”':'',got:rlReward(p,rw)});rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}}
   return{ok:false}}
 const rl3dSay=t=>{try{RL3.f.contentWindow.__rlSay(t)}catch(e){toast(t)}};
@@ -355,13 +355,13 @@ function rlSceneDraw(){const c=RLSC.on;let el=RLSC.el;if(!c){if(el){el.remove();
   if(c.talk&&c.i<c.talk.length){const[w,t]=c.talk[c.i],W=RL_CAST[w],last=c.i===c.talk.length-1;
     const more=last&&(c.opts||c.ask);
     h=`<div class="rl-say"><div class="rl-face ${w}">${rlCastSVG(w)}</div><div class="rl-words"><p class="rl-kicker">${W.n} · ${W.r}</p><p class="rl-line">${esc(t)}</p>${last&&c.ask==='first'?rlFirstHTML():last&&c.ask==='charm'?rlCharmHTML(p):last&&c.opts?`<div class="row${c.opts.length>3?' rl-many':''}">${c.opts.map((o,i)=>`<button class="btn${i||c.quiz?'':' pri'}" data-a="rlScOpt" data-v="${i}">${esc(o[0])}</button>`).join('')}</div>`:''}${more?'':`<div class="row rl-saynext"><span class="muted">${c.i+1} / ${c.talk.length}</span><button class="btn pri" data-space data-a="rlScNext">${last?'Continue':'Next'}</button></div>`}</div></div>`;cls='low'}
-  else if(c.card)h=`<div class="rl-card"><p class="rl-kicker">${esc(c.t)}</p>${c.s?`<h3>${esc(c.s)}</h3>`:''}${c.d?`<p class="rl-tell">${esc(c.d)}</p>`:''}${c.pics?`<div class="rl-pics">${c.pics.map(([f,t])=>`<figure><img src="${f}" alt=""><figcaption>${esc(t)}</figcaption></figure>`).join('')}</div>`:''}${c.heroes?`<div class="rl-trio">${c.heroes.map(x=>rlTrioCard(x)).join('')}</div>`:''}${c.icons?rlSignList(c.icons):''}${c.item?`<p class="rl-item">${esc(c.item)}</p>`:''}${c.got&&c.got.length?rlGotHTML(c.got):''}<button class="btn pri" data-space data-a="rlScNext">Continue</button></div>`;
+  else if(c.card)h=`<div class="rl-card"><p class="rl-kicker">${esc(c.t)}</p>${c.s?`<h3>${esc(c.s)}</h3>`:''}${c.d?`<p class="rl-tell">${esc(c.d)}</p>`:''}${c.pics?`<div class="rl-pics">${c.pics.map(([f,t])=>`<figure><img src="${f}" alt=""><figcaption>${esc(t)}</figcaption></figure>`).join('')}</div>`:''}${c.heroes?`<div class="rl-trio">${c.heroes.map(x=>rlTrioCard(x)).join('')}</div>`:''}${c.icons?rlSignList(c.icons):''}${c.item?`<p class="rl-item">${c.itemKey?rlStoryPic(c.itemKey):''}<span>${esc(c.item)}</span></p>`:''}${c.got&&c.got.length?rlGotHTML(c.got):''}<button class="btn pri" data-space data-a="rlScNext">Continue</button></div>`;
   else if(c.pick)h=rlPickHTML(p,c);
   else if(c.q)h=`<div class="rl-card"><p class="rl-kicker">${esc(c.who||'The stone door asks')}</p><div class="q"><small>${esc(c.q.topic)}</small>${mathHTML(c.q.q)}</div><rl-pad fold k="${esc(c.q.q)}"></rl-pad><div class="choices">${c.q.choices.map((x,i)=>`<button class="choice" data-a="rlScAns" data-v="${i}"><span>${mathHTML(esc(x))}</span></button>`).join('')}</div></div>`;
   el.className='rl-scene modal '+cls;el.innerHTML=h;const b=el.querySelector('.btn.pri');if(b)setTimeout(()=>{try{b.focus({preventScroll:true})}catch(e){}},30)}
 const rlTrioCard=id=>{const F=RL_FIRST.find(x=>x[0]===id)||[id,{atk:'Attacker',def:'Defender',sup:'Supporter',hp:'Protector'}[RL_H[id].role],RL_H[id].r===5?'Your legendary champion.':''],n=esc(crName(id,1)),I=`<div class="rl-pframe r${RL_H[id].r}">${rlHeroSVG(id,{motes:false,st:1})}</div><b>${n}</b><span class="rl-kicker">${F[1]}</span><span class="muted">${F[2]}</span>`;return`<div class="rl-tri">${I}</div>`};
 // the first ten (Albert, Dec 25, 2026): summon stones instead of a choice. One of them always calls a legendary
-const rlFirstHTML=()=>`<div class="rl-stones"><img src="art/items/summon.webp" alt=""><b class="num">×10</b><p>Summon stones. One of them calls a <b>legendary</b> champion!</p><button class="btn pri" data-a="rlFirst">Use all 10</button></div>`;
+const rlFirstHTML=()=>`<div class="rl-stones"><img src="art/items/summon-1.webp" alt=""><b class="num">×10</b><p>Summon stones. One of them calls a <b>legendary</b> champion!</p><button class="btn pri" data-a="rlFirst">Use all 10</button></div>`;
 const rlWho=p=>p.team.map(id=>`<button class="rl-tri small" data-a="rlGive" data-v="${id}"><div class="rl-pframe r${RL_H[id].r}">${rlHeroSVG(id,{motes:false})}</div><b>${esc(crName(id,p.heroes[id].st))}</b><span class="muted">${RL_ROLE[RL_H[id].role]}</span></button>`).join('');
 const rlCharmHTML=p=>`<p class="muted">A weapon raises attack. Who gets it?</p><div class="rl-trio">${rlWho(p)}</div>`;
 function rlPickGear(p,k,i){const P=RL_PICKS[k],[slot,m,set]=P.o[i],g=rlGearNew(p,{slot,r:P.r,set});if(g.m!==m){g.m=m;const have=new Set(g.sub.map(q=>q[0]));g.sub.forEach(q=>{if(q[0]===m){q[0]=RL_SUBKEYS.find(x=>x!==m&&!have.has(x));q[1]=rlRollSub(q[0],RL_SLOTS[slot].bg)}})}return g}
@@ -372,8 +372,8 @@ function rlEquipTo(p,hid,g){rlEquip(p,hid,g.i);rlQ(p,'equip',{})}
 
 /* ---------- buttons ---------- */
 Object.assign(REALM_ACTIONS,{
-  rlBegin(){const s=S(ui.sId),p=P_(),c=rlCfg();if(p.started)return;p.started=true;p.gems+=c.startGems;p.energy=c.energyMax;p.st=null;const st=rlSt(p);st.tut=1;st.main=0;RL3.cmd={k:'start'};rlVisit(p,'g0');rlSave(s.id);rlUI().v='world';render()},
-  rlTutSkip(){const s=S(ui.sId),p=P_(),c=rlCfg();if(!c.tutSkip)return;if(!p.started){p.started=true;p.gems+=c.startGems;p.energy=c.energyMax}rlSt(p);
+  rlBegin(){const s=S(ui.sId),p=P_(),c=rlCfg();if(p.started)return;p.started=true;p.stones+=c.startStones;p.energy=c.energyMax;p.st=null;const st=rlSt(p);st.tut=1;st.main=0;RL3.cmd={k:'start'};rlVisit(p,'g0');rlSave(s.id);rlUI().v='world';render()},
+  rlTutSkip(){const s=S(ui.sId),p=P_(),c=rlCfg();if(!c.tutSkip)return;if(!p.started){p.started=true;p.stones+=c.startStones;p.energy=c.energyMax}rlSt(p);
     rlFirstTen(p);const g=rlPickGear(p,'gift',0);rlEquipTo(p,'fox',g);p.st.tut='done';p.clr.g1=p.clr.g1||1;RLSC.q=[];RLSC.on=null;rlSceneDraw();rlVisit(p,'g0');rlVisit(p,'g1');rlSave(s.id);rlUI().v='world';render()},
   rlScNext(){const c=RLSC.on;if(!c)return;if(c.talk&&c.i<c.talk.length-1){c.i++;rlSceneDraw();if(rlRoadDrawn())rl3dPush();return}rlSceneEnd()},
   rlScOpt(d){const c=RLSC.on;if(!c||!c.opts)return;const f=c.opts[+d.v][1];rlSceneEnd();f()},
@@ -445,7 +445,7 @@ function rlQuestView(s,p){const st=rlSt(p),N=rlNext(p),tut=rlTut(p),side=Object.
   // after the last boss the daily quests come first
   const over=st.main>=RL_MAIN.length,day=tut?'':rlDailyHTML(p);
   return`<div class="rl-qs${over?'':' day'}"><div><div class="panel rl-now">${rlQuestPic({...N,talk:M&&M.talk,all:SQ&&SQ.d})}<div><p class="rl-kicker">${SQ?'Side quest':'Next step'}</p><h2>${esc(N.n)}</h2><p>${esc(N.d)}</p>${M?pay(M,(M.pick?'<span>1 gear piece</span>':'')+(M.item?`<span>${esc(M.item)}</span>`:'')):SQ?pay(SQ):''}<div class="row">${N.wait||N.look&&!N.go?'':`<button class="btn pri" data-a="rlTutGo">${RL_ARROW} Go there</button>`}${SQ||N.side==='want'?'<button class="btn" data-a="rlFollow" data-v="">Main story</button>':''}</div></div></div>
-   ${over?day:''}${side.length||re?`<div class="panel stack"><h3>Side quests</h3>${side.map(k=>{const Q=RL_SIDE[k],W=rlSideNow(p,k);return`<div class="rl-quest qp">${rlQuestPic({at:W.at,d:W.d,all:Q.d})}<div class="stack" style="gap:4px"><b>${esc(Q.n)}</b><span class="muted">${esc(W.d)}</span>${pay(Q)}</div><button class="btn sm" data-a="rlFollow" data-v="${k}">${W.look&&!W.go?'Follow':RL_ARROW+' Go there'}</button></div>`}).join('')}${re?`<div class="rl-quest qp">${rlQuestPic({at:re,d:''})}<div class="stack" style="gap:4px"><b>Free ${esc(RL_N[re].n)} again</b>${pay({rw:{gems:15,gold:1200,tomes:1}})}</div><button class="btn sm" data-a="rlMapShow" data-v="${re}">${RL_ARROW} Show it</button></div>`:''}</div>`:''}</div>
+   ${over?day:''}${side.length||re?`<div class="panel stack"><h3>Side quests</h3>${side.map(k=>{const Q=RL_SIDE[k],W=rlSideNow(p,k);return`<div class="rl-quest qp">${rlQuestPic({at:W.at,d:W.d,all:Q.d})}<div class="stack" style="gap:4px"><b>${esc(Q.n)}</b><span class="muted">${esc(W.d)}</span>${pay(Q)}</div><button class="btn sm" data-a="rlFollow" data-v="${k}">${W.look&&!W.go?'Follow':RL_ARROW+' Go there'}</button></div>`}).join('')}${re?`<div class="rl-quest qp">${rlQuestPic({at:re,d:''})}<div class="stack" style="gap:4px"><b>Free ${esc(RL_N[re].n)} again</b>${pay({rw:{gold:1200,tomes:1}})}</div><button class="btn sm" data-a="rlMapShow" data-v="${re}">${RL_ARROW} Show it</button></div>`:''}</div>`:''}</div>
   <div>${over?'':day}${items.length?`<div class="panel stack">${rlStorySort(items).map(([n,L])=>`<h3>${n}</h3><div class="rl-sit">${L.map(x=>`<div>${rlStoryPic(x[0])}${esc(x[1])}</div>`).join('')}</div>`).join('')}</div>`:''}${tut?'':rlMoreQuests(p)}</div></div>${tut?'':rlRecordsHTML(p)}`}
 /* ---------- the bridge to the 3D world ---------- */
 const _rl3dData=rl3dData;
@@ -488,8 +488,12 @@ rlbPanel=function(){_rlbPanel();const b=rlUI().b;if(!b||b.res||b.math)return;con
 .rl-pics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:100%}.rl-pics figure{margin:0}.rl-pics img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:6px;border:4px solid #efe3c4;box-sizing:border-box}.rl-pics figcaption{margin-top:4px;font-size:14px}
 @media(max-width:560px){.rl-pics{grid-template-columns:minmax(0,230px);justify-content:center;gap:8px}}
 /* on a phone the rewards stand three in a row, so the button below them is always in sight */
-@media(max-width:560px){.rl-card .rl-ritems{align-self:stretch}.rl-card .rl-ritem{box-sizing:border-box;width:calc((100% - 16px)/3);min-width:0;padding:8px 4px;line-height:1.25}.rl-card .rl-ritem .muted{font-size:13px}}
-.rl-item{margin:0;padding:8px 16px;border-radius:10px;background:rgba(255,214,10,.12);border:1px solid rgba(255,214,10,.5);font-weight:700}
+/* four rewards on a phone: two by two */
+@media(max-width:560px) and (min-height:501px){.rl-card .rl-ritems:has(>:nth-child(4):last-child){width:224px;align-self:center}.rl-card .rl-ritems:has(>:nth-child(4):last-child)>.rl-ritem{width:calc(50% - 4px)}}
+@media(max-height:500px){.rl-card .rl-ritems:has(>:nth-child(4):last-child){max-width:370px}}
+/* a short upright phone: Continue stays in sight */
+@media(max-width:560px) and (min-height:501px) and (max-height:700px){.rl-card{padding:14px;gap:8px}.rl-card .rl-item{padding:8px 16px}.rl-card .rl-item img{width:72px;height:72px}}
+.rl-item{display:flex;flex-direction:column;align-items:center;gap:6px;margin:0;padding:12px 20px;border-radius:10px;background:rgba(255,214,10,.12);border:1px solid rgba(255,214,10,.5);font-weight:700}.rl-item img{display:block;width:112px;height:112px;object-fit:contain}.rl-item .rlm-i{width:64px;height:64px;color:#ffd23f}
 .rl-stones{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:10px 14px;border-radius:12px;background:rgba(255,214,10,.1);border:1px solid rgba(255,214,10,.45)}.rl-stones img{width:52px;height:52px}.rl-stones b.num{font-size:28px;color:#ffd60a}.rl-stones p{margin:0;flex:1 1 170px;font-size:16px;line-height:1.35}
 .rl-trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px;width:100%;margin:4px 0}
 .rl-tri{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:10px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);color:inherit;font:inherit;font-size:14px}
@@ -500,7 +504,7 @@ button.rl-tri{cursor:pointer}button.rl-tri:hover,button.rl-tri:focus-visible{bor
 .rl-now{border-color:rgba(255,214,10,.45)}.rl-now h2{margin:0}
 .rl-nextbar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px;margin-bottom:10px;border-radius:12px;background:rgba(255,214,10,.1);border:1px solid rgba(255,214,10,.35)}
 @media(max-width:600px){.rl-face{flex-basis:76px;height:92px}.rl-say{gap:8px}.rl-line{font-size:17px}.rl-words{padding:12px 14px}.rl-trio{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.rl-trio:has(>:nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}.rl-say:has(.rl-trio){flex-direction:column;align-items:stretch}.rl-say:has(.rl-trio) .rl-face{flex:0 0 70px;height:70px;width:76px;align-self:flex-end;margin-right:12px}.rl-tri{font-size:12px;padding:6px}.rl-tri .btn{padding:6px 8px;font-size:12px}}
-@media(max-height:500px){.rl-face{flex-basis:80px;height:90px}.rl-line{font-size:16px;margin:2px 0 8px}.rl-tri .rl-pframe{width:56px}.rl-tri .muted{display:none}.rl-card{padding:12px;gap:8px}.rl-many{display:grid;grid-template-columns:1fr 1fr;gap:6px}.rl-many .btn{min-height:36px;padding:6px 10px;font-size:12px;line-height:1.3;text-transform:none;letter-spacing:0}
+@media(max-height:500px){.rl-face{flex-basis:80px;height:90px}.rl-line{font-size:16px;margin:2px 0 8px}.rl-tri .rl-pframe{width:56px}.rl-tri .muted{display:none}.rl-card{padding:12px;gap:8px}.rl-item{flex-direction:row;gap:12px;padding:4px 16px 4px 10px;text-align:left}.rl-item img{width:52px;height:52px}.rl-item .rlm-i{width:48px;height:48px}.rl-many{display:grid;grid-template-columns:1fr 1fr;gap:6px}.rl-many .btn{min-height:36px;padding:6px 10px;font-size:12px;line-height:1.3;text-transform:none;letter-spacing:0}
   /* a phone held sideways: the sum at the left with the whiteboard under it, all answers at the right */
   .rl-card:has(>.choices){display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr auto;gap:8px 12px;align-items:stretch;width:min(780px,100%)}.rl-card:has(>.choices)>.rl-kicker{grid-column:1/-1;margin:0}
   .rl-card>.q{align-content:center;padding:10px;font-size:26px}.rl-card>.q small{margin-bottom:4px}.rl-card>.choices{grid-area:2/2/4/3;align-content:stretch;grid-auto-rows:1fr;min-height:180px;width:auto}.rl-card>.choices .choice{padding:8px;font-size:22px}.rl-card rl-pad{--ph:120px}.rl-card .pad-bar{gap:5px}.rl-card rl-pad button{padding:0 9px}.rl-card rl-pad .pad-ink{flex:none;width:32px;padding:0}

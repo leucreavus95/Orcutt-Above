@@ -15,12 +15,12 @@
    Nothing here decides anything, except whether this student stood in the way.
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {redCircles} from './realm-danger.js?v=202612260847';
-import {makeZones} from './realm-roamzones.js?v=202612260847';
-import {makeExit} from './realm-roamexit.js?v=202612260847';
-import {makeBolts} from './realm-bolt.js?v=202612260847';
-import {makeHelpers} from './realm-helpers.js?v=202612260847';
-import {RB,ROAMERS,VISIT,visitAt,roamAt,LANE,lanes} from './realm-roamrules.js?v=202612260847';
+import {redCircles} from './realm-danger.js?v=202612262039';
+import {makeZones} from './realm-roamzones.js?v=202612262039';
+import {makeExit} from './realm-roamexit.js?v=202612262039';
+import {makeBolts} from './realm-bolt.js?v=202612262039';
+import {makeHelpers} from './realm-helpers.js?v=202612262039';
+import {RB,ROAMERS,VISIT,visitAt,roamAt,LANE,lanes} from './realm-roamrules.js?v=202612262039';
 const {min,max,hypot,atan2,sin,cos,abs,PI,round,ceil,random}=Math,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),ease=x=>{x=min(1,max(0,x));return x*x*(3-2*x)};
 const GLOW=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,1,32,32,31);g.addColorStop(0,'#fff');g.addColorStop(.25,'rgba(255,255,255,.85)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t})();
 const DUST=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');for(let i=0;i<14;i++){const a=i*2.4,r=i*1.1,g=x.createRadialGradient(32+cos(a)*r,32+sin(a)*r,1,32+cos(a)*r,32+sin(a)*r,15);g.addColorStop(0,'rgba(255,255,255,.3)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64)}return new THREE.CanvasTexture(c)})();
@@ -146,7 +146,7 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
   const wave=()=>{// a ring over the ground. Whoever is in the air when it passes is fine
     const x=bx,z=bz,g=new THREE.Group(),mat=matOf('#ff1f14',.95),low=matOf('#ff1f14',.45);let hit=false,was=hypot(me.x-x,me.z-z),r=BODY;scene.add(g);stones(x,heightAt(x,z),z,14,.3,6);shake=max(shake,.4);
     add(g,RB.reach/RB.speed,(k,dt)=>{r+=RB.speed*dt;g.children.forEach(c=>c.geometry.dispose());g.clear();g.add(sheet(x,z,max(0,r-.35),r,mat,1),sheet(x,z,max(0,r-1.5),r-.35,low,1));mat.opacity=.9*(1-k*.6);if(help)help.wave(x,z,r);
-      const d=hypot(me.x-x,me.z-z);if(!hit&&d<r+.1&&d>r-1.1&&me.jy<.18){hit=true;hurt()}if(random()<.7){const a=random()*6.283,px=x+cos(a)*r,pz=z+sin(a)*r;puff(px,heightAt(px,pz)+.2,pz,1)}was=d;rings=max(rings,1);const near=r>d-5.5&&r<d+.4;if(near)jumpNow=.12})};let rings=0,jumpNow=0;
+      const d=hypot(me.x-x,me.z-z);if(!hit&&d<r+.1&&d>r-1.1&&me.jy<.18){hit=true;hurt()}if(random()<.7){const a=random()*6.283,px=x+cos(a)*r,pz=z+sin(a)*r;puff(px,heightAt(px,pz)+.2,pz,1)}was=d;rings=max(rings,1);const near=r>d-5.5&&r<d+.4;if(near)jumpNow=.12})};let rings=0,jumpNow=0;const JUMP_AHEAD=600;   // ms from the word to the ring
   const red=(x,z)=>zones.red(x,z)||marks.some(m=>!m.off&&hypot(x-m.x,z-m.z)<m.r+.3);
   // the villagers who come along while few students are here
   const crew=helpers&&helpers(boss0.reg),help=crew&&crew.looks.length?makeHelpers({scene,camera,me,folk,...crew,heightAt,walkable,pushOut:API.pushOut,boss:()=>({x:bx,z:bz}),red,safe:()=>zones.safe()}):null;
@@ -306,7 +306,10 @@ export function makeRoam({API,scene,camera,me,heightAt,walkable,friends,boss:bos
       zoned=zones.step(dt);if(zoned.hit)hurt();
       if(help){const n=S&&S.on==='fight'&&boss&&!hide&&hypot(me.x-bx,me.z-bz)<60?S.help||0:0;if(hide)help.clear();else help.step(dt,n);for(const w of help.all)if(zones.hot(w.x,w.z)&&!w.y)help.hit(w)
         if(n&&fight&&!came){came=true;say(n+' villagers are running over to help you!',3000)}if(!n)came=false}
-      jumpNow=max(0,jumpNow-dt);flash=max(0,flash-dt);if(S&&S.on==='fight')left-=dt*1000;weak=max(0,weak-dt);
+      jumpNow=max(0,jumpNow-dt);
+      // a ring that has yet to start: close to him it arrives at once, so the word comes before it does, as long ahead as farther out
+      if(later.some(l=>l.f===wave&&l.t+max(0,hypot(me.x-bx,me.z-bz)-BODY)/RB.speed*1000-now<JUMP_AHEAD))jumpNow=.12;
+      flash=max(0,flash-dt);if(S&&S.on==='fight')left-=dt*1000;weak=max(0,weak-dt);
       if(S&&S.back&&!fight&&(S.back-=dt*1000)<=0){S.back=0;door.say({a:'look'})}   // it is time: is it there again?
       // his time on the map begins and ends by the clock, without a word from the server
       if(S&&S.on==='off'&&here()){S.on='roam';S.go=null;away();make()}else if(S&&S.on==='roam'&&!here())S.on='off';

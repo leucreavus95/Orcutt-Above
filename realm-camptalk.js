@@ -38,7 +38,7 @@ function rlLampFight(o){const s=S(ui.sId),p=P_(),c=rlCfg(),cost=2;if(!p.team.len
   rlStartBattle(s,p,{lv,fee:c.energy?cost:0,kind:'battle',lamp:{key:o.key,T:o.T,kind:o.kind,item:o.item},reg:o.reg,title:o.kind==='duel'?'Friendly match':o.kind==='thief'?'Caught!':'Lantern people',el},p.team.map(id=>rlHeroUnit(p,id)),[wave]);return{}}
 // after the fight (rlbFinish in realm-ui.js)
 function rlLampEnd(p,ctx,won){const C=ctx.lamp,L=rlLamps(p),r=ctx.reg,k={g:1,e:2,t:2,l:3,d:3,s:3,a:4}[r]||1;if(!won)return;
-  if(C.kind==='duel'){L.w[C.key]=C.T;rlScene({card:1,t:'Good match!',d:'They laugh, shake your hand and give you a small gift.',got:rlReward(p,{gems:5})});return}
+  if(C.kind==='duel'){L.w[C.key]=C.T;rlScene({card:1,t:'Good match!',d:'They laugh, shake your hand and give you a small gift.',got:rlReward(p,{gold:100*k*k})});return}
   L.b[C.key]=C.T;
-  if(C.kind==='thief')rlScene({card:1,t:RL_LAMPITEM[C.item]+' is safe',d:'You bring it home. The owner is so happy that you get a reward.',got:rlReward(p,{gold:150*k*k,gems:5})});
+  if(C.kind==='thief')rlScene({card:1,t:RL_LAMPITEM[C.item]+' is safe',d:'You bring it home. The owner is so happy that you get a reward.',got:rlReward(p,{gold:150*k*k})});
   else rlScene({card:1,t:'Their pack',d:'They ran off and left it. The storytellers of this land will remember that today.',got:rlReward(p,{gold:100*k*k})})}

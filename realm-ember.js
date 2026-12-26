@@ -93,20 +93,20 @@ RL_MAZE.e6={n:'Magma Forge',todo:z=>z.open?'Find the great hammer':!z.lit?'Bring
     if(act==='lock'){if(z.open)return{ok:false};if(!z.cast)return{ok:false,msg:'A keyhole as wide as your hand. This key has to be cast, not found.'};z.open=1;return done('The key glows, turns, and the gate goes up.')}
     if(act==='crack'){if(z.crack)return{ok:false};z.crack=1;return done('You squeeze through the broken pipe. A secret room!')}
     if(act==='loot'&&(arg==='flue'||arg==='under'||arg==='chest')){const k='loot_'+arg,t=z.tier||0,first=z.tier==null;if(z[k])return{ok:false};z[k]=1;
-      const rw=arg==='chest'?{gold:1800*(t+1),find:['e',3]}:arg==='flue'?{gems:first?50:10,tomes:2}:{core:['e',1],gems:first?40:10};
+      const rw=arg==='chest'?{gold:1800*(t+1),find:['e',3]}:arg==='flue'?{...first&&{stones:1},tomes:2}:{core:['e',1]};
       rlScene({card:1,t:arg==='chest'?'Treasure room':arg==='flue'?'Inside the pipe':'Under the coal',d:arg==='flue'?'Scratched into the iron: “It is not hungry. It is only not finished.”':arg==='under'?'A child’s drawing of the mountain, with a face. It is smiling.':'',got:rlReward(p,rw)});rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}}
     return null}};
 
 /* ---------- the main quest ---------- */
 const RL_SMOLDER=[[1259,1092.4],[1105.6,1106.7]];   // where Marta and Jory stand in Smolder Camp
 RL_MAIN.push(
- {id:'cold',node:'e0',n:'The Stolen Fire',d:'The road to Emberpeak is held at Cinder Gate. Break in and free whoever they caught.',rw:{xp:80,gold:2500,gems:40},pick:'e1',scene:'cold'},
- {id:'marta',talk:'marta',at:'e2',xy:RL_SMOLDER[0],n:'The Dark Forge',d:'Find Marta, the forge-keeper, in Smolder Camp.',rw:{xp:60,gems:30},scene:st=>st.flags.boom?'marta':'martacalm'},
+ {id:'cold',node:'e0',n:'The Stolen Fire',d:'The road to Emberpeak is held at Cinder Gate. Break in and free whoever they caught.',rw:{xp:80,stones:1,gold:2500},pick:'e1',scene:'cold'},
+ {id:'marta',talk:'marta',at:'e2',xy:RL_SMOLDER[0],n:'The Dark Forge',d:'Find Marta, the forge-keeper, in Smolder Camp.',rw:{xp:60},scene:st=>st.flags.boom?'marta':'martacalm'},
  {id:'coal',node:'e1',n:'Forty-Two Embers',d:'Marta’s coal wagons were taken on Ashfall Road. Win them back.',rw:{xp:100,gold:3000,find:['e',8]},scene:'coal'},
  {id:'steps',node:'e3',n:'The Smiths of Smolder',d:'The smiths are held at Lava Steps. Break in and free them.',rw:{xp:120,gold:3500,tomes:1},pick:'e2',scene:'steps'},
- {id:'roost',node:'e7',n:'The Roost',d:'Scorchwing sleeps on the key to the Magma Forge, up at Scorchwing Roost.',rw:{xp:140,gems:70,tomes:1},flag:'key2',item:'Key to the Magma Forge',scene:'roost'},
- {id:'forge',node:'e6',n:'Into the Magma Forge',d:'The first smiths left a hammer deep in the Magma Forge. It is the one thing that opens the Colossus’s shell.',rw:{xp:170,gems:80,core:['e',1],find:['e',7]},flag:'hammer',item:'The Shellbreaker',scene:'forge'},
- {id:'pyre',node:'e8',n:'The Second Chapter',d:'The Pyre Colossus has forgotten what he guards. Break his shell each time he raises it.',rw:{xp:180,gems:200,gold:8000,core:['e',2]},pick:'e3',flag:'ch2',item:'Lost chapter 2: The Mountain That Kept Its Promise',scene:'pyre'});
+ {id:'roost',node:'e7',n:'The Roost',d:'Scorchwing sleeps on the key to the Magma Forge, up at Scorchwing Roost.',rw:{xp:140,stones:1,tomes:1},flag:'key2',item:'Key to the Magma Forge',scene:'roost'},
+ {id:'forge',node:'e6',n:'Into the Magma Forge',d:'The first smiths left a hammer deep in the Magma Forge. It is the one thing that opens the Colossus’s shell.',rw:{xp:170,stones:1,core:['e',1],find:['e',7]},flag:'hammer',item:'The Shellbreaker',scene:'forge'},
+ {id:'pyre',node:'e8',n:'The Second Chapter',d:'The Pyre Colossus has forgotten what he guards. Break his shell each time he raises it.',rw:{xp:180,stones:2,rares:1,gold:8000,core:['e',2]},pick:'e3',flag:'ch2',item:'Lost chapter 2: The Mountain That Kept Its Promise',scene:'pyre'});
 RL_STORYITEMS.push(['key2','Key to the Magma Forge','Opens the labyrinth in the Magma Forge.'],['hammer','The Shellbreaker','Cracks the Pyre Colossus’s shell.'],['ch2','Lost chapter 2 of 7','A torn page from the missing book.']);
 Object.assign(RL_PICKS,{e1:{r:'rare',o:[[9,'cr','cinderhide'],[7,'hp','cinderhide'],[11,'spd','cinderhide']]},e2:{r:'rare',o:[[1,'spd','cinderhide'],[3,'cr','cinderhide'],[5,'hpP','cinderhide']]},e3:{r:'rare',o:[[10,'hpP','cinderhide'],[11,'spd','cinderhide'],[8,'def','cinderhide']]},
   sword:{r:'rare',o:[[6,'atk','cinderhide'],[6,'spd','cinderhide'],[6,'cr','cinderhide']]}});
@@ -118,8 +118,8 @@ Object.assign(RL_PICKS,{e1:{r:'rare',o:[[9,'cr','cinderhide'],[7,'hp','cinderhid
 // remembered her, and from then on she stays in the Scriptorium and brings the open duel with her
 const rlJoryAt=(p,st)=>!p.clr.s8?'e2':st.flags.met_mitten?'a2':'';
 Object.assign(RL_SIDE,{
- flame:{n:'The Cold Forge',d:['The Flame Shrine still burns. Take a flame from it and carry it to Marta in Smolder Camp.','Carry the flame to Marta. Walk, don’t run, and stand still when the wind blows.'],at:'e5',rw:{xp:70,gems:40},open:(p,st)=>!!st.flags.met_marta},
- duel:{n:'A Debt in Iron',d:['Jory is waiting in Smolder Camp to settle a debt. Three champions against three, all equally strong.'],at:'e2',rw:{xp:80,gems:50},pick:'sword',open:(p,st)=>!!p.clr.e7&&!!rlJoryAt(p,st)}});
+ flame:{n:'The Cold Forge',d:['The Flame Shrine still burns. Take a flame from it and carry it to Marta in Smolder Camp.','Carry the flame to Marta. Walk, don’t run, and stand still when the wind blows.'],at:'e5',rw:{xp:70,stones:1},open:(p,st)=>!!st.flags.met_marta},
+ duel:{n:'A Debt in Iron',d:['Jory is waiting in Smolder Camp to settle a debt. Three champions against three, all equally strong.'],at:'e2',rw:{xp:80,stones:1},pick:'sword',open:(p,st)=>!!p.clr.e7&&!!rlJoryAt(p,st)}});
 RL_SPOTS.push((p,st,add,mon)=>{if(!rlRegOpen(p,'e'))return;const M=rlMainNow(st),N=k=>({who:rlFolk(k),label:RL_CAST[k].n});
   add('marta',RL_SMOLDER[0],'npc',{...N('marta'),mark:rlMark(M&&M.talk==='marta'||(st.side.flame||{}).s&&!(st.side.flame||{}).done,rlSideOpen(p,'flame')&&st.flags.met_marta&&st.follow!=='flame')});
   if(p.clr.e7&&rlJoryAt(p,st)==='e2')add('jory',RL_SMOLDER[1],'npc',{...N('jory'),mark:rlMark(0,rlSideOpen(p,'duel'))});

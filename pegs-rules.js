@@ -1,6 +1,6 @@
 /* The rules of Peg Party: the boards full of balloons, the bouncing ball, the bucket, points and the clock. Nothing here draws; pegs3d.js does that.
    The board is 14 wide and 12.6 high, y goes up. Kinds of balloons: 0 blue, 1 orange (all of these have to pop), 2 green (a second ball), 3 purple (many points) */
-export const W=14,H=12.6,GUN=[7,12.2],R=.2,PR=.27,MAX=1.42,SPEED=11.5,G0=9.5,SHIFT=270,BOARDS=8,CUP=1.15,PRIZE=[200,500,1000,500,200];
+export const W=14,H=12.6,GUN=[7,12.2],R=.2,PR=.27,MAX=1.42,SPEED=11.5,G0=9.5,SHIFT=300,BOARDS=8,CUP=1.15,PRIZE=[200,500,1000,500,200];
 export const POWERS=['long','boom','wide','balls','magnet','time'];
 const ring=(L,x,y,r,n,a=0,m)=>{for(let i=0;i<n;i++){const k=a+i/n*Math.PI*2;L.push(m?{x:x+Math.cos(k)*r,y:y+Math.sin(k)*r,m:{k:'turn',x,y,r,a:k,v:m}}:{x:x+Math.cos(k)*r,y:y+Math.sin(k)*r})}},row=(L,y,x0,x1,n,m)=>{for(let i=0;i<n;i++){const x=n<2?x0:x0+(x1-x0)*i/(n-1);L.push(m?{x,y,m:{k:'slide',x,y,far:m[0],v:m[1]}}:{x,y})}},arc=(L,x,y,r,a,b,n)=>{for(let i=0;i<n;i++){const k=a+(b-a)*i/(n-1);L.push({x:x+Math.cos(k)*r,y:y+Math.sin(k)*r})}};
 /* The boards, as lists of places. m: a balloon that moves, on a circle or from side to side */
@@ -16,9 +16,9 @@ export const PLAN=[
 // the places of a board, without those that would touch another
 export const plan=n=>{const L=[];PLAN[n](L);return L.filter((p,i)=>L.every((q,j)=>j>=i||Math.hypot(p.x-q.x,p.y-q.y)>PR*2+.03))};
 export function newGame({rnd=Math.random,first=0}={}){let ids=1;
-  const G={phase:'play',mode:'aim',score:0,t:0,time:SHIFT,n:first,pegs:[],balls:[],left:14,aim:0,cup:7,cw:CUP,cv:1,shots:0,lit:0,goal:0,all:0,hits:0,best:0,popped:0,done:0,powers:new Set(),events:[],wait:0,slow:1,fever:false,
+  const G={phase:'play',mode:'aim',score:0,t:0,time:SHIFT,n:first,pegs:[],balls:[],left:17,aim:0,cup:7,cw:CUP,cv:1,shots:0,lit:0,goal:0,all:0,hits:0,best:0,popped:0,done:0,powers:new Set(),events:[],wait:0,slow:1,fever:false,
     mult(){const k=1-G.goal/G.all;return k>.85?5:k>.65?3:k>.35?2:1},
-    board(){const L=plan(G.n);const mix=L.map((_,i)=>i).sort(()=>rnd()-.5),many=Math.min(24,9+G.n*2);G.pegs=L.map(p=>({...p,id:ids++,c:0,lit:0}));for(const i of mix.slice(0,many))G.pegs[i].c=1;G.pegs[mix[many]].c=2;G.pegs[mix[many+1]].c=2;G.goal=G.all=many;G.fever=false;G.slow=1;G.mode='aim';G.purple();G.events.push({k:'board',n:G.n})},
+    board(){const L=plan(G.n);const mix=L.map((_,i)=>i).sort(()=>rnd()-.5),many=Math.min(24,8+Math.round(G.n*1.1));G.pegs=L.map(p=>({...p,id:ids++,c:0,lit:0}));for(const i of mix.slice(0,many))G.pegs[i].c=1;G.pegs[mix[many]].c=2;G.pegs[mix[many+1]].c=2;G.goal=G.all=many;G.fever=false;G.slow=1;G.mode='aim';G.purple();G.events.push({k:'board',n:G.n})},
     purple(){for(const p of G.pegs)if(p.c===3)p.c=0;const l=G.pegs.filter(p=>p.c===0&&!p.lit);if(l.length)l[Math.floor(rnd()*l.length)].c=3},
     where(p,t=G.t){if(!p.m)return p;const m=p.m;if(m.k==='turn'){const a=m.a+t*m.v;p.x=m.x+Math.cos(a)*m.r;p.y=m.y+Math.sin(a)*m.r}else p.x=m.x+Math.sin(t*m.v)*m.far;return p},
     shoot(a=G.aim){if(G.phase!=='play'||G.mode!=='aim'||G.left<1)return false;G.aim=a=Math.max(-MAX,Math.min(MAX,a));G.left--;G.shots++;G.hits=0;G.mode='fly';G.free=0;G.balls=[{id:ids++,x:GUN[0]+Math.sin(a)*1.1,y:GUN[1]-Math.cos(a)*1.1,vx:Math.sin(a)*SPEED,vy:-Math.cos(a)*SPEED,still:0,ox:0,oy:0,age:0}];G.events.push({k:'shoot'});return true},

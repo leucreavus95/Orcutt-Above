@@ -1,6 +1,6 @@
 /* What happens in Foam Hand Fight: running, winding up, smacking, flying off the platform, rounds and points. Nothing here draws; foam3d.js does.
    Metres and seconds. The platform is round, its middle is 0,0 and its top is y 0; the foam pit lies PIT below it. */
-export const RINGS=[7.4,5.9,4.5,3.1],PIT=-2.5,HEARTS=5,ROUNDS=8,WIND=.7,DOWN=1.35;
+export const RINGS=[7.4,5.9,4.5,3.1],PIT=-2.5,HEARTS=4,ROUNDS=8,WIND=.7,DOWN=1.35;
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export const POWERS={
   giant:{n:'Giant hand',d:'A foam hand as big as you. It reaches further.'},
@@ -53,7 +53,7 @@ export function newGame(R=Math.random,o={}){
     if(r>safe-1.25){const k=clamp((r-(safe-1.25))/1.0)*2.6;mx-=m.x/r*k;mz-=m.z/r*k;if(m.kx*m.x+m.kz*m.z>6&&r>safe-.9&&R()<dt*(2+lv*6)){I.dash=true;mx=-m.x/r;mz=-m.z/r}}
     const l=Math.hypot(mx,mz)||1,s=Math.min(1,l)*(.66+lv*.34);I.mx=mx/l*s;I.mz=mz/l*s;I.aim=d<3?Math.atan2(dx,dz)+A.err:null;return I}
   G.step=(dt,I)=>{G.t+=dt;if(G.phase==='over'||G.phase==='pick')return;const play=G.phase==='play';
-    if(play){G.rt+=dt;const every=G.L.boss!==undefined?18:15;if(G.ring<3&&!G.shake&&G.rt>every*(G.ring-(G.L.twist==='small'?1:0)+1)-2.4){G.shake=2.4;ev('shake')}if(G.shake>0&&(G.shake-=dt)<=0){G.shake=0;G.ring++;ev('drop',{ring:G.ring})}
+    if(play){G.rt+=dt;const every=G.L.boss!==undefined?13:12;if(G.ring<3&&!G.shake&&G.rt>every*(G.ring-(G.L.twist==='small'?1:0)+1)-2.4){G.shake=2.4;ev('shake')}if(G.shake>0&&(G.shake-=dt)<=0){G.shake=0;G.ring++;ev('drop',{ring:G.ring})}
       if(G.L.twist==='balls'&&(G.ballIn-=dt)<=0){G.ballIn=rr(3.2,4.6);const a=R()*6.283,b=a+Math.PI+rr(-.45,.45),r=RINGS[0]+.5;G.beach.push({x:Math.cos(a)*r,y:3.5,z:Math.sin(a)*r,vx:Math.cos(b)*5.4,vz:Math.sin(b)*5.4,vy:0,r:.8,t:0,c:Math.floor(R()*3),by:null,hit:new Set()});ev('beach')}}
     for(const b of G.beach){b.t+=dt;b.x+=b.vx*dt;b.z+=b.vz*dt;const on=Math.hypot(b.x,b.z)<RINGS[G.ring]+.2;b.vy-=14*dt;b.y+=b.vy*dt;if(on&&b.y<b.r&&b.y>-.3){b.y=b.r;if(b.vy<-2)b.vy*=-.5;else b.vy=0}for(const m of G.men)if(!m.out&&!m.fall&&m.y===0&&!b.hit.has(m)&&b.by!==m&&b.y<b.r+1&&Math.hypot(m.x-b.x,m.z-b.z)<b.r+.3){b.hit.add(m);knock(m,b.by,b.vx+(m.x-b.x)*3,b.vz+(m.z-b.z)*3,.3);ev('bop',{b})}}
     G.beach=G.beach.filter(b=>b.y>PIT&&b.t<8);
