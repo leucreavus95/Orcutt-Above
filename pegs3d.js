@@ -1,6 +1,6 @@
 /* The look and the controls of Peg Party. The boards, the ball and the points are in pegs-rules.js; puzzle-kit.js has what all small puzzle games share. */
-import {THREE,P,V,clamp,mix,ease,TAU,J,any,CALM,seeded,part,join,ball,cube,rod,slab,flatSlab,canvas,texture,solid,star,starGeo,tone,hiss,notes,step5,FONT,PAPER,paintWood,signs,makeKit} from './puzzle-kit.js?v=202612260738';
-import {newGame,W,H,GUN,R,PR,MAX,BOARDS,PRIZE} from './pegs-rules.js?v=202612260738';
+import {THREE,P,V,clamp,mix,ease,TAU,J,any,CALM,seeded,part,join,ball,cube,rod,slab,flatSlab,canvas,texture,solid,star,starGeo,tone,hiss,notes,step5,FONT,PAPER,paintWood,signs,makeKit} from './puzzle-kit.js?v=202612260755';
+import {newGame,W,H,GUN,R,PR,MAX,BOARDS,PRIZE} from './pegs-rules.js?v=202612260755';
 const O='stroke="#1b2440" stroke-width="3"',bal=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" ${O}/>`,POW={
   long:{n:'Long aim',d:'See where the ball goes after its first bounce',i:`<path d="M8 6l14 20L40 16" stroke="#2f8bff" stroke-width="5" stroke-dasharray="1 8"/>${bal(23,33,7,'#ff8a1f')}`},
   boom:{n:'Popping green',d:'Green balloons explode and pop everything around',i:`<path d="M24 3l5 11 11-5-5 11 11 4-11 5 5 11-11-5-5 11-5-11-11 5 5-11-11-5 11-4-5-11 11 5z" fill="#ffc62e" ${O}/>${bal(24,24,7,'#37c97a')}`},

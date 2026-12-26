@@ -8,7 +8,9 @@
      The skill he wanted is not used up: u.miss keeps it until this champion has moved. Boone's guided turns never lock, they need the skill he shows.
    - A strong skill paid from the points is as strong as one with its own right answer (rlAnswer, rlAnswerFx), and what a boss
      loses to a right answer it loses to that skill too. So more moves for each question don't make a perfect student any weaker or stronger.
-   Not used in group fights and live matches (every student answers a question in each round there), in the first practice fight,
+   Group fights and the Live Arena lock as well (Albert, Dec 25, 11:42 PM: "Make the change for group fights and live arena too"). Others wait there, so the
+   champion doesn't choose again: a miss on skill 2 or 3 plays the first skill at once, on the same enemy or, after a skill for friends, on the weakest one.
+   Points are not used in group fights and live matches (every student answers a question in each round there), in the first practice fight,
    on auto, and when the teacher has turned questions off. */
 const RL_CB={max:5,wrong:1,cost:[1,1,1],miss:1};   // miss: how strong a move is after a wrong or late answer. 1 = its normal strength, without the bonus of a right one (Albert, 11:31 PM: "lets get rid of the half power for wrong questions")
 const rlCbCost=i=>RL_CB.cost[i]||1;

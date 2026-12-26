@@ -1,7 +1,7 @@
 /* The look and the controls of Yarn Link. The boards, the ways of the yarn and the points are in yarn-rules.js; puzzle-kit.js has what all small puzzle games share.
    The board is always 8 wide and lies around 0,0 on the rug; z comes toward the player. */
-import {THREE,P,V,clamp,mix,ease,TAU,J,seeded,part,join,ball,cube,rod,slab,flatSlab,canvas,texture,solid,starGeo,tone,hiss,notes,step5,PAPER,paintWood,signs,makeKit} from './puzzle-kit.js?v=202612260738';
-import {newGame,LEVELS} from './yarn-rules.js?v=202612260738';
+import {THREE,P,V,clamp,mix,ease,TAU,J,seeded,part,join,ball,cube,rod,slab,flatSlab,canvas,texture,solid,starGeo,tone,hiss,notes,step5,PAPER,paintWood,signs,makeKit} from './puzzle-kit.js?v=202612260755';
+import {newGame,LEVELS} from './yarn-rules.js?v=202612260755';
 const O='stroke="#1b2440" stroke-width="3"',yarnI=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" ${O}/><path d="M${x-r*.7} ${y-r*.3}q${r*.8} ${-r*.5} ${r*1.4} ${r*.2}M${x-r*.8} ${y+r*.3}q${r*.8} ${-r*.5} ${r*1.5} ${r*.2}" stroke="#fff" stroke-width="2.5"/>`,POW={
   time:{n:'Late bell',d:'40 more seconds, right now',i:`<circle cx="24" cy="26" r="16" fill="#ffd45a" ${O}/><path d="M24 17v9l6 5" ${O}/><path d="M19 5h10" stroke="#e5453a" stroke-width="5"/>`},
   paw:{n:'Helping paw',d:'Once on every board, a cat lays one yarn for you',i:`<ellipse cx="24" cy="31" rx="12" ry="10" fill="#f59a3c" ${O}/><g fill="#f59a3c" ${O}><circle cx="9" cy="21" r="5"/><circle cx="19" cy="12" r="5"/><circle cx="30" cy="12" r="5"/><circle cx="39" cy="21" r="5"/></g>`},
