@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Paper Route. How the plane flies and what stands in its way is decided in flap-rules.js; this draws it.
    Seen from the side: x goes along the flight, y up, z toward the camera. A tiny student sits on a paper plane over a giant desk. Everything is made in code. */
-import {THREE,K,V,clamp,mix,ease,near,PI,TAU,J,any,seeded,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,canvas,texture,matte,solid,shiny,myLook,arcade} from './grow-kit.js?v=202612260112';
-import {newGame,DAYS,FOLDS,H} from './flap-rules.js?v=202612260112';
+import {THREE,K,V,clamp,mix,ease,near,PI,TAU,J,any,seeded,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,canvas,texture,matte,solid,shiny,myLook,arcade} from './grow-kit.js?v=202612260114';
+import {newGame,DAYS,FOLDS,H} from './flap-rules.js?v=202612260114';
 
 const HEART='<svg viewBox="0 0 24 22" width="26" height="24" style="margin-right:-3px"><path d="M12 21C5 15 1 11.500 1 7a5.700 5.700 0 0 1 11-2.200A5.700 5.700 0 0 1 23 7c0 4.500-4 8-11 14z" fill="FILL" stroke="#fff" stroke-width="1.800"/></svg>',heart=on=>HEART.replace('FILL',on?'#ff4d5e':'rgba(20,24,50,.45)');
 const A=await arcade({id:'flap3d',test:'FLAP',name:'Paper Route',intro:'Ride a paper plane over giant desks and bring the mail through the whole week. One button: every tap is a gust of wind under your wings.',go:'Take off',dark:'20,30,72',sky:'#a9dcf0',fog:[44,120],light:['#ffffff','#d9c4a4',1.75,'#fff1d6',2.5],shade:13,music:{speed:122,seed:5,calm:.28,chords:[[0,4,7,12],[9,12,16,21],[5,9,12,17],[7,11,14,19]]},
@@ -20,8 +20,14 @@ function makePlane(line){const g=new THREE.Group(),wl=mesh(wingG(1,line),flat,g)
 const plane=makePlane('#ff7a2f'),buddy=makePlane('#2aa39c');
 const add=(g,m=solid)=>mesh(g,m,plane),noseG=join([part(slab(.4,.26,.3,.08,.04),'#ff8fb0',[1.32,0,0]),part(slab(.12,.27,.31,.02,.006),'#2f7fd6',[1.12,0,0])]),spikeG=join([part(cone(.17,.5,6).rotateZ(-PI/2),'#e9c9a0',[1.42,0,0]),part(cone(.07,.2,6).rotateZ(-PI/2),INK,[1.6,0,0]),part(rod(.17,.17,.3,6).rotateZ(PI/2),'#ffc62e',[1.03,0,0])]),clipG=join([part(tube([[-.3,-.12,0],[.32,-.12,0],[.42,0,0],[.32,.12,0],[-.36,.12,0],[-.46,0,0],[-.36,-.2,0],[.2,-.2,0]],.035,60,7),'#d9443a')]).rotateX(PI/2).translate(-.35,-.36,0);
 const nose=add(noseG),spike=add(spikeG),clip=add(clipG,shiny);
-const chuteG=join([part(new THREE.SphereGeometry(1,20,8,0,TAU,0,PI/2.3),'#ffffff',[0,0,0],[0,0,0],[1.15,.62,1.15]),part(new THREE.SphereGeometry(1.004,20,2,0,TAU,PI/3.1,PI/11),'#e0483c',[0,0,0],[0,0,0],[1.15,.62,1.15]),...[0,1,2,3].map(i=>{const a=PI/4+i*PI/2,q=[Math.cos(a)*1.1,.12,Math.sin(a)*1.1];return part(tube([q,[q[0]*.2-.3,-1.25,q[2]*.35]],.012,3,4),'#c9cfe0')})]),chute=add(chuteG,flat);
-function dress(){const f=A.G.folds;nose.visible=f.has('nose')&&A.G.nose>0;spike.visible=f.has('spike');clip.visible=f.has('magnet');buddy.visible=f.has('buddy');chute.visible=false}
+const chuteG=join([part(new THREE.SphereGeometry(1,20,8,0,TAU,0,PI/2.3),'#ffffff',[0,0,0],[0,0,0],[1.15,.62,1.15]),part(new THREE.SphereGeometry(1.004,20,2,0,TAU,PI/3.1,PI/11),'#e0483c',[0,0,0],[0,0,0],[1.15,.62,1.15])]),chute=add(chuteG,flat);
+// its four strings run from the rim to fixed places on the wings, outside hats and back items
+const cordG=rod(.013,.013,1,5).translate(0,.5,0),cords=[[1,1],[1,-1],[-1,1],[-1,-1]].map(([x,z])=>{const m=add(part(cordG,'#8b93ad'),flat);m.userData={rim:V(x*.8,.13,z*.8),tie:V(x>0?.38:-1,x>0?.06:.13,z*(x>0?.4:.9))};return m}),cordAt=V(),UP=V(0,1,0);
+function rig(on){chute.updateMatrix();for(const m of cords){m.visible=on;if(!on)continue;const{rim,tie}=m.userData;m.position.copy(tie);if(tie.z){const w=tie.z>0?plane.userData.wl:plane.userData.wr;w.updateMatrix();m.position.applyMatrix4(w.matrix)}cordAt.copy(rim).applyMatrix4(chute.matrix).sub(m.position);const l=cordAt.length();m.scale.set(1,l,1);m.quaternion.setFromUnitVectors(UP,cordAt.divideScalar(l))}}
+// nothing of the student's clothes shows below the paper: what lies under the wings is not drawn
+const cutAt=new THREE.Plane(),under=new THREE.Plane(V(.118,2.47,0).normalize(),0).translate(V(0,.085,0)),trimBy=[cutAt],trim=()=>me.root.traverse(o=>{for(const m of o.material?[o.material].flat():[])if(m.clippingPlanes!==trimBy)m.clippingPlanes=trimBy});   // asked every time, because the lighter copies of the clothes, which come later, bring a line of their own
+A.R.localClippingEnabled=true;
+function dress(){rig(false);const f=A.G.folds;nose.visible=f.has('nose')&&A.G.nose>0;spike.visible=f.has('spike');clip.visible=f.has('magnet');buddy.visible=f.has('buddy');chute.visible=false}
 
 /* ---------- things that stand in the way. Each has its end at 0 and goes down from there ---------- */
 const PALE='#ffffff',LONG=15,WHITE=new THREE.Color('#fff'),IM=[];
@@ -79,12 +85,13 @@ function begin(g){flapT=9;tilt=spin=shake=glide=chuteK=0;bx=g.x-1.8;by=g.y;eyeY=
 const ride=(P,t,u,lean,up=false)=>K.build(P,{hip:[0,-.395,-.13],hips:[-14,0,0],chest:[8-u*(up?10:20)+lean*10,Math.sin(t*1.3)*2,0],head:[-2+u*8-lean*8,Math.sin(t*.9)*4,0],armL:{u:mix3([.42,-.62,.5],up?[.92,.15,.2]:[.75,-.05,.5],u),f:mix3([-.05,-.5,.85],up?[.62,.78,.1]:[.5,.55,.65],u)},armR:{u:mix3([-.42,-.62,.5],up?[-.92,.15,.2]:[-.75,-.05,.5],u),f:mix3([.05,-.5,.85],up?[-.62,.78,.1]:[-.5,.55,.65],u)},legL:{at:[.1,.09,.29],knee:[.25,1,.2],out:12,pitch:-28},legR:{at:[-.1,.09,.29],knee:[-.25,1,.2],out:12,pitch:-28}}),mix3=(a,b,t)=>a.map((v,i)=>mix(v,b[i],t));
 const happy=(P,t)=>{return ride(P,t,.92+.08*Math.sin(t*9),0,true)};
 function flyer(dt,t,title){const g=A.G,sc=.92*(g.folds.has('small')?.74:1),down=g.phase==='down'||g.phase==='over',home=g.phase==='home'||g.phase==='pick';flapT+=dt;const u=clamp(1-flapT/.26),b=Math.sin(clamp(flapT/.3)*PI);
-  tilt=near(tilt,down?-.7:home||g.phase==='wait'||title?Math.sin(t*1.6)*.05:clamp(g.vy*.062,-.55,.42),11,dt);if(spin>0)spin=Math.max(0,spin-dt*1.7);
+  tilt=near(tilt,down?-.7:home||g.phase==='wait'||title?Math.sin(t*1.6)*.05:clamp(g.vy*.062,-.55,.42),11,dt);if(spin>0)spin=Math.max(0,spin-dt*1.05);
   plane.scale.setScalar(sc);plane.position.set(g.x,g.y-.3*sc,0);plane.rotation.set(spin>0?ease(1-spin)*TAU:Math.sin(t*2.1)*.06,title?-.35:0,tilt,'YZX');
   const wing=.12-b*.55+Math.sin(t*7)*.03;plane.userData.wl.rotation.x=-wing;plane.userData.wr.rotation.x=wing;
   if(me){me.x=-.12;me.y=.07;me.z=0;me.yaw=PI/2;me.show(t,dt,home?happy:(P,t)=>ride(P,t,title?0:ease(u),clamp(-g.vy*.08)),home?'home':'ride');me.root.visible=!(g.safe>0&&spin<=0&&g.safe<1&&Math.sin(g.safe*40)>.55)}
   nose.visible=g.folds.has('nose')&&g.nose>0;if(spike.visible)spike.scale.setScalar(g.charge>=9?1.15+Math.sin(t*12)*.12:.85);
-  const open=g.folds.has('chute')&&g.vy<-1&&g.phase==='fly';chuteK=near(chuteK,open?1:0,12,dt);chute.visible=chuteK>.03;if(chute.visible){chute.position.set(-.55,2.15,0);chute.scale.set(chuteK,.4+chuteK*.6,chuteK);chute.rotation.z=-tilt}
+  const open=g.folds.has('chute')&&g.vy<-1&&g.phase==='fly';chuteK=near(chuteK,open?1:0,12,dt);chute.visible=chuteK>.03;if(chute.visible){chute.position.set(-.55,2.15,0);chute.scale.set(chuteK,.4+chuteK*.6,chuteK);chute.rotation.z=-tilt}rig(chute.visible);
+  plane.updateMatrixWorld();cutAt.copy(under).applyMatrix4(plane.matrixWorld);if(me)trim()
   if(buddy.visible&&!title){bx=g.x-1.9*1;by=near(by,g.y+.75+Math.sin(t*3)*.15,5,dt);buddy.position.set(bx,by,-.9);buddy.scale.setScalar(.42);buddy.rotation.set(0,0,clamp((g.y-by)*.3,-.4,.4));const w=.1+Math.sin(t*11)*.3;buddy.userData.wl.rotation.x=-w;buddy.userData.wr.rotation.x=w}
   if(g.phase==='fly'&&Math.random()<dt*9)A.puff(g.x-1.1,g.y-.3+J(.2),J(.8),'#ffffff',.22,.5,.15,0,.5)}
 const back=g=>g.dead?ease(clamp((A.G.t-g.hit)*2.6)):0;
@@ -123,5 +130,5 @@ function event(e){const g=A.G,m=e.g&&(([a,b])=>(a+b)/2)(g.hole(e.g));switch(e.k)
   case'pick':A.cards('Pick a new fold',`${DAYS[g.day].n} is done. Next: ${DAYS[g.day+1].n}`,g.offer.map(k=>({k,pic:k,n:FOLDS[k].n,d:FOLDS[k].d})),k=>{if(A.G.offer){A.closeCards();A.sound('buy');A.G.choose(k)}});break}}
 
 try{const tapeG=join([part(ring(.6,.24,34),'#fff0c2',[0,0,0],[0,0,0],[1,1,1.7]),part(ring(.4,.07,30),'#ff8fb0',[0,0,0],[0,0,0],[1,1,6])]),pl=(line,s=1)=>join([wingG(1,line),wingG(-1,line),keelG(line)]).scale(s,s,s);
-  const tint=flat.clone();tint.color.set('#a9cdfa');A.pics({mail:[MAIL.geometry,MAIL.material,.2,.1,1.05],nose:[noseG,solid,.5,.4,1.1],small:[pl('#ff7a2f'),tint,.5,.6,1],magnet:[clipG,shiny,.3,1.2,1.1],buddy:[join([pl('#ff7a2f'),pl('#2aa39c',.5).translate(-1.2,.8,-.6)]),tint,.5,.6,1],chute:[chuteG,flat,.4,.15,1.05],spike:[spikeG,solid,.5,.3,1.1],heart:[tapeG,solid,.5,.3,1.05]});
-  A.bar(.4);me=await A.person(myLook());plane.add(me.root);A.bar(.8);A.ready()}catch(e){A.failed(e)}
+  const tint=flat.clone();tint.color.set('#a9cdfa');A.pics({mail:[MAIL.geometry,MAIL.material,.2,.1,1.05],nose:[noseG,solid,.5,.4,1.1],small:[pl('#ff7a2f'),tint,.5,.6,1],magnet:[clipG,shiny,.3,1.2,1.1],buddy:[join([pl('#ff7a2f'),pl('#2aa39c',.5).translate(-1.2,.8,-.6)]),tint,.5,.6,1],chute:[join([chuteG,...[0,1,2,3].map(i=>{const a=PI/4+i*PI/2,q=[Math.cos(a)*1.1,.12,Math.sin(a)*1.1];return part(tube([q,[q[0]*.2-.3,-1.25,q[2]*.35]],.012,3,4),'#c9cfe0')})]),flat,.4,.15,1.05],spike:[spikeG,solid,.5,.3,1.1],heart:[tapeG,solid,.5,.3,1.05]});
+  A.bar(.4);me=await A.person(myLook());plane.add(me.root);trim();A.bar(.8);A.ready()}catch(e){A.failed(e)}
