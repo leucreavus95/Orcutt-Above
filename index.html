@@ -3250,6 +3250,7 @@ function annChime(){try{const C=window.__annAC||(window.__annAC=new (window.Audi
 function liveSoon(){clearTimeout(store.rt);if(liveBusy()){store.rt=setTimeout(liveSoon,1500);return}render()}
 async function liveBoot(){
   store.kind='live';store.status='saved';ui.live={phase:'loading'};wire();render();
+  if(lRemGet())av3d().catch(()=>{});   // a student who is still signed in: the avatar's files come while the database answers
   LIVE.onChange=()=>{if(LIVE.role==='student'&&(((state.settings||{}).resetId||'')!==(LIVE.bootReset||'')||S(LIVE.sess.sid)&&lReset(LIVE.sess.sid)!==LIVE.bootRl)){location.reload();return}try{annSync()}catch(e){console.warn(e)}try{chessTopSync()}catch(e){console.warn(e)}liveSoon()};LIVE.onError=()=>setStatus('error');
   let who=null;try{who=await lWhoAmI()}catch(e){}
   if(who&&who.role==='teacher')return liveEnterTeacher(who.user);

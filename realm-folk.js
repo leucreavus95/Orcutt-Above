@@ -42,10 +42,10 @@ export function makeFolk({scene}){
   function gone(o){all.delete(o);if(!o.ready)return;o.sk.dispose();o.face.material.dispose();if(o.body.own)drop(o.body)}
   // the student talks to whoever stands right here
   function talk(me){let b=null,m=4;for(const o of all)if(!o.fixed&&o.ready&&o.turn.visible&&o.d<m){m=o.d;b=o}if(b)b.talk=true}
-  function step(dt,me){for(const o of all){
+  function step(dt,me,far=FETCH){for(const o of all){
     if(!inWorld(o.g)){if((o.late+=dt)>2)gone(o);continue}o.late=0;
     o.g.getWorldPosition(at);const d=o.d=Math.hypot(me.x-at.x,me.z-at.z);
-    if(o.land&&!o.sent&&d<FETCH){o.sent=true;fetchPeople(o.land)}
+    if(o.land&&!o.sent&&d<Math.min(FETCH,Math.max(SEEN,far))){o.sent=true;fetchPeople(o.land)}
     if(!o.ready){if(!o.asked&&d<SEEN){o.asked=1;line.push(o);work()}continue}
     if(!o.whole&&!o.finer&&d<o.close+14)finer(o);
     o.turn.visible=d<SEEN+15;if(!o.turn.visible)continue;
