@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Recess Hoops. What happens in the game is decided in hoops-rules.js; this draws it. */
-import * as P from './play-kit.js?v=202612260755';
-import * as Y from './play-yard.js?v=202612260755';
-import {newGame,HALF,RIMX,RIMY,THREE as LINE,HEARTS,TIME,APEX,BALL,STEAL,POWERS,FOES,bot,SKILL} from './hoops-rules.js?v=202612260755';
+import * as P from './play-kit.js?v=202612260809';
+import * as Y from './play-yard.js?v=202612260809';
+import {newGame,HALF,RIMX,RIMY,THREE as LINE,HEARTS,TIME,APEX,BALL,STEAL,POWERS,FOES,bot,SKILL} from './hoops-rules.js?v=202612260809';
 const {THREE,V,clamp,mix,ease,PI,TAU,J,SIZE,noise,scene,part,box,bar,rod,slab,mesh,paint,solid,shiny,mark,puff,burst,sound,tone,hiss,say,pop,teach,men,kid,wear,run,$}=P;
 
 /* ---------- the schoolyard court ---------- */
