@@ -58,7 +58,7 @@
   .stam.low i{background:#f2b33d}
   .stam.tired i{background:#e0604c}
   /* a phone held upright: a message stands where the bar is. While it is up, only the bar shows, thin, between the message and the yellow button */
-  @media(max-width:600px) and (min-height:481px){body.touch:not(.roam) .msg.on~.stam{bottom:calc(var(--use) + 46px)}body.touch:not(.roam) .msg.on~.stam span{display:none}body.touch:not(.roam) .msg.on~.stam div{height:9px;margin:0}
+  @media(max-width:600px) and (min-height:481px){body.touch:not(.roam) .msg.on~.stam{bottom:calc(var(--use) + 46px)}body.touch:not(.roam) .stam span{transition:opacity .15s .3s}body.touch:not(.roam) .msg.on~.stam span{opacity:0;transition:none}body.touch:not(.roam) .msg.on~.stam div{height:9px;margin:0}
     body.touch.working:not(.roam):has(#use:not(.on)) .msg{bottom:var(--use)}body.touch.working:not(.roam):has(#use:not(.on)) .msg.on~.stam{visibility:hidden}}   /* digging has no button, and the camera is close: the message takes the button's place, off the student */
   body.held .stam{visibility:hidden}   /* a card stands here now, and nobody can run */
   body.touch .keys{display:none}.msg.on~.keys,body.held .keys,body:has(.emo-w.on) .keys{visibility:hidden}
@@ -1394,7 +1394,7 @@ addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)retur
 addEventListener('keydown',e=>{if(e.code==='KeyF'&&!e.repeat&&!e.ctrlKey&&!e.metaKey)doUse()});
 
 /* ---------- messages ---------- */
-let msgT=0;function say(t,ms){const m=document.getElementById('msg');m.textContent=t;m.classList.add('on');clearTimeout(msgT);msgT=setTimeout(()=>m.classList.remove('on'),ms||2600)}
+let msgT=0;function say(t,ms){if(!t)return;const m=document.getElementById('msg');m.textContent=t;m.classList.add('on');clearTimeout(msgT);msgT=setTimeout(()=>m.classList.remove('on'),ms||2600)}
 let regT=0;function regionBanner(r){const R=D.regs[r],el=document.getElementById('reg');el.querySelector('b').textContent=R.n;el.querySelector('span').textContent=(R.open?'Level '+R.lv:'Locked');
   regLow();el.classList.add('on');clearTimeout(regT);regT=setTimeout(()=>el.classList.remove('on'),2600)}
 // upright, it stands below the quest box and the bars, however many lines those have; sideways, where the quest box is beside it, below the bars. A bar can come while the name is up, so this is asked again until it goes

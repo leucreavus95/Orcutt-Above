@@ -6,6 +6,7 @@
    here; the rules and the saves are in realm-ember.js.
    ================================================================ */
 const T=2,N=8;
+const LOOKAT={pipes:[.4,2.6,12.5],cast:[.2,2.2,11]};   // where the camera looks on an upright phone, from the room's middle, and how many metres it shows from side to side: all the pipes, all the vessels
 const LAY={in:[16,0,'round',3.8,3.6],store:[-2,1,'cloud'],hall:[32,-3,'hall'],hall2:[42,-3,'none'],guard:[57,3,'six',4.3],pipes:[58,17,'soft',4.3,4.3,5],fire:[38,20,'round',4.1,3.7],lake:[16,17,'soft',9.5,6.5,4.4],
   cast:[-4,24,'round',4.6,4.4],chest:[40,34,'round',3.6,3.7],gate:[17,34,'six',4.5],warden:[15,50,'flower'],flue:[32,8,'round',3.1,2.5],under:[-4,13,'round',3.1,2.6]};
 const NICHES=[['fire',-Math.PI/2,2.9],['chest',0,3.1],['gate',Math.PI,3.9],['guard',0,3.7],['store',Math.PI,4]];
@@ -114,7 +115,9 @@ export const FORGE={X0:2000,real:{door:'maze-e-askdoor',tablet:'maze-e-tablet'},
       sync(s,P){P.mould.userData.m.visible=!s.mould;P.bench.userData.m.visible=!!s.mould&&!s.cast;P.bench.userData.L.visible=!s.cast;P.bench.userData.L.userData.set('needs '+s.jug.goal,false);
         Z.jug.forEach((q,i)=>{const v=s.jug.v[i],c=s.jug.size[i];q.L.userData.set(v+' / '+c,s.sel===i);q.f.visible=v>0;q.fy=.2+q.h*.9*v/c;if(!q.f.position.y)q.f.position.y=q.fy});
         const on=s.flow||{};Z.pipe.forEach((q,i)=>q.glow(on[i]));Z.drain.glow(s.lit)},
-      hud(s,box){if(Z.room==='lake'&&s.lit){const q=document.createElement('p');q.textContent='Lava at mark '+['one','two','three'][s.lava];box.appendChild(q)}if(s.mould&&!s.cast||s.cast&&!s.open){const q=document.createElement('p');q.textContent=s.cast?'You carry the forge key':'You carry the mould';box.appendChild(q)}},
+      hud(s,box){if(Z.room==='lake'&&s.lit){const q=document.createElement('p');q.textContent='Lava at mark '+['one','two','three'][s.lava];box.appendChild(q)}if(s.mould&&!s.cast||s.cast&&!s.open){const q=document.createElement('p');q.className='keep';q.textContent=s.cast?'You carry the forge key':'You carry the mould';box.appendChild(q)}},
+      board:(k,s)=>innerWidth<innerHeight&&(k==='pipes'&&!s.lit||k==='cast'&&!!s.k.cast&&!s.cast),
+      aim(){const k=Z.room;if(!this.board(k,Z.M.st))return null;const[a,b]=mid(Z.M.rooms[k]),[x,z,w]=LOOKAT[k];return[a+x,b+z,w]},
       into(k){K.hud()},
       step(dt,now,k,s,quiet,P){
         // the lava moves slowly to its new mark, and rafts ride on it
