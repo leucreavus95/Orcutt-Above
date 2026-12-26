@@ -11,8 +11,8 @@
    held    names of the doors and gates classmates here keep open
    step(dt,now,me,up,mine) mine: those this student keeps open. Once per frame, after the student has moved. now in seconds.
    ================================================================ */
-import {makeEmoter} from './realm-emotes.js?v=202612260046';
-import {makeCrowd,nameTag} from './realm-crowd.js?v=202612260046';
+import {makeEmoter} from './realm-emotes.js?v=202612260551';
+import {makeCrowd,nameTag} from './realm-crowd.js?v=202612260551';
 const COME=75,GO=100,MOST=24,GAP=.4;
 export function makeFriends({scene,camera,heightAt,live,place,look,room}){
   const crowd=makeCrowd({scene,camera,heightAt,late:.65,step:GAP,close:5}),off=new Map(),held=new Set();crowd.free=room||null;let slow=0,here='',mine='';
@@ -28,14 +28,14 @@ export function makeFriends({scene,camera,heightAt,live,place,look,room}){
   // a classmate in a race: Rg-3-57 is on the way to ring 3 in land g and set off in second 57 of the live server's clock (Rg-0: still counting down), Eg-358-1 finished in 35.8 seconds, and 1: nobody in class is faster
   const raceOf=a=>{for(const w of words(a)){const m=/^([RE])([a-z])-(\d+)(?:-(\d+))?$/.exec(w);if(m)return m[1]==='R'?{reg:m[2],i:+m[3],at:m[4]==null?null:+m[4]}:{reg:m[2],end:+m[3]*100,first:m[4]==='1'}}return null};
   const rung=new Map(),note=o=>o.f&&!o.sw?' (in battle)':o.run?' (racing)':'';
-  // a look carries what they ride. Getting on or off doesn't need a new body
-  const split=l=>{const{ride=null,...rest}=l||look||{};return[rest,ride]};
+  // a look carries what they ride, and whether they have a traveler's pack. Neither needs a new body
+  const split=l=>{const{ride=null,pack=0,...rest}=l||look||{};return[rest,ride,!!pack]};
   const drop=id=>{crowd.leave(id);off.delete(id)};
-  const stop=live.hear((k,v)=>{if(k==='all'){for(const id of[...crowd.all.keys()])drop(id);slow=0}else if(k==='out')drop(v);else if(k==='in'){const o=crowd.all.get(v.id),[l,r]=split(v.look);if(o){o.ride=r;crowd.wear(o,l,JSON.stringify(l))}slow=0}else if(k==='at'){if(v[1]!==here)drop(v[0]);else news(v)}});
+  const stop=live.hear((k,v)=>{if(k==='all'){for(const id of[...crowd.all.keys()])drop(id);slow=0}else if(k==='out')drop(v);else if(k==='in'){const o=crowd.all.get(v.id),[l,r,b]=split(v.look);if(o){o.ride=r;o.pack=b;crowd.wear(o,l,JSON.stringify(l))}slow=0}else if(k==='at'){if(v[1]!==here)drop(v[0]);else news(v)}});
   // who is close enough to be drawn
   function choose(me){const L=[];for(const o of live.all()){const a=o.at;if(!a||a[1]!==here)continue;const d=Math.hypot(a[2]-me.x,a[3]-me.z);if(d<(crowd.all.has(o.id)?GO:COME))L.push([d,o])}
     L.sort((a,b)=>a[0]-b[0]);L.length=Math.min(L.length,MOST);const keep=new Set(L.map(q=>q[1].id));for(const id of[...crowd.all.keys()])if(!keep.has(id))drop(id);
-    for(const[,o]of L)if(!crowd.all.has(o.id)){const[l,r]=split(o.look);crowd.join({id:o.id,name:o.n,look:l,key:JSON.stringify(l),ride:r});news(o.at)}}
+    for(const[,o]of L)if(!crowd.all.has(o.id)){const[l,r,b]=split(o.look);crowd.join({id:o.id,name:o.n,look:l,key:JSON.stringify(l),ride:r,pack:b});news(o.at)}}
   // Two who use the same workbench or cooking pot stand on the same spot. This page draws the second one beside it, facing the same way: at work, and
   // standing still (everyone who walks straight up to a counter, a cage or a boss ends on the same spot), the student themselves keeps the spot, between others the one at work, then the one whose id comes first. room: is a place free to stand on? work: this student is at work
   const SIDE=[[.9,0],[-.9,0],[.8,-.6],[-.8,-.6],[0,-.95],[1.25,-.3],[-1.25,-.3]],WIDE=[[1.7,0],[-1.7,0],[0,-2.9],[1.7,-2.9],[-1.7,-2.9],[3.4,0],[-3.4,0]];   // WIDE: for a mount, which is long, too

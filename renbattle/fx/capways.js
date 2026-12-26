@@ -36,11 +36,17 @@ const TICE=band([[4,'#f4fbff'],[13,'#cdeaf9'],[22,'#9fd3f0'],[42,'#b8e2f6']],x=>
 const TRAIL=canvasTex(128,(x,n)=>{x.clearRect(0,0,n,n);for(const[a,c]of[[30,'#7d5514'],[34,'#d9a93a'],[44,'#8a6018'],[49,'#2a1a14']]){x.fillStyle=c;x.fillRect(a,0,n-2*a,n)}x.fillStyle='#f3d273';for(const u of[39,n-39])for(const v of[32,96]){x.beginPath();x.arc(u,v,4,0,TAU);x.fill()}});TRAIL.wrapT=T.RepeatWrapping;
 const MICE=onFloor(new T.MeshBasicMaterial({map:TICE,side:T.DoubleSide})),MRAIL=onFloor(new T.MeshBasicMaterial({map:TRAIL,side:T.DoubleSide})),MSLAG=onFloor(new T.MeshBasicMaterial({map:TSLAG,side:T.DoubleSide})),MWET=onFloor(new T.MeshBasicMaterial({map:TWET,side:T.DoubleSide}));
 
+// the bandit as a shadow on the floor, its head to the right: long body, two round ears, a trailing cape
+const TSHADE=canvasTex(256,(x,n)=>{x.clearRect(0,0,n,n);for(const[k,c]of[[1,'rgba(74,44,92,.55)'],[.88,'rgba(34,20,46,.92)']]){x.save();x.translate(128,128);x.scale(k,k);x.fillStyle=c;x.beginPath();x.moveTo(104,0);x.bezierCurveTo(100,-24,84,-34,70,-34);x.bezierCurveTo(66,-54,44,-54,46,-34);x.bezierCurveTo(10,-52,-40,-60,-112,-46);x.quadraticCurveTo(-78,-32,-96,-20);x.quadraticCurveTo(-74,-10,-120,2);x.quadraticCurveTo(-76,12,-98,26);x.quadraticCurveTo(-78,34,-108,48);x.bezierCurveTo(-40,60,10,52,46,34);x.bezierCurveTo(44,54,66,54,70,34);x.bezierCurveTo(84,34,100,24,104,0);x.fill();x.restore()}
+  x.fillStyle='#ffc24a';for(const g of[-1,1]){x.beginPath();x.ellipse(198,128+g*15,13,7,g*.35,0,TAU);x.fill()}});
+const MSHADE=onFloor(new T.MeshBasicMaterial({map:TSHADE,side:T.DoubleSide})),GSHADE=new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),SMOKE=['#6a5580','#3a2a4c'],SMOKE2=['#8d7aa0','#584470'];
+
 /* ---------- pieces ---------- */
 const flat=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.85,...o}),MDROP=flat('#8adbec',{roughness:.3}),MIVORY=flat('#fbf3dc',{side:T.DoubleSide}),MBLUE=flat('#2a4fc0',{side:T.DoubleSide});
 // ice, snow, brass sparks, and what is left of a ghost's shield
 const GLEAVES=new T.BoxGeometry(.812,.012,1.052).translate(.01,0,0),MLEAVES=flat('#c2a876');
 const MSHARD=flat('#c4e8fb',{roughness:.25,flatShading:true}),MSNOW=flat('#f4faff'),MBRASS=flat('#f2c64e',{emissive:'#c98a1e',emissiveIntensity:.6}),MGHOST=flat('#b79fdc',{emissive:'#6a4ab0',emissiveIntensity:.5});
+const GCOIN=new T.CylinderGeometry(.5,.5,.12,14),MCOIN=flat('#f0bc3c',{roughness:.35,metalness:.25,emissive:'#a86e14',emissiveIntensity:.45});
 // Briar's brown vines, as he wears them
 const BARK=canvasTex(64,(x,n)=>{x.fillStyle='#7a5138';x.fillRect(0,0,n,n);for(let i=0;i<16;i++){const u=Math.random()*n;x.strokeStyle=i%3?'rgba(62,36,22,.55)':'rgba(166,118,82,.55)';x.lineWidth=2+Math.random()*3;x.beginPath();x.moveTo(u,0);x.bezierCurveTo(u+rnd(12),n*.3,u+rnd(12),n*.6,u,n);x.stroke()}});BARK.wrapS=BARK.wrapT=T.RepeatWrapping;const MVINE=flat('#ffffff',{map:BARK});
 // Pinchworth's chain: links of dark iron
@@ -60,6 +66,8 @@ export default E=>{const{MATES,add,later,HOME,HOMEZ,put,squash,shake,heat,clip,s
   const prop=(o,f)=>{let z=0;add(o,(q,dt)=>{if(!E.dead())return f(q,dt);z+=dt;o.position.y-=dt*(1+z*12);return z<.3})};
   // a short settling after he has come down, z seconds ago
   const land=(z,k=.07)=>{if(z>0){const b=k*Math.exp(-9*z)*Math.sin(z*24);squash(1+b*.5,1-b,1+b*.5,0)}};
+  // the bandit's smoke: round clouds that roll out along the floor and up
+  const smoke=(p,n,size)=>{for(let i=0;i<n;i++){const g=i/n*TAU+rnd(.3),o=i%3?.62:.2;puff(p.clone().add(V(Math.cos(g)*o*.35,rr(.1,i%3?.4:I.h*.75),Math.sin(g)*o*.35)),size*rr(.75,1.15),puffTex(...(i%2?SMOKE:SMOKE2)),rr(.55,.85),V(Math.cos(g)*o,rr(.25,.8),Math.sin(g)*o),.92)}};
   // someone who rides a wave home. UP: it lifts him, OFF: it sets him down
   // foam along the foot of a wave W, all the way round, in uneven heaps; it hides where the wave meets the floor. k: how much of it there is
   // heap: so many more lie all over its back
@@ -206,6 +214,28 @@ export default E=>{const{MATES,add,later,HOME,HOMEZ,put,squash,shake,heat,clip,s
       lay(p,at){const f=at(1).sub(at(0)).normalize();R=ribbon([p.clone().addScaledVector(f,-.7),p.clone(),at(.5),h.clone(),h.clone().addScaledVector(f,.7)],.34,MRAIL);add(R.m,q=>{const t=q.t,b=sstep(t,.2,.62),e=Math.min(.985,sstep(t,1.3,1.85));R.m.visible=t>.2;R.set(e,Math.max(e+.012,b));if(t>1.86){R.g.dispose();return false}return true})},
       begin(p){bits(p.clone().setY(.1),12,GDROP,MBRASS,.035,1.3,2,8,{light:1});dust(p,6,soil(r),.42,.9);rock(p,6,r);shake(.07)},trail(q,f,s,n){const w=q.clone().addScaledVector(s,n%2?.3:-.3).setY(.05);bits(w,2,GDROP,MBRASS,.026,.8,1.4,8,{light:1});if(n%3===0)dust(w,1,soil(r),.34,.5);if(n%4===0)shake(.02)},
       end(p){bits(p.clone().setY(.1),12,GDROP,MBRASS,.035,1.3,1.9,8,{light:1});dust(p,7,soil(r),.42,1);shake(.09)}})},
+    /* The bandit: he throws smoke, sinks into his cape and slips home over the floor as his own shadow, two eyes in front, and unfolds out of it on his place */
+    shade(r){const{p,d,f,s,a}=start(),GO=.36,OFF=1.2,END=1.96,yaw=Math.atan2(-f.z,f.x),way=t=>ride((t-GO+.06)/(OFF-GO+.06)),at=k=>p.clone().addScaledVector(d,k).addScaledVector(s,.2*Math.sin(k*TAU)*Math.sin(Math.PI*k)),m=new T.Mesh(GSHADE,MSHADE);let part=0,next=GO,n=0;clip('vanish',.1);
+      later(.1,()=>smoke(p,12,.62));m.renderOrder=2;
+      prop(m,q=>{const t=q.t,k=way(t),b=at(Math.min(1,k+.03)).sub(at(Math.max(0,k-.03))),on=EO(clamp((t-.16)/.26,0,1))*(1-sstep(t,OFF+.02,OFF+.26)),run=sstep(t,GO,GO+.16)*(1-sstep(t,OFF-.2,OFF)),L=I.h*(.85+.4*run)*on;m.visible=on>.01;m.position.copy(at(k)).setY(.012);m.rotation.y=k>0&&k<1?Math.atan2(-b.z,b.x):yaw;m.scale.set(Math.max(.001,L),1,Math.max(.001,I.h*(.8-.08*run)*on*(1+.07*Math.sin(t*26))));return t<OFF+.28});
+      later(OFF-.05,()=>{if(!E.dead())smoke(h,10,.52)});
+      go(t=>{const k=way(t),q=at(k);
+        if(t<GO){seek(.36+t*1.2);E.cut(I.h*(1.12-1.3*clamp((t-.12)/(GO-.12),0,1)),.2,.1,8,SMOKE[0])}
+        else if(t<OFF){if(!part){part=1;E.show(false);E.cut(-.4)}}
+        else{if(part<2){part=2;E.show(true);clip('rise',0)}if(t<OFF+.3)E.cut(I.h*(1.3*clamp((t-OFF)/.26,0,1)-.1),.2,.1,8,SMOKE[0]);else E.cut();if(t>OFF+.5&&part<3){part=3;clip('idle',.22)}}   // rise is .75 s long and would begin again
+        put(q.x,q.z,a*(1-soft(k)));if(t>next&&t<OFF-.04){next=t+.07;puff(q.clone().addScaledVector(f,-.35).addScaledVector(s,n++%2?.12:-.12).setY(.08),rr(.2,.32),puffTex(...SMOKE2),.42,V(0,.3,0),.7)}return t<END},.25)},
+    /* The bandit's Vanish: smoke, and for a moment there is nothing else */
+    vanish(){const p=I.at(0).setY(0),IN=.34,OUT=.98,END=1.3;let part=0;smoke(p,14,.7);later(.3,()=>smoke(p,8,.6));later(OUT-.04,()=>{if(!E.dead())smoke(p,12,.6)});
+      add(new T.Object3D(),q=>{const t=q.t;if(E.dead()||t>END){E.show(true);E.cut();return false}
+        if(t<IN)E.cut(I.h*(1.12-1.3*clamp((t-.06)/(IN-.06),0,1)),.2,.1,8,SMOKE[0]);else if(t<OUT){if(!part){part=1;E.show(false);E.cut(-.4)}if(t>.5&&part<2){part=2;for(const g of[.16,.34])later(g-.1,()=>puff(p.clone().add(V(rnd(.3),.3,rnd(.3))),.5,puffTex(...SMOKE2),.6,V(0,.4,0),.8))}}
+        else{if(part<3){part=3;E.show(true)}E.cut(I.h*(1.3*clamp((t-OUT)/.28,0,1)-.1),.2,.1,8,SMOKE[0])}return true})},
+    /* The bandit dodges: he ducks under his cape and slips aside, and the blow lands in the smoke he leaves behind. He stays in sight all the way, then hops back onto his place once the blow is over. landed(): has it landed yet? */
+    slip(landed){const a=start().a,w=Math.random()<.5?1:-1,p=h.clone(),OUT=.17,X=-.3,Z=1.3*w;clip('rise',.07);smoke(p,9,.55);later(.05,()=>smoke(p,5,.5));let up=0,STAY=9,BACK=9;
+      go(t=>{if(STAY>8&&(landed()||t>1.6)){STAY=t+.95;BACK=STAY+.34;later(BACK-t-.02,()=>dust(p,4,soil('g'),.3,.6))}
+        const o=EO(clamp(t/OUT,0,1)),k=o*(1-sstep(t,STAY,BACK)),low=o*(1-sstep(t,STAY-.1,STAY+.12));if(t<STAY-.08)seek(.05+.06*Math.min(t,.5)+.01*Math.sin(t*5));if(t>STAY+.14&&!up){up=1;clip('idle',.2)}
+        I.lift(X*k,.2*Math.sin(Math.PI*clamp((t-STAY)/(BACK-STAY),0,1)),Z*k,.3*w*low);if(t<BACK+.18)return true;I.lift();return false},.2)},
+    /* Coins out of a pocket he has cut open */
+    coins(){const Q=E.FOES&&E.FOES[0];if(Q)bits(Q.at(.75),7,GCOIN,MCOIN,.11,1,2.1,7,{life:1})},
     /* Vane: he rises on two beats of his wings, folds them over his place and drops into it, blade first. Where others stand close (an upright phone) the wings stay folded */
     drop(r){const{p,d,a}=start(),TOP=.98,DOWN=1.16,END=1.76,Y=1.25,tight=MATES.slice(1).some(q=>Math.abs(q.at(0).z-h.z)<1.7);let set=0;clip('rise',.14);bits(p.clone().setY(I.h*.6),6,GLEAF,MIVORY,.16,.9,1.1,1.8,{drag:2,tall:.5,life:1.5});dust(p,6,soil(r),.42,1);let next=.2;
       go(t=>{const u=clamp((t-.08)/(TOP-.08),0,1),k=soft(clamp(u*1.04,0,1)),q=p.clone().addScaledVector(d,k),v=clamp((t-TOP)/(DOWN-TOP),0,1),y=Y*(Math.sin(Math.PI/2*u)**1.25+.05*Math.sin(u*TAU*2)*(1-u))*(1-v*v),z=t-DOWN;if(!set)seek(tight?Math.min(.8,t):Math.min(1.83,t));if(tight&&z>0&&!set){set=1;clip('idle',.3)}put(q.x,q.z,a*(1-k));I.lift(0,y-(z>0?.05*Math.exp(-6*z):.05*v),0);
