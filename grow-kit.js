@@ -3,10 +3,10 @@
    Games that use it: see grow-kit in bump.js. */
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
-import {makeStudent} from './student3d.js?v=202612261225';
-import {early,programs,breath,fetchLooks,lighter,nextStep} from './arcade-fast.js?v=202612261225';
-import {shadowShapes,lightStudent} from './student-light.js?v=202612261225';
-import * as K from './rumble-pose.js?v=202612261225';
+import {makeStudent} from './student3d.js?v=202612261232';
+import {early,programs,breath,fetchLooks,lighter,nextStep} from './arcade-fast.js?v=202612261232';
+import {shadowShapes,lightStudent} from './student-light.js?v=202612261232';
+import * as K from './rumble-pose.js?v=202612261232';
 export {THREE,K};
 export const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*(3-2*t)},PI=Math.PI,TAU=PI*2,near=(a,b,r,dt)=>a+(b-a)*(1-Math.exp(-dt*r)),J=n=>(Math.random()-.5)*n,any=a=>a[Math.floor(Math.random()*a.length)];
 export const turnTo=(a,b,r,dt)=>{let d=(b-a)%TAU;if(d>PI)d-=TAU;if(d<-PI)d+=TAU;return a+d*(1-Math.exp(-dt*r))};
