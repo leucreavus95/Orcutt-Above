@@ -159,7 +159,7 @@ export function makeCamps(A,spots){
     const deep=lv>.6,[lx,lz]=local(c,me.x,me.z);c.packs.forEach(P=>P.tide=lv>.5?'high':'low');
     if(deep!==!!W.solid.length){if(deep){if(inPool(c,lx,lz)&&!A.busy()){toGate(c.id);say('The tide takes you back to the gate. Cross when the water has just gone out.',4200)}W.solid=W.P.map(([x,z,r])=>A.solidC(...at(c,x,z),Math.max(.4,r-.25)))}else{W.solid.forEach(A.dropSolid);W.solid=[]}}
     W.lv=lv}
-  function tideBox(c){if(!tide.box){tide.box=document.createElement('div');tide.box.className='tide hudbar';tide.box.innerHTML='<b></b><u><i></i></u>';document.querySelector('.hud').appendChild(tide.box);const st=document.createElement('style');st.textContent='.tide{position:absolute;left:50%;top:max(9%,62px);transform:translateX(-50%);width:200px;text-align:center;font:700 13px system-ui,sans-serif;text-shadow:0 1px 3px #000}.tide u{display:block;height:9px;margin-top:4px;border-radius:5px;background:rgba(10,16,30,.75);border:1px solid rgba(255,255,255,.5);overflow:hidden}.tide i{display:block;height:100%;background:linear-gradient(90deg,#2f93b0,#8fe4ea)}';document.head.appendChild(st)}
+  function tideBox(c){if(!tide.box){tide.box=document.createElement('div');tide.box.className='tide hudbar';tide.box.innerHTML='<b></b><u><i></i></u>';document.querySelector('.hud').appendChild(tide.box);const st=document.createElement('style');st.textContent='.tide{position:absolute;left:50%;top:max(9%,62px);transform:translateX(-50%);width:200px;text-align:center;font:700 13px system-ui,sans-serif;text-shadow:0 1px 3px #000}.tide b{display:inline-block;padding:2px 10px;border-radius:8px;background:rgba(12,16,28,.78)}.tide u{display:block;height:9px;margin-top:4px;border-radius:5px;background:rgba(10,16,30,.75);border:1px solid rgba(255,255,255,.5);overflow:hidden}.tide i{display:block;height:100%;background:linear-gradient(90deg,#2f93b0,#8fe4ea)}';document.head.appendChild(st)}
     tide.box.style.display=c?'':'none';if(!c)return;const u=tide.t,lo=u<TIDE.low,left=lo?1-u/TIDE.low:u<TIDE_T-TIDE.fall?1-(u-TIDE.low)/(TIDE_T-TIDE.fall-TIDE.low):1;tide.box.querySelector('b').textContent=lo?'Low tide: you can cross':u<TIDE.low+TIDE.rise?'The tide is coming in!':u<TIDE_T-TIDE.fall?'High tide: wait':'The tide is going out';tide.box.querySelector('i').style.width=left*100+'%'}
 
   /* ---------- watch lamps (Lumen Spires) ----------
@@ -500,7 +500,7 @@ export function makeCamps(A,spots){
       if(c.call&&!A.peace()){c.call=false;c.horn=true;left.forEach(i=>c.packs[i].alert())}
       for(const b of c.barrels)if(b.v)roll(c,b,dt);if(A.busy())break;
       const leash=(x,z)=>Math.hypot(c.x-x,c.z-z)<c.r+5;
-      for(const i of left){const P=c.packs[i],hit=P.step(dt,now,raid?speed:0,leash);if(!raid){if(P.st==='alert'||P.st==='chase')P.home();continue}
+      for(const i of left){const P=c.packs[i],hit=P.step(dt,now,raid?speed:0,leash);if(!raid){if(P.st==='alert'||P.st==='chase'){P.home();P.bang.visible=false}continue}
         // a pack that gave chase fights wherever it catches the student. One that hasn't noticed can only be surprised from inside, never through the wall
         if(hit&&(inC||hit==='face')){const many=c.horn&&left.length>1,r=B.campFight(c.id,many?left:[i],many?'horn':P.blind?'dazzle':c.lamps&&!inLight(c,P)?'dark':c.heat&&c.warm<NUMB?'cold':hit);if(r&&r.ok){A.freeze();GO.drop();c.packs.forEach(q=>q.home());break}else{P.home();P.cd=4;if(r&&r.msg)say(r.msg)}}}
       if(c.horn&&!left.some(i=>/alert|chase/.test(c.packs[i].st)))c.horn=false;}   // everyone gave up

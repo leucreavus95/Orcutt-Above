@@ -19,17 +19,21 @@ const NINEAT=[.2,3.4];   // where the camera looks on an upright phone, from the
 /* The store: 7 by 7 squares of 1.75 m. The puzzle's x runs away from the entrance, its y to the right. */
 const SQ=1.75,sqAt=(x,y)=>[(y-3)*SQ,(3-x)*SQ],RIM=3.5*SQ+.35,THICK=1,GO=.38,LEAN=.32;
 
-export const WING={X0:7000,LAY,NICHES,MAPS,look:{stone:'#c9b391',floor:'#b98d5e',slab:'#8a6a48',cut:[2.25,1.65,1.55],snow:'#efe4c6',under:'#5a4634',sky:'#cba882'},
+export const WING={X0:7000,LAY,NICHES,MAPS,look:{stone:'#c9b391',floor:'#b98d5e',slab:'#8a6a48',cut:[2.25,1.65,1.55],top:'models/realm/slate.webp',tint:[3.5,2.3,1.05],under:'#5a4634',sky:'#cba882'},
   secret:{wall:'nook',wallFrom:'cut',roof:'under',from:'store',reach:4.6},
   size:{hush:[4.6,5.2],ink:[4.4,4.6],green:[4.4,4.8],warden:[5,5],fire:[5,5]},
   shapes:Object.fromEntries([['hall',7,9.2],['square',7.4,7.4],['store',7,8.6]].map(([k,w,h])=>[k,(x,z)=>{const a=Math.abs(x)-w+1.2,b=Math.abs(z)-h+1.2;return Math.hypot(Math.max(a,0),Math.max(b,0))+Math.min(Math.max(a,b),0)-1.2}])),
-  real:{door:'maze-a-askdoor',wide:1.12,tablet:'maze-a-tablet'},
+  real:{door:'maze-a-askdoor',wide:1.12,tablet:'maze-a-tablet',ink:[0,.98,.045,.66,1.06,0,0]},
   bare:['fire','under','nook','hush','ink','green'],even:[],bars:'page',above:['hush','ink','green'],box:{hush:[3.5,3.5,4.6],ink:[3.7,3.7,3.7],green:[3.5,3.5,4.3]},crackSay:'Pull the odd book',crackAt:3.9,
   map:[42,0],tall:92,tablets:[['in',1.6,1.9],['red',5.8,1.8],['cut',6.2,1.9]],noteName:'Notes',
   gold:[['gold1','store',1.6,2.2],['gold2','red',1.4,5.6],['gold3','gate',6,1.4]],
   pack(k,o){if(k==='guard')o.yaw=0;if(k==='store')o.z+=1;if(k==='blue')o.yaw=Math.PI/2;if(k==='cut')o.yaw=.4},
   setup(K){const{oddBook,A,Z,THREE,G,tile,mid,seg,mat,say,me,floorAt,act,touch}=K,O=new THREE.Object3D(),flat=(c,o)=>new THREE.MeshBasicMaterial(o?{color:c,transparent:true,opacity:o,depthWrite:false}:{color:c});
     const dark=mat('#4a3324',{flatShading:true}),brass=mat('#c9973a',{flatShading:true}),CASE=[[1.7,1.6,1.55],[1.45,1.5,1.75]],white=flat('#fffdf6');
+    // a white patch as if something had been spilled: a soft edge with a few arms, and three drops beside it
+    const spill=()=>{const p=[],ix=[],blob=(x,z,r,n,edge)=>{const c=p.length/3;p.push(x,0,z);for(let i=0;i<n;i++){const a=i/n*Math.PI*2,q=r*edge(a);p.push(x+Math.sin(a)*q,0,z+Math.cos(a)*q);ix.push(c,c+1+i,c+1+(i+1)%n)}};
+      blob(0,0,.8,72,a=>1+.12*Math.sin(3*a+.6)+.09*Math.sin(5*a+2)+.06*Math.sin(8*a+4));blob(1,.42,.12,20,()=>1);blob(-.72,.88,.09,18,()=>1);blob(.3,-1.06,.07,16,()=>1);
+      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);return g};
     const st=()=>Z.M.st,here=k=>{const[a,b]=mid(Z.M.rooms[k]);return[me.x-a,me.z-b]},put0=(k,x,z,yaw)=>{const[a,b]=mid(Z.M.rooms[k]);A.moveTo(a+x,b+z,yaw)},told=r=>{if(r&&r.msg)say(r.msg,4200)};
     // words written on the floor
     const word=(t,w,h,px)=>{const c=document.createElement('canvas');c.width=256;c.height=Math.round(256*h/w);const x=c.getContext('2d');x.fillStyle='#2c2838';x.textAlign='center';x.textBaseline='middle';const L=[];for(const q of t.split(' ')){const l=L[L.length-1];x.font='italic 700 '+px+'px Georgia,serif';if(l&&x.measureText(l+' '+q).width<236)L[L.length-1]=l+' '+q;else L.push(q)}
@@ -86,8 +90,8 @@ export const WING={X0:7000,LAY,NICHES,MAPS,look:{stone:'#c9b391',floor:'#b98d5e'
           // two cases almost side by side leave a pocket that a student walks into and never leaves: it is closed
           T.forEach(([x,z],i)=>T.slice(0,i).forEach(([u,v])=>{const d=Math.hypot(u-x,v-z);if(d<3.6)A.solidC((x+u)/2,(z+v)/2,(d-2.3)/2)}));
           CASE.forEach((col,n)=>g.add(many('camp-bookcase',T.filter((_,i)=>(i*2+(i>>2))%3?!n:n).map(([x,z,a])=>[x,0,z,a]),{col,shape:b=>b.scale(.98,.95,.84)})));
-          O.scale.setScalar(1);const blot=new THREE.InstancedMesh(new THREE.CircleGeometry(1,11).rotateX(-Math.PI/2),white,150),page=new THREE.InstancedMesh(new THREE.PlaneGeometry(.34,.46).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:'#fff8e6',side:THREE.DoubleSide}),150);let b=0,p=0;
-          for(const k in M.rooms){const[cx,cz]=mid(M.rooms[k]);for(let i=0;i<30;i++){const a=R()*6.283,r=3+R()*6,x=cx+Math.sin(a)*r,z=cz+Math.cos(a)*r,f=floorAt(x,z);if(f>-.1)continue;if(f>-1&&b<150&&!['hush','ink','green'].includes(k)){O.position.set(x,.02+b*.0001,z);O.rotation.set(0,a*3,0);O.scale.set(.3+R()*.75,1,.25+R()*.6);O.updateMatrix();blot.setMatrixAt(b++,O.matrix)}else if(p<150&&!['hush','ink','green'].includes(k)){O.position.set(x,.03,z);O.rotation.set(0,a*5,0);O.scale.setScalar(1);O.updateMatrix();page.setMatrixAt(p++,O.matrix)}}}
+          O.scale.setScalar(1);const blot=new THREE.InstancedMesh(spill(),white,150),page=new THREE.InstancedMesh(new THREE.PlaneGeometry(.34,.46).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:'#fff8e6',side:THREE.DoubleSide}),150);let b=0,p=0;
+          for(const k in M.rooms){const[cx,cz]=mid(M.rooms[k]);for(let i=0;i<30;i++){const a=R()*6.283,r=3+R()*6,x=cx+Math.sin(a)*r,z=cz+Math.cos(a)*r,f=floorAt(x,z);if(f>-.1)continue;if(f>-1&&b<150&&!['hush','ink','green'].includes(k)){O.position.set(x,.02+b*.0001,z);O.rotation.set(0,a*3,0);O.scale.set(.3+R()*.75,1,.25+R()*.6);O.updateMatrix();const w=O.scale.x+.9;if(!T.some(q=>Math.hypot(q[0]-x,q[1]-z)<w+.5))blot.setMatrixAt(b++,O.matrix)}else if(p<150&&!['hush','ink','green'].includes(k)){O.position.set(x,.03,z);O.rotation.set(0,a*5,0);O.scale.setScalar(1);O.updateMatrix();page.setMatrixAt(p++,O.matrix)}}}
           blot.count=b;page.count=p;blot.frustumCulled=page.frustumCulled=false;g.add(blot,page);O.rotation.set(0,0,0);O.scale.setScalar(1)}
         // the sentence
         {const[cx,cz]=mid(M.rooms.hush),h=new THREE.Group();h.position.set(cx,0,cz);g.add(h);Z.sheet=new THREE.Mesh(new THREE.PlaneGeometry(13.6,PAPER*2).rotateX(-Math.PI/2),white);Z.sheet.position.y=.03;h.add(Z.sheet);
