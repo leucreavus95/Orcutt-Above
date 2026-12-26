@@ -1,6 +1,6 @@
 /* The rules of Yarn Link: the boards, the yarn that is drawn from ball to ball, points and the clock. Nothing here draws; yarn3d.js does that.
    A square is a number: row times width plus column. G.L[c] is the way of yarn c, square by square, from the ball it was started at. */
-export const ABC='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#$%&()*+,-./:;=?@^',TIME=270;
+export const ABC='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#$%&()*+,-./:;=?@^',TIME=190;
 // how wide the board is, how many yarns, does the cat sleep on it
 export const LEVELS=[[5,4,0],[5,5,0],[6,5,0],[6,6,0],[6,5,1],[7,6,0],[7,6,1],[7,7,0],[8,7,1],[8,8,0],[8,7,1],[9,9,1]];
 /* Made by tools/puzzles/yarn-make.mjs. Every board has exactly one way to fill it. Yarns are parted by spaces, the cat's two squares stand after the | */

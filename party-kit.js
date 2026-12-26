@@ -51,6 +51,8 @@ function music(S,fast=1){if(!AC||muted||!S)return;if(beatAt<AC.currentTime)beatA
     if(S.kick[i]==='x')tone(125,45,.13,.42,'sine',d,tune);if(S.snare[i]==='x'){hiss(1700,1100,.1,.24,.8,d,tune);tone(210,150,.07,.12,'triangle',d,tune)}if(S.hat[i]==='x')hiss(7500,6200,.03,.06,1,d,tune);
     if(S.pluck[i]==='x')tone(hz(b),hz(b),len*1.8,.28,'triangle',d,tune);const n=S.tune[beat%S.tune.length];if(n!==null&&n!==undefined)tone(hz(n+24),hz(n+24),len*1.7,.085,S.wave||'square',d,tune);if(i%8===0&&S.chord)for(const c of S.chord)tone(hz(b+12+c),hz(b+12+c),len*7,.05,'sawtooth',d,tune);beat++;beatAt+=len}}
 
+// which places keep their heart in a round
+export const safe=n=>n>1?`The first ${['two','three','four'][n-2]} are safe`:'Only first place is safe';
 export async function party(D){
 /* D: id ('paint3d'), test ('PAINT'), key (names what is saved in this browser), men (how many students), newGame, POWERS, ICON, HINT, SONG, SOUND, sky, light, build(k), draw(G,dt,t), happened(e,G), hud(G,dt), things(G), shot(G,t) -> {p,l,fov}, pose(), over(G) -> [headline, line], act: label of the button,
    plain: the game reads its own keys and fingers, clock(G,dt): how many seconds the rules go on (a music game asks the sound clock), halt(on): paused or not */

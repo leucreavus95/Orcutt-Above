@@ -1,6 +1,6 @@
 /* The look, the sound and the controls of Duck Parade. What happens in the game is decided in duck-rules.js; this draws it. Shared parts: party-kit.js.
    Metres. The park is round, its middle is at 0,0, and the camera looks from +z. */
-import {party,THREE,V,K,clamp,mix,ease,PI,TAU,wrap,J,$,SIZE,noise,COLORS,part,join,rod,box,bar,ball,paint,solid,canvas,texture,tone,hiss} from './party-kit.js?v=202612260046';
+import {party,safe,THREE,V,K,clamp,mix,ease,PI,TAU,wrap,J,$,SIZE,noise,COLORS,part,join,rod,box,bar,ball,paint,solid,canvas,texture,tone,hiss} from './party-kit.js?v=202612260046';
 import {newGame,R0,POWERS,ROUNDS,PLACES,TRIP} from './duck-rules.js?v=202612260046';
 let k;const NAMES=['You','Maya','Leo','Priya','Theo','Zoe'],time={value:0},sets=[];
 
@@ -64,7 +64,7 @@ party({id:'duck3d',test:'DUCK',key:'duck',men:6,newGame,POWERS,ICON,HINT,SONG,SO
   hud(G,dt){rowT-=dt;if(rowT<=0)row=0;k.set('round',G.round,v=>$('round').textContent='Round '+(v+1)+' of '+ROUNDS);k.set('left',Math.ceil(G.left),v=>{$('secs').textContent=v;$('secs').classList.toggle('hot',v<=10)});const r=G.rank();k.set('rank',r.map(p=>p.id+':'+p.n).join(),()=>{$('chips').innerHTML=r.map(p=>`<span class="${p.id?'':'me'}"><i style="background:${p.id?COLORS[p.id]:'#ff3f3f'}"></i>${p.n}</span>`).join('')});
     if(G.phase==='play'&&!G.round){if(G.t>.1)k.teach('start',5);if(G.t>7)k.teach('line',5);if(G.t>17)k.teach('cut',6)}},
   happened(e,G){const p=e.p,me=p===G.me,near=p&&Math.hypot(p.x-G.me.x,p.z-G.me.z)<13;switch(e.k){
-    case'round':k.men.forEach(k.soften);k.cut();k.say(G.R.place.n,G.round&&G.R.need<3?G.R.place.d:G.R.place.d,2.5);break;case'go':k.sound('go');k.say('Go!','',.7);break;
+    case'round':k.men.forEach(k.soften);k.cut();k.say(G.R.place.n,G.R.place.d+'. '+safe(G.R.need),2.6);break;case'go':k.sound('go');k.say('Go!','',.7);break;
     case'duck':if(me){if(e.gold){k.sound('gold');k.pop('+10',e.x,1.4,e.z,'#ffd23a');k.burst('star',e.x,.5,e.z,'#ffd23a',9,2,.09)}else{row=Math.min(14,row+1);rowT=.9;k.sound('peep',30,row)}k.puff(e.x,.25,e.z,'#fff3b0',.5,.3,0,.6,0,.7);if(G.me.n>0&&G.me.n%25===0)k.pop(G.me.n+' ducklings!',G.me.x,2.3,G.me.z,'#ffd23a')}break;
     case'trip':if(near)k.burst('scrap',p.x,.6,p.z,['#ffe27a','#fff6d8','#ffd23a'],18,2.6,.1,1.3,2);if(me){k.sound('spill');k.sound('thud');k.shake(.55);if(e.n)k.pop('-'+e.n+' ducklings',p.x,2,p.z,'#ff8a80')}else if(e.by===G.me){k.sound('spill');k.sound('good',200);k.pop(NAMES[p.id]+' tripped! +20',p.x,2,p.z,'#7dffae')}else if(near)k.sound('spill',300);if(!me&&near)k.teach('spill',4);break;
     case'bubble':popT=0;k.sound('bub');k.pop('Pop!',p.x,2.3,p.z,'#9fe0ff');for(let i=0;i<16;i++){const a=i/16*TAU;k.puff(p.x+Math.cos(a),1+Math.sin(a*3)*.6,p.z+Math.sin(a),'#d6f3ff',.3,.4,Math.cos(a)*2.5,.5,Math.sin(a)*2.5,.8)}break;

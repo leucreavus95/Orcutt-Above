@@ -151,7 +151,7 @@ function happened(e,G){const X=G.x,Y=G.y;switch(e.k){
   case'rim':sq=1;tone(520,440,.22,.16,'triangle');tone(1240,1180,.16,.06,'sine');shake=Math.max(shake,.4);for(let i=0;i<5;i++)scrap(e.x,e.y,0,'#ffb04a',2.4,.11,.4);break;
   case'dunk':netK[e.i]=clock;hiss(2600,900,.24,.24,.7);if(e.clean){joyT=.55;say(e.row>1?`Swish x${e.row}!`:'Swish!',e.heal?'A heart back!':e.row===3?'You are on fire!':'+'+e.n);chord([523+e.row*30,784+e.row*30,1047+e.row*30],.18,.13,.05);burst(X,Y-.4,0,12+Math.min(6,e.row)*4,4,.16)}else{say('Dunk!',e.heal?'A heart back!':'+'+e.n);chord([523,659],.16,.12,.06);burst(X,Y-.4,0,7,3,.14)}break;
   case'star':chord([1175+e.n%6*60,1568+e.n%6*60],.1,.07,.04);for(let i=0;i<6;i++)scrap(e.x,e.y,0,'#ffd23a',2.6,.12,.45);break;
-  case'place':joyT=1.1;say(PLACES[e.m].n,e.heart?'+100, and a heart back':'+100',2.4);chord([523,659,784,1047],.28,.12,.09);burst(X,Y+1,0,34,6,.2);break;
+  case'place':joyT=1.1;say(PLACES[e.m].n,e.m===PLACES.length-1?'Now touching the rim saves no heart':e.heart?'+100, and a heart back':'+100',2.4);chord([523,659,784,1047],.28,.12,.09);burst(X,Y+1,0,34,6,.2);break;
   case'miss':hurtT=.55;shake=1;say('Missed the hoop!',G.place<3?'The next hoops grow for you':'');tone(300,90,.28,.28,'triangle');hiss(1300,300,.18,.24);for(let i=0;i<14;i++)scrap(X,Y,0,'#ffffff',4,.16,.7);break;
   case'almost':say(e.free?'Missed!':'Almost!',e.free?'Warm-up, no heart lost':'The rim saved your heart');tone(520,300,.2,.16,'triangle');break;
   case'bounce':sq=1;hurtT=.3;say('Boing!','Keep flapping');tone(110,60,.12,.28,'sine');break;
