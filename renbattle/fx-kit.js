@@ -29,7 +29,7 @@ void main(){float y=position.y,p=aF.x,t=aF.y;vec3 q=position;q.x+=(.20*sin(y*4.2
 mat4 m=modelViewMatrix*instanceMatrix;vec4 e=m*vec4(q,1.);vP=e.xyz;vN=mat3(m)*(normal/max(vec3(1e-4),vec3(dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz),dot(instanceMatrix[1].xyz,instanceMatrix[1].xyz),dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz))));vY=y;vA=aF.z;vH=aF.w;gl_Position=projectionMatrix*e;}`,
   fragmentShader:`varying vec3 vN,vP;varying float vY,vA,vH;
 void main(){float f=abs(dot(normalize(vN),normalize(-vP))),h=.30+f*.62-vY*.95+vH;vec3 c=mix(vec3(.66,.05,.006),vec3(1.,.17,.012),smoothstep(-.1,.28,h));c=mix(c,vec3(1.,.36,.035),smoothstep(.22,.55,h));c=mix(c,vec3(1.,.70,.22),smoothstep(.55,.95,h));
-gl_FragColor=vec4(c,vA*smoothstep(.12,.88,f)*smoothstep(0.,.18,vY)*(1.-.65*smoothstep(.55,1.,vY)));
+gl_FragColor=vec4(c,vA*smoothstep(.12,.88,f)*smoothstep(0.,.36,vY)*(1.-.65*smoothstep(.55,1.,vY)));
 #include <colorspace_fragment>
 }`});
 export const fires=n=>{const g=GFIRE.clone();g.setAttribute('aF',new T.InstancedBufferAttribute(new Float32Array(n*4),4));const m=new T.InstancedMesh(g,MFIRE,n);m.frustumCulled=false;m.renderOrder=3;return m};
@@ -70,10 +70,15 @@ export function kit(E,INK,SAW){const{FOES,MATES,add,bone,stage,here,put,clip,hom
   function veil(at_,time,W,C,o={}){const N=o.n||48,m=veils(N),q=[],L=o.life||.22,cr=new T.Color(C[0]),cm=new T.Color(C[1]),P=m.geometry.attributes.position,K=m.geometry.attributes.color,t=V(),n=V(),ph=rnd(6);m.onBeforeRender=(_,s,v)=>look(m,v);
     add(m,f=>{if(f.t<=time){const p=at_().clone();if(!q.length||p.distanceTo(q[q.length-1])>.015){p.at=f.t;q.push(p)}}while(q.length&&f.t-q[0].at>L)q.shift();m.visible=q.length>1;if(q.length<2){if(f.t>time){m.geometry.dispose();return false}return true}
       const S=smooth(q),k=(S.length-1)/(q.length-1);for(let i=0;i<N;i++){const x=i/(N-1)*(S.length-1),j=Math.min(S.length-2,x|0),p=V().copy(S[j]).lerp(S[j+1],x-j),y=x/k,jq=Math.min(q.length-2,y|0),age=(f.t-(q[jq].at+(q[jq+1].at-q[jq].at)*(y-jq)))/L;
-        t.copy(S[Math.min(S.length-1,j+2)]).sub(S[Math.max(0,j-1)]);n.crossVectors(t,V().copy(EYE).sub(p)).normalize();const w=W*(.75+1.0*age),A=(o.op??.62)*Math.max(0,1-age)**.9*sstep(i/(N-1),0,.30)*(1-sstep(i/(N-1),.93,1)*.8);
+        t.copy(S[Math.min(S.length-1,j+2)]).sub(S[Math.max(0,j-1)]);n.crossVectors(t,V().copy(EYE).sub(p)).normalize();const w=W*(.75+1.0*age),up=(o.rise||0)*age,sg=n.y<0?-1:1,lick=.5+.5*Math.sin(p.x*7.1+p.z*8.3+ph+f.t*9),A=(o.op??.62)*Math.max(0,1-age)**.9*sstep(i/(N-1),0,.30)*(1-sstep(i/(N-1),.93,1)*.8);
         // streaks run along it, light and dark
-        for(let r=0;r<9;r++){const u=r/4-1,h=1-u*u,z=i*9+r,g=.5+.5*Math.sin(r*2.4+ph+1.6*Math.sin(p.x*2.3+p.z*2.9+r));P.setXYZ(z,p.x+n.x*w*u,p.y+n.y*w*u,p.z+n.z*w*u);K.setXYZW(z,cr.r+(cm.r-cr.r)*g,cr.g+(cm.g-cr.g)*g,cr.b+(cm.b-cr.b)*g,r%8?A*h**.8*(.62+.38*g):0)}}
+        for(let r=0;r<9;r++){const u=r/4-1,h=1-u*u,z=i*9+r,g=.5+.5*Math.sin(r*2.4+ph+1.6*Math.sin(p.x*2.3+p.z*2.9+r));P.setXYZ(z,p.x+n.x*w*u,p.y+n.y*w*u+up*(.4+1.3*Math.max(0,u*sg)*lick),p.z+n.z*w*u);K.setXYZW(z,cr.r+(cm.r-cr.r)*g,cr.g+(cm.g-cr.g)*g,cr.b+(cm.b-cr.b)*g,r%8?A*h**.8*(.62+.38*g):0)}}
       P.needsUpdate=K.needsUpdate=true;return true})}
+  // the fire that something burning draws through the air: a red veil with a pale one inside, whose upper rim rises in licks
+  const FIRE=[[0xc22a08,0xff8a2c],[0xff7a1e,0xffd27a]];
+  const comet=(at_,time,W,o={})=>{const L=o.life||.26;veil(at_,time,W,FIRE[0],{op:.95,rise:.30,n:60,...o,life:L});veil(at_,time,W*.52,FIRE[1],{op:.95,rise:.12,n:60,...o,life:L*.72})};
+  // fire that stays on the ground where something burning passes: tongues so close together that they are one row
+  function burnt(at_,time,o={}){let q0=null,t0=0;add(new T.Object3D(),f=>{if(q0&&f.t-t0<.03&&f.t<time)return true;t0=f.t;const p=at_().clone().setY(0);if(q0){const D=p.distanceTo(q0),n=Math.max(1,Math.ceil(D/.06)),L=[];for(let i=1;i<=n;i++)L.push({p:q0.clone().lerp(p,i/n).add(V(rnd(.07),0,rnd(.07))),h:(o.h||.42)*(.62+.76*Math.random()),w:1.55,hot:rnd(.16),life:(o.life||.5)*(.8+.4*Math.random()),wait:.03*i/n,a:.9});fire(L)}q0=p;return f.t<time})}
   // a place along the weapon: h 0 its middle, 1 its end
   const saw=()=>SAW[stage-1],edge=(h=1,x=0,z=0)=>bone('Saw',x,(saw().L-saw().m)*h,z);
   // the enemies from left to right, and his friends' places: himself first
@@ -95,4 +100,4 @@ export function kit(E,INK,SAW){const{FOES,MATES,add,bone,stage,here,put,clip,hom
     return{backAt,goHome(){const o=here();z={on:true,t:0,p:o.p.setY(0),h:V(HOME,0,HOMEZ),a:o.a};put(o.p.x,o.p.z,o.a);clip(W.clip,.05)},
       tick(dt){const w=leg();if(w&&w.n==='in'&&!(W.quiet&&W.quiet())){if(foot<0){foot=0;dust(ME(),7,.34,.8)}if(w.t>=foot*.09+.05){foot++;puff(ME().setY(.05),2,.26,{v:fwd().multiplyScalar(-.8).setY(.15),life:.4,r:.12,rise:.05})}}
         if(!z)return;const b=z.t,t=z.t=b+dt,p=z.p.clone().lerp(z.h,backAt(t)),past=x=>b<x&&t>=x;put(p.x,p.z,z.a*(1-sstep(t,...W.turn)));for(const[x,k,len]of W.snd)if(past(x))sound(k,len);W.fx(z,t,past);if(t>=W.T-.02){z.on=false;z=null;home()}}}}
-  return{puff,dust,bits,strip,crest,fly,stain,soft,ME,facing,fwd,side,fling,trail,fire,veil,saw,edge,ROW,TEAM,FRIEND,swirl,bow,cord,floaty,face,way}}
+  return{puff,dust,bits,strip,crest,fly,stain,soft,ME,facing,fwd,side,fling,trail,fire,veil,comet,burnt,saw,edge,ROW,TEAM,FRIEND,swirl,bow,cord,floaty,face,way}}
