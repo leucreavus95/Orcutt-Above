@@ -48,7 +48,7 @@ export function newGame(R=Math.random,o={}){
     if(k==='note'||k==='eraser'){a.hops=k==='eraser'?1:2+Math.floor(R()*(1.4+hard()*1.4));a.hold=(k==='eraser'?1.1:1.25)-.35*hard();a.pass=0;a.to=null;a.from=null;a.side=0;aimNote(m)}
     if(k==='peek'){const l=next(m);a.side=(l[Math.floor(R()*l.length)]?.x||0)>m.x?1:-1}
     if(k==='window')a.side=1;
-    if(k==='key'||k==='sharp'){a.way=way(m,k==='key'?G.desk:G.sharpener);a.i=1;a.back=false;m.up=true;a.stay=0}
+    if(k==='key'||k==='sharp'){a.way=way(m,k==='key'?G.desk:G.sharpener);a.i=1;a.back=false;m.up=true;a.stay=k==='key'?.5:0}
     if(k==='plane'){const l=G.men.filter(q=>q!==m&&!q.up&&Math.hypot(q.x-m.x,q.z-m.z)>2.2);a.to=R()<.45||!l.length?null:l[Math.floor(R()*l.length)]}
     if(bad){G.lastBad=k;ev('start',{m,a:k})}else if(k==='hand'||k==='sneeze')ev('fine',{m,a:k})}
   // who gets the note next: a neighbor who sits there and has nothing going on
@@ -62,7 +62,7 @@ export function newGame(R=Math.random,o={}){
   function louder(n){G.loud=Math.min(100,G.loud+n);if(G.loud>=100&&G.phase==='play'){G.hearts--;G.stats.wild++;G.streak=0;G.phase='wild';G.wait=2.8;for(const m of G.men){if(!m.up)m.a=null;mood(m,1,2.8)}G.planes=[];ev('wild',{hearts:G.hearts})}}
   function missed(m,k,e={}){G.stats.missed++;G.streak=0;ev('missed',{m,a:k,...e});louder(BAD[k].w)}
   function caught(m,k,x,z,extra={}){G.streak++;G.stats.caught++;G.stats.best=Math.max(G.stats.best,G.streak);const mult=1+Math.min(2,Math.floor(G.streak/5)),p=BAD[k].p*mult;G.score+=p;G.loud=Math.max(0,G.loud-4);ev('caught',{m,a:k,p,mult,x,z,...extra})}
-  function stop(m,extra){const a=m.a,k=a.k;caught(m,k,m.x,m.z,extra);mood(m,-1,1.7);if(k==='key'){a.back=true;a.bad=false;a.k='home';a.i=Math.max(0,a.i-1)}else{if(a.to&&k==='note'&&a.pass>0)mood(a.to,-1,1.4);done(m,2.5)}}
+  function stop(m,extra){const a=m.a,k=a.k;caught(m,k,m.x,m.z,extra);mood(m,-1,1.7);if(k==='key'){a.back=true;a.bad=false;a.k='home';a.i=Math.max(0,a.i-1);a.stay=.5}else{if(a.to&&k==='note'&&a.pass>0)mood(a.to,-1,1.4);done(m,2.5)}}
   // a click on a student (or on a plane in the air)
   G.click=m=>{if(G.phase!=='play'||!m)return null;let a=m.a;
     if(!a||!a.bad){const g=G.men.find(q=>q.a&&q.a.k==='note'&&q.a.pass>0&&q.a.to===m);if(g){stop(g);mood(m,-1,1.4);after(m);return'caught'}}
@@ -76,9 +76,9 @@ export function newGame(R=Math.random,o={}){
   G.grab=p=>{const i=G.planes.indexOf(p);if(i<0||G.phase!=='play')return;G.planes.splice(i,1);caught(p.by,'plane',p.x,p.z,{air:true,y:p.y})};
   G.blow=()=>{if(!has('whistle')||G.whistled||G.phase!=='play')return false;G.whistled=true;G.freeze=4;ev('whistle');return true};
   function walk(m,dt){const a=m.a,to=a.way[a.i],dx=to[0]-m.x,dz=to[1]-m.z,d=Math.hypot(dx,dz),sp=a.k==='key'?.8+.2*hard():a.k==='home'?2.1:1.35;
-    if(a.k==='key'&&seen(m.x,m.z)){m.v=0;a.stay=.45;return}if((a.stay-=dt)>0){m.v=0;return}
+    if(a.k==='key'&&seen(m.x,m.z)){m.v=0;a.stay=.45;return}if((a.stay-=dt)>0){m.v=0;if(a.back&&a.stay<.5)m.yaw=Math.atan2(dx,dz);return}   // turns round before walking back
     if(d<sp*dt+.02){m.x=to[0];m.z=to[1];if(a.back){if(--a.i<0){m.up=false;m.yaw=0;m.v=0;m.x=m.sx;m.z=m.sz;done(m,2)}}
-      else if(++a.i>=a.way.length){if(a.k==='key'){missed(m,'key');a.k='home';a.bad=false;a.got=true;a.back=true;a.i=a.way.length-2}else{a.back=true;a.stay=1.6;a.i=a.way.length-2;m.yaw=1.2;ev('sharpen',{m})}}return}
+      else if(++a.i>=a.way.length){if(a.k==='key'){missed(m,'key');a.k='home';a.bad=false;a.got=true;a.back=true;a.stay=.95;a.i=a.way.length-2}else{a.back=true;a.stay=1.6;a.i=a.way.length-2;m.yaw=1.2;ev('sharpen',{m})}}return}
     m.x+=dx/d*sp*dt;m.z+=dz/d*sp*dt;m.v=sp;m.yaw=Math.atan2(dx,dz)}
   function act(m,dt){const a=m.a,k=a.k;if(a.way){walk(m,dt);return}
     // whoever notices the teacher's look puts it away again
@@ -92,7 +92,8 @@ export function newGame(R=Math.random,o={}){
     if(a.bad)missed(m,k);else if(k==='hand'){mood(m,-2,1);ev('ignored',{m});louder(5)}
     if(m.a===a)done(m)}
   function fly(dt){for(const p of[...G.planes]){p.t+=dt;const k=Math.min(1,p.t/p.len),s=Math.sin(k*Math.PI);p.x=p.f.x+(p.g.x-p.f.x)*k+p.bend*s*.9;p.z=p.f.z+(p.g.z-p.f.z)*k;p.y=p.f.y+(p.g.y-p.f.y)*k+s*.95;
-      if(has('owl')&&!p.miss&&k>.42){if((G.owl=(G.owl||0)+1)%2){G.planes.splice(G.planes.indexOf(p),1);G.score+=15;ev('owl',{x:p.x,y:p.y,z:p.z});continue}p.miss=true}
+      if(has('owl')&&!p.miss&&k>.42){p.miss=true;if((G.owl=(G.owl||0)+1)%2){p.owl=.45;ev('owlgo',{p})}}
+      if(p.owl&&(p.owl-=dt)<=0){G.planes.splice(G.planes.indexOf(p),1);G.score+=15;ev('owl',{x:p.x,y:p.y,z:p.z});continue}
       if(k>=1){G.planes.splice(G.planes.indexOf(p),1);if(p.at&&!p.at.up)mood(p.at,1,1);missed(p.by,'plane',{x:p.x,y:p.y,z:p.z})}if(G.phase!=='play')return}}
   function over(won){G.won=won;G.phase='over';ev('over')}
   G.step=(dt,I={})=>{if(G.phase==='over'||G.phase==='pick')return;G.t+=dt;if(I.look!==undefined)G.look=I.look;for(const m of G.men){if(m.moodT>0)m.moodT-=dt;if(m.cool>0)m.cool-=dt}

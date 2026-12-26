@@ -14,6 +14,8 @@ module.exports={page:'sub3d.html',test:'SUB',name:'Substitute Teacher',apart:'#n
  ['the thief sits down again',kit+'run(12,()=>!m.up);return[m.x-m.sx,m.z-m.sz]','!m.up&&m.x===m.sx'],
  ['movie day is dark, with a flashlight',kit+'const g=go({round:3});does(g,"nap");does(g,"phone");const m=g.men[1];T.A.o.drag(...T.A.onScreen(m.x,1,m.z));run(1.7)','T.G.L.dark','dark'],
  ['the whistle freezes everybody',kit+'const g=go({round:2,powers:["whistle","owl","chairs"]});does(g,"phone");run(.6)','T.G.freeze>0&&T.G.whistled&&document.getElementById("whistle").disabled','whistle',null,async({p,T,press})=>{if(T)await press('#whistle');else await p.keyboard.press('Space');await p.evaluate(()=>run(.3))}],
+ ['an empty chair stays empty',kit+'const g=go({round:1});g.time=.5;run(4.5,()=>g.phase==="pick");T.A.chosen(g.offer[0]);run(3)','T.men.filter(q=>q.on).length===T.G.men.length&&T.G.men.length<12'],
+ ['the owl brings the plane home',kit+'const g=go({round:2,powers:["owl","whistle"]});does(g,"plane");does(g,"hand",false);run(6,()=>g.planes.length&&g.planes[0].owl);run(.4);window.near=g.planes.length;run(.3)','near===1&&!T.G.planes.length&&T.G.score===15','owl'],
  ['too much noise costs a heart',kit+'const g=go({round:1});g.loud=90;does(g,"peek");run(9,()=>g.phase==="wild");run(1.2)','T.G.hearts===2&&T.G.phase==="wild"','wild'],
  ['the bell brings three cards',kit+'const g=go({round:1});g.time=.5;run(1.4);window.bell=g.phase;run(3,()=>g.phase==="pick");run(.2)','bell==="bell"&&document.querySelectorAll(".card").length===3','pick'],
  ['the next test starts with it','window.k=T.G.offer[0];T.A.chosen(k);run(.6)','T.G.round===2&&T.G.powers.has(k)&&T.G.phase==="intro"','next'],
