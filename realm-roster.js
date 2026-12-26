@@ -330,13 +330,13 @@ const RL_ROSTER=[
          rlSk('Ancestral Tempest',{cd:4,tg:'eA',m:1.9,fx:[['atbDown',30,70],['atkBreak',2,45]]})]}},
   // Kael, the frost owl. LEGENDARY. He controls the fight with an ice saw as tall as he is: Glacial Talon chops one enemy and Chills,
   // Shardstorm saws a block of ice whose splinters hit every enemy (harder per Chill), and
-  // Permafrost Ring freezes every enemy solid for 2 turns.
+  // Permafrost Ring freezes every enemy solid for 1 turn (Albert, Dec 26: 2 was too strong).
   {id:'frowl',col:{c:'#5aa8e8',l:'#e2f3ff',d:'#14243f'},vp:['#ffffff','#dff3ff','#8fcaf5','#2f5f9e'],
    hero:{n:'Kael',r:5,role:'sup',spd:110,it:'staff',o:'cloak',hg:'',lk:[4,9,1,4,1,2,1,1,3,4],ld:{s:'res',v:25},
      ev:['Kael','Kael Frostplume','Kael, the Permafrost King'],
      sk:[rlSk('Glacial Talon',{m:3.6,fx:[['chill',3,65]]}),
          rlSk('Shardstorm',{cd:3,tg:'eA',m:1.5,vsChill:.25,fx:[['chill',3,45]]}),
-         rlSk('Permafrost Ring',{cd:5,tg:'eA',m:1.3,fx:[['freeze',2,100]]})]}},
+         rlSk('Permafrost Ring',{cd:5,tg:'eA',m:1.3,fx:[['freeze',1,100]]})]}},
   // Ignis, the kiln-born fire salamander. LEGENDARY. No staff: he fights with giant forge bellows in both hands, and is built around Burn:
   // Cinder Bolt scorches one enemy, Scorching Arc sweeps the line and hits burning enemies harder,
   // and Ignition Burst sets every enemy ablaze with 2 stacks of Burn (fire damage each turn for 3 turns).
