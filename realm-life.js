@@ -2,7 +2,7 @@
    student comes close, and butterflies over the grass. It only reads the houses (realm-village.js), so a new house
    works without a word here: it gets lit windows by itself, and smoke once its chimney is in CHIMNEY. */
 
-import {WIN} from './realm-village.js?v=202612261055';
+import {WIN} from './realm-village.js?v=202612261056';
 
 // where the smoke leaves each house, in the model's own measure, after houseGeo has turned it: [x, y, z, how wide]
 export const CHIMNEY={
@@ -25,10 +25,16 @@ const EAVES={'bld-g-home':3.2,'house-g2':.27,'house-l1':.56,'house-a2':.62,'bld-
 const PATCHY=['bld-e-shop','bld-e-inn','bld-e-bakery','bld-t-bakery','bld-t-library','bld-a-bakery','bld-a-inn','bld-a-shop','bld-s-bakery','bld-s-shop'];
 // glass painted nearly white in the middle, which stayed dark as a smudge. Only with PATCHY: outside the windows such pale paint is plaster or icing
 const PALE=['bld-a-inn','bld-a-shop','bld-s-bakery','bld-s-shop','bld-t-library'];
+// glass painted dark, or a dark room behind an open window: there is no yellow paint to light up, so the light itself is added, only in the windows of WIN.
+// How dark the paint has to be (in linear light): fully lit below the first number, not at all above the second; gray glass counts as well, told from the brown frame by how blue it is. 0: glass paler than its frame
+const DARK={'bld-g-bakery':[.02,.06],'bld-g-shop':[.03,.075],'bld-g-home':[.03,.075],'bld-g-hall':[.05,.12],'bld-g-healer':0};
 // windows up in a gable, which no room behind them has, so they are not in WIN
 const GABLE={'bld-s-shop':['.05,5.25,1.6,1.5','1.43,5.1,1.1,1.1','.05,5.3,1.6,1.5','-1.45,5.1,1.1,1.1'],'bld-s-bakery':['0,4.95,1.7,1.6','','0,4.95,1.8,1.6','']};
-const inWindow=k=>!PATCHY.includes(k)?'':WIN[k].split('|').map((s,i)=>{const u=['vHP.x','-vHP.z','-vHP.x','vHP.z'][i],on=`(abs(n.x)>abs(n.z)?${['0','step(0.,vHP.x)','0','step(vHP.x,0.)'][i]}:${['step(0.,vHP.z)','0','step(vHP.z,0.)','0'][i]})`.replace(/([?:])0(?=[:)])/g,'$10.');
-  return(s+' '+(GABLE[k]?GABLE[k][i]:'')).split(' ').filter(Boolean).map(q=>{const[x,y,w,h]=q.split(',').map(parseFloat),f=v=>v.toFixed(3);return`g=max(g,${on}*smoothstep(.08,-.08,max(abs(${u}-(${f(x)}))-${f(w/2)},abs(vHP.y-${f(y)})-${f(h/2)})));`}).join('')}).join('');
+const inWindow=k=>!PATCHY.includes(k)&&!(k in DARK)?'':WIN[k].split('|').map((s,i)=>{const u=['vHP.x','-vHP.z','-vHP.x','vHP.z'][i],on=`(abs(n.x)>abs(n.z)?${['0','step(0.,vHP.x)','0','step(vHP.x,0.)'][i]}:${['step(0.,vHP.z)','0','step(vHP.z,0.)','0'][i]})`.replace(/([?:])0(?=[:)])/g,'$10.');
+  return(s+' '+(GABLE[k]?GABLE[k][i]:'')).split(' ').filter(Boolean).map(q=>{const[x,y,w,h]=q.split(',').map(parseFloat),f=v=>v.toFixed(3);
+    // the healer's wall is as pale as the glass, so the light keeps to the arch. The other dark windows stand in brown frames: a little more room, and the paint decides
+    if(DARK[k]===0){const r=w/2-.08;return`{vec2 a=vec2(${u}-(${f(x)}),vHP.y-${f(y+h/2-w/2)});g=max(g,${on}*smoothstep(.05,-.05,a.y>0.?length(a)-${f(r)}:max(abs(a.x)-${f(r)},-a.y-${f(h-w/2-.08)})));}`}
+    const more=k in DARK?.3:0;return`g=max(g,${on}*smoothstep(.08,-.08,max(abs(${u}-(${f(x)}))-${f(w/2+more)},abs(vHP.y-${f(y)})-${f(h/2+more)})));`}).join('')}).join('');
 const land=k=>k.replace(/^bld-/,'').replace(/^house-/,'')[0];
 
 // lights the windows of a house. Goes inside the house paint, which already hands over vHP (the spot on the model)
@@ -37,7 +43,8 @@ export function lightWindows(k){const lit=inWindow(k),v=(LIT[land(k)]||.4).toFix
     #ifdef USE_MAP
     {vec3 c=sampledDiffuseColor.rgb,n=normalize(cross(dFdx(vHP),dFdy(vHP)));
      float w=smoothstep(${r0},${r1},c.r)*smoothstep(.2,.34,c.g)*smoothstep(${b0},${b1},c.b/max(c.r,.01))*smoothstep(.62,.4,abs(n.y))*step(vHP.y,${top});
-     ${lit?`float g=0.;${lit}w*=g;`:''}
+     ${lit?`float g=0.;${lit}${k in DARK?'':'w*=g;'}`:''}
+     ${k in DARK?`float dk=${DARK[k]?`max(smoothstep(${DARK[k][1]},${DARK[k][0]},dot(c,vec3(.3,.59,.11))),smoothstep(.45,.65,c.b/max(c.r,.01))*step(c.r,.3))`:'smoothstep(.6,.7,c.g)'}*g*smoothstep(.62,.4,abs(n.y));diffuseColor.rgb*=1.-dk*.8;totalEmissiveRadiance+=vec3(1.,.62,.14)*dk*.72;`:''}
      totalEmissiveRadiance+=mix(c,vec3(1.,.62,.2),.35)*w*${v};}
     #endif`}
 
