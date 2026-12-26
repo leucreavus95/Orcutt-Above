@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Substitute Teacher. Who is up to something and what a click means is decided in sub-rules.js; this draws it. Everything is made in code.
    You are the full student at the front. The class is twelve light copies of real students (art/sub-class.bin, made by tools/sub/bake.js), drawn as one thing: each has a row of a small picture that says where all bones are. */
-import {THREE,K,V,clamp,mix,ease,near,turnTo,PI,TAU,J,any,seeded,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,canvas,texture,matte,solid,shiny,FONT,wait,myLook,arcade} from './grow-kit.js?v=202612261418';
-import {newGame,LEVELS,POWERS,BAD,HEARTS,GAPX,GAPZ,FRONT} from './sub-rules.js?v=202612261418';
+import {THREE,K,V,clamp,mix,ease,near,turnTo,PI,TAU,J,any,seeded,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,canvas,texture,matte,solid,shiny,FONT,wait,myLook,arcade} from './grow-kit.js?v=202612261446';
+import {newGame,LEVELS,POWERS,BAD,HEARTS,GAPX,GAPZ,FRONT} from './sub-rules.js?v=202612261446';
 
 const tall=()=>innerWidth/Math.max(1,innerHeight)<.95;let look=null,want=false,lastMouse=true;
 const WHISTLE='<svg viewBox="0 0 24 24"><path d="M3 8h11l7-3v5l-4 1.5A6 6 0 1 1 6 13H3zm8 3.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>';
