@@ -120,7 +120,7 @@ async function capForge(u,e){const T=foeAims(e),a0=fxSpot(u.uid),d=fxDir(u);if(!
   wave(0);fxLater(.34,()=>wave(1));fxLater(.68,()=>wave(2));capCheer(T,'#ff7a3a');await rlbDelay(420);return true}
 // Smelter Hook: a glowing iron fist comes up from below
 async function capHook(u,e){const R=await capRun(u,e,1.05,.72,.8);if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.1,.7);
-  foeTrail(u.uid,d,m,.2,'#ff7a1c',{w:.24,keep:.11});capHit(q,p,{crack:1.3,stones:6});cap3(u,[q],'splash','slag',1.1);renEmbers(p,14,m,3);foeLift(q,.72,.68);R.home();await rlbDelay(110);return true}
+  foeTrail(u.uid,d,m,.2,'#ff7a1c',{w:.24,keep:.11});capHit(q,p,{crack:1.3,stones:6});cap3(u,[q],'splash','slag',1.1);renEmbers(p,14,m,3);foeLift(q,.72,.68);R.off(.3,.3);R.home();await rlbDelay(110);return true}
 // Stoke: the grate in his belly blazes up, and slag hardens around him
 async function capStoke(u){const a0=fxSpot(u.uid),d=fxDir(u);if(!a0)return false;const belly=()=>fxAt(fxSpot(u.uid)||a0,d,.35,.62);for(const t of[.4,.68])fxLater(t,()=>{renEmbers(belly(),9,a0.m,2);fxGlow('ember',belly(),.9*a0.m,.22);rlbShake(false)});
   const a=await capCast(u,.95);if(!a)return false;const m=a.m;rlbShake(true);fxGlow('fire',belly(),2.2*m,.5);cap3(u,[u],'splash','slag',1);renEmbers(belly(),18,m,3);foeDust(a,1.1*m);
@@ -168,7 +168,7 @@ async function capBedrock(u){const a0=fxSpot(u.uid),d=fxDir(u);if(!a0)return fal
   cap3(u,[],'bedrock');await rlbDelay(330);return true}
 const capNotes=(p,n,m,o={})=>{for(let i=0;i<n;i++){let x=p.x+vR(-.2,.2)*m;const y0=p.y+vR(-.2,.2)*m,vx=vR(-.9,.9)*m,f=vR(0,6),s=vR(.27,.38)*m,im=i%2?'note-two':'note',n0=vR(0,1);fxAdd(vR(.8,1.2),i*.03,(c,k,dt,t)=>{x+=vx*dt*(1-k);fx3Draw(c,im,(n0+t*.9)%1,{x,y:y0-(1-Math.pow(1-k,2))*.85*m},s*Math.min(1,k*8),{r:.2*Math.sin(t*5+f),a:Math.min(1,(1-k)*3)})},null,!!o.floor)}};
 // Staccato: three short beats of his wings, and each one hits like a note
-async function capStaccato(u,e){const R=await capRun(u,e,1.2,.42,.8);if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.05,.75),C=['#1f3f8f','#ffdf8f'],beat=(n,open)=>{foeTrail(u.uid,d,m,.14,'#ffe58a',{w:.3,keep:.2,open});craSnap({x:p.x+(n-1)*.12*m,y:p.y+(n-1)*.1*m},(.75+.25*n)*m);foeShed(p,5,m,C);vfxPuff(p,5,m);capNotes(p,2,m);RlFig3d.knock(q.uid);rlbShake(n===2)};
+async function capStaccato(u,e){const R=await capRun(u,e,1,.42,.8);if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.05,.75),C=['#1f3f8f','#ffdf8f'],beat=(n,open)=>{foeTrail(u.uid,d,m,.14,'#ffe58a',{w:.3,keep:.2,open});craSnap({x:p.x+(n-1)*.12*m,y:p.y+(n-1)*.1*m},(.75+.25*n)*m);foeShed(p,5,m,C);vfxPuff(p,5,m);capNotes(p,2,m);RlFig3d.knock(q.uid);rlbShake(n===2)};
   beat(0,false);fxLater(.24,()=>beat(1,true));fxLater(.52,()=>{beat(2,false);capNotes(p,6,m)});R.home();await rlbDelay(530);return true}
 // Crescendo: a stream of notes sweeps from his beak over everyone, louder and louder
 async function capCrescendo(u,e){const T=foeAims(e),a0=fxSpot(u.uid);if(!T.length||!a0)return false;for(const t of[.4,.7])fxLater(t,()=>capNotes({x:a0.x,y:a0.y-1.3*a0.m},2,a0.m));const a=await capCast(u,1.15);if(!a)return false;const m=a.m,o={x:a.x,y:a.y-1.1*m};rlbShake(false);
@@ -220,14 +220,14 @@ async function capClap(u,e){const R=await capRun(u,e,1.05,.7,.83);if(!R)return f
 // Ice Shell: ice climbs up all around him
 async function capShell(u){const a=await capCast(u,.88);if(!a)return false;const m=a.m;rlbShake(true);capCrack(a,1.7);capSnow(a,m*1.2,10);cap3(u,[],'fangs');await rlbDelay(330);return true}
 // Horn Ram: he hits like a sled, then tosses the target up
-async function capRam(u,e){const R=await capRun(u,e,1.3,.74,.84);if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.1,.55);capHit(q,p,{crack:1.4,stones:5,ring:'frost'});arloShards(p,16,m,.16);capSnow(q,m,9);foeLift(q,.5,.62);R.home();await rlbDelay(110);return true}
+async function capRam(u,e){const R=await capRun(u,e,1.3,.74,.84);if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.1,.55);capHit(q,p,{crack:1.4,stones:5,ring:'frost'});arloShards(p,16,m,.16);capSnow(q,m,9);foeLift(q,.5,.62);R.off(.3,.36,.25);fxLater(.35,()=>{const s=fxSpot(u.uid);if(s)capSnow(s,.55*s.m,5,{a:.45})});R.home();await rlbDelay(110);return true}
 // Blizzard Howl: his call brings the snow, and the pack stands up straighter in it
 async function capBlizzard(u,e){const T=foeAims(e),a=await capCast(u,.9);if(!a)return false;const m=a.m;for(let i=0;i<3;i++)fxLater(i*.36,()=>{fxRing(a,1.4+.3*i,.7,'frost',m);rlbShake(false)});
   const g=bossGroup([a,...T]);for(let i=0;i<70;i++){const x=g.x+vR(-1,1)*(g.half+1.2*m),y=g.y-vR(.2,2)*m,s=vR(.05,.12)*m,v=vR(1.6,2.8)*m,k0=i%4?null:ARLO_SHARD[i%4];fxAdd(vR(.5,.9),vR(0,.9),(c,k,dt,t)=>{const X=x+v*t*.8,Y=y+v*t*.35+Math.sin(t*9+i)*.05*m;k0?fxPic(c,k0,X,Y,s*1.5,{r:t*7+i,a:Math.sin(Math.PI*k)}):fxPic(c,FX_DOT[fxTone('#dff2ff',.9)],X,Y,s*1.7,{a:.95*Math.sin(Math.PI*k)})})}capSnow(a,m*1.3,8);capCheer(T,'#8fd0ff');await rlbDelay(420);return true}
 
 /* ---------- the Grand Archive ---------- */
 // Late Stamp: his palm comes down flat and leaves a red stamp on the floor
-async function capStamp(u,e){const R=await capRun(u,e,1.1,.74,.8);if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.1,.3);capHit(q,p,{crack:1.7,stones:5});papFlutter(p,9,m,{floor:q.y});fxAdd(2.1,.05,(c,k,dt,t)=>fx3Draw(c,'stamp',k*.98,{x:q.x,y:q.y+.03*m},(1.05-.12*Math.min(1,t*12))*m,{a:Math.min(1,t*14)*Math.min(1,(1-k)*3)}),null,true);R.home();await rlbDelay(110);return true}
+async function capStamp(u,e){const R=await capRun(u,e,.95,.74,.8);if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.1,.3);capHit(q,p,{crack:1.7,stones:5});papFlutter(p,9,m,{floor:q.y});fxAdd(2.1,.05,(c,k,dt,t)=>fx3Draw(c,'stamp',k*.98,{x:q.x,y:q.y+.03*m},(1.05-.12*Math.min(1,t*12))*m,{a:Math.min(1,t*14)*Math.min(1,(1-k)*3)}),null,true);R.home();await rlbDelay(110);return true}
 // Closed Book: heavy books shut themselves around him like a wall
 async function capClosed(u){const a0=fxSpot(u.uid);if(!a0)return false;fxLater(.35,()=>papFlutter({x:a0.x,y:a0.y-.8*a0.m},6,a0.m,{floor:a0.y}));const a=await capCast(u,.9);if(!a)return false;rlbShake(false);foeDust(a,1*a.m);papFlutter({x:a.x,y:a.y-.9*a.m},9,a.m,{out:1.6,floor:a.y});cap3(u,[],'shelf');await rlbDelay(330);return true}
 // Page Slam: a whole shelf of books comes down on the target

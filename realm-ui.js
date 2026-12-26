@@ -83,9 +83,7 @@ function sRealm(s){
   rlBankTake(s);
   rlEnergy(p);rlDailies(p);
   if(!p.started)return rlStartView(s,p);
-  if(Array.isArray(s.heroGift)&&s.heroGift.length){const got=s.heroGift.map(g=>rlGiftHero(p,g)).filter(Boolean);s.heroGift=[];save();rlSave(s.id);
-    if(got.length)R.flash=`Your teacher gave you ${got.join(', ')}!`}
-  rlBugMail(s,p);
+  rlGiftTake(s);
   if(R.b)return rlBattleShell(s,p);
   // the world fills the screen; everything else opens over it (realm-menu.js)
   const note=[teachPeek?'The Realm is closed for students right now. You\'re previewing it as the teacher.':'',R.flash?esc(R.flash):''].filter(Boolean).join('<br>');R.flash=null;
@@ -329,7 +327,7 @@ function rl3dPanel(){if(!RL3.panel)return;const R=rlUI(),s=S(ui.sId),p=P_(),n=R.
 function rl3dPlace(){if(RL3.wrap)RL3.wrap.style.display=document.getElementById('rl3d')?'block':'none'}
 function rl3dKey(e){if(!RL3.f||RL3.wrap.style.display==='none'||rlMenuPauses())return;const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable))return;if(document.querySelector('.modal'))return;
   if(e.code==='Space'&&(RLSC.on||t&&t.closest&&t.closest('button,a,summary,[role=button]')))return;   // Space presses the button in focus, and turns the page of a scene
-  if(!/^(Key[WASDQEFRB]|Digit|Arrow|Shift|Space)/.test(e.code)||(e.code==='KeyF'&&(e.ctrlKey||e.metaKey)))return;if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault();try{RL3.f.contentWindow.__rlKey(e.code,e.type==='keydown')}catch(_){}}
+  if(!/^(Key[WASDQEFRB]|Digit|Arrow|Shift|Space)/.test(e.code)||(/^(KeyF|Digit)/.test(e.code)&&(e.ctrlKey||e.metaKey)))return;if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault();try{RL3.f.contentWindow.__rlKey(e.code,e.type==='keydown')}catch(_){}}
 // these windows cover the world. It goes on behind them, as behind the menu, and the student stands still (covered in realm3d.html), unless the scene at the bench or the pot is playing in it
 const rlModalPauses=()=>{const M=rlUI().modal;if(!M||!['craft','who','cook','market'].includes(M.t))return false;const F=rlForge();return!(F&&F.on)};
 function rl3dSync(){
@@ -570,7 +568,7 @@ function rlbUse(i,tid){const R=rlUI(),b=R.b,u=b.B.find(b.actor),s=u.sk[i],c=rlCf
   else go(1);
 }
 function rlbAnswer(i){const R=rlUI(),b=R.b,m=b&&b.math;if(!m||m.done)return;m.done=true;const p=RLS.cache[ui.sId];const ok=i!=null&&m.q.choices[i]===m.q.answer;
-  p.math.tot++;if(ok){p.math.ok++;rlQ(p,'math',{})}
+  p.math.tot++;if(ok){p.math.ok++;rlQ(p,'math',{})}rlSave(ui.sId);   // a page closed in the middle of the fight keeps its answers
   document.querySelectorAll('.rlb-math .choice').forEach((el,k)=>{el.disabled=true;if(m.q.choices[k]===m.q.answer)el.classList.add('right');else if(k===i)el.classList.add('wrong')});
   const fb=document.querySelector('.rlb-mh .rl-kicker');fb.className='rlb-verdict '+(ok?'good':'bad');
   // a miss on a strong skill: back to the choice, with only the first skill open
@@ -610,6 +608,7 @@ function rlLaunch(nodeId){const s=S(ui.sId),p=P_(),R=rlUI(),n=RL_N[nodeId],c=rlC
   if(c.energy)p.energy-=cost;rlSave(s.id);
   rlStartBattle(s,p,ctx,p.team.map(id=>rlHeroUnit(p,id)),enc.waves,ctx.tw?{tw:ctx.tw}:undefined);
 }
+const RL_GIFT_MOST=50;   // summon stones the teacher can give one student at a time
 const REALM_ACTIONS={
   rlGo(d){rlTravel(S(ui.sId),P_(),d.v)},
   rlNodeClose(){rlUI().node=null;render()},
@@ -658,9 +657,15 @@ const REALM_ACTIONS={
   // teacher
   rlTGiveHero(){const id=document.getElementById('rlt-hero').value,f=+document.getElementById('rlt-form').value,who=document.getElementById('rlt-hwho').value;if(!RL_H[id])return;
     const ids=who==='all'?state.students.map(s=>s.id):who.startsWith('c:')?state.students.filter(s=>s.classId===who.slice(2)).map(s=>s.id):[who];
-    ids.forEach(sid=>{const s=S(sid);if(s)s.heroGift=[...(Array.isArray(s.heroGift)?s.heroGift:[]),id+'@'+f]});save();
+    const no=rlGiftNo();   // one press is one gift, however often this page sends its list again (rlGiftTake)
+    ids.forEach(sid=>{const s=S(sid);if(s)s.heroGift=[...(Array.isArray(s.heroGift)?s.heroGift:[]),id+'@'+f+'@'+no]});save();
     toast(`Sent ${RL_H[id].ev[f]} to ${ids.length===1?S(ids[0]).name:ids.length+' students'}. It arrives next time they open the Realm.`)},
-  rlTGive(d){const v=parseInt((document.getElementById('rlt-stones')||{}).value,10);if(!v||v<0)return;const who=document.getElementById('rlt-who').value;const ids=who==='all'?state.students.map(s=>s.id):who.startsWith('c:')?state.students.filter(s=>s.classId===who.slice(2)).map(s=>s.id):[who];ids.forEach(id=>{const s=S(id);if(s)s.gemBank=(s.gemBank||0)+v*100});save();toast(`Sent ${rlPlural(v,'white summon stone')} to ${ids.length} student${ids.length>1?'s':''}. They arrive next time they open the Realm.`)},
+  rlTGive(d){const v=parseInt((document.getElementById('rlt-stones')||{}).value,10);if(!(v>0)){toast('Enter how many stones');return}if(v>RL_GIFT_MOST){toast(`${RL_GIFT_MOST} stones is the most at one time`);return}
+    const sel=document.getElementById('rlt-who'),who=sel.value,ids=who==='all'?state.students.map(s=>s.id):who.startsWith('c:')?state.students.filter(s=>s.classId===who.slice(2)).map(s=>s.id):[who],n=`${ids.length} student${ids.length>1?'s':''}`;
+    if(!ids.length){toast('No students there yet');return}
+    const send=()=>{ids.forEach(id=>{const s=S(id);if(s)s.gemBank=(s.gemBank||0)+v*100});save();toast(`Sent ${rlPlural(v,'white summon stone')} to ${n}. They arrive next time they open the Realm.`)};
+    if(ids.length===1)return send();
+    confirmBox('Send the stones?',`${n} get ${rlPlural(v,'white summon stone')} each. This cannot be undone.`,'Send',send)},
   rlTSeason(){confirmBox('Start a new arena season?','Every rating goes back to 1000 and records reset. Defense teams stay.','Reset ratings',()=>{for(const id in (state.arena||{})){const a=state.arena[id];a.r=1000;a.w=0;a.l=0;a.log=[]}save()})},
   async rlTLoad(d,el){if(el){el.disabled=true;el.textContent='Loading…'}const L=await Promise.allSettled(state.students.map(s=>rlLoad(s.id,true))),n=L.filter(r=>r.status==='rejected').length;
     if(n<L.length||!n)rlUI().tload=true;render();if(n)toast(`${n===L.length?'The progress':'The progress of '+n+(n===1?' student':' students')} did not load. Check your internet connection and try again.`)},
@@ -668,7 +673,7 @@ const REALM_ACTIONS={
 const REALM_CHANGE={
   rlGf(el){const R=rlUI();R.gf[el.dataset.k]=el.dataset.k==='s'?+el.value:el.value;render()},
 };
-function rlKey(ev){const b=ui.rl&&ui.rl.b;if(!b||ui.mode!=='student'||ui.sTab!=='realm')return false;
+function rlKey(ev){const b=ui.rl&&ui.rl.b;if(!b||ev.ctrlKey||ev.metaKey||ev.altKey||ui.mode!=='student'||ui.sTab!=='realm')return false;
   if(b.math&&'1234'.includes(ev.key)){rlbAnswer(+ev.key-1);return true}
   if(b.phase==='pick'&&'qwe'.includes(ev.key.toLowerCase())){REALM_ACTIONS.rlbSkill({v:String('qwe'.indexOf(ev.key.toLowerCase()))});return true}
   return false}
@@ -684,12 +689,12 @@ function tRealm(){
    <div class="bgrid"><div class="panel stack"><h3>Energy</h3>${set('energy','Battles cost energy (limits how much students can play)','bool')}${set('energyMax','Most energy a student can hold')}${set('energyMin','Minutes for 1 energy to refill')}<p class="muted">Battles cost 4, elites 6, bosses 8, dungeons 6. The tower is free.</p></div>
    <div class="panel stack"><h3>Arena</h3>${set('arena','Arena is open','bool')}${set('arenaDaily','Arena battles per student per day (0 = no limit)')}<label class="f">Who students can challenge<select data-c="rlSet" data-k="arenaScope" data-t="str" id="rls-scope"><option value="class"${c.arenaScope==='class'?' selected':''}>Their own class</option><option value="all"${c.arenaScope==='all'?' selected':''}>All my classes</option></select></label>${set('market','Trading stand is open (classmates sell materials and gear for gold)','bool')}<button class="btn danger" data-a="rlTSeason">Start a new season (reset ratings)</button></div></div>
    ${typeof rlHomeTeach==='function'?rlHomeTeach(set):''}
-   <div class="panel stack"><h3>Give white summon stones</h3><div class="row"><label class="f">To<select id="rlt-who"><option value="all">Everyone</option>${state.classes.map(c=>`<option value="c:${c.id}">${esc(c.name)}</option>`).join('')}${state.students.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select></label><label class="f">Stones<input type="number" id="rlt-stones" value="1" min="1"></label><button class="btn pri" data-a="rlTGive" style="align-self:flex-end">Send</button></div></div>
+   <div class="panel stack"><h3>Give white summon stones</h3><div class="row"><label class="f">To<select id="rlt-who"><option value="all">Everyone</option>${state.classes.map(c=>`<option value="c:${c.id}">${esc(c.name)}</option>`).join('')}${state.students.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select></label><label class="f">Stones<input type="number" id="rlt-stones" value="1" min="1" max="${RL_GIFT_MOST}"></label><button class="btn pri" data-a="rlTGive" style="align-self:flex-end">Send</button></div></div>
    <div class="panel stack"><h3>Give a champion</h3><p class="muted">Lands in their collection next time they open the Realm. If they already have it, it goes up to the stage you pick, or gets one more copy.</p><div class="row" style="flex-wrap:wrap"><label class="f">To<select id="rlt-hwho"><option value="all">Everyone</option>${state.classes.map(c=>`<option value="c:${c.id}">${esc(c.name)}</option>`).join('')}${state.students.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select></label><label class="f">Champion<select id="rlt-hero">${[0].map(()=>`<optgroup label="Heroes">${RL_HEROES.map(h=>`<option value="${h.id}">${esc(h.n)} ${'★'.repeat(h.r)}</option>`).join('')}</optgroup>`).join('')}</select></label><label class="f">Stage<select id="rlt-form"><option value="0">Stage 1</option><option value="1">Stage 2</option><option value="2">Stage 3</option></select></label><button class="btn pri" data-a="rlTGiveHero" style="align-self:flex-end">Give</button></div></div>
    <div class="panel scroll"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3>Student progress</h3><button class="btn sm" data-a="rlTLoad">${R.tload?'Refresh':'Load progress'}</button></div><table><thead><tr><th>Student</th><th>Champions</th><th>Top level</th><th>Bosses</th><th>Tower</th><th>Arena</th><th>Skill questions</th><th>White stones</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
 }
 const REALM_TCHANGE={
-  rlSet(el){if(!state.settings.realm)state.settings.realm={};const k=el.dataset.k,t=el.dataset.t,v=t==='bool'?el.checked:t==='int'?Math.max(0,parseInt(el.value,10)||0):el.value;if(t==='int')el.value=v;
+  rlSet(el){if(!state.settings.realm)state.settings.realm={};const k=el.dataset.k,t=el.dataset.t,v=t==='bool'?el.checked:t==='int'?boxNum(el):el.value;if(t==='int')el.value=v;
     if(k.startsWith('odds.')){state.settings.realm.odds={...rlCfg().odds,[k.slice(5)]:v}}else if(k.startsWith('sure.')){state.settings.realm.sure={...rlCfg().sure,[k.slice(5)]:v}}else state.settings.realm[k]=v;save();if(t!=='int'||k.startsWith('odds'))render()},
 };
 

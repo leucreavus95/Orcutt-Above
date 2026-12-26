@@ -324,7 +324,7 @@ const VIDEO_CHANGE={
   vdSet(el){
     if(!state.settings.video)state.settings.video={};
     const k=el.dataset.k,t=el.dataset.t;
-    const v=t==='bool'?el.checked:t==='int'?Math.max(0,parseInt(el.value,10)||0):el.value.trim();
+    const v=t==='bool'?el.checked:t==='int'?boxNum(el):el.value.trim();
     if(t==='int')el.value=v;
     state.settings.video[k]=v;save();
     if(t!=='int')render();

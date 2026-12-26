@@ -7,17 +7,17 @@
    All figures share one hidden WebGL canvas (a sheet with one cell per figure).
    In a land with a 3D arena (realm-arena3d.js) they stand in the place itself instead: one picture of everything, drawn by fig.draw. */
 import * as THREE from './three.module.min.js';
-import * as A3 from './realm-arena3d.js?v=202612262039';
+import * as A3 from './realm-arena3d.js?v=202612262050';
 import * as LFX from './renbattle/live-fx.js';
 import {clear} from './renbattle/shelf.js';
-import {thinShadows,letGo} from './realm-light.js?v=202612262039';
+import {thinShadows,letGo} from './realm-light.js?v=202612262050';
 
-const CHAMP={fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick',beav:'burl',crab:'brakk',lynx:'voltan',glass:'lysa',phx:'solenne',crane:'origa',tort:'garrow',bug:'tink',bas:'vexis',shroom:'pip',herb:'sage',stag:'thorne',lance:'milo',med:'brenna',pan:'kestran',sal:'ignis',raven:'corvin',star:'aster',frowl:'kael',jack:'kasim',flag:'rowan',deer:'aurelle',marsh:'marla',otter:'maren',badger:'bruna',cham:'mirelle'};
+const CHAMP={fox:'renfire',turtle:'kai',ram:'crag',moth:'nyx',tree:'fern',ice:'arlo',mole:'digby',bell:'chime',thun:'brontos',wick:'wick',beav:'burl',crab:'brakk',lynx:'voltan',glass:'lysa',phx:'solenne',crane:'origa',tort:'garrow',bug:'tink',bas:'vexis',shroom:'pip',herb:'sage',stag:'thorne',lance:'milo',med:'brenna',pan:'kestran',sal:'ignis',raven:'corvin',star:'aster',frowl:'kael',jack:'kasim',flag:'rowan',deer:'aurelle',marsh:'marla',otter:'maren',badger:'bruna',cham:'mirelle',chain:'varek',boar:'bram',sab:'sable',ray:'thalos',drum:'rio',bow:'wren',panda:'tavi'};
 // champions made in Tripo have their own file: it faces them the right way, turns their heads and knows their moves
-// (the first seven were rebuilt together and share one, Origa, Garrow, Tink, Vexis, Pip, Sage, Thorne, Milo, Brenna, Brontos, Kestran, Ignis, Corvin, Aster, Kael, Kasim, Rowan, Aurelle, Marla, Maren, Bruna and Mirelle too)
+// (the first seven were rebuilt together and share one, Origa, Garrow, Tink, Vexis, Pip, Sage, Thorne, Milo, Brenna, Brontos, Kestran, Ignis, Corvin, Aster, Kael, Kasim, Rowan, Aurelle, Marla, Maren, Bruna, Mirelle, Varek, Bram, Sable, Thalos, Rio, Wren and Tavi too)
 const code=f=>rlAgain(f);   // asked for again when the connection was lost (realm-line.js)
 const rebuilt=name=>()=>code(()=>import('./renbattle/rebuilt3d.js')).then(m=>{LFX.fetchFx(name).catch(()=>{});return m.champion(name)});
-const TRIPO={...Object.fromEntries(['kai','fern','crag','nyx','arlo','digby','chime','origa','garrow','tink','vexis','pip','sage','thorne','milo','brenna','brontos','kestran','ignis','corvin','aster','kael','kasim','rowan','aurelle','marla','maren','bruna','mirelle'].map(n=>[n,rebuilt(n)])),
+const TRIPO={...Object.fromEntries(['kai','fern','crag','nyx','arlo','digby','chime','origa','garrow','tink','vexis','pip','sage','thorne','milo','brenna','brontos','kestran','ignis','corvin','aster','kael','kasim','rowan','aurelle','marla','maren','bruna','mirelle','varek','bram','sable','thalos','rio','wren','tavi'].map(n=>[n,rebuilt(n)])),
   renfire:()=>code(()=>import('./renbattle/renfire3d.js')).then(m=>[m.makeRenfire,m.RENFIRE]),
   wick:()=>code(()=>import('./renbattle/wick3d.js')).then(m=>[m.makeWick,m.WICK]),
   burl:()=>code(()=>import('./renbattle/burl3d.js')).then(m=>[m.makeBurl,m.BURL]),
@@ -98,10 +98,10 @@ function lungeOf(F,k){const n=MOVE[k]||'slash',s=F.unitH/F.h,id=n+s.toFixed(3);i
   A3.unseat(F);F.api.play(n,{fade:0,then:null});F.api.seek(m.a);for(let j=0;j<=N;j++){pose(F,j?(m.b-m.a)*.97/N:0);F.api.root.updateMatrixWorld(true);
     for(const[o,i]of F.trunk){o.getVertexPosition(i,_p);_p.applyMatrix4(o.matrixWorld);const c=cellOf((_p.z-F.mid.z)*s,_p.y*s),f=(_p.x-F.mid.x)*s;if(!(L.get(c)>=f))L.set(c,f)}}
   F.api.play('idle',{fade:0});F.off=F.idleYaw;pose(F,1/30);return L}
-// the least distance between the spot `at` and his own, when he strikes from there looking along [hx,hz]
-function roomFor(F,k,[x,z],[hx,hz],thing,to){const L=lungeOf(F,k);let far=0;
+// the least distance between the spot `at` and his own, when he strikes from there looking along [hx,hz]. alone: as if nobody stood beside `to`
+function roomFor(F,k,[x,z],[hx,hz],thing,to,alone){const L=lungeOf(F,k);let far=0;
   if(thing)for(const[c,f]of L){const l=Math.round(c/1000)*CELL,y=(c-Math.round(c/1000)*1000)*CELL;if(Math.abs(l)<thing.r&&y<thing.h)far=Math.max(far,f+Math.sqrt(thing.r**2-l*l))}
-  for(const G of figs.values()){if(G===F||G.side===F.side||G.dead||!G.see||!G.unit.isConnected)continue;A3.reseat(G);
+  for(const G of figs.values()){if(G===F||G.side===F.side||G.dead||!G.see||!G.unit.isConnected||alone&&G!==to)continue;A3.reseat(G);
     for(const[o,i]of G.body){o.getVertexPosition(i,_p);_p.applyMatrix4(o.matrixWorld);const dx=_p.x-x,dz=_p.z-z;if(G!==to&&-dx*hx-dz*hz>2.2)continue;const f=L.get(cellOf(dz*hx-dx*hz,_p.y-BH.floor));if(f!==undefined)far=Math.max(far,f-dx*hx-dz*hz)}}
   return far?far+(F.foe?.05:.35):0}   // monsters bite and ram with their bodies, so they come close enough to touch
 // the outermost points of the head with its horns, ears or helmet, so his health bar can sit on top of it in any pose
@@ -167,7 +167,7 @@ function react(F,name){const knee=F.move==='kneel',low=F.api.rest&&F.api.rest()=
 // thrown to the floor and up again, both made from his defeat: [on his feet, lying], in seconds of that clip.
 // A third number: he gets up straight from the one pose to the other (Pip: his cap flies high in between and would do so again).
 // He lands on his own spot, his hips right under the place he was dropped from, and he gets up along the same way (learnRise)
-const FALL={renfire:[.28,1],kai:[.6,1.1],digby:[.6,1.1],chime:[.6,1.1],brontos:[.4,1],crag:[.6,1.1],wick:[.46,1],burl:[.5,1],brakk:[.5,1],nyx:[.6,1.1],fern:[.6,1.1],arlo:[.6,1.1],voltan:[.5,1],lysa:[.52,1.02],solenne:[.62,1.14],origa:[.6,1.1],garrow:[.2,.92],tink:[1.22,1.9],vexis:[.85,1.5],pip:[.03,1.06,1],sage:[.56,1.16],thorne:[.66,1.44],milo:[.4,1],brenna:[.4,1.25],kestran:[.5,1.3],ignis:[.5,1.3],corvin:[.5,1.3],aster:[.5,1.3],kael:[.5,1.4],kasim:[.5,1.4],rowan:[.5,1.4],aurelle:[.5,1.4],marla:[.5,1.4],maren:[.5,1.4],bruna:[.5,1.4],mirelle:[.5,1.4]};
+const FALL={renfire:[.28,1],kai:[.6,1.1],digby:[.6,1.1],chime:[.6,1.1],brontos:[.4,1],crag:[.6,1.1],wick:[.46,1],burl:[.5,1],brakk:[.5,1],nyx:[.6,1.1],fern:[.6,1.1],arlo:[.6,1.1],voltan:[.5,1],lysa:[.52,1.02],solenne:[.62,1.14],origa:[.6,1.1],garrow:[.2,.92],tink:[1.22,1.9],vexis:[.85,1.5],pip:[.03,1.06,1],sage:[.56,1.16],thorne:[.66,1.44],milo:[.4,1],brenna:[.4,1.25],kestran:[.5,1.3],ignis:[.5,1.3],corvin:[.5,1.3],aster:[.5,1.3],kael:[.5,1.4],kasim:[.5,1.4],rowan:[.5,1.4],aurelle:[.5,1.4],marla:[.5,1.4],maren:[.5,1.4],bruna:[.5,1.4],mirelle:[.5,1.4],varek:[.5,1.4],bram:[.5,1.4],sable:[.5,1.4],thalos:[.5,1.4],rio:[.5,1.4],wren:[.5,1.4],tavi:[.5,1.4]};
 const LAND=.24,RISE=1.25;                    // seconds until he lies still, and to get up
 const fallOf=F=>{const m=moveInfo(F,'down'),[on,off]=FALL[F.ch]||[m.a+(m.b-m.a)*.22,m.a+(m.b-m.a)*.5];return[on,Math.min(off,m.b-.05)]};
 const ease=(a,b,t)=>{t=Math.max(0,Math.min(1,(t-a)/(b-a)));return t*t*(3-2*t)};
@@ -197,7 +197,7 @@ function fallStep(F,dt){const f=F.fall,up=(f.t+dt-LAND-f.lie)/RISE;f.t+=dt;if(up
 
 /* ---------- drawing ---------- */
 // download a team's models ahead of time, so they are at hand when a battle starts (files only: nothing is built or drawn)
-const asked=new Set(),NEW={renfire:'?3',kai:'?7',fern:'?7',crag:'?7',nyx:'?9',arlo:'?7',digby:'?7',chime:'?6',origa:'?6',garrow:'?6',tink:'?6',vexis:'?7',pip:'?6',sage:'?6',thorne:'?7',milo:'?7',brenna:'?7',kestran:'?7',ignis:'?6',corvin:'?6',aster:'?6',kael:'?6',kasim:'?6',rowan:'?6',aurelle:'?6',marla:'?6',maren:'?6',bruna:'?6',mirelle:'?6',wick:'?6',brontos:'?7',brakk:'?2',burl:'?2'}; // NEW: VER in renbattle/rebuilt3d.js, for wick VER in wick3d.js, for renfire, brakk and burl VER in their own files
+const asked=new Set(),NEW={renfire:'?3',kai:'?7',fern:'?7',crag:'?7',nyx:'?9',arlo:'?7',digby:'?7',chime:'?6',origa:'?6',garrow:'?6',tink:'?6',vexis:'?7',pip:'?6',sage:'?6',thorne:'?7',milo:'?7',brenna:'?7',kestran:'?7',ignis:'?6',corvin:'?6',aster:'?6',kael:'?6',kasim:'?6',rowan:'?6',aurelle:'?6',marla:'?6',maren:'?6',bruna:'?6',mirelle:'?6',varek:'?6',bram:'?6',sable:'?6',thalos:'?6',rio:'?6',wren:'?6',tavi:'?6',wick:'?6',brontos:'?7',brakk:'?2',burl:'?2'}; // NEW: VER in renbattle/rebuilt3d.js, for wick VER in wick3d.js, for renfire, brakk and burl VER in their own files
 function fetchTeam(list){for(const[id,stage]of list){const ch=CHAMP[id],k=ch+'-'+stage;if(!ch||asked.has(k))continue;asked.add(k);
   fetch(new URL('models/'+k+'.glb'+(NEW[ch]||''),import.meta.url),{priority:'low'}).then(r=>r.arrayBuffer()).catch(()=>{});
   TRIPO[ch]().catch(()=>{})}}
@@ -355,7 +355,7 @@ export const fig={
   // how large he is: units of the place for one unit of his model
   scale(uid){const F=byUid(uid);return F&&F.unitH?F.unitH/F.h:0},
   // how far from a spot of the floor he has to stop, so that his body doesn't enter anybody's while he strikes along dir; to: the one he strikes (of the others only what is right beside that spot counts), thing: a bell or a fire he strikes (0: nobody can tell, or nobody is there)
-  room(uid,k,at,dir,to,thing){const F=full&&byUid(uid);return F&&!F.dead&&F.see?roomFor(F,k,at,dir,thing,to==null?null:byUid(to)):0},
+  room(uid,k,at,dir,to,thing,alone){const F=full&&byUid(uid);return F&&!F.dead&&F.see?roomFor(F,k,at,dir,thing,to==null?null:byUid(to),alone):0},
   // how wide he is near the floor, from his middle
   // how far he reaches to either side while he stands, in units of the place (0: not known yet)
   across(uid){const F=byUid(uid);return F&&F.unitH&&F.across?F.across*F.unitH/F.h:0},

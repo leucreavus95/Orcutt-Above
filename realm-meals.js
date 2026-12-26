@@ -44,7 +44,7 @@ rlStartBattle=function(s,p,ctx,defs,waves,opt){const f=p.food;if(f&&f.n>0&&RL_ME
 const rlCookOpt=(m,resume)=>{const M=RL_MEAL[m];return{kind:'cook',meal:M.dish,c:M.c,mats:M.need.map(x=>RL_MAT[x.k].c),fast:(P_().cooked||0)>0,resume}};
 function rlCamp(){const p=P_(),R=rlUI();if(p.pot){const F=rlForge();if(F&&!F.on)F.start(rlCookOpt(p.pot.m,true));rlCookAsk();return}
   R.modal={t:'cook',m:RL_MEAL[p.pos[0]]&&rlMealsSeen(p).includes(p.pos[0])?p.pos[0]:'g'};render()}
-function rlCookAsk(){const q=rlBenchQ();if(q){rlUI().modal={t:'cookask',q,pick:null};render()}else(function go(){rlCookEnd(null,rlServe).then(ok=>{const wait=()=>{const p=P_();if(!p||!p.pot||ui.sTab!=='realm'||rlUI().b)return;if(rlMkCut())return void setTimeout(wait,1000);go()};if(!ok)setTimeout(wait,1000)})})()}
+function rlCookAsk(){const q=rlBenchQ(P_().pot);if(q){rlUI().modal={t:'cookask',q,pick:null};render()}else(function go(){rlCookEnd(null,rlServe).then(ok=>{const wait=()=>{const p=P_();if(!p||!p.pot||ui.sTab!=='realm'||rlUI().b)return;if(rlMkCut())return void setTimeout(wait,1000);go()};if(!ok)setTimeout(wait,1000)})})()}
 // ok: null when there was no question
 function rlCookEnd(ok,then){return rlStep(p=>{if(ok!=null&&p.pot){p.math.tot++;if(ok){p.math.ok++;rlQ(p,'math',{})}}const o=rlCookDone(p,ok!==false);if(o)p.cooked=(p.cooked||0)+1;return o},o=>{rlUI().served=o;then()})}
 function rlServe(){const R=rlUI(),F=rlForge(),o=R.served;if(!o)return;R.modal=null;if(F&&F.on)F.finish(o.n);else R.modal={t:'served'};render()}
