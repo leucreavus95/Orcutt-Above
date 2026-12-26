@@ -18,6 +18,7 @@
   .reg span{font:600 15px system-ui,sans-serif;opacity:.85;letter-spacing:.1em;text-transform:uppercase}
   /* the flame, and the pack of a traveler, that the student carries */
   .flm{position:absolute;left:50%;top:max(16%,62px);transform:translateX(-50%);width:190px;text-align:center;font:700 13px system-ui,sans-serif;text-shadow:0 1px 3px #000}.flm u{display:block;height:11px;margin:4px 0;border-radius:6px;background:rgba(10,16,30,.75);border:1px solid rgba(255,255,255,.5);overflow:hidden}.flm i{display:block;height:100%;background:linear-gradient(90deg,#ff7a1c,#ffd23a)}
+  .trv{box-sizing:border-box;padding:7px 10px 9px;border-radius:12px;background:rgba(12,16,28,.72)}
   .trv button{pointer-events:auto;margin-top:5px;padding:7px 12px;border-radius:9px;border:1px solid rgba(255,255,255,.45);background:rgba(10,16,30,.8);color:#fff;font:700 13px system-ui,sans-serif;cursor:pointer}
   .msg{position:absolute;bottom:calc(var(--use) + 90px);left:50%;transform:translateX(-50%);max-width:min(560px,90vw);padding:10px 16px;border-radius:12px;
     background:rgba(10,16,30,.82);border:1px solid rgba(255,255,255,.18);font:600 15px system-ui,sans-serif;text-align:center;opacity:0;transition:opacity .3s}
@@ -42,6 +43,9 @@
   .mini svg{position:absolute;left:0;top:0;width:6.316%;height:7.101%;will-change:transform}   /* 24 of the canvas's 380 and 338 points */
   .mini i{position:absolute;left:6px;bottom:4px;font:700 11px system-ui,sans-serif;font-style:normal;opacity:.85;text-shadow:0 1px 3px #000}
   .keys{position:absolute;left:12px;bottom:84px;font:600 12px system-ui,sans-serif;opacity:.75;text-shadow:0 1px 4px #000;max-width:36vw}
+  /* a phone held sideways: left of the yellow button. Over it the bar would cover the student's feet, and what they jump onto */
+  @media(max-height:480px){body.touch:not(.card):not(.roam) .stam{left:calc(50vw - 92px);bottom:92px;width:min(130px,calc(50vw - 257px));transform:translateX(-100%);white-space:nowrap}}
+  @media(max-height:480px) and (max-width:760px){body.touch:not(.card):not(.roam) .stam{font-size:10px}}
   .stam{position:absolute;bottom:calc(var(--use) + 50px);left:50%;width:min(220px,40vw);transform:translateX(-50%);opacity:0;transition:opacity .35s;text-align:center;font:700 12px system-ui,sans-serif;text-shadow:0 1px 4px #000}
   .stam.on{opacity:1}
   /* a phone held sideways with a card open: the bar stands between the walking circle and the card, under the messages */
@@ -77,7 +81,8 @@
   @media(max-width:600px){body:not(.touch) .emo-b.inworld{bottom:128px}}@media(max-height:480px){body.touch .emo-b.inworld{left:178px;bottom:24px}body.touch:has(.emo-w.on) #use{visibility:hidden}}
   .stick-base{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:rgba(255,255,255,.08);opacity:.6}
   .stick-knob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,255,255,.55)}
-  body.forging :is(#keys,.next,.mini,.stick,.jump,.emo-b.inworld){visibility:hidden}   /* none of them does anything at the workbench or the pot */
+  :is(body.forging,body.vista) :is(#keys,.next,.mini,.stick,.jump,.emo-b.inworld){visibility:hidden}   /* none of them does anything at the workbench or the pot, or while the student looks over the land */
+  body.vista :is(.stam,.hudbar){visibility:hidden}
   .mzu{display:none;pointer-events:auto;position:fixed;left:50%;bottom:var(--use);transform:translateX(-50%);font:700 15px system-ui,sans-serif;color:#1c1604;background:#ffd23f;border:0;border-radius:12px;padding:12px 18px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.45);white-space:nowrap}.mzu.on{display:block}
   .load{position:fixed;inset:0;display:grid;place-items:center;background:#0d1a2a;font:700 18px system-ui,sans-serif;transition:opacity .5s}
   .load.off{opacity:0;pointer-events:none}
@@ -691,7 +696,9 @@ function prop(name,cb){let c=PROPS[name];
       c.parts=parts;c.done=true;const L=c.cbs;c.cbs=[];L.forEach(f=>inTurn(()=>f(parts)));propGot++;ok()}),undefined,()=>{c.done=true;c.cbs.forEach(f=>f(null));c.cbs=[];propGot++;ok()}))))}   // asking for a file takes the page half a millisecond, and a camp asks for a dozen
   if(c.done){if(c.parts)want(c.parts.map);cb(c.parts)}else c.cbs.push(cb)}
 const propMats={},SOLID=new Set(['bench','camp-kettle']),asIs=m=>m;   // what the student works at stays whole: in those scenes the camera stands right next to it
-function propMat(name,parts,tint,glow){const k=name+(tint||'');return propMats[k]||(propMats[k]=(SOLID.has(name)?asIs:seeThrough)(new THREE.MeshLambertMaterial({map:parts.map,vertexColors:!parts.map,color:tint||'#fff',...glow&&parts.map&&{emissive:'#fff',emissiveMap:parts.map,emissiveIntensity:glow}}),/^camp-\w+gate$/.test(name)?NEAR_GATE:/^camp-|^pc-(rowboat|cart)$/.test(name)?NEAR_CAMP:name==='pc-well'?NEAR_CASE:scenic(name)?NEAR_TREE:NEAR_ALL))}
+function propMat(name,parts,tint,glow){const k=name+(tint||'');return propMats[k]||(propMats[k]=(SOLID.has(name)?asIs:seeThrough)(new THREE.MeshLambertMaterial({map:parts.map,vertexColors:!parts.map,color:tint||'#fff',...glow&&parts.map&&{emissive:'#fff',emissiveMap:parts.map,emissiveIntensity:glow}}),/^camp-\w+gate$/.test(name)?NEAR_GATE:/^camp-|^pc-(rowboat|cart)$/.test(name)?NEAR_CAMP:TALLER.test(name)?NEAR_CASE:scenic(name)?NEAR_TREE:NEAR_ALL))}
+// taller than the student, who can stand right behind them: the well, a campfire's tent, and what the finds are made of
+const TALLER=/^(pc-well|tent|side-mirror|maze-(chime|t-shellcup|([a-z]-)?tablet))$/;
 let scenery=null;const scenic=name=>(scenery||(scenery=new Set(Object.entries(TREES).flatMap(([k,T])=>[k,T.file||k])))).has(name.replace(/-far$/,''));
 // a model that is already in metres, front to +z: a group that fills as soon as the file is there
 function piece(name,tint){const g=new THREE.Group();prop(name,m=>{if(!m)return;const q=new THREE.Mesh(partOf(m),propMat(name,m,tint));q.castShadow=q.receiveShadow=true;g.add(q)});return g}
@@ -1712,7 +1719,7 @@ function step(dt,now){
   stepTufts(now);
   let hc=null;for(const h of hidden)if(h.out&&h.g.visible&&Math.hypot(h.x-me.x,h.z-me.z)<2.1)hc=h;
   // a roaming boss offers its fight from far away, so a chest, a quest thing or a land's boss right in front of the student goes first
-  if(!maze.on){const u=(still()?null:roam&&roam.on?null:hc?['Open the chest',()=>openHidden(hc)]:shutGate()?null:doorUse(true)||!race.on&&camps.use(busy||hold?9:gather.mine)||!race.on&&finds.use()||!race.on&&lamps.use()||!race.on&&(busy||hold?null:caravan.use())||!(near&&near.t==='boss')&&roam&&!camps.inside(me.x,me.z,1.5)&&roam.use(busy||hold?9:gather.reach)||fightUse()||(race.on?null:race.use(busy||hold?9:gather.reach))||doorUse())||(busy||hold||race.on||roam&&roam.on||shutGate()?null:gather.use()||(B.trav&&B.trav.pack()&&!indoors&&settled(me.x,me.z)?['Open the pack',()=>B.trav.open()]:null)||(gather.on?null:finds.digs()));if(u)offer(...u);else offer('',null)}
+  if(!maze.on){const u=(still()?null:roam&&roam.on?null:hc?['Open the chest',()=>openHidden(hc)]:shutGate()?null:doorUse(true)||!race.on&&camps.use(busy||hold?9:gather.mine)||(busy||hold||race.on?null:race.use(gather.mine&&.1))||!race.on&&finds.use()||!race.on&&lamps.use()||!race.on&&(busy||hold?null:caravan.use())||!(near&&near.t==='boss')&&roam&&!camps.inside(me.x,me.z,1.5)&&roam.use(busy||hold?9:gather.reach)||fightUse()||(race.on?null:race.use(busy||hold?9:gather.reach))||doorUse())||(busy||hold||race.on||roam&&roam.on||shutGate()?null:gather.use()||(B.trav&&B.trav.pack()&&!indoors&&settled(me.x,me.z)?['Open the pack',()=>B.trav.open()]:null)||(gather.on?null:finds.digs()));if(u)offer(...u);else offer('',null)}
   if(!maze.on)finds.step(dt,now,hidden,!indoors&&!race.on&&!still()&&!(roam&&roam.on));
   if(!maze.on)lamps.step(dt,now);else lamps.hide();
   for(const c of chests)stepChest(c,dt);
