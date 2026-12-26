@@ -83,9 +83,7 @@ function sRealm(s){
   rlBankTake(s);
   rlEnergy(p);rlDailies(p);
   if(!p.started)return rlStartView(s,p);
-  if(Array.isArray(s.heroGift)&&s.heroGift.length){const got=s.heroGift.map(g=>rlGiftHero(p,g)).filter(Boolean);s.heroGift=[];save();rlSave(s.id);
-    if(got.length)R.flash=`Your teacher gave you ${got.join(', ')}!`}
-  rlBugMail(s,p);
+  rlGiftTake(s);
   if(R.b)return rlBattleShell(s,p);
   // the world fills the screen; everything else opens over it (realm-menu.js)
   const note=[teachPeek?'The Realm is closed for students right now. You\'re previewing it as the teacher.':'',R.flash?esc(R.flash):''].filter(Boolean).join('<br>');R.flash=null;
@@ -659,7 +657,8 @@ const REALM_ACTIONS={
   // teacher
   rlTGiveHero(){const id=document.getElementById('rlt-hero').value,f=+document.getElementById('rlt-form').value,who=document.getElementById('rlt-hwho').value;if(!RL_H[id])return;
     const ids=who==='all'?state.students.map(s=>s.id):who.startsWith('c:')?state.students.filter(s=>s.classId===who.slice(2)).map(s=>s.id):[who];
-    ids.forEach(sid=>{const s=S(sid);if(s)s.heroGift=[...(Array.isArray(s.heroGift)?s.heroGift:[]),id+'@'+f]});save();
+    const no=rlGiftNo();   // one press is one gift, however often this page sends its list again (rlGiftTake)
+    ids.forEach(sid=>{const s=S(sid);if(s)s.heroGift=[...(Array.isArray(s.heroGift)?s.heroGift:[]),id+'@'+f+'@'+no]});save();
     toast(`Sent ${RL_H[id].ev[f]} to ${ids.length===1?S(ids[0]).name:ids.length+' students'}. It arrives next time they open the Realm.`)},
   rlTGive(d){const v=parseInt((document.getElementById('rlt-stones')||{}).value,10);if(!(v>0)){toast('Enter how many stones');return}if(v>RL_GIFT_MOST){toast(`${RL_GIFT_MOST} stones is the most at one time`);return}
     const sel=document.getElementById('rlt-who'),who=sel.value,ids=who==='all'?state.students.map(s=>s.id):who.startsWith('c:')?state.students.filter(s=>s.classId===who.slice(2)).map(s=>s.id):[who],n=`${ids.length} student${ids.length>1?'s':''}`;

@@ -134,8 +134,10 @@ export function makeFurnish(A){
     if(B){last=blow(B,dt);w+=((B.by?1:0)-w)*Math.min(1,dt*11);if(B.over)built()}
     else w+=(0-w)*Math.min(1,dt*9);
     ham.visible=w>.3&&!!B;if(last&&w>.02)R.pose(last,w,ham,0)}
-  function put(){if(D.held)check();if(!D.held||D.bad)return;D.note='';hold(null);draw()}
-  function away(){const o=D.held;if(!o)return;for(const q of[o,...D.with.map(e=>e.q)]){D.L.splice(D.L.indexOf(q),1);const i=D.b.pieces.findIndex(g=>g.userData.o===q);D.b.pieces.splice(i,1)[0].removeFromParent()}D.note='';hold(null);draw()}
+  // after every piece the page notes how the room stands, in case it is closed before Done (rlHmDraft in realm-home.js)
+  const noted=()=>{if(A.draft)A.draft(D.was,P.writeRoom(D.L))};
+  function put(){if(D.held)check();if(!D.held||D.bad)return;D.note='';hold(null);noted();draw()}
+  function away(){const o=D.held;if(!o)return;for(const q of[o,...D.with.map(e=>e.q)]){D.L.splice(D.L.indexOf(q),1);const i=D.b.pieces.findIndex(g=>g.userData.o===q);D.b.pieces.splice(i,1)[0].removeFromParent()}D.note='';hold(null);noted();draw()}
   function turnIt(){const o=D.held;if(!o)return;if(P.FURN[o.k].wall){Object.assign(o,nextWall(o));face(o.r)}else o.r=(o.r+1)%4;
     within(D.b,o);check()}
   // a picture goes to the next wall that has room for it, as near to the wall's middle as it can. With no room anywhere it goes to the middle of the next one

@@ -203,9 +203,8 @@ Object.assign(REALM_ACTIONS,{
   rlBugBig(d){const b=rlBugOf(d.v);if(!b)return;const o=document.createElement('button');o.id='bug-big';o.setAttribute('aria-label','Close the picture');const i=new Image();i.src=b.pic;i.alt='';o.append(i);o.onclick=()=>o.remove();o.onkeydown=e=>{if(e.key==='Escape')o.remove()};document.body.append(o);o.focus()}});
 
 /* ---------- the thank-you letter: the teacher's page can't write in a save that is open somewhere else, so the student's own page puts it there ---------- */
-function rlBugMail(s,p){if(!Array.isArray(s.bugMail)||!s.bugMail.length)return;let n=0;
-  for(const id of s.bugMail)if(rlMailSend(p,{k:'bug_'+id,n:'Thank you!',tx:'You found a real bug. Thanks for helping the Realm.',rw:{...RLBUG.prize}}))n++;
-  s.bugMail=[];save();rlSave(s.id);if(n)rlUI().flash='You have mail: a thank-you for your bug report'}
+// ids: the reports that were thanked for (rlGiftTake in realm-summon.js). Gives back how many letters are new
+const rlBugMail=(p,ids)=>ids.filter(id=>rlMailSend(p,{k:'bug_'+id,n:'Thank you!',tx:'You found a real bug. Thanks for helping the Realm.',rw:{...RLBUG.prize}})).length;
 
 {const st=document.createElement('style');st.textContent=`
 #rl-bug{position:fixed;z-index:2147479000;left:0;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:7px;box-sizing:border-box;padding:9px 5px;border:1px solid rgba(255,255,255,.2);border-left:0;border-radius:0 11px 11px 0;background:rgba(18,16,30,.86);color:#fff;font:700 13px/1 var(--body,system-ui,sans-serif);cursor:pointer;touch-action:manipulation}

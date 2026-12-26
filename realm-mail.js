@@ -23,8 +23,9 @@ function rlMailView(s,p){const L=rlMail(p),n=rlMailNew(p);if(!L.length)return'<p
 RL_MENUS.mail={n:'Mail',k:'KeyL',i:'<rect x="3" y="5.500" width="18" height="13" rx="2.200"/><path d="M3.600 7l8.400 6.400L20.400 7"/>',
   view:rlMailView,sub:(s,p)=>{const n=rlMailNew(p);return n?`${rlPlural(n,'letter')} to open`:'No new letters'},dot:(s,p)=>rlMailNew(p)>0};
 Object.assign(REALM_ACTIONS,{
-  rlMailGet(d){if(rlMailTake(P_(),+d.v)){rlSave(ui.sId);render()}},
-  rlMailAll(){const p=P_();for(const m of rlMail(p))rlMailTake(p,m.i);rlSave(ui.sId);render()}});
+  // stored first, then shown as collected (rlStep in realm-step.js)
+  rlMailGet(d){return rlStep(p=>rlMailTake(p,+d.v),()=>render())},
+  rlMailAll(){return rlStep(p=>rlMail(p).filter(m=>rlMailTake(p,m.i)).length,()=>render())}});
 (function(){const e=document.createElement('style');e.textContent=`
 /* a village letterbox behind the letters (tools/menu/scenes.js) */
 .rlm-win.m-mail .rlm-body{background:#1a1836 url(art/menu-mail.webp) 50% 62%/cover}.rlm-win.m-mail .rlm-body:not(:has(.rl-nomail)){background-image:linear-gradient(rgba(20,16,36,.62),rgba(20,16,36,.62)),url(art/menu-mail.webp)}
