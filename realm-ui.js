@@ -85,6 +85,7 @@ function sRealm(s){
   if(!p.started)return rlStartView(s,p);
   if(Array.isArray(s.heroGift)&&s.heroGift.length){const got=s.heroGift.map(g=>rlGiftHero(p,g)).filter(Boolean);s.heroGift=[];save();rlSave(s.id);
     if(got.length)R.flash=`Your teacher gave you ${got.join(', ')}!`}
+  rlBugMail(s,p);
   if(R.b)return rlBattleShell(s,p);
   // the world fills the screen; everything else opens over it (realm-menu.js)
   const note=[teachPeek?'The Realm is closed for students right now. You\'re previewing it as the teacher.':'',R.flash?esc(R.flash):''].filter(Boolean).join('<br>');R.flash=null;
