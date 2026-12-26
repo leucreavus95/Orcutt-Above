@@ -8,7 +8,7 @@
    (realm-matework.js).
    ================================================================ */
 import * as THREE from './three.module.min.js';
-import {sample} from './realm-moves.js?v=202612260804';
+import {sample} from './realm-moves.js?v=202612260805';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),ease=x=>x*x*(3-2*x),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),lerp=THREE.MathUtils.lerp;
 export const SCOOP=2.1,OFF=.78;   // one shovel of earth, in seconds, and how far in front of the student it is dug
 const IN=.34,OUT=1.42;             // when the blade goes in, and when the earth flies off it
