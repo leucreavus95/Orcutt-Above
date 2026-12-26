@@ -170,8 +170,8 @@ export function makeCaravan(A){
     // the student is beside an attack or a pack: the monsters around leave them alone
     get safe(){for(const w of near.values()){const s=w.S.st;if((s==='fight'||s==='held'||s==='thanks')&&far2(w.x,w.z)<81||s==='dead'&&w.S.pack&&w.bag&&far2(w.bag.x,w.bag.z)<25)return true}return false},
     // does anybody stand or walk so close to (x,z) that a monster at (u,v), going there, would walk into them
-    // somebody who walks comes past right here: a monster waits for them, unless they are past it already
-    passes(x,z){for(const w of near.values()){if(!w.g||!w.g.visible||!w.placed||w.S.st!=='walk')continue;const a=x-w.x,b=z-w.z;if(a*a+b*b<2&&a*Math.sin(w.rot)+b*Math.cos(w.rot)>-.4)return true}return false},
+    // somebody who walks comes past right here: a monster waits for them, unless they are past it already. q: the one it waits for now; it goes on only when they are 1.6 m away, or it would stop and start behind them
+    passes(x,z,q){for(const w of near.values()){if(!w.g||!w.g.visible||!w.placed||w.S.st!=='walk')continue;const a=x-w.x,b=z-w.z,n=a*a+b*b;if(n<2&&a*Math.sin(w.rot)+b*Math.cos(w.rot)>-.4||w===q&&n<2.56)return w}return null},
     inWay(x,z,u,v){const hit=(q,r=1.44)=>{const n=(q.x-x)**2+(q.z-z)**2;return n<r&&n<(q.x-u)**2+(q.z-v)**2};for(const w of near.values()){if(!w.g||!w.placed)continue;if(w.g.visible&&!w.gone&&hit(w)||w.foe&&w.foe.g.visible&&hit(w.foe)||w.bag&&w.bag.g.visible&&hit(w.bag,.64))return true}return false},
     // attacks not far away, for the small map
     alarms(){const L=[];for(const w of near.values())if((w.S.st==='fight'||w.S.st==='held')&&w.g&&w.g.visible)L.push(w);return L},

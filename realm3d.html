@@ -1747,7 +1747,7 @@ function step(dt,now){
     // it looks for its way a few times a second. When it gets no nearer for a while it stays where it is until the next place
     const aim=chase?'c':w.tr&&w.st==='roam'?'t'+(w.arc>>2):gx+'/'+gz;if(aim!==w.aim||d<w.best-.2){w.aim=aim;w.best=d;w.stuck=0}else if(w.tr&&d<.8)w.stuck=0;else if((w.stuck+=dt)>1.5&&!held){if(w.tr){if(!chase&&w.stuck>3){w.stuck=2;if(++w.hops>4)w.fade=.5;else if(w.st==='home')w.crumbs.length-=2;else w.arc=onLoop(w.arc+(w.v<0?-2:2),w.tr.L)}}else if(w.st==='roam'&&(w.round===undefined||w.round<T))w.round=T}   // on a trail it leaves out the place it can't get to
     if(w.round===T&&home<.8)w.round=T+.5;   // round by its home, then on to the place
-    if((w.look=(w.look||0)-dt)<=0||w.lookFor!==aim){w.look=.12;w.lookFor=aim;w.way=d>.3&&(chase||w.stuck<4)&&(chase||!caravan.passes(w.x,w.z))?wildWay(w,gx,gz,d):null}
+    if((w.look=(w.look||0)-dt)<=0||w.lookFor!==aim){w.look=.12;w.lookFor=aim;w.wait=chase?null:caravan.passes(w.x,w.z,w.waited<3?w.wait:null);w.waited=w.wait?(w.waited||0)+.12:0;w.way=d>.3&&(chase||w.stuck<4)&&!w.wait?wildWay(w,gx,gz,d):null}
     if(d>.3&&w.way!=null){
       // the feet always go where the body faces, so it turns first and never walks sideways
       if(EM){turn=Math.atan2(Math.sin(w.way-EM.yaw),Math.cos(w.way-EM.yaw));EM.yaw+=turn*Math.min(1,dt*7)}const a=EM?EM.yaw:w.way,go=v*Math.max(0,Math.cos(turn))*dt;
