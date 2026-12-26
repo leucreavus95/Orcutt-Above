@@ -26,7 +26,8 @@
   @media(max-width:600px) and (min-height:481px){body:not(.roam) .msg{left:70px;right:12px;margin:auto;transform:none;width:max-content;box-sizing:border-box;max-width:calc(100vw - 82px);font-size:14px}body.touch:not(.roam) .msg{right:92px;bottom:calc(var(--use) + 58px);max-width:calc(100vw - 162px)}}   /* left of the Jump and Ride buttons. Upright: all the room beside the wave button, or a long message grows up over the student */
   /* a phone held sideways: with a card open at the right (344px), messages and the bars at the top stand in the room left of it */
   @media(max-height:480px){.msg{width:max-content;box-sizing:border-box;max-width:min(500px,60vw)}body.card .msg{left:calc((100vw - 364px)/2);max-width:calc(100vw - 388px)}
-    body.card :is(.tide,.cold,.flm){left:calc(100vw - 469px)}}
+    body.card :is(.tide,.cold,.flm){left:calc(100vw - 469px)}
+    body.card .reg{left:calc((100vw - 364px)/2)}body.card .reg b{font-size:24px;white-space:nowrap}}
   /* while the student chops, mines or picks, the camera is close: the button goes to the lower edge, off their legs, and a message stands over it */
   @media(max-height:480px){body.touch.working .mzu{bottom:16px}body.touch.working:not(.card):not(.roam) .msg{bottom:66px}}
   /* there the yellow button stands under Stamina, between the wave button and the card. On a small phone that room is too narrow: it ends at the card, with Stamina and the message above it */
