@@ -1,5 +1,5 @@
 /* trails.js: the trails of the roaming monsters that walk through a whole land, kept in realm-trails.js so that they are the same for every student.
-   Three round trips in each of the first two lands and four in the others, each past every part of it that can be reached on foot, in another order. They keep away from villages, camps and the ground in front
+   Three round trips in each of the first two lands and four in the others, each past every part of it that can be reached on foot, in another order. They keep away from villages, camps, the campfires of the lantern people and the ground in front
    of their gates, the bosses' places and meadows, the shore, trees and rocks. The edge of a boss's meadow is crossed only where there is no other way. They cross roads but don't follow them, and in the first two lands they keep well away from
    roads, village entrances and the places of the story, so that a new student can walk around them.
    Run it again when villages, camps, bosses' places or many trees were moved, and commit realm-trails.js. A single new thing in the way doesn't matter: a monster walks around it. */
@@ -13,7 +13,7 @@ const LANDS='getldsa',EACH=L=>'ge'.includes(L)?3:4;   // fewer in the first two 
   let rs=0;for(const c of L)rs=rs*31+c.charCodeAt(0)>>>0;const rnd=()=>{rs=rs+0x6d2b79f5>>>0;let t=Math.imul(rs^rs>>>15,rs|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
   const soft='ge'.includes(L),near=(x,z)=>{const d=roadDist(x,z);return d<3.5?soft?9:2:soft&&d<9?3:0};
   const dry=(x,z)=>{for(const[a,b]of[[0,0],[1,0],[-1,0],[0,1],[0,-1]]){const m=R.M2(x+a,z+b);if(sampleLand(...m)<.55||regAt(...m)!==L)return false}return true};
-  const ok=(x,z)=>dry(x,z)&&!settled(x,z,soft?7:3)&&!R.camps.inside(x,z,1.5)&&!atGate(x,z,L==='d'?6:9)&&!PADS.some(p=>Math.hypot(p.x-x,p.z-z)<(soft?10:6))&&!MEADOWS.some(m=>Math.hypot(m[0]-x,m[1]-z)<m[2]-4)&&R.room(x,z,.55);
+  const ok=(x,z)=>dry(x,z)&&!settled(x,z,soft?7:3)&&!R.camps.inside(x,z,1.5)&&!R.lamps.at(x,z,1.5)&&!atGate(x,z,L==='d'?6:9)&&!PADS.some(p=>Math.hypot(p.x-x,p.z-z)<(soft?10:6))&&!MEADOWS.some(m=>Math.hypot(m[0]-x,m[1]-z)<m[2]-4)&&R.room(x,z,.55);
   const N=W*H,cost=new Float32Array(N);let free=0;for(let j=0;j<H;j++)for(let i=0;i<W;i++){const x=X0+i,z=Z0+j;if(!ok(x,z))continue;free++;cost[j*W+i]=1+near(x,z)+(bossWay(x,z)?3:0)+(MEADOWS.some(m=>Math.hypot(m[0]-x,m[1]-z)<m[2]+1)?8:0)+(R.room(x,z,1.3)?0:.8)+(settled(x,z,8)?10:0)+(settled(x,z,12)||R.camps.inside(x,z,3)||atGate(x,z)?2:0)}
   // the largest piece that hangs together
   const nb=k=>{const o=[],i=k%W;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const q=k+a+b*W;if(i+a<0||i+a>=W||q<0||q>=N||!cost[q])continue;if(a&&b&&(!cost[k+a]||!cost[k+b*W]))continue;o.push(q,a&&b?1.414:1)}return o};
