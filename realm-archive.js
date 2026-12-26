@@ -226,7 +226,7 @@ rlEncounter=function(id,o){if(id!=='a8')return _rlEncA(id,o);const p=typeof P_==
   const small=(id,el,d)=>rlMonUnit(id,el,enc.lv-d);enc.waves=[[small('specter','dark',4),small('golem','light',5),small('drake','fire',4)],[small('wisp','water',7),boss,small('owl','light',7)]];return rlHardBoss(id,enc)};
 const rlTalePh=u=>u.hp/u.maxHp>.66?1:u.hp/u.maxHp>.33?2:3;
 const _rlAIA=rlAI;
-rlAI=function(B,u){const J=u.tale;if(!J)return _rlAIA(B,u);const foes=B.side[1-u.side].filter(x=>x.alive&&!rlHas(x,'veil')),low=foes.slice().sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0],hit={i:0,tid:low&&low.uid};
+rlAI=function(B,u){const J=u.tale;if(!J)return _rlAIA(B,u);const foes=B.side[1-u.side].filter(x=>x.alive&&!rlVeiled(B,x)),low=foes.slice().sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp)[0],hit={i:0,tid:low&&low.uid};
   if(rlHas(u,'windup')){J.k=0;u.fx=u.fx.filter(f=>f.k!=='windup');return{i:3}}
   const ph=rlTalePh(u);if(ph!==J.ph){J.ph=ph;J.n=0}J.n++;
   const wipe=()=>{const W=rlWipeable(B);if(!W.length)return null;const w=W[Math.floor(Math.random()*W.length)];J.i=w.i;return{i:1,tid:w.x.uid}};

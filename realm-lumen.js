@@ -150,7 +150,7 @@ rlEncounter=function(id,o){if(id!=='l8')return _rlEncL(id,o);const p=typeof P_==
 const _rlAIL=rlAI;
 rlAI=function(B,u){const J=u.judge;if(!J){const a=_rlAIL(B,u);if(u.side===0&&B.said&&a.i===B.said.i&&!a.warn&&B.side[1].some(x=>x.judge&&x.alive)){   // on auto, a champion takes another skill than the one before him when it is ready
       const k=[1,2,0].find(i=>i!==B.said.i&&rlUsable(u,i)&&u.sk[i].tg!=='a1');if(k!=null)return{i:k,tid:a.tid}}return a}
-  const foes=B.side[1-u.side].filter(x=>x.alive&&!rlHas(x,'veil')),low=foes.slice().sort((a,b)=>(rlHas(b,'guilty')?1:0)-(rlHas(a,'guilty')?1:0)||a.hp/a.maxHp-b.hp/b.maxHp)[0];
+  const foes=B.side[1-u.side].filter(x=>x.alive&&!rlVeiled(B,x)),low=foes.slice().sort((a,b)=>(rlHas(b,'guilty')?1:0)-(rlHas(a,'guilty')?1:0)||a.hp/a.maxHp-b.hp/b.maxHp)[0];
   J.open=0;if(J.n<1)J.due=0;if(++J.n>2){J.n=0;u.fx=u.fx.filter(f=>f.k!=='windup');return{i:2}}
   if(J.n===2)J.due=1,u.fx.push({k:'windup',t:9});return{i:0,tid:low&&low.uid,...(J.n===2?{warn:'Verdict'}:{})}};
 const _rlActL=rlAct;
