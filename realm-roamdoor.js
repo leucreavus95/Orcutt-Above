@@ -52,7 +52,7 @@ function rlRbLost(){for(const F of Object.values(RLRB.of))if(F.live){F.live=fals
 // the page's own fight is over and its scores were read: on to how it is for the class
 function rlRbFree(F){if(!F.wait||F.on||RLRB.due===Infinity)return;F.wait=false;rlLvSay({k:F.k,a:'look'})}
 function rlRbOwn(F,f){clearInterval(F.beat);F.beat=0;F.own=f;F.made++}
-async function rlRbAlone(F){const n=++F.made,sid=ui.sId,{Roam,ROAMERS,visitAt}=await import('./realm-roamrules.js?v=202612260012');if(n!==F.made||F.live)return;const p=RLS.cache[sid],mine=()=>F.own===f;
+async function rlRbAlone(F){const n=++F.made,sid=ui.sId,{Roam,ROAMERS,visitAt}=await import('./realm-roamrules.js?v=202612260014');if(n!==F.made||F.live)return;const p=RLS.cache[sid],mine=()=>F.own===f;
   const f=new Roam({now:()=>Date.now(),tell:(id,m)=>{if(mine())rlRbHear(F,m)},where:()=>RLLV.pos&&RLLV.pos[0]==='w'?{x:RLLV.pos[1],z:RLLV.pos[2]}:null,boss:ROAMERS[F.r],out:t=>{const v=visitAt(t,RLRB.call);return v&&v.r===F.r?v:null}});
   f.hears=()=>['me'];f.over=(won,back)=>{if(won&&p){rlRbSaved(p,F.r).back=back;rlSave(sid)}};const b=p&&rlRbSaved(p,F.r).back;if(b>Date.now())f.away(b);rlRbOwn(F,f);f.state()}
 function rlRbAsk(){const s=S(ui.sId),q=genQuestion((C(s.classId)||{level:2}).level);return{topic:q.topic,q:mathHTML(q.q),c:q.choices.map(c=>mathHTML(c)),a:q.choices.indexOf(q.answer),slow:q.slow}}
