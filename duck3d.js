@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Duck Parade. What happens in the game is decided in duck-rules.js; this draws it. Shared parts: party-kit.js.
    Metres. The park is round, its middle is at 0,0, and the camera looks from +z. */
-import {party,safe,THREE,V,K,clamp,mix,ease,PI,TAU,wrap,J,$,SIZE,noise,COLORS,part,join,rod,box,bar,ball,paint,solid,canvas,texture,tone,hiss} from './party-kit.js?v=202612261131';
-import {newGame,R0,POWERS,ROUNDS,PLACES,TRIP} from './duck-rules.js?v=202612261131';
+import {party,safe,THREE,V,K,clamp,mix,ease,PI,TAU,wrap,J,$,SIZE,noise,COLORS,part,join,rod,box,bar,ball,paint,solid,canvas,texture,tone,hiss} from './party-kit.js?v=202612261132';
+import {newGame,R0,POWERS,ROUNDS,PLACES,TRIP} from './duck-rules.js?v=202612261132';
 let k;const NAMES=['You','Maya','Leo','Priya','Theo','Zoe'],time={value:0},sets=[];
 
 /* ---------- the park ---------- */

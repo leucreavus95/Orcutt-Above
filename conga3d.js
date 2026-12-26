@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Conga Line. Who runs where and who loses a line is decided in conga-rules.js; this draws it. Everything is made in code.
    Only you are a full student. The others are light copies of real students (art/conga-dancers.bin, made by tools/conga/bake.js), moved by the graphics card, so a hundred of them can dance at once. */
-import {THREE,K,V,clamp,mix,ease,near,turnTo,PI,TAU,J,any,seeded,FEET,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,moved,canvas,texture,matte,solid,shiny,wait,wave,myLook,arcade} from './grow-kit.js?v=202612261131';
-import {newGame,player,SKILL,DAY,W,H,GAP,FINAL,LIVES,POWERS,NAMES,BOXES,ROUND} from './conga-rules.js?v=202612261131';
+import {THREE,K,V,clamp,mix,ease,near,turnTo,PI,TAU,J,any,seeded,FEET,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,moved,canvas,texture,matte,solid,shiny,wait,wave,myLook,arcade} from './grow-kit.js?v=202612261132';
+import {newGame,player,SKILL,DAY,W,H,GAP,FINAL,LIVES,POWERS,NAMES,BOXES,ROUND} from './conga-rules.js?v=202612261132';
 
 const MINE='#ff5a36',LINE=[MINE,'#2f86e8','#2fb862','#9b5fe0','#ff6fb5','#22b8b0'],GOLD='#ffc21f',CREAM='#fff3dc',TEAL='#1f8f8a',WOOD='#c98f57',DARKW='#8f5e38';
 let me=null,hurry=false;
