@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Big Bounce. What counts is decided in boing-rules.js; this draws it.
    You see the trampoline from the side: x to the right, y up, the field and the school behind it. Everything is made in code. */
-import {kit,failed,THREE,K,PI,TAU,V,clamp,mix,ease,J,near,noise,turnTo,LOOK,HOST,part,rod,ring,box,orb,bar,slab,flat,star,shift,paint,solid,shiny,soft,mesh,texture,repeat,FONT} from './arcade-kit.js?v=202612260114';
-import {newGame,WIDE,PERFECT,PLACES,POWERS} from './boing-rules.js?v=202612260114';
+import {kit,failed,THREE,K,PI,TAU,V,clamp,mix,ease,J,near,noise,turnTo,LOOK,HOST,part,rod,ring,box,orb,bar,slab,flat,star,shift,paint,solid,shiny,soft,mesh,texture,repeat,FONT} from './arcade-kit.js?v=202612260120';
+import {newGame,WIDE,PERFECT,PLACES,POWERS} from './boing-rules.js?v=202612260120';
 const col=c=>new THREE.Color(c),SIZE=1.7,HIP=.43*SIZE,GROUND=-1.25;
 
 /* ---------- pictures for the bar on top ---------- */
