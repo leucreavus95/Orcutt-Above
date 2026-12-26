@@ -143,7 +143,10 @@ function rlBaseStats(id,lv,st){
 const RL_FDK=.8;                                     // found gear is a fifth weaker
 // every piece goes from +0 to +10. What each level is worth, counted in steps of the main stat: past +5 they are hard to get, so they give more
 const RL_UPMAX=10,RL_UPSTEP=[0,1,2,3,4,5,6.5,8.5,11,14,18],rlGearMax=()=>RL_UPMAX;
-function rlGearVal(g){const m=RL_GSTAT[g.m],bg=RL_SLOTS[g.s].bg,fd=RL_SETS[g.set].find,v=(m.main[0]+m.main[1]*RL_UPSTEP[Math.min(RL_UPMAX,g.lv)]*(bg?RL_BGK:1))*(fd?RL_FDK:1);if((bg||fd)&&g.m!=='hp')return Math.round(v*10)/10;return['hp','atk','def'].includes(g.m)?Math.round(v):Math.round(v*10)/10}
+// a crafted battle piece from the third land on has a stronger main stat than the first two lands' pieces, so making one is a step up from what the
+// student wears (Albert, Dec 25, 2026: "Do both"). The same for all of those lands: a careful crafter wins about one fight in ten more
+const RL_CRAFTK=1.8,rlCraftK=set=>{const r=RL_SETS[set].reg;return r&&r!=='g'&&r!=='e'?RL_CRAFTK:1};
+function rlGearVal(g){const m=RL_GSTAT[g.m],bg=RL_SLOTS[g.s].bg,fd=RL_SETS[g.set].find,v=(m.main[0]+m.main[1]*RL_UPSTEP[Math.min(RL_UPMAX,g.lv)]*(bg?RL_BGK:1))*(fd?RL_FDK:1)*rlCraftK(g.set);if((bg||fd)&&g.m!=='hp')return Math.round(v*10)/10;return['hp','atk','def'].includes(g.m)?Math.round(v):Math.round(v*10)/10}
 function rlHeroStats(p,id,extra){
   const h=p.heroes[id],s=rlBaseStats(id,h.lv,h.st),flat={hp:0,atk:0,def:0,spd:0,cr:0,cd:0,acc:0,res:0},pct={hp:0,atk:0,def:0,spd:0},sets={};
   const add=(k,v)=>{if(k==='hpP')pct.hp+=v;else if(k==='atkP')pct.atk+=v;else if(k==='defP')pct.def+=v;else if(k==='spdP')pct.spd+=v;else if(k==='steal')s.steal+=v;else flat[k]+=v};
@@ -276,12 +279,12 @@ const RL_HARD={
  'e7/0':2.94,'e7/1':4.06,'e7/2':3.50,'e7/3':2.87,
  'e6/store':3.81,'e6/guard':3.95,'e6/cast':4.32,'e6/gate':3.74,'e6/warden':2.68,
  'e8':3.83,
- 't0/0':4.99,'t0/1':5.47,'t0/2':5.09,
- 't2/0':5.30,'t2/1':5.03,'t2/2':4.17,
- 't4/0':5.09,'t4/1':4.82,'t4/2':4.02,
- 't7/0':4.98,'t7/1':6.16,'t7/2':4.02,'t7/3':3.82,
- 't6/store':5.51,'t6/guard':5.01,'t6/rope':5.14,'t6/clap':4.63,'t6/gate':4.28,'t6/warden':4.02,
- 't8':3.94,
+ 't0/0':5.59,'t0/1':6.13,'t0/2':5.70,
+ 't2/0':5.94,'t2/1':5.63,'t2/2':4.67,
+ 't4/0':5.29,'t4/1':5.01,'t4/2':4.18,
+ 't7/0':5.18,'t7/1':6.41,'t7/2':4.18,'t7/3':3.97,
+ 't6/store':5.73,'t6/guard':5.21,'t6/rope':5.35,'t6/clap':4.82,'t6/gate':4.45,'t6/warden':4.18,
+ 't8':4.10,
  'l0/0':5.09,'l0/1':6.38,'l0/2':4.34,
  'l1/0':6.08,'l1/1':3.67,'l1/2':4.89,
  'l4/0':4.48,'l4/1':4.91,'l4/2':4.03,
@@ -315,12 +318,12 @@ const RL_HARD_TURN={
  'e7/0':3.92,'e7/1':5.58,'e7/2':5.12,'e7/3':3.87,
  'e6/store':5.10,'e6/guard':5.90,'e6/cast':6.29,'e6/gate':5.30,'e6/warden':3.67,
  'e8':4.85,
- 't0/0':3.54,'t0/1':3.66,'t0/2':3.37,
- 't2/0':3.60,'t2/1':3.63,'t2/2':3.08,
- 't4/0':3.79,'t4/1':3.77,'t4/2':3.14,
- 't7/0':3.82,'t7/1':4.99,'t7/2':3.12,'t7/3':3.01,
- 't6/store':4.31,'t6/guard':3.80,'t6/rope':3.99,'t6/clap':3.64,'t6/gate':3.34,'t6/warden':3.10,
- 't8':3.27,
+ 't0/0':3.96,'t0/1':4.10,'t0/2':3.77,
+ 't2/0':4.03,'t2/1':4.07,'t2/2':3.45,
+ 't4/0':3.94,'t4/1':3.92,'t4/2':3.27,
+ 't7/0':3.97,'t7/1':5.19,'t7/2':3.24,'t7/3':3.13,
+ 't6/store':4.48,'t6/guard':3.95,'t6/rope':4.15,'t6/clap':3.79,'t6/gate':3.47,'t6/warden':3.22,
+ 't8':3.40,
  'l0/0':6.07,'l0/1':7.61,'l0/2':5.10,
  'l1/0':7.64,'l1/1':4.21,'l1/2':5.90,
  'l4/0':5.16,'l4/1':5.77,'l4/2':4.64,
