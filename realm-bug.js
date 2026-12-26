@@ -183,6 +183,8 @@ function rlBugTeach(){if(!RLBUG.list&&!RLBUG.load)setTimeout(rlBugLoad);const L=
    ${!RLBUG.list?'<p class="muted">Loading…</p>':L.length?`<div class="bug-list">${L.map(b=>{const ok=/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(b.pic||'');return`<article class="bug ${b.st==='new'?'new':''}" data-bug="${esc(b.id)}">${ok?`<button class="bug-pic" data-a="rlBugBig" data-v="${esc(b.id)}" aria-label="Open the picture"><img src="${b.pic}" alt="Picture from ${esc(b.name)}"></button>`:''}
      <div class="bug-t"><b>${esc(b.name)}</b><span class="muted">${new Date(b.t).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})} · ${rlBugSay[b.st]||''}</span><p>${b.say?esc(b.say):'<span class="muted">No comment</span>'}</p><details><summary>Details</summary><pre>${esc(rlBugNice(b.info))}</pre></details>
      <div class="row">${b.st==='new'?`<button class="btn sm pri" data-a="rlBugOk" data-v="${esc(b.id)}" title="Sends 1 blue summon stone by mail">Approve fix and thank ${esc(b.name)}</button><button class="btn sm" data-a="rlBugNo" data-v="${esc(b.id)}">Nothing wrong</button>`:`<button class="btn sm danger" data-a="rlBugDel" data-v="${esc(b.id)}">Delete</button>`}</div></div></article>`}).join('')}</div>`:'<p class="muted">No reports yet.</p>'}</div>`}
+// the list stands at the top of the teacher's Realm page
+const _tRealmBug=tRealm;tRealm=()=>_tRealmBug().replace('<div class="stack">',()=>'<div class="stack">'+rlBugTeach());
 const rlBugNice=t=>{try{return JSON.stringify(JSON.parse(t),null,1).replace(/^[{}]\n?|\n[{}]$/g,'')}catch(e){return String(t||'')}};
 const rlBugOf=id=>(RLBUG.list||[]).find(b=>b.id===id);
 // gives back whether this page was the one that decided it, so that nobody is thanked twice
