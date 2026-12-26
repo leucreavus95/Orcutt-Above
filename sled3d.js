@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Sled Day. What lies where and what counts is decided in sled-rules.js; this draws it.
    The hill runs away from you and down: what is s metres along it lies at z = -s and SLOPE * s lower. Everything is made in code. */
-import {kit,failed,THREE,K,PI,TAU,V,clamp,mix,ease,J,near,noise,turnTo,LOOK,HOST,part,ball,cube,rod,ring,box,orb,bar,slab,flat,star,shift,paint,solid,shiny,soft,mesh,texture,repeat,FONT} from './arcade-kit.js?v=202612261135';
-import {newGame,WIDE,GRAV,JUMP,LIFT,FLIP,RAMP,PLACES,POWERS,PLACE} from './sled-rules.js?v=202612261135';
+import {kit,failed,THREE,K,PI,TAU,V,clamp,mix,ease,J,near,noise,turnTo,LOOK,HOST,part,ball,cube,rod,ring,box,orb,bar,slab,flat,star,shift,paint,solid,shiny,soft,mesh,texture,repeat,FONT} from './arcade-kit.js?v=202612261137';
+import {newGame,WIDE,GRAV,JUMP,LIFT,FLIP,RAMP,PLACES,POWERS,PLACE} from './sled-rules.js?v=202612261137';
 const SLOPE=.2,DOWN=Math.atan(SLOPE),SEE=132,SEAT=.27,col=c=>new THREE.Color(c),low=s=>-SLOPE*s;
 
 /* ---------- pictures for the bar on top and the button ---------- */
