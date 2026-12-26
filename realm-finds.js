@@ -21,10 +21,10 @@
    Only models of the camps, villages and labyrinths are used, and a shovel made in code. Everything stands in the same place for every student.
    What is found is saved by the page around the world (rl3dFind in realm-ui.js), which also pays for it, once.
    ================================================================ */
-import {MARKS,SIZE} from './realm-pieces.js?v=202612260643';
-import {chimeSign} from './realm-mazegale.js?v=202612260643';
-import {fireBowl} from './realm-cold.js?v=202612260643';
-import {shovel} from './realm-dig.js?v=202612260643';
+import {MARKS,SIZE} from './realm-pieces.js?v=202612260700';
+import {chimeSign} from './realm-mazegale.js?v=202612260700';
+import {fireBowl} from './realm-cold.js?v=202612260700';
+import {shovel} from './realm-dig.js?v=202612260700';
 
 // where: x and z in metres. room: how far trees and rocks stay away. from: where on a road its footsteps begin, if not at the nearest point (k1: between two meadows of the roaming boss)
 export const SPOTS={'pz-g':{x:-91,z:166,room:5.6},'sc-g':{x:-57,z:84,room:2.7},'pz-e':{x:25,z:83,room:7},'sc-e':{x:106,z:170,room:3.6},
@@ -332,6 +332,7 @@ export function makeFinds(A){
     const help=S.sea==='go'&&S.miss>2&&S.idle>2.2?S.order[S.at]:-1,on=S.sea==='go';if(S.mats&&on)S.mats[1].emissiveIntensity=.05+.4*S.left/S.all;
     for(const b of S.shells){b.t=Math.max(0,b.t-dt);if(b.m)b.m.material=S.mats[b.t>0||on&&S.order.indexOf(b.i)<S.at&&S.order.includes(b.i)||b.i===help&&S.idle%1<.5?2:on?1:0]}}
   const keys=()=>KEYS.filter(done).length;
+  const HUSH=1.5;let hush=0;   // for so many seconds after a press at one of these places
 
   return{
     SPOTS,
@@ -341,7 +342,10 @@ export function makeFinds(A){
     // after something was saved
     sync(){for(const id in trails)trails[id].off=done(id)||STRAY.includes(id)&&stray()!==id;for(const id in spots){const S=spots[id];if(S.chest&&done(id)){S.solved=true;S.chest.userData.open=true}}},
     // the F button: [what it says, what it does]
-    use(){if(vista)return null;const d=A.data();
+    use(){const u=this.offer();return u&&[u[0],()=>{hush=HUSH;return u[1]()}]},
+    // is the student in the middle of a puzzle? Then the F button never turns into a classmate's card: whoever presses it twice in a hurry means the mirror, not the friend beside them
+    get playing(){if(hush>0)return true;for(const id in spots){const S=spots[id];if(!S.solved&&(S.sea&&S.sea!=='rest'||S.wait>0||S.back>0||S.deal>0||S.fly>0||S.bowls&&S.bowls.some(b=>b.left>0))&&Math.hypot(me.x-S.x,me.z-S.z)<S.room+2.5)return true}return false},
+    offer(){if(vista)return null;const d=A.data();
       for(const id in BURIED){const S=spots[id];if(S.up>=1&&!done(id)&&Math.hypot(me.x-S.chest.position.x,me.z-S.chest.position.z)<1.9)return['Open the chest',()=>{S.chest.userData.open=true;A.B.find(id)}]}
       for(const id in LANDMARKS){const r=LANDMARKS[id],[x,z]=MARKS[r];if(d.regs[r].open&&Math.hypot(me.x-x,me.z-z)<SIZE[id].R+1.7)return['Look over the land',()=>look(id,r)]}
       for(const id in spots){const S=spots[id];if(!d.regs[S.reg].open||Math.hypot(me.x-S.x,me.z-S.z)>S.room+2.5)continue;
@@ -375,7 +379,7 @@ export function makeFinds(A){
     by:(x,z,pad)=>Object.values(spots).some(S=>Math.hypot(x-S.x,z-S.z)<S.room+pad)||Object.values(BURIED).some(b=>Math.hypot(x-b[0],z-b[1])<2+pad),
     fires:()=>spots['pz-e']?spots['pz-e'].bowls.filter(b=>b.left>0).map(b=>[b.x,b.z]):[],
     // hidden: the chests of realm3d.html. free: whether the student walks about outside
-    step(dt,now,hidden,free){spark.visible=false;
+    step(dt,now,hidden,free){spark.visible=false;hush=Math.max(0,hush-dt);
       for(const id in spots){const S=spots[id],D=Math.hypot(me.x-S.x,me.z-S.z);S.g.visible=D<95;if(S.spade)stepBuried(S,dt);if(D>70)continue;
         if(S.bells)for(let i=0;i<4;i++){const b=S.bells[i];b.t=Math.max(0,b.t-dt*.55);b.h.rotation.z=Math.sin(now*.011)*.3*b.t+Math.sin(now*.0013+i)*.02;if(b.m){const on=b.t>.35||!S.solved&&(A.data().song||[]).indexOf(b.k)<S.rung;b.m.material=b.mats[+on]}}
         if(S.steps)stepClimb(S,D,now);if(S.shells)stepShells(S,dt,D);if(S.mirrors)stepMirrors(S,dt);if(S.ball)stepStray(id,S,dt,now);if(S.lamp)S.lamp.visible=!stray();if(S.table)stepGame(S,dt,D);if(S.shards)stepFrozen(S,dt);if(S.slabs)stepPages(S,dt,D,now);if(S.warm)stepEmber(id,S,dt,now,D,free);if(S.stones)for(const b of S.stones){b.light.visible=!S.solved&&!b.heard;b.light.position.y=2.65+Math.sin(now*.002+b.i*1.7)*.08}
