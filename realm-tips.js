@@ -16,7 +16,7 @@ function rlTipList(p,b){
   if(!T.length||rlTipEarly(p))return out;
   const best=bench.map(id=>({id,v:pow(id)})).sort((x,y)=>y.v-x.v)[0];
   if(T.length<4&&best)out.push({k:'slot',ic:rlTipFace(best.id),n:`Add ${rlTipName(p,best.id)} to your team`,v:up(best.v),act:'team'});
-  const call=rlCfg().summonCost>0&&p.gems>=rlCfg().summonCost&&{k:'summon',ic:rlTipIcon(RL_ICON.gems),n:'Call a new champion',v:rlPlural(Math.floor(p.gems/rlCfg().summonCost),'summon'),act:'summon'};
+  const nst=rlStonesOf(p).reduce((v,k)=>v+p[k],0),call=nst>0&&{k:'summon',ic:rlTipIcon(RL_ICON[rlStonesOf(p)[0]]),n:'Call a new champion',v:rlPlural(nst,'summon'),act:'summon'};
   if(call&&T.length<4&&!best)out.push(call);
   // the spare piece that helps most
   let wear=null;for(const g of p.gear)if(!rlOwner(p,g.i))for(const id of T){const v=rlGain(p,id,g);if(v>0&&(!wear||v>wear.v))wear={g,id,v}}
@@ -95,8 +95,8 @@ function rlWayOut(p,b){if(b.ctx.arenaVs||rlTipEarly(p)||rlTut(p)||rlSimTeam(p).l
   // two single steps, and the set is never for the one who leaves
   const setFirst=ok(C)&&(!B[0]||C.w>B[0].w),T=B.find(t=>ok(t)&&!(setFirst&&t.out===C.id)),D=S.find(c=>ok(c)&&!(T&&T.out===c.id));
   if(T)train(T);if(D)add(D);
-  // nothing wins clearly and there is no gem to call with: a set is still the way to get stronger
-  if(!out.length&&C&&p.gems<rlCfg().summonCost)add(C);
+  // nothing wins clearly and there is no stone to call with: a set is still the way to get stronger
+  if(!out.length&&C&&!rlStonesOf(p).length)add(C);
   return out.sort((x,y)=>y.w-x.w)}
 /* the set a student set out to make: p.st.make = {r: land, s: the slot that is next, id: who it is for}. Each finished piece leads to the next one,
    and with the sixth the window offers to put them all on */

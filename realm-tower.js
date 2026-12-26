@@ -277,8 +277,8 @@ const TW_KEYS={s:9,g:1},TW_KEYN={s:'silver',g:'gold'};
 const twKey=f=>f%10?'s':'g';
 const rlTw=p=>{const st=rlSt(p);return st.tw||(st.tw={at:1,best:0,w:rlWeek(),d:0,s:0,g:0})};
 // what the highest big boss of the week pays on Monday; floor 50 pays half once it has paid in full
-const TW_WEEK={10:{gems:100,tomes:5,gold:2000},20:{gems:200,tomes:8,gold:4000,sk4:1},30:{gems:300,tomes:12,gold:7000,sk4:2},40:{gems:400,tomes:14,gold:9000,sk5:1},50:{gems:1000,tomes:30,gold:20000,sk5:2}};
-const twWeekPay=(T,f)=>{const R=TW_WEEK[f];return f===TW_TOP&&T.top?{gems:R.gems/2,tomes:R.tomes/2,gold:R.gold/2,sk5:R.sk5/2}:R};
+const TW_WEEK={10:{stones:1,tomes:5,gold:2000},20:{stones:2,tomes:8,gold:4000,sk4:1},30:{stones:3,tomes:12,gold:7000,sk4:2},40:{stones:4,tomes:14,gold:9000,sk5:1},50:{stones:10,tomes:30,gold:20000,sk5:2}};
+const twWeekPay=(T,f)=>{const R=TW_WEEK[f];return f===TW_TOP&&T.top?{stones:R.stones/2,tomes:R.tomes/2,gold:R.gold/2,sk5:R.sk5/2}:R};
 const twWeekTop=T=>Math.floor((T.at-1)/10)*10;
 // a new day or a new week. True when something changed. Never during a fight: a fight that began before midnight still counts for its own day
 function rlTwDay(p){const T=rlTw(p),d=rlDayN(),w=rlWeek();
@@ -293,8 +293,8 @@ setInterval(()=>{const p=ui.mode==='student'&&ui.sTab==='realm'&&P_();if(!p||!p.
 function rlTwFight(p){const T=rlTw(p),f=Math.min(T.at,TW_TOP),F=twFloor(f);T.at=f;
   return{waves:twWaves(p,f),ctx:{node:TW_HOME,kind:'tower',floor:f,lv:twLv(f),reg:F.land,el:RL_REG[F.land].el,tw:F.r,title:`Tower · Floor ${f}`}}}
 const TW_PRIZE={10:['ti-tower10','extra-cape-tower'],25:['ti-tower25','extra-wings-tower'],50:['ti-tower50','extra-dragonwings-tower']};
-// what a floor pays, once (Albert, Dec 22: a lot less gold; 10 gems and 2 tomes a floor, 20 and 5 at bosses, and no gear from bosses)
-const twGold=f=>f%10?1000:2000,twGems=f=>f%10?10:20,twTomes=f=>f%10?2:5,twSkt=f=>f%10?f%5?0:4:5;   // twSkt: a purple Skill Tome at floor 5, 15 and so on, an orange one at the bosses
+// what a floor pays, once (Albert, Dec 22: a lot less gold; 2 tomes a floor, 5 and a white summon stone at bosses, and no gear from bosses)
+const twGold=f=>f%10?1000:2000,twStones=f=>f%10?0:1,twTomes=f=>f%10?2:5,twSkt=f=>f%10?f%5?0:4:5;   // twSkt: a purple Skill Tome at floor 5, 15 and so on, an orange one at the bosses
 const twMats=land=>['wood','ore','plant'].map(t=>rlRegMat(land,t));
 const _rlFinishTw=rlFinish;
 rlFinish=function(p,ctx,won,team){if(ctx.kind!=='tower')return _rlFinishTw(p,ctx,won,team);
@@ -309,7 +309,7 @@ rlFinish=function(p,ctx,won,team){if(ctx.kind!=='tower')return _rlFinishTw(p,ctx
     res=_rlFinishTw(p,{...ctx,node:undefined,kind:big?'elite':'battle'},won,team);
     const add=(k,m,v)=>res.items.push({k,m,v}),G=res.items.find(i=>i.k==='gold');p.gold+=twGold(f)-G.v;G.v=twGold(f);
     if(big){const drop=new Set(res.items.filter(i=>i.k==='gear').map(i=>i.g.i));if(drop.size){p.gear=p.gear.filter(g=>!drop.has(g.i));res.items=res.items.filter(i=>i.k!=='gear')}}
-    p.tomes+=twTomes(f);add('tomes',0,twTomes(f));if(twSkt(f)){rlSktGive(p,twSkt(f),1);add('sk'+twSkt(f),0,1)}p.gems+=twGems(f);add('gems',0,twGems(f));
+    p.tomes+=twTomes(f);add('tomes',0,twTomes(f));if(twSkt(f)){rlSktGive(p,twSkt(f),1);add('sk'+twSkt(f),0,1)}if(twStones(f)){p.stones+=twStones(f);add('stones',0,twStones(f))}
     for(const m of twMats(ctx.reg)){p.store[m]=(p.store[m]||0)+3;add('mat',m,3)}
     if(big){const m='core_'+ctx.reg;rlGather(p,m,2);add('mat',m,2)}
     const s=S(ui.sId);if(s&&TW_PRIZE[f]){res.prize=TW_PRIZE[f].filter(id=>ITEM[id]&&!s.owned.includes(id));if(res.prize.length){s.owned.push(...res.prize);save()}}}
@@ -349,7 +349,7 @@ rlNodePanel=function(s,p,n){if(n.t!=='tower'||p.pos!==n.id||!rlNodeOpen(p,n.id))
   if(f>TW_TOP)return rlPanelWrap(n,'Tower',`${twTabs()}${twSteps(T)}<p class="good">✓ All ${TW_TOP} floors beaten this week</p>${mail}<p class="muted">On Monday the Tower starts over with new rules.</p>`);
   const F=twFloor(f),foes=[...new Map(twWaves(p,f).flat().filter(u=>!u.inert).map(u=>[u.id+(u.boss?'b':''),u])).values()].sort((a,b)=>(b.boss?1:0)-(a.boss?1:0)).slice(0,5);
   return rlPanelWrap(n,`Floor ${f} · Level ${twLv(f)}`,`<div class="tw-mine">${twTabs()}${twSteps(T)}${keys}</div>${twRow(f)}<div class="rl-foes">${foes.map(u=>rlFoe(u.id,u.el,F.land,u.boss)).join('')}</div>
-   ${f>T.best?`<h4>Rewards</h4><div class="tw-week">${rlMailRow({gems:twGems(f),tomes:twTomes(f),gold:twGold(f),...twSkt(f)&&{['sk'+twSkt(f)]:1}})}</div>${(TW_PRIZE[f]||[]).map(id=>`<div class="rl-lns">${rlLine('',esc(ITEM[id].name),ITEM[id].slot==='title'?'Title':'Locker')}</div>`).join('')}`:''}
+   ${f>T.best?`<h4>Rewards</h4><div class="tw-week">${rlMailRow({stones:twStones(f),tomes:twTomes(f),gold:twGold(f),...twSkt(f)&&{['sk'+twSkt(f)]:1}})}</div>${(TW_PRIZE[f]||[]).map(id=>`<div class="rl-lns">${rlLine('',esc(ITEM[id].name),ITEM[id].slot==='title'?'Title':'Locker')}</div>`).join('')}`:''}
    ${mail}${week(top+10,`${top?"Or beat":"Beat"} floor ${top+10} by Sunday`)}
    ${T[twKey(f)]?`<button class="btn pri tw-go" data-a="rlFight" data-v="${n.id}"><img src="art/items/key-${TW_KEYN[twKey(f)]}.webp" alt="">Climb to floor ${f}</button>`:`<p class="muted">No ${TW_KEYN[twKey(f)]} key left today. New keys at midnight.</p>`}`)};
 

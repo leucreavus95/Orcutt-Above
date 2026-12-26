@@ -1310,7 +1310,7 @@ function applyPoints(ids,name,pts,note){
   const g=uid(),cpp=state.settings.coinsPerPoint;
   ids.forEach(id=>{const s=S(id);if(!s)return;
     let coins=pts>0?pts*cpp:(state.settings.penaltyCoins?Math.max(-s.coins,pts*cpp):0);
-    const xp=pts>0?pts*XP.point:0,gm=pts>0&&rlCfg().on?pts*rlCfg().gemsPerPoint:0;s.points+=pts;s.coins+=coins;s.xp=(s.xp||0)+xp;s.gemBank=(s.gemBank||0)+gm;
+    const xp=pts>0?pts*XP.point:0,gm=pts>0&&rlCfg().on?rlBankFor(pts):0;s.points+=pts;s.coins+=coins;s.xp=(s.xp||0)+xp;s.gemBank=(s.gemBank||0)+gm;
     state.log.unshift({id:uid(),g,t:Date.now(),sid:id,name,pts,coins,xp,gm,note:note||''});
   });
   // old awards leave the log whole, so Undo never takes back only part of a class
@@ -1344,7 +1344,7 @@ async function wipeOf(ids,colls){
 // One student starts the Realm from the beginning. Points, level, coins, items, avatar and login stay.
 async function realmReset(id){
   const s=S(id),mark=uid();if(!s)return;
-  s.rlReset=mark;s.gemBank=0;delete s.heroGift;if(state.arena)delete state.arena[id];   // gems and champions still waiting for them belong to the old game
+  s.rlReset=mark;s.gemBank=0;delete s.heroGift;if(state.arena)delete state.arena[id];   // stones and champions still waiting for them belong to the old game
   if(RLUP.on){clearTimeout(RLS.timers[id]);for(const k of['cache','timers','again','bad'])delete RLS[k][id]}
   toast(`Resetting the Realm of ${s.name}…`);
   // first the mark: their open page reloads, and no save from before it counts any more (lRealmDoc in live.js)
@@ -1482,7 +1482,7 @@ const FOLD_INFO={
   drops:()=>`${state.settings.drops.cost} coins each`,
   arena:()=>'Summon a roaming boss for a class',
   arcade:()=>`${state.settings.arcade.cost} coins a play${plays(state.settings.arcade.daily)}`,
-  realm:()=>rlCfg().maint?'<span class="bad">Paused for updates</span>':`${rlCfg().gemsPerPoint} gems per point`,
+  realm:()=>rlCfg().maint?'<span class="bad">Paused for updates</span>':rlCfg().pointsPerStone?`1 summon stone per ${rlCfg().pointsPerStone} points`:'No stones from points',
   videos:()=>`${vdCfg().cost} coins a video${plays(vdCfg().daily)}`,
 };
 function tPlayPage(){
@@ -3049,7 +3049,7 @@ const A={
     ui.modal=null;save();render();
   },
   removeStudent(d){const s=S(d.v);confirmBox('Remove '+s.name+'?','Their points, coins and items are deleted. This cannot be undone.','Remove',()=>{state.students=state.students.filter(x=>x.id!==d.v);save();forget([d.v])})},
-  realmReset(d){const s=S(d.v);confirmBox('Reset the Realm for '+s.name+'?','Their champions, gear, gold, gems, quests, house and arena record are deleted, and they start the Realm from the beginning. Points, level, coins, items and login stay. This cannot be undone.','Reset Realm',()=>realmReset(d.v).catch(e=>{console.error(e);toast('The reset did not finish. Press Reset Realm again.')}))},
+  realmReset(d){const s=S(d.v);confirmBox('Reset the Realm for '+s.name+'?','Their champions, gear, gold, summon stones, quests, house and arena record are deleted, and they start the Realm from the beginning. Points, level, coins, items and login stay. This cannot be undone.','Reset Realm',()=>realmReset(d.v).catch(e=>{console.error(e);toast('The reset did not finish. Press Reset Realm again.')}))},
   addClass(){ui.modal={type:'class'};renderModal()},
   async saveClass(d,el){const name=val('cl-name'),code=val('cl-code').toUpperCase(),open=()=>ui.modal&&ui.modal.type==='class',err=t=>{const e=document.getElementById('cl-err');if(e)e.textContent=t};
     if(!name||!code)return err('Enter a name and a class code.');if(badId(code))return err('A class code can\'t have a / in it.');if(state.classes.some(c=>c.code.toUpperCase()===code))return err('Another class already uses that code.');
