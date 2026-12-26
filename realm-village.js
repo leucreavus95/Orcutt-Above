@@ -7,7 +7,7 @@
    and the room is open from above, like a doll's house: its walls
    only show their inner side.
    ================================================================ */
-import {makeKit} from './realm-campart.js?v=202612260755';
+import {makeKit} from './realm-campart.js?v=202612260847';
 
 /* Every style, in the model's own units (1 = as tall as the model box; the door faces +z).
    s: size in metres. w, d: half the outside at the walls. out: the same with the roof and everything that sticks out. door: [middle, half its width, height].
@@ -91,8 +91,8 @@ export const NAMES={inn:'Inn',bakery:'Bakery',smithy:'Smithy',shop:'Shop',librar
 // a second, smaller line on the sign: what students do in there (realm-gather.js)
 const DOES={smithy:'Crafting',bakery:'Cooking',shop:'Trading'};
 // both lines equally large, or the second can't be read from where the camera follows a student
-const words=(x,q,size)=>{const say=NAMES[q.role]||q.role,does=q.k&&DOES[q.role],line=(t,y,z)=>{x.font=`800 ${z}px Georgia,serif`;x.fillText(t,256,y,484)};
-  if(does){line(say,52,88);line(does,138,88)}else line(say,97,size)};
+const words=(x,q,size,edge)=>{const say=NAMES[q.role]||q.role,does=q.k&&DOES[q.role],line=(t,y,z)=>{x.font=`800 ${z}px Georgia,serif`;if(edge)x.strokeText(t,256,y,484);x.fillText(t,256,y,484)};
+  if(does){const z=edge?98:88;line(say,50,z);line(does,140,z)}else line(say,97,size)};
 
 /* ---------- where they stand ----------
    Round the square with their doors toward it, clear of roads, water, camps and each other. Two rules (Albert's):
@@ -372,7 +372,7 @@ export function signPost(A,to,q){if(!q.post)return;const{THREE}=A,cv=document.cr
   const drawn=()=>{put(1.9,.7,.2,1.62,[0,1,2,3,4,5].map(i=>i>3?face:wood));put(.16,2.4,.16,.85,wood);put(.26,.08,.26,2.07,wood)};
   // the carved post. One that stands free is there twice, back to back, so the words can be read from both sides; a house's has its wall behind it
   if(!post)return drawn();
-  post.prop('pc-signpost',m=>{if(!m)return drawn();x.clearRect(0,0,512,188);x.fillStyle='#2a1608';words(x,q,104);t.needsUpdate=true;
+  post.prop('pc-signpost',m=>{if(!m)return drawn();x.clearRect(0,0,512,188);x.fillStyle=x.strokeStyle='#1c0d03';x.lineWidth=7;x.lineJoin='round';words(x,q,112,true);t.needsUpdate=true;
     const ink=new THREE.MeshLambertMaterial({map:t,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}),geo=new THREE.PlaneGeometry(1.7,.624);
     for(const e of q.k?[0]:[0,Math.PI]){const s=new THREE.Group(),o=new THREE.Mesh(post.partOf(m),post.propMat('pc-signpost',m)),w=new THREE.Mesh(geo,ink);o.castShadow=o.receiveShadow=true;w.position.set(0,INK[0],INK[1]);s.rotation.y=e;s.add(o,w);g.add(s)}})}
 // the sign's model, handed over by the page that has it. INK: how high the words stand and how far in front of the middle

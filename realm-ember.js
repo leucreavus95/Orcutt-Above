@@ -98,7 +98,7 @@ RL_MAZE.e6={n:'Magma Forge',todo:z=>z.open?'Find the great hammer':!z.lit?'Bring
     return null}};
 
 /* ---------- the main quest ---------- */
-const RL_SMOLDER=[[1235,1092.8],[1105.6,1106.7]];   // where Marta and Jory stand in Smolder Camp
+const RL_SMOLDER=[[1259,1092.4],[1105.6,1106.7]];   // where Marta and Jory stand in Smolder Camp
 RL_MAIN.push(
  {id:'cold',node:'e0',n:'The Stolen Fire',d:'The road to Emberpeak is held at Cinder Gate. Break in and free whoever they caught.',rw:{xp:80,gold:2500,gems:40},pick:'e1',scene:'cold'},
  {id:'marta',talk:'marta',at:'e2',xy:RL_SMOLDER[0],n:'The Dark Forge',d:'Find Marta, the forge-keeper, in Smolder Camp.',rw:{xp:60,gems:30},scene:st=>st.flags.boom?'marta':'martacalm'},

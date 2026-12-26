@@ -8,6 +8,8 @@ async function rlPutAway(){const sid=ui.sId,s=S(sid),p=RLS.cache[sid],R=rlUI();i
   if(R.b&&!R.b.res)try{rlLeaveFight(p,R.b)}catch(e){console.error('Fight left for an update',e)}
   R.b=null;R.modal=null;
   if(RLHM.open)await rlLeaveRoom();
+  // the world only notes where the student is every 8 seconds. They come back exactly here, beside their friends
+  try{const w=RL3.f.contentWindow,m=w.__rl3.me;if(RLLV.pos&&RLLV.pos[0]==='w'){p.wpos=w.__env.M2(m.x,m.z).map(Math.round);rlSave(sid)}}catch(e){}   // not in the world, or it is still loading
   rlSceneKeep(sid);   // talks and cards nobody has read yet come up on the next visit
   rlLeaveLine()}
 function rlLeaveFight(p,b){const c=b.ctx;

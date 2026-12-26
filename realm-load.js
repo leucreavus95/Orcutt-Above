@@ -109,10 +109,12 @@ function rlOutTick(){if(RLOUT.going)return;
   if(RLOUT.v){if(now>=RLOUT.end)return void rlOutGo();return rlOutDraw()}
   if(turn!==RLOUT.turn){RLOUT.turn=turn;rlOutAsk()}}
 setInterval(rlOutTick,500);
+// in the class's fight with a walking boss. The live server keeps that one, so it goes on after the update (RB.hold in realm-roamrules.js)
+const rlOutBoss=()=>Object.values(RLRB.of).some(F=>F.on&&F.live);
 function rlOutDraw(say){let e=document.getElementById('rl-out');if(!RLOUT.v){if(e)e.remove();return}
   if(!e){e=document.createElement('section');e.id='rl-out';e.setAttribute('role','status');document.body.append(e)}
   if(say){if(e.dataset.say!==say){e.dataset.say=say;e.className='all';e.innerHTML=`<div><h2>The Realm is updating</h2><p>${say}</p></div>`}return}
-  const b=RLUP.on&&rlUI().b,n=Math.max(0,Math.ceil((RLOUT.end-rlOutNow())/1000)),t=b&&!b.res||RLUP.on&&RLRB.on?'This fight won’t count and costs you nothing.':'Your progress is saved.';
+  const b=RLUP.on&&rlUI().b,n=Math.max(0,Math.ceil((RLOUT.end-rlOutNow())/1000)),t=RLUP.on&&rlOutBoss()?'Come right back: the boss waits for you for a minute.':b&&!b.res||RLUP.on&&RLRB.on?'This fight won’t count and costs you nothing.':'Your progress is saved.';
   if(!e.firstChild)e.innerHTML='<b class="num" aria-hidden="true"></b><p><strong>The Realm is updating.</strong> Everyone goes out in a moment. <span></span></p>';
   const c=e.querySelector('b'),q=e.querySelector('span');if(c.textContent!==String(n))c.textContent=n;if(q.textContent!==t)q.textContent=t}
 /* One try to have everything in the database. refused: it answered no, which is not the same as no answer: without internet a save simply waits */
@@ -122,7 +124,7 @@ async function rlOutSave(o){const sid=ui.sId;
   if(RLUP.on){if(RLS.busy[sid])return false;if(RLS.timers[sid]||o.again){o.again=false;await rlFlush(sid)}}
   if(store.status==='error'){o.again=true;o.refused=o.refused||Date.now();return false}
   return!store.wait&&!store.writing&&!(RLUP.on&&rlOwes(sid))}
-async function rlOutGo(){RLOUT.going=true;const v=RLOUT.v,off=()=>navigator.onLine===false||LINE.lost,say=()=>rlOutDraw(off()?'There is no internet connection. Keep this page open. Your progress is saved as soon as it is back.':saved?'Loading the new version…':'Saving your progress…');
+async function rlOutGo(){RLOUT.going=true;const v=RLOUT.v,boss=RLUP.on&&rlOutBoss(),off=()=>navigator.onLine===false||LINE.lost,say=()=>rlOutDraw(off()?'There is no internet connection. Keep this page open. Your progress is saved as soon as it is back.':saved?'Loading the new version…':'Saving your progress…');
   let saved=false;const o={again:store.status==='error'},tell=setInterval(say,500);say();
   if(RLUP.on)try{await rlPutAway()}catch(e){console.error('Realm left for an update',e)}
   ui.modal=null;ui.sTab='card';render();   // out of the Realm: its pages, sounds and connection stop here
@@ -131,10 +133,10 @@ async function rlOutGo(){RLOUT.going=true;const v=RLOUT.v,off=()=>navigator.onLi
   saved=true;say();
   while(!await rlOutReady(v))await wait(2500);
   await seenStop();   // the time they spent up to now (live.js); it waits 1.5 seconds at most
-  const m=rlOutMemo();rlOutMemo({v,n:m&&m.v===v?m.n+1:1,at:Date.now(),say:1});clearInterval(tell);location.reload()}
+  const m=rlOutMemo();rlOutMemo({v,n:m&&m.v===v?m.n+1:1,at:Date.now(),say:boss?2:1});clearInterval(tell);location.reload()}
 // on the new page: what happened, once the student is signed in again
 {const m=rlOutMemo();if(m&&m.say){rlOutMemo({...m,say:0});let n=0;const t=setInterval(()=>{if(++n>120)return clearInterval(t);if(typeof state==='undefined'||!state||typeof ui==='undefined'||ui.live&&ui.live.phase!=='in')return;clearInterval(t);
-  if(verMine()>=m.v)setTimeout(toast,600,'The Realm was updated. You have the newest version now, and your progress is saved.',0,9000)},500)}}
+  if(verMine()>=m.v)setTimeout(toast,600,m.say===2?'The Realm was updated. Go right back in: the boss waits for you for a minute.':'The Realm was updated. You have the newest version now, and your progress is saved.',0,9000)},500)}}
 
 /* ---------- the roaming boss on the Play page (the rest is in realm-roamcard.js) ---------- */
 function rbCard(){if(!rbOpen())return'';

@@ -49,12 +49,12 @@ rlHeroUnit=function(p,id,stats){const u=_rlHeroUnit(p,id,stats);u.name=crName(id
 .rlb-u .rlb-shadow{opacity:.55}
 .rl-sil .crbg,.rl-sil .rl-mote{display:none}
 .rl-sil .cr-port{filter:brightness(0) invert(.32)}
-.cr-evo{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.cr-evo{display:flex;align-items:flex-start;gap:6px;flex-wrap:wrap}
 .cr-evo .cr-evs{display:flex;flex-direction:column;align-items:center;gap:2px;width:84px}
 .cr-evo .cr-evs .rl-pframe{width:84px}
 .cr-evo .cr-evs.lock .rl-pframe{filter:grayscale(.85) brightness(.55)}
 .cr-evo .cr-evs span{font-size:12px;text-align:center;line-height:1.2}
-.cr-evo .arr{opacity:.6;font-size:18px}
+.cr-evo .arr{opacity:.6;font-size:18px;margin-top:34px}
 `;document.head.appendChild(st)})();
 
 /* ---------- the three stages on a champion's page ---------- */
