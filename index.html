@@ -3282,7 +3282,7 @@ function annSync(){
   const a=annLive(),forStudent=(store.kind==='live'&&LIVE.role==='student')||ui.mode==='student';
   if(!a||!forStudent||a.id===annSeen()){el.classList.remove('on');ANN.shown=null;annRoom();return}
   if(ANN.shown===a.id&&el.classList.contains('on'))return;
-  el.innerHTML=`<div class="ann-ic">📢</div><div class="ann-b"><small>MESSAGE FROM YOUR TEACHER</small><p>${esc(a.text)}</p></div><button data-a="annOk">OK</button>`;
+  el.innerHTML=`<div class="ann-ic">📢</div><div class="ann-b"><small>MESSAGE FROM YOUR TEACHER${tpDays(a.at)>0?' · '+tpDay(a.at).toUpperCase():''}</small><p>${esc(a.text)}</p></div><button data-a="annOk">OK</button>`;
   requestAnimationFrame(()=>el.classList.add('on'));
   if(ANN.shown!==a.id)annChime();
   ANN.shown=a.id;annRoom();
