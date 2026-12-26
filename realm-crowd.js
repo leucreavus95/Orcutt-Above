@@ -163,7 +163,7 @@ export function makeCrowd({scene,heightAt,camera,late=.33,step:usual=.2,close=99
       const A=o.aside,sl=Math.min(1,dt*(A?9:5));const ux=((A?A[0]:0)-(o.ax||0))*sl,uz=((A?A[1]:0)-(o.az||0))*sl,cut=Math.min(1,dt*3.5/(Math.hypot(ux,uz)||1));o.ax=(o.ax||0)+ux*cut;o.az=(o.az||0)+uz*cut;const gx=o.x+o.ax,gz=o.z+o.az;   // aside: how far beside their real place they are drawn (realm-friends.js), on the ground that is there
       if(o.jy>0){o.jv-=GRAV*dt;o.jy=Math.max(0,o.jy+o.jv*dt);if(!o.jy)o.knees.land()}else if(o.dip>0&&(o.dip-=dt)<=0){o.jv=LEAP;o.jy=.001}if(!o.ready)continue;
       while(o.words.length&&t>=o.words[0].t-.001){const{k}=o.words.shift();if(k&&!o.work&&api.work)o.work=api.work(o);if(o.work)o.work.told(k)}
-      if(o.off){hide(o,dt);stats.hidden++;continue}const dm=Math.hypot(o.x-camera.position.x,o.z-camera.position.z),y=heightAt(gx,gz)+(o.up||0)+o.jy;
+      if(o.off||api.above&&api.above(o)){hide(o,dt);stats.hidden++;continue}const dm=Math.hypot(o.x-camera.position.x,o.z-camera.position.z),y=heightAt(gx,gz)+(o.up||0)+o.jy;
       const due=o.due[0];if(due&&(t>=due.t+.6||t>=due.t&&(o.spd<.8||o.mount||due.e==='jump'||EMOTES[due.e]?.arms))){if(due.e==='jump'){(o.knees??=makeKnees()).down();o.dip=CROUCH;if(o.emo?.held)o.emo.stop()}else if(due.e)(o.emo??=makeEmoter(o.turn)).play(due.e,o.spd>.8||!!o.mount);else if(o.emo?.held)o.emo.stop();o.due.shift()}   // when they are seen to be where they made it. Two quickly after each other come one after the other
       ball.center.set(o.x,y+.9,o.z);ball.radius=1.5;const seen=dm<FAR+30&&frustum.intersectsSphere(ball);
       o.skip+=dt;if(!seen){hide(o,dt);stats.hidden++;if(o.emo&&o.emo.on&&!EMOTES[o.emo.on].hold)o.emo.drop();continue}
@@ -179,4 +179,5 @@ export function makeCrowd({scene,heightAt,camera,late=.33,step:usual=.2,close=99
   // names: they are left out while the student is at work, where the camera is close
   // free(x, z): nothing stands there, so a mount that leaves can run that way
   // round: a circle lies under those close by, too, where nothing throws a detailed shadow
-  const api={all,join,leave,wear,news,step,stats,ready:()=>queue,round:false,names:true,free:null,work:null};return api}
+  // above(o): they are on a floor over the student's head, which is taken off while the student is under it
+  const api={above:null,all,join,leave,wear,news,step,stats,ready:()=>queue,round:false,names:true,free:null,work:null};return api}

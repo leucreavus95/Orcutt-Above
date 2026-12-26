@@ -1544,7 +1544,9 @@ window.__rlUpdate=nd=>{
 };
 // classmates, live (realm-friends.js)
 const friends=B.live?makeFriends({scene,camera,heightAt,live:B.live,look:D.me.look,place:()=>maze.on?'m:'+maze.Z.on:'w',room:(x,z)=>{const q=pushOut(x,z,.26,me.fl);return!!q&&Math.hypot(q[0]-x,q[1]-z)<.08&&walkable(x,z)}}):null;
-if(friends){friends.crowd.work=gather.mates;friends.gone=gather.took;friends.rang=k=>camps.rang(k)}   // what they chop, craft and cook
+if(friends){friends.crowd.work=gather.mates;friends.gone=gather.took;friends.rang=k=>camps.rang(k);
+  // upstairs, while the student is downstairs in the same house: that floor isn't drawn then, and they would float in the air
+  friends.crowd.above=o=>!!indoors&&Math.floor(((o.up||0)+.15)/STOREY)>Math.floor((me.fl+.15)/STOREY)&&inRoom(indoors.q,o.x,o.z,1)}   // what they chop, craft and cook
 // for a loading picture: everyone right beside the student is dressed, the monsters in sight stand there, and every picture is there. Until then a jump's picture counts no even frames
 window.__rlSettled=()=>!me.bare&&!(light&&(warm.left||softly.waiting))&&propGot===propWait.length&&!(light&&!maze.on&&sendingAhead())&&!waitingTurns()&&!unpacking()&&folk.dressed(14)&&foesHere(45);
 window.__rlWaits=()=>({me:!me.bare,programs:light?warm.left:0,left:softly.waiting,models:propWait.length-propGot,sending:light&&!maze.on?sendingAhead():0,turns:waitingTurns(),unpacking:unpacking(),dressed:folk.dressed(14),foes:foesHere(45),even:arriving&&arriving.gaps.length});   // for tests
