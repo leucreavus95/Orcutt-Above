@@ -1,0 +1,1 @@
+n=$1; b=${n%?}; k=${n: -1}; s=$([ $k = 1 ] || echo -$k); cd /tmp/rt; node pack.mjs /tmp/c/$n/sol.glb /tmp/c/$n/new.glb >/dev/null && python3 tojs.py /tmp/c/$n/new.glb /home/user/demos/$b/$b-model$s.js >/dev/null

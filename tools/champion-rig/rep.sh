@@ -1,0 +1,1 @@
+for n in $1; do [ -f /tmp/w/a-$n.txt ] || continue; grep -v "STRIKE\|done" /tmp/w/o-$n.txt; grep -v "done\| ok$" /tmp/w/a-$n.txt | sed 's/^/   arms /'; grep -a "STRIKE" /tmp/c/$n/m.txt | awk '{a=$7<0?-$7:$7;b=$8<0?-$8:$8;if(a+b>18)print "   aim",$2,$3,$7,$8}';done

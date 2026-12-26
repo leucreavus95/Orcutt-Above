@@ -16,7 +16,7 @@ const HB={gR:.08,gL:.24},CHG={...GUARD,...SHO,hy:-.034*KK,hx:.010,hlean:14,clean
  TK=fit({...GUARD,air:1,hlean:10,clean:20,nlean:22,...HB,...at(.27,.48,.03),ty:14,tp:-46,br:180,La:20,Ra:20,Lx:.06,Rx:.05,Ly:.13,Ry:.13},LD2,FW),OP={...GUARD,air:1,hlean:-6,clean:-4,La:14,Ra:10,Ly:.04,Ry:.06,Lx:.03,Rx:.0},LA={...GUARD,hy:-.095*KK,hlean:12,clean:8,nlean:0,Lx:-.03,Rx:.04};
  const k=keyed(DEF,auto([[0,{all:E0}],[.24,{all:SL}],[.31,{all:{...SL,hy:SL.hy-.012}}],[.60,{all:TK}],[.98,{all:TK}],[1.20,{all:{...OP,br:60}}],[1.34,{all:LA}],[1.42,{all:{...LA,hy:LA.hy-.006}}],[1.68,{all:{...GUARD,hy:-.03*KK}}],[Tn,{all:GUARD}]]));
  // she keeps looking at the enemy and turns over backward, once
- bake('flip',Tn,t=>{const o=k(t);o.tilt=360*even(.40,1.22,t,.3);o.air=ss(.33,.42,t)*(1-ss(1.26,1.33,t));const u=cl((t-.34)/.99,0,1);const HP=bp('BoneRoot').y,q=ss(.42,.62,t)*(1-ss(1.04,1.24,t));o.fy=.62*KK*4*u*(1-u)+(HP+.05)*q;o.hy=mix(o.hy,-HP-.05,q);o.rfl=t>.34&&t<1.36?1:0;o.sw=10*bump(t,.6,.4);return o},0,{fps:60})}
+ bake('flip',Tn,t=>{const o=k(t);o.tilt=360*even(.40,1.22,t,.3);o.air=ss(.33,.42,t)*(1-ss(1.26,1.33,t));const u=cl((t-.34)/.99,0,1);const HP=bp('BoneRoot').y,q=ss(.42,.62,t)*(1-ss(1.04,1.24,t));o.fy=.62*KK*4*u*(1-u)+(HP+.05)*q;o.hy=mix(o.hy,-HP-.05,q);o.rfl=t>.34&&t<1.36?1:0;o.sw=10*bump(t,.6,.4);return o},0,{fps:60,at:[.27]})}
 hit();down({flat:1,fall:[[.22,[GUARD.tp,GUARD.ty,GUARD.br]],[.44,[20,64,-20]],[.66,[3,60,-84]],[.74,[6,60,-88]],[.84,[1,60,-90]]],lie:.05});
 
 writeFileSync(process.argv[3],JSON.stringify(clips));writeFileSync(process.argv[3].replace(".json","-speeds.json"),JSON.stringify(speeds));
