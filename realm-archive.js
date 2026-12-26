@@ -53,7 +53,7 @@ Object.assign(RL_CAMPS,{
    {n:'Gate guards',at:[-3.4,8],face:60,lv:38,m:[['inkling','dark'],['imp','dark'],['wolf','dark']]},
    {n:'Campfire crew',at:[6.2,-6.4],face:-30,lv:38,m:[['golem','wind'],['drake','fire'],['treant','wind'],['owl','wind']]},
    {n:'The captain',at:[-6.6,-5.7],face:35,lv:39,cap:'The Bookworm',m:[['drake','dark'],['specter','light'],['wisp','water']]}]},
- a7:{r:14.5,cost:6,goal:'Free Philippa and take her key',who:'philippa',tower:0,wheels:[[-3.8,8.4],[7.6,-4.8]],slides:[[-2.8,4,2.8,4,4.2,0,1],[-6.2,-2.6,-6.2,2.6,3.8,1,1],[5.2,3.4,5.2,-1.4,3.8,1,1]],beams:[{at:[0,-2],a:0,sw:0,sp:.42}],voids:[[-3.4,-8.2,4,-8.2,1.2,1.15]],packs:[
+ a7:{r:14.5,cost:6,goal:'Free Philippa and take her key',who:'philippa',tower:0,last:0,wheels:[[-3.8,8.4],[7.6,-4.8]],slides:[[-2.8,4,2.8,4,4.2,0,1],[-6.2,-2.6,-6.2,2.6,3.8,1,1],[5.2,3.4,5.2,-1.4,3.8,1,1]],beams:[{at:[0,-2],a:0,sw:0,sp:.42}],voids:[[-3.4,-8.2,4,-8.2,1.2,1.15]],packs:[
    {n:'Gate guards',at:[4.2,7],face:-40,lv:40,m:[['papergolem','dark'],['owl','dark'],['wolf','light']]},
    {n:'Campfire crew',at:[9.4,1],face:-90,lv:40,m:[['drake','fire'],['wolf','fire'],['wisp','fire'],['specter','dark']]},
    {n:'The night shift',at:[-9.2,-.6],face:90,lv:41,lead:0,m:[['wolf','water'],['specter','light'],['drake','water']]},
@@ -101,7 +101,7 @@ RL_MAZE.a9={n:'The Unwritten Wing',todo:z=>z.open?'Find the first page':!z.page?
     if(act==='fire'){const n=Object.keys(z.k).length,wet=z.shut&&n<z.shut;z.shut=0;return wet&&z.fire&&z.rest===n?done('The ink on the gate dries in the warmth of the fire. You can try the gate again.'):null}
     if(act==='crack'){if(z.crack)return{ok:false};z.crack=1;return done('The row of books swings back like a door. A secret room!')}
     if(act==='loot'&&(arg==='nook'||arg==='under'||arg==='chest')){const k='loot_'+arg,t=z.tier||0,first=z.tier==null;if(z[k])return{ok:false};z[k]=1;
-      const rw=arg==='chest'?{gold:4000*(t+1),find:['a',3]}:arg==='nook'?{gems:first?70:10,tomes:3}:{core:['a',1],gems:first?60:10};
+      const rw=arg==='chest'?{gold:4000*(t+1),find:['a',3]}:arg==='nook'?{...first&&{stones:1},tomes:3}:{core:['a',1]};
       rlScene({card:1,t:arg==='chest'?'Treasure room':arg==='nook'?'The footnote':'Between the lines',d:arg==='nook'?'In very small letters at the bottom of the wall: “The one who started this did not forget it. They only ran out of day.”':arg==='under'?'Somebody drew a door in pencil here, and wrote under it: “For later.”':'',got:rlReward(p,rw)});rlSave(ui.sId);rl3dPush();rlSceneShow();return{ok:true}}
     return null}};
 
@@ -109,15 +109,15 @@ RL_MAZE.a9={n:'The Unwritten Wing',todo:z=>z.open?'Find the first page':!z.page?
 const RL_SCRIPT={thea:[1156,672],jory:[1154,728]};   // where they stand in the Scriptorium
 const RL_MITTEN=()=>rlOff('a9',[-1,6]),RL_LASTLINE=()=>rlOff('a8',[-.6,4.8]);   // the scroll at the side of the Blank's court: in front of it, it would stand between the camera and the student
 RL_MAIN.push(
- {id:'archsteps',node:'a0',n:'Seven Books, One House',d:'The Grand Archive is open, and Jory went in alone. The doorkeeper is held on the Archive Steps. The shelves in there move, so wait for a gap.',rw:{xp:130,gold:11500,gems:60},pick:'a1',scene:'archsteps'},
- {id:'thea',talk:'thea',at:'a2',xy:RL_SCRIPT.thea,n:'Everybody Who Comes In',d:'Thea in the Scriptorium writes down everybody who comes in. Ask her about Jory.',rw:{xp:70,gems:50,tomes:5},scene:'thea'},
+ {id:'archsteps',node:'a0',n:'Seven Books, One House',d:'The Grand Archive is open, and Jory went in alone. The doorkeeper is held on the Archive Steps. The shelves in there move, so wait for a gap.',rw:{xp:130,gold:11500,stones:1},pick:'a1',scene:'archsteps'},
+ {id:'thea',talk:'thea',at:'a2',xy:RL_SCRIPT.thea,n:'Everybody Who Comes In',d:'Thea in the Scriptorium writes down everybody who comes in. Ask her about Jory.',rw:{xp:70,stones:1,tomes:5},scene:'thea'},
  {id:'records',node:'a1',n:'One Book Wide',d:'Beatrix keeps the records in the Hall of Records, and they have locked her in. Turn the wheel to push the shelves in front of the lamp.',rw:{xp:150,gold:13000,tomes:5,find:['a',8]},scene:'records'},
- {id:'index',node:'a4',n:'Letter O, for Once',d:'Lorenz knows where the Blank’s first page went. He is held in the Index Corridors. Don’t step on anything white.',rw:{xp:170,gold:14000,gems:50},pick:'a2',scene:'index'},
- {id:'sentinel',node:'a7',n:'The Key She Bound',d:'Philippa has the key to the Unwritten Wing. The Sentinel keeps her at the top of the Archive.',rw:{xp:180,gems:120,tomes:5},flag:'key7',item:'Key to the Unwritten Wing',scene:'sentinel'},
- {id:'wing',node:'a9',n:'The Unwritten Wing',d:'The first page of the Blank lies deep in the Wing. Without it, no line you write will stay.',rw:{xp:220,gems:120,core:['a',1],find:['a',7]},flag:'page1',item:'The first page: “Once there was a dot.”',scene:'wing'},
- {id:'mitten',talk:'mitten',at:'a9',xy:rlOff('a9',[-1,6]),n:'Somebody Is Missing',d:'There is a mitten on the ground outside the Unwritten Wing. Whose is it? Try to remember.',rw:{xp:110,gems:80,tomes:6},scene:'mended'},
- {id:'blank',node:'a8',n:'The Story Nobody Finished',d:'The Blank uses every trick you have met on the way here. Every right answer writes one line of its story back.',rw:{xp:170,gems:300,gold:29000,core:['a',2]},pick:'a3',flag:'ch7',item:'Lost chapter 7: The Story Nobody Finished',scene:'blank'},
- {id:'lastline',talk:'lastline',at:'a8',xy:RL_LASTLINE(),n:'The Last Line',d:'The Blank stands still and waits. Walk up to it and choose how its story ends.',rw:{xp:60,gems:200},scene:'epilogue'});
+ {id:'index',node:'a4',n:'Letter O, for Once',d:'Lorenz knows where the Blank’s first page went. He is held in the Index Corridors. Don’t step on anything white.',rw:{xp:170,gold:14000,stones:1},pick:'a2',scene:'index'},
+ {id:'sentinel',node:'a7',n:'The Key She Bound',d:'Philippa has the key to the Unwritten Wing. The Sentinel keeps her at the top of the Archive.',rw:{xp:180,stones:1,tomes:5},flag:'key7',item:'Key to the Unwritten Wing',scene:'sentinel'},
+ {id:'wing',node:'a9',n:'The Unwritten Wing',d:'The first page of the Blank lies deep in the Wing. Without it, no line you write will stay.',rw:{xp:220,stones:1,core:['a',1],find:['a',7]},flag:'page1',item:'The first page: “Once there was a dot.”',scene:'wing'},
+ {id:'mitten',talk:'mitten',at:'a9',xy:rlOff('a9',[-1,6]),n:'Somebody Is Missing',d:'There is a mitten on the ground outside the Unwritten Wing. Whose is it? Try to remember.',rw:{xp:110,stones:1,tomes:6},scene:'mended'},
+ {id:'blank',node:'a8',n:'The Story Nobody Finished',d:'The Blank uses every trick you have met on the way here. Every right answer writes one line of its story back.',rw:{xp:170,stones:3,gold:29000,core:['a',2]},pick:'a3',flag:'ch7',item:'Lost chapter 7: The Story Nobody Finished',scene:'blank'},
+ {id:'lastline',talk:'lastline',at:'a8',xy:RL_LASTLINE(),n:'The Last Line',d:'The Blank stands still and waits. Walk up to it and choose how its story ends.',rw:{xp:60,stones:2},scene:'epilogue'});
 RL_TALK.epilogue=[['odette','Seven chapters. I never thought I would see them on one shelf.'],['odette','I told you that you were the last Keeper. I was wrong about that. Everybody who reads is one.']];
 RL_STORYITEMS.push(['key7','Key to the Unwritten Wing','Opens the labyrinth in the Unwritten Wing.'],['page1','The first page of the Blank','Makes the lines you write stay.'],['ch7','Lost chapter 7 of 7','A torn page from the missing book.']);
 Object.assign(RL_PICKS,{a1:{r:'rare',o:[[11,'spd','scribe'],[9,'cr','scribe'],[7,'hp','scribe']]},a2:{r:'epic',o:[[3,'cr','scribe'],[8,'def','scribe'],[1,'spd','scribe']]},a3:{r:'epic',o:[[6,'atk','scribe'],[10,'hpP','scribe'],[0,'res','scribe']]},
@@ -167,8 +167,8 @@ const RL_PAGESPOTS=[
   {at:()=>rlOff('a6',[5,4]),say:'“From up there you can see the road to Hearthfrost. I looked at it until it got dark.” Next clue: “The first thing you walk on, and the last thing you look back at.”'},
   {at:()=>rlOff('a0',[6,10]),say:'“If somebody finds this …” The rest is folded over, and there is a name on the outside: Jory.'}];
 Object.assign(RL_SIDE,{
- books:{n:'Overdue Books',d:['Thea in the Scriptorium has six books that should have gone home a hundred years ago.','Six books, six villages. Find the book stand in each one and put the right book on it.','All six are home. Go back to Thea in the Scriptorium.'],at:'a2',rw:{xp:140,gems:150,core:['a',1]},pick:'books',open:(p,st)=>!!p.clr.a1&&!!st.flags.met_thea},
- page:{n:'Jory’s Page',d:['Jory is in the Scriptorium. There is something she can’t remember.','Four pages, hidden somewhere in the Archive. The last clue says where the next one is.','You have all four pages. Bring them to Jory in the Scriptorium.'],at:'a2',rw:{xp:140,gems:100},open:(p,st)=>!!st.flags.met_mitten}});
+ books:{n:'Overdue Books',d:['Thea in the Scriptorium has six books that should have gone home a hundred years ago.','Six books, six villages. Find the book stand in each one and put the right book on it.','All six are home. Go back to Thea in the Scriptorium.'],at:'a2',rw:{xp:140,stones:2,core:['a',1]},pick:'books',open:(p,st)=>!!p.clr.a1&&!!st.flags.met_thea},
+ page:{n:'Jory’s Page',d:['Jory is in the Scriptorium. There is something she can’t remember.','Four pages, hidden somewhere in the Archive. The last clue says where the next one is.','You have all four pages. Bring them to Jory in the Scriptorium.'],at:'a2',rw:{xp:140,stones:1},open:(p,st)=>!!st.flags.met_mitten}});
 const RL_PAGECLUE=['“Look where the Archive gives you something once, and never asks for it back.”','“Where hurt feet go, and tired hearts.”','“It goes up and up, and has no last step.”','“The first thing you walk on, and the last thing you look back at.”'];
 // the clue so far, in the journal and in the corner
 const _rlTideCluesA=rlTideClues;
@@ -209,7 +209,7 @@ RL_PAGESPOTS.forEach((q,i)=>RL_TOUCH['jpage'+i]=(p,st)=>{const G=st.side.page;if
 // one of Jory's champions, of those the student doesn't have yet. They come trained nearly as far as the team is.
 // The quest is done once the choice is made: a student who closes the page before that finds Jory waiting to be talked to again.
 function rlJoryGift(p){const pay=()=>{rlSt(p).side.page.done=1;rlSidePay(p,'page');rlSave(ui.sId);rl3dPush();rlSceneShow()},L=['bell','thun','ice','moth','ram','mole','wick','beav','crab'].filter(h=>RL_H[h]&&RL_CARD3D.has(h)&&!p.heroes[h]).sort((a,b)=>RL_H[b].r-RL_H[a].r).slice(0,3);
-  if(!L.length){rlScene({talk:[['jory','You have already read every one of mine into the world. Then take these. I was saving them for a rainy day.']],end:()=>{p.gems+=300;rlScene({card:1,t:'From Jory',s:'',got:[{k:'gems',v:300}]});pay()}});rlSceneShow();return}
+  if(!L.length){rlScene({talk:[['jory','You have already read every one of mine into the world. Then take these. I was saving them for a rainy day.']],end:()=>{rlScene({card:1,t:'From Jory',s:'',got:rlReward(p,{stones:3})});pay()}});rlSceneShow();return}
   rlScene({talk:[['jory','Who do you want to take with you?']],opts:L.map(h=>[crName(h,1)+', '+RL_ROLE[RL_H[h].role].toLowerCase(),()=>{rlAddHero(p,h);const q=p.heroes[h];q.lv=Math.min(rlMaxLv(h),Math.max(30,rlTeamLv(p)-4));q.xp=0;rlScene({card:1,t:'A champion joins you',s:'Jory’s old partner',heroes:[h]});pay()}])});rlSceneShow()}
 
 /* ---------- the Blank ----------

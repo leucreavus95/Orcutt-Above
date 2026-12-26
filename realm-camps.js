@@ -6,15 +6,15 @@
    student does: walks up behind a pack, is seen by the lookout,
    opens the cage, talks to someone.
    ================================================================ */
-import {rigSheep,stepSheep} from './realm-sheep.js?v=202612260944';
-import {makeFire} from './realm-fire.js?v=202612260944';
-import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612260944';
-import {GATEWAY,offLeaf} from './realm-village.js?v=202612260944';
-import {fuse,inTurn,waitingTurns,turnUsed,turnDone} from './realm-light.js?v=202612260944';
-import {darkOf,hushModel} from './realm-dark.js?v=202612260944';
-import {coldOf,fireBowl} from './realm-cold.js?v=202612260944';
-import {goalsOf} from './realm-campgoals.js?v=202612260944';
-import {shelvesOf} from './realm-shelves.js?v=202612260944';
+import {rigSheep,stepSheep} from './realm-sheep.js?v=202612261040';
+import {makeFire} from './realm-fire.js?v=202612261040';
+import {CAMPFILES,LATERFILES,doorway,kindOf,depth,buildCamp,buildTower,stepsOf,campMats} from './realm-campart.js?v=202612261040';
+import {GATEWAY,offLeaf} from './realm-village.js?v=202612261040';
+import {fuse,inTurn,waitingTurns,turnUsed,turnDone} from './realm-light.js?v=202612261040';
+import {darkOf,hushModel} from './realm-dark.js?v=202612261040';
+import {coldOf,fireBowl} from './realm-cold.js?v=202612261040';
+import {goalsOf} from './realm-campgoals.js?v=202612261040';
+import {shelvesOf} from './realm-shelves.js?v=202612261040';
 // what the gate doors are dyed with, by land
 const DOOR={g:'#ffffff',e:'#b08a80',t:'#cfe0dc',l:'#ffe2ac',d:'#a99cc8',s:'#cfe0f0',a:'#e8b890'};
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -191,7 +191,7 @@ export function makeCamps(A,spots){
      Nobody sees further in there than their own lantern shines. Posts can be lit with F. Packs near a lamp that has just been lit turn to look at it, so
      the student has a moment to walk round behind them. The Hush drifts to the nearest burning lamp and puts it out; if it touches the
      student, the whole camp comes. Only eyes show where a pack is looking this way. */
-  const NIGHT=A.camera?darkOf(A):null,MINE=4.3,POST=6.2,EMBER=3.7,CREEP=.85,DIM=4.8,TURN=2.2,HEED=9.5;
+  const NIGHT=A.camera?darkOf(A):null,MINE=4.3,POST=6.2,EMBER=3.7,CREEP=.85,ROUND=1.5,DIM=4.8,TURN=2.2,HEED=9.5;
   // a real model: s its size, col a dye, yaw its turn, then: gets the mesh, whole: it doesn't clear away between the camera and the student
   const skins={},real=(p,k,{col,s=1,at=[0,0,0],yaw=0,then,whole}={})=>{const q=new THREE.Group();q.position.set(...at);q.rotation.y=yaw;q.scale.setScalar(s);p.add(q);
       A.prop(k,m=>{if(!m)return;const c=k+col+(whole||''),w=skins[c]||(skins[c]=A.seeThrough(new THREE.MeshLambertMaterial({map:m.map,color:new THREE.Color(...(col||[1,1,1]))}),A.NEAR_CAMP,whole&&A.AHEAD)),e=G(A.partOf(m),w,0,0,0);q.add(e);if(then)then(e,m)});return q},
@@ -214,7 +214,10 @@ export function makeCamps(A,spots){
     for(const l of c.lamps){if(l.lit&&!quiet)l.t+=dt;l.m.userData.o.visible=l.lit||D.done;l.m.userData.o.userData.halo.scale.setScalar(1.7+Math.sin(now*.012+l.x)*.2)}
     if(raid&&c.dk>.9&&!c.told){c.told=1;say('You can hardly see your own feet. Find the lamp posts and light them.',4000)}
     for(const h of c.hush){h.g.visible=!D.done;if(D.done)continue;const near=Math.hypot(...at(c,h.x,h.z).map((v,i)=>v-(i?me.z:me.x)));
-      if(!quiet&&dp>-12){const l=lampOf(c,h.x,h.z,1e9),[tx,tz]=l?[l.x,l.z]:[h.x0+Math.sin(now*.0004+h.i*3)*2.4,h.z0+Math.cos(now*.0005+h.i)*2.4],dx=tx-h.x,dz=tz-h.z,d=Math.hypot(dx,dz),v=Math.min(d,CREEP*dt);if(d>.01){h.x+=dx/d*v;h.z+=dz/d*v;h.yaw=Math.atan2(dx,dz)}
+      if(!quiet&&dp>-12){const l=lampOf(c,h.x,h.z,1e9),[tx,tz]=l?[l.x,l.z]:[h.x0+Math.sin(now*.0004+h.i*3)*2.4,h.z0+Math.cos(now*.0005+h.i)*2.4],dx=tx-h.x,dz=tz-h.z,d=Math.hypot(dx,dz),v=Math.min(d,CREEP*dt);if(d>.01){let u=dx/d,w=dz/d;
+          // it goes round the campfire, never through it
+          const a=h.x-c.fireAt[0],b=h.z-c.fireAt[1],f=Math.hypot(a,b)||1;if(f<ROUND&&u*a+w*b<0){const s=a*w-b*u<0?-1:1;u=-b/f*s;w=a/f*s}
+          h.x+=u*v;h.z+=w*v;h.yaw=Math.atan2(u,w)}
         if(l&&d<.75){l.lit=false;if(dp>0)say('The pale thing puts the lamp out.',2200)}
         if(raid&&!A.peace()&&dp>-.5&&near<1.15&&!c.horn){c.horn=true;say('It has touched you! The whole camp is awake.',3200);c.packs.forEach(P=>{if(!P.gone)P.alert()})}}
       const[x,z]=at(c,h.x,h.z);h.g.userData.y=c.h;h.g.position.x=x;h.g.position.z=z;h.g.rotation.y=c.rot+(h.yaw||0);h.g.userData.float(now,h.i*2)}
@@ -415,7 +418,7 @@ export function makeCamps(A,spots){
   // back: every monster of the kind a step asks for was just beaten; the marker stands where the first one returns, and the line counts down to it
   // hard: the level of the monster it leads to, when that is too strong for the team and nothing easier will do
   const line=()=>{const s=Math.ceil((next.back||0)/1000);return next.n.d+(s>0?` · back in ${s/60|0}:${String(s%60).padStart(2,'0')}`:'')+(next.hard?` · Careful: level ${next.hard}, your team is level ${A.data().story.lv}`:'')};
-  function aimNext(){const n=next.n,q=n.go&&A.guide&&A.guide(n.go),k=camps.find(c=>A.NODE[c.id].x===n.x&&A.NODE[c.id].y===n.y),[x,z]=q||(k?A.doorAt(A.NODE[k.id]):whereIs(n));next.x=x;next.z=z;next.back=q&&q[2];next.hard=q&&q[3];if(!shown)box.querySelector('span').textContent=line();beam.position.set(x,A.heightAt(x,z)+20,z)}
+  function aimNext(){const n=next.n,q=n.go&&A.guide&&A.guide(n.go),k=camps.find(c=>A.NODE[c.id].x===n.x&&A.NODE[c.id].y===n.y),[x,z]=q||(k?A.doorAt(A.NODE[k.id]):whereIs(n));next.x=x;next.z=z;next.back=q&&q[2];next.hard=q&&q[3];if(!shown)box.querySelector('span').textContent=line();const b=A.overBoss(x,z);beam.position.set(b?b.x:x,A.heightAt(x,z)+(b?27.4:20),b?b.z:z)}   // over a land's boss the light ends above its head
   // do: a step of gathering or crafting. Its line is short and says how much is missing, so it also shows on a phone
   function setNext(n){const fresh=next&&(next.n.n!==n.n||next.n.d!==n.d);next={n,t:0};aimNext();if(shown)return;box.classList.toggle('do',!!n.go);box.querySelector('b').textContent=n.n;if(fresh){box.classList.remove('new');void box.offsetWidth;box.classList.add('new')}}
 
