@@ -302,14 +302,14 @@ const RL_ROSTER=[
      sk:[rlSk('Antler Charge',{m:3.5,fx:[['team','healT',5]]}),
          rlSk('Totem Ward',{cd:4,tg:'aA',fx:[['cleanse'],['immune',2],['shield',10,2]]}),
          rlSk('Ancestral Tempest',{cd:4,tg:'eA',m:1.9,fx:[['atbDown',30,70],['atkBreak',2,45]]})]}},
-  // Kael, the frost-owl cryomancer (chibi art). LEGENDARY. A control mage: Glacial Talon hurls a frost
-  // slash that Chills, Shardstorm pelts one enemy with ice shards (harder per Chill), and
+  // Kael, the frost owl. LEGENDARY. He controls the fight with an ice saw as tall as he is: Glacial Talon chops one enemy and Chills,
+  // Shardstorm saws a block of ice whose splinters hit every enemy (harder per Chill), and
   // Permafrost Ring freezes every enemy solid for 2 turns.
   {id:'frowl',col:{c:'#5aa8e8',l:'#e2f3ff',d:'#14243f'},vp:['#ffffff','#dff3ff','#8fcaf5','#2f5f9e'],
    hero:{n:'Kael',r:5,role:'sup',spd:110,it:'staff',o:'cloak',hg:'',lk:[4,9,1,4,1,2,1,1,3,4],ld:{s:'res',v:25},
      ev:['Kael','Kael Frostplume','Kael, the Permafrost Sage'],
      sk:[rlSk('Glacial Talon',{m:3.6,fx:[['chill',3,65]]}),
-         rlSk('Shardstorm',{cd:3,m:1.25,h:3,vsChill:.25,fx:[['chill',3,45]]}),
+         rlSk('Shardstorm',{cd:3,tg:'eA',m:1.5,vsChill:.25,fx:[['chill',3,45]]}),
          rlSk('Permafrost Ring',{cd:5,tg:'eA',m:1.3,fx:[['freeze',2,100]]})]}},
   // Ignis, the kiln-born fire salamander. LEGENDARY. No staff: he fights with giant forge bellows in both hands, and is built around Burn:
   // Cinder Bolt scorches one enemy, Scorching Arc sweeps the line and hits burning enemies harder,
@@ -352,7 +352,7 @@ const RL_ROSTER=[
    old paintings are concept art, kept outside the repository. To bring one in,
    add its models (CHAMP in realm-fig3d.js, MODELS in realm3d.html), its card pictures (art/3d) and its id here; students
    who had it get it back by themselves (rlShelve). */
-const RL_CARD3D=new Set(['fox','turtle','ram','moth','tree','ice','mole','bell','thun','wick','beav','crab','lynx','glass','phx','crane','tort','bug','bas','shroom','herb','stag','lance','med','pan','sal','raven','star']);
+const RL_CARD3D=new Set(['fox','turtle','ram','moth','tree','ice','mole','bell','thun','wick','beav','crab','lynx','glass','phx','crane','tort','bug','bas','shroom','herb','stag','lance','med','pan','sal','raven','star','frowl']);
 RL_EL.any={n:'Star',c:'#ffd96a',d:'#8a6a00',l:'#fff6c9',beats:null};
 (function(){
   for(const R of RL_ROSTER){

@@ -129,7 +129,8 @@ const RL_ADDON={
   pan:[{s:'DEF Up, 2 turns',fx:[['self','defUp',2]]},{s:'Kestran takes 25% less damage, 2 turns',fx:[['self','bulwark',2]]}],
   sal:[{s:'Crit Up, 2 turns',fx:[['self','critUp',2]]},{s:'50% chance: enemies take 25% more damage, 1 turn',fx:[['mark',1,50]]}],
   raven:[{s:'Removes 1 buff',fx:[['strip',1]]},{s:'ATK Up for the team, 2 turns',fx:[['team','atkUp',2]]}],
-  star:[{s:'Crit Up, 2 turns',fx:[['self','critUp',2]]},{s:'Next turn comes sooner',fx:[['self','atb',25]]}]};
+  star:[{s:'Crit Up, 2 turns',fx:[['self','critUp',2]]},{s:'Next turn comes sooner',fx:[['self','atb',25]]}],
+  frowl:[{s:'40% chance to slow all enemies, 1 turn',fx:[['slow',1,40]]},{s:'Shields the team, 2 turns',fx:[['team','shield',10,2]]}]};
 // a champion's skills at a stage, add-ons included
 function rlStageSk(id,st){const A=RL_ADDON[id],K=RL_H[id].sk;return!A||!(st>1)?K:K.map((k,i)=>i&&st>i&&A[i-1]?{...k,add:A[i-1]}:k)}
 
