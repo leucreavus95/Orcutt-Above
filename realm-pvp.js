@@ -112,7 +112,7 @@ function rlPvPick(c){const b=rlUI().b,n=c.n;b.phase='pick';b.pick=null;c.until=p
 const rlPvSend=(c,i,t,ok)=>rlPvTell(c,{s:'act',n:c.n,i,t:t||0,ok});
 const _rlbUsePv=rlbUse;rlbUse=function(i,tid){const c=rlPvOn(),b=rlUI().b;if(!c)return _rlbUsePv(i,tid);if(b.phase==='math')return;const sk=b.B.find(b.actor).sk[i];c.until=0;
   if(!(i>0&&rlCfg().mathSkills)){b.phase='busy';b.pick=null;rlPvSend(c,i,tid,2);return rlbPanel()}
-  rlPvTell(c,{s:'see',n:c.n,i});const lv=(C(S(ui.sId).classId)||{level:2}).level;let q=genQuestion(lv);for(let k=0;q.slow&&k<40;k++)q=genQuestion(lv);   // both have the same time, so no long ones
+  rlPvTell(c,{s:'see',n:c.n,i});const lv=(C(S(ui.sId).classId)||{level:2}).level,q=genShortQuestion(lv);   // both have the same time, so no long ones
   let done;c.shown=new Promise(f=>done=f);b.math={q,sk,i,tid,secs:PV.ask,t0:Date.now(),done:false,go:()=>{b.math=null;b.phase='busy';b.pick=null;rlbPanel();done()}};b.phase='math';rlbPanel();
   const tick=()=>{const m=b.math;if(!m||m.done||rlUI().b!==b)return;const left=m.secs-(Date.now()-m.t0)/1000,el=document.getElementById('rlb-mt'),n=document.getElementById('rlb-ms');if(el)el.style.width=Math.max(0,left/m.secs*100)+'%';if(n){const t=String(Math.max(0,Math.ceil(left)));if(n.textContent!==t){n.textContent=t;n.closest('.rlb-mh').dataset.t=t<=5?'low':t<=10?'mid':''}}if(left<=0)rlbAnswer(null);else setTimeout(tick,100)};tick()};
 const _rlbAnswerPv=rlbAnswer;rlbAnswer=function(i){const c=rlPvOn(),b=rlUI().b,m=b&&b.math;if(!c||!m||m.done)return _rlbAnswerPv(i);
