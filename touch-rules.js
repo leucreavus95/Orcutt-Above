@@ -1,6 +1,6 @@
 /* What happens in Touchdown Recess: flag football in the schoolyard. Routes, throws to a spot, catches, runs, flags, tries and drives. Nothing here draws; touch3d.js does.
    Metres and seconds. The goal line is z -50, you play towards -z; the field is WIDE to each side. */
-export const GOAL=-50,END=-58,WIDE=11,HEARTS=4,GAIN=11,SPIN=.42,GRAB=.2;
+export const GOAL=-50,END=-58,WIDE=11,HEARTS=3,GAIN=11,SPIN=.42,GRAB=.2;
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export const POWERS={
   rocket:{n:'Rocket arm',d:'Your throws burn through the air, twice as fast and much further.'},
@@ -9,7 +9,7 @@ export const POWERS={
   soap:{n:'Soapy flags',d:'The first hand that grabs your flag on every try slips off.'},
   buddy:{n:'Big buddy',d:'A giant classmate stands in front of you and holds the rusher.'},
   boom:{n:'Boom ball',d:'Where the ball comes down, the other team is blown away.'}};
-export const LEVELS=[{len:36,lv:0.30,count:3,pace:.95},{len:42,lv:0.54,count:3,pace:.85},{len:48,lv:0.78,count:3,pace:.75},{len:48,lv:1.02,count:2,pace:.9},{len:50,lv:1.26,count:2,pace:.85},{len:50,lv:1.50,count:2,pace:.75}];
+export const LEVELS=[{len:36,lv:0.20,count:3,pace:.95},{len:42,lv:0.40,count:3,pace:.85},{len:48,lv:0.78,count:3,pace:.75},{len:48,lv:1.02,count:2,pace:.9},{len:50,lv:1.26,count:2,pace:.85},{len:50,lv:1.50,count:2,pace:.75}];
 // where the three friends run, in metres to the side (outwards is +) and forward
 const R_={go:[[0,8],[0,26]],slant:[[0,3],[-7,9],[-11,12]],out:[[0,7],[5,7.5]],inn:[[0,8],[-8,8.5]],post:[[0,9],[-6,20]],corner:[[0,8],[4,17]],curl:[[0,9],[-.5,7]],flat:[[3.5,2.5],[5,3]],cross:[[-3,4],[-14,6]],wheel:[[3,1.5],[4,16]]};
 export const PLAYS=[['go','curl','slant'],['post','out','flat'],['slant','cross','go'],['curl','post','curl'],['corner','inn','flat'],['out','go','inn'],['wheel','cross','post'],['slant','corner','slant']];

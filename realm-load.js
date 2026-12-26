@@ -12,11 +12,11 @@
    switch or removes a student. While the Realm is closed, students don't load them. A teacher's page never asks for them by itself.
    This file holds what the rest of the site needs to know about the Realm without them.
    ================================================================ */
-const RL_SET_DEFAULT={on:true,pointsPerStone:30,startStones:3,odds:{1:40,2:30,3:20,4:9,5:1},pity:60,energy:true,energyMax:60,energyMin:3,arena:true,arenaDaily:6,arenaScope:'class',market:true,island:false,breaks:[],live:true,sound:true,mathSkills:true,mathTime:30,auto:true,tutSkip:false,maint:true,tester:'',maintMsg:'We\u2019re adding updates to the Realm. It will be back soon.'};
+const RL_SET_DEFAULT={on:true,pointsPerStone:30,startStones:3,odds:{1:40,2:30,3:20,4:9,5:1},sure:{stones:50,uncommons:40,rares:30,epics:20,legends:10},energy:true,energyMax:60,energyMin:3,arena:true,arenaDaily:6,arenaScope:'class',market:true,island:false,breaks:[],live:true,sound:true,mathSkills:true,mathTime:30,auto:true,tutSkip:false,maint:true,tester:'',maintMsg:'We\u2019re adding updates to the Realm. It will be back soon.'};
 // class points fill s.gemBank, 100 for one white summon stone (it held gems before). What pts points add to it, and how many points are missing for the next stone (0: points give none)
 const rlBankFor=pts=>rlCfg().pointsPerStone>0?pts*100/rlCfg().pointsPerStone:0,
   rlStoneNext=s=>Math.ceil(Math.max(0,100-((s.gemBank||0)%100))*rlCfg().pointsPerStone/100-.001);
-const rlCfg=()=>({...RL_SET_DEFAULT,...((typeof state!=='undefined'&&state&&state.settings&&state.settings.realm)||{}),odds:{...RL_SET_DEFAULT.odds,...(((typeof state!=='undefined'&&state&&state.settings&&state.settings.realm)||{}).odds||{})}});
+const rlCfg=()=>({...RL_SET_DEFAULT,...((typeof state!=='undefined'&&state&&state.settings&&state.settings.realm)||{}),odds:{...RL_SET_DEFAULT.odds,...(((typeof state!=='undefined'&&state&&state.settings&&state.settings.realm)||{}).odds||{})},sure:{...RL_SET_DEFAULT.sure,...(((typeof state!=='undefined'&&state&&state.settings&&state.settings.realm)||{}).sure||{})}});
 // a class's island: its own id, or the one the teacher linked it to (realm-home.js)
 const rlHmIsle=cid=>{const c=C(cid);return c&&c.isle||cid};
 // the test accounts, one in each class. Only a teacher can change a student's name (firestore.rules)

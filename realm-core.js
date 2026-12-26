@@ -40,7 +40,7 @@ function rlGiftHero(p,g){const[id,f]=String(g).split('@');if(!RL_H[id])return nu
 function rlAddHero(p,id){if(p.heroes[id])return false;p.heroes[id]={lv:1,xp:0,st:1,sk:[1,1,1],g:Array(12).fill(0)};return true}
 
 /* ---------- storage: one document per student ---------- */
-const RLS={cache:{},timers:{},busy:{},again:{},job:{},bad:{},unsure:{}};   // unsure: a trade was sent, and the line broke before the answer (rlSafe)
+const RLS={cache:{},timers:{},busy:{},again:{},job:{},bad:{},unsure:{},paid:false};   // unsure: a trade was sent, and the line broke before the answer (rlSafe)
 // Fails when the save can't be read: a new, empty one in its place would soon be written over the real one.
 // again: read it even if this page has a copy (that one stays if it fails, or if this page still has something of its own to save)
 function rlLoad(sid,again){
@@ -57,9 +57,14 @@ const rlOwes=sid=>!!(RLS.timers[sid]||RLS.busy[sid]);
 function rlForget(sid){if(RLS.busy[sid]||ui.rl&&ui.rl.b)return;if(RLS.timers[sid])rlFlush(sid);delete RLS.cache[sid];delete RLS.bad[sid]}
 // admin mode (realm-admin.js): the test account on this page has it switched on. Never true for anyone else
 const rlAdOn=()=>{const p=RLS.cache[ui.sId];return!!(p&&p.adm)&&rlTestAccount(ui.sId)};
-function rlSave(sid){clearTimeout(RLS.timers[sid]);RLS.timers[sid]=setTimeout(()=>rlFlush(sid),700)}
+// Something won (RLS.paid, set by rlReward and rlFinish) is stored right away, because students close the page as soon as they have seen it.
+// All else waits a moment, so that many small steps are one save. What the same step still changes after a win goes out with that second one
+function rlSave(sid){if(RLS.paid)rlFlush(sid);clearTimeout(RLS.timers[sid]);RLS.timers[sid]=setTimeout(()=>rlFlush(sid),700)}
+// the page is closed or put away: what still waits goes out now, like the rest of the student's record (index.html)
+if(typeof window!=='undefined'&&window.addEventListener){const now=()=>{for(const sid in RLS.timers)rlFlush(sid)};
+  addEventListener('beforeunload',now);addEventListener('pagehide',now);document.addEventListener('visibilitychange',()=>{if(document.hidden)now()})}
 async function rlFlush(sid){
-  clearTimeout(RLS.timers[sid]);delete RLS.timers[sid];
+  clearTimeout(RLS.timers[sid]);delete RLS.timers[sid];RLS.paid=false;
   const p=RLS.cache[sid];if(!p)return;
   if(RLS.busy[sid]){RLS.again[sid]=true;return}
   RLS.busy[sid]=true;
@@ -224,7 +229,8 @@ const rlOwner=(p,gid)=>Object.keys(p.heroes).find(id=>p.heroes[id].g.includes(gi
 
 /* ---------- summoning ---------- */
 function rlFeatured(){const top=Math.max(...RL_HEROES.map(h=>h.r)),f=RL_HEROES.filter(h=>h.r===top);return f[rlWeek()%f.length].id}
-// Summon stones, one free summon each (Albert, Dec 26, 2026): the color is the lowest rarity a stone can bring. The key is where a student's own are counted (p.rares),
+// Summon stones, one free summon each (Albert, Dec 26, 2026): the color is the lowest rarity a stone can bring. Orange brings a legendary more
+// often than any other, but not always (Albert, Dec 26, 2026: "adjust orange chances to not 100%"), so its lowest is purple (least). The key is where a student's own are counted (p.rares),
 // and what a reward calls them: rlReward(p,{rares:1}). White has the teacher's chances (odds); from there every color
 // brings the higher rarities more often (Albert, Dec 26, 2026: "make it scale differently for the earlier tiers").
 // The red one brings mythical champions. There are none yet, so nobody gets or uses one before the first champion with r:6.
@@ -233,25 +239,30 @@ const RL_STONES={
  uncommons:{c:'Green',r:2,rates:{2:55,3:30,4:13,5:2}},
  rares:{c:'Blue',r:3,rates:{3:80,4:17,5:3}},
  epics:{c:'Purple',r:4,rates:{4:95,5:5}},
- legends:{c:'Orange',r:5,rates:{5:100}},
+ legends:{c:'Orange',r:5,least:4,rates:{4:80,5:20}},
  mythics:{c:'Red',r:6,rates:{5:100}}};
-const rlStoneRates=k=>({...(RL_STONES[k].rates||rlCfg().odds),least:RL_STONES[k].r}),rlStoneOn=k=>!!RL_STONES[k]&&RL_HEROES.some(h=>h.r>=RL_STONES[k].r),
+const rlStoneRates=k=>({...(RL_STONES[k].rates||rlCfg().odds),least:rlStoneMin(k),k}),rlStoneMin=k=>RL_STONES[k].least||RL_STONES[k].r,rlStoneOn=k=>!!RL_STONES[k]&&RL_HEROES.some(h=>h.r>=RL_STONES[k].r),
   rlStonesOf=p=>Object.keys(RL_STONES).filter(k=>p[k]>0&&rlStoneOn(k));
 // n summons (1 or 10), one stone each: ten at once cost no less (Albert, Dec 26, 2026). null: the student has too few
-function rlStoneUse(p,k,n=1){if(!rlStoneOn(k)||!(p[k]>=n))return null;p[k]-=n;return rlSummon(p,n,rlStoneRates(k))}
-// rates: {rarity: chance}, without it the teacher's setting counts (odds). rates.least: the lowest rarity it can bring
+// same: who came the first time, when the same summon is done again on another copy of the save (rlSafe)
+function rlStoneUse(p,k,n=1,same){if(!rlStoneOn(k)||!(p[k]>=n))return null;p[k]-=n;return rlSummon(p,n,rlStoneRates(k),false,same)}
+// rates: {rarity: chance}, without it the teacher's setting counts (odds). rates.least: the lowest rarity it can bring. rates.k: the stone, white without it
+// The promised legendary: every color has its own number (sure in realm-load.js: 50, 40, 30, 20, 10, Albert, Dec 26, 2026) and its own count, so that cheap
+// stones don't fill up the count of the better ones. White's count is p.pity, as before; the others are in p.sure
+const rlSureOf=(p,k)=>(k==='stones'?p.pity:(p.sure||{})[k])||0,rlSurePut=(p,k,n)=>{if(k==='stones')p.pity=n;else(p.sure||(p.sure={}))[k]=n};
 // fresh: the first one is a champion the student doesn't have yet, as long as there is one (the guided call, realm-lesson.js)
-function rlSummon(p,n,rates,fresh){
+function rlSummon(p,n,rates,fresh,same){
   const c=rlCfg(),out=[],R=rates||c.odds,tot=[1,2,3,4,5].reduce((a,r)=>a+(+R[r]||0),0),feat=rlFeatured(),from=RL_HEROES.filter(h=>h.r>=(R.least||0)),
-    sure=R.least>=5;   // a sure legendary leaves the count to the promised one as it is
+    k=R.k||'stones',most=c.sure[k]||0;
   for(let i=0;i<n;i++){
-    if(!sure)p.pity++;p.pulls++;
+    rlSurePut(p,k,rlSureOf(p,k)+1);p.pulls++;
     let all=fresh&&!i?from.filter(h=>!p.heroes[h.id]):from;if(!all.length)all=from;
     let x=Math.random()*tot,r=5;while(r>1&&x>=(+R[r]||0))x-=+R[r--]||0;
-    if(!sure&&c.pity>0&&p.pity>=c.pity)r=5;
+    if(most>0&&rlSureOf(p,k)>=most)r=5;
     if(n>=10&&i===n-1&&!out.some(o=>RL_H[o.id].r>=4)&&r<4)r=4;
     let pool=all.filter(h=>h.r===r);if(!pool.length){const rs=[...new Set(all.map(h=>h.r))].sort((a,b)=>Math.abs(a-r)-Math.abs(b-r)||b-a);pool=all.filter(h=>h.r===rs[0])}let id=(r===5&&Math.random()<.5&&all.some(h=>h.id===feat))?feat:rlRand(pool).id;
-    if(r===5&&!sure)p.pity=0;
+    if(same){id=same[i];r=RL_H[id].r}
+    if(r===5)rlSurePut(p,k,0);
     const isNew=rlAddHero(p,id),note=isNew?'new':rlCopy(p,id);
     out.push({id,note,st:p.heroes[id].st});
   }
@@ -645,7 +656,7 @@ function rlQ(p,t,o){
     if(s.p>=g.n){s.p=g.n;s.done=1}}
   const dl=rlDailies(p);for(const s of dl.list){const D=RL_DAILY.find(x=>x.id===s.id);if(s.p>=D.goal.n)continue;if(D.goal.t===t)s.p=Math.min(D.goal.n,s.p+(o.n||1))}
 }
-function rlReward(p,rw,lv){const got=[];if(!rw)return got;
+function rlReward(p,rw,lv){const got=[];if(!rw)return got;RLS.paid=true;
   if(rw.gold){p.gold+=rw.gold;got.push({k:'gold',v:rw.gold})}
   if(rw.tomes){p.tomes+=rw.tomes;got.push({k:'tomes',v:rw.tomes})}
   for(let r=1;r<=5;r++)if(rw['sk'+r]){rlSktGive(p,r,rw['sk'+r]);got.push({k:'sk'+r,v:rw['sk'+r]})}
@@ -666,7 +677,7 @@ const rlLossKey=c=>c.camp?c.camp+'-'+(c.packs||[]).join(''):c.maze?c.maze+'-'+c.
 function rlLossPays(p,ctx){const L=p.lose&&p.lose.d===rlDay()?p.lose:p.lose={d:rlDay(),n:{}},k=rlLossKey(ctx);
   if((L.n[k]||0)>=RL_LOSS.most)return'most';if(!(ctx.right>=RL_LOSS.right))return'right';L.n[k]=(L.n[k]||0)+1;return 1}
 function rlFinish(p,ctx,won,team){
-  const res={won,items:[],xp:{},ups:{}};
+  const res={won,items:[],xp:{},ups:{}};RLS.paid=true;
   if(!won){res.pays=rlLossPays(p,ctx);if(res.pays===1){const xp=Math.max(1,Math.round(rlStageXp(ctx.lv)*(ctx.xpx||1)*RL_LOSS.part));team.forEach(id=>{res.xp[id]=xp;res.ups[id]=rlGiveXp(p,id,xp)})}return res}
   const n=ctx.node&&RL_N[ctx.node],lv=ctx.lv;
   const xp=Math.round(rlStageXp(lv)*(ctx.xpx||1));team.forEach(id=>{res.xp[id]=xp;res.ups[id]=rlGiveXp(p,id,xp)});
