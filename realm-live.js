@@ -61,7 +61,7 @@ function rlLvTime(w){RLLV.best=1e9;RLLV.askedAt=0;clearInterval(RLLV.asking);let
 function rlLvTimeGot(now){if(!RLLV.askedAt)return;const way=performance.now()-RLLV.askedAt;RLLV.askedAt=0;if(!(way<RLLV.best))return;RLLV.best=way;RLLV.skew=now+way/2-Date.now()}
 function rlLvMe(p,x,z,up,e,w=0,h=''){const now=Date.now(),L=RLLV.last,f=rlUI().b?1:0;RLLV.pos=[p,x,z,up||0,undefined,w,h];if(e)RLLV.emo=[e,p,x,z];   // after a dropped line, whoever danced or sat still does
   if(!RLLV.me)return;
-  if(L&&!e&&L.p===p&&L.f===f&&L.h===h){if(Math.abs(L.x-x)<.05&&Math.abs(L.z-z)<.05&&Math.abs(L.up-(up||0))<.3&&Math.abs(Math.atan2(Math.sin(L.w-w),Math.cos(L.w-w)))<.05)return;
+  if(L&&!e&&L.p===p&&L.f===f&&L.h===h){if(Math.abs(L.x-x)<.05&&Math.abs(L.z-z)<.05&&Math.abs(L.up-(up||0))<.05&&Math.abs(Math.atan2(Math.sin(L.w-w),Math.cos(L.w-w)))<.05)return;   // up: also the last few centimetres of a fall, or a classmate sees them standing in the air
     const gap=now-RLLV.sent;if(gap<RLLV_FAST)return;if(gap<RLLV_SLOW&&!RLRB.on){let near=false;for(const o of RLLV.all.values()){const a=o.at;if(a&&a[1]===p&&Math.hypot(a[2]-x,a[3]-z)<RLLV_NEAR){near=true;break}}if(!near)return}}
   const r=v=>Math.round(v*100)/100,m=[p,r(x),r(z),now,r(up||0),f,e||0,r(Math.atan2(Math.sin(w),Math.cos(w)))];if(h)m.push(h.slice(0,80));if(rlLvSay(m)){RLLV.sent=now;RLLV.last={p,x,z,up:up||0,f,w,h}}}
 /* ---------- roaming monsters ----------

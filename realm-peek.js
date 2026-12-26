@@ -63,7 +63,7 @@ function find(t){if(!t||!t.closest)return null;const own=t.closest(THING);if(own
 function button(e){const b=e.closest('button,a[href],summary,label,[role=button],[data-a]'),w=e.closest('.modal,[role=dialog]');return b&&!(w&&b!==w&&b.contains(w))?b:null}
 
 /* ---------- the card ---------- */
-let card=null,now=null,at=[0,0],wait=0,watch=0;
+let card=null,now=null,at=[0,0],wait=0,watch=0,rest=null;
 const text=(tag,cls,t)=>t?`<${tag} class="${cls}">${String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;')}</${tag}>`:'';
 function hide(){clearTimeout(wait);clearInterval(watch);now=null;if(card){card.remove();card=null}}
 function show(f){const d=up.rlPeekOf&&up.rlPeekOf(f.k);clearTimeout(wait);if(!d)return hide();if(now&&now.k===f.k&&now.e===f.e)return;hide();now=f;
@@ -78,8 +78,10 @@ function show(f){const d=up.rlPeekOf&&up.rlPeekOf(f.k);clearTimeout(wait);if(!d)
   // the page draws itself again after nearly every click: the card goes on with the new picture under the pointer, or goes away
   watch=setInterval(()=>{const e=now&&now.e;if(!e)return;if(e.isConnected&&e.getClientRects().length)return;const g=find(document.elementFromPoint(...at));if(g&&g.k===now.k)now=g;else hide()},200)}
 
-document.addEventListener('pointerover',e=>{if(e.pointerType!=='mouse')return;at=[e.clientX,e.clientY];const f=find(e.target);clearTimeout(wait);if(!f)return hide();if(now&&now.e===f.e)return;wait=setTimeout(show,now?40:140,f)},true);
-document.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')at=[e.clientX,e.clientY]},{capture:true,passive:true});
+const point=t=>{const f=find(t);rest=null;clearTimeout(wait);if(!f)return hide();if(now&&now.e===f.e)return;wait=setTimeout(show,now?40:140,f)};
+// a window that opens under a mouse lying still isn't pointed at: the browser says 'over' without a 'move'. The card waits for the move, or it would lie over "Victory" and the rewards
+document.addEventListener('pointerover',e=>{if(e.pointerType!=='mouse')return;at=[e.clientX,e.clientY];if(now)return point(e.target);clearTimeout(wait);rest=e.target},true);
+document.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;at=[e.clientX,e.clientY];if(rest)point(e.target)},{capture:true,passive:true});
 document.documentElement.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hide()});
 addEventListener('blur',hide);addEventListener('resize',hide);document.addEventListener('scroll',hide,true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')hide()},true);

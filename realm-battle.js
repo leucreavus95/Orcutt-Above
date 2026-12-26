@@ -449,7 +449,7 @@ html:has(#rlb){overflow:hidden}
 .rlb-res .rl-ritem>:first-child{width:52px;height:52px;margin:0 auto 6px}.rlb-res .rl-ritem .rl-gtile{box-sizing:border-box}.rlb-res .rl-ritem b{font-size:17px}.rlb-res .rl-ritem .muted{font-size:13px}
 .rlb-res .rl-ritem.gear{border-color:currentColor}.rlb-res .rl-ritem.gear b{font-size:13.5px;color:#fff}.rlb-res .rl-ritem.gear .rar{display:none}
 .rlb-res .rl-ritem.gear.common{color:#8a8595}.rlb-res .rl-ritem.gear.rare{color:#4aa8ff}.rlb-res .rl-ritem.gear.epic{color:#b970ff}.rlb-res .rl-ritem.gear.legendary{color:#ff8a1f}
-.rlb-xps{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.rlb-xp{display:grid;grid-template-columns:40px auto;column-gap:9px;align-items:center;text-align:left;line-height:1.2;padding:5px 12px 5px 5px;border-radius:12px;background:#ffffff0f}
+.rlb-xps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:fit-content;max-width:100%;gap:8px}.rlb-xp:last-child:nth-child(odd){grid-column:1/-1;justify-self:center}.rlb-xp{display:grid;grid-template-columns:40px auto;column-gap:9px;align-items:center;text-align:left;line-height:1.2;padding:5px 12px 5px 5px;border-radius:12px;background:#ffffff0f}
 .rlb-xp .rl-pframe{grid-row:1/3;width:40px;box-sizing:border-box}.rlb-xp b{align-self:end;font-size:14px}.rlb-xp>span:not(.rl-pframe){align-self:start;font-size:13px;color:#cfc8de}.rlb-xp.up{box-shadow:inset 0 0 0 1px #38d39f}.rlb-xp em{grid-column:1/-1;font-style:normal;font-weight:700;font-size:13px;color:#5fe0b0;text-align:center}
 @media(max-width:1000px){.rlb .tw-chips{top:112px}.rlb .rlb-order{gap:4px;padding:3px 5px 3px 8px;border-radius:10px;background:#0c0912a8}.rlb .rlb-oc{width:28px}.rlb .rlb-order .muted+.rlb-oc{width:34px}}
 @media(max-width:700px){
@@ -463,7 +463,7 @@ html:has(#rlb){overflow:hidden}
 .rlb .rlb-sk .tip{bottom:calc(100% + 88px)}.rlb .rlb-sk.ic{padding:8px 4px 7px;min-height:78px}.rlb .rlb-sk b{font-size:13px}.rlb .rlb-sk .st{font-size:12px;align-self:center}.rlb .rlb-sk .rl-skfx{top:6px;right:5px;bottom:auto}
 .rlb .rlb-top .row{gap:6px}.rlb .rlb-order{top:92px}.rlb .tw-chips{top:140px}
 .rlb .rlb-panel:has(.rlb-res){padding:18px 14px 0}.rlb-res>.row:last-child{margin:0 -14px;padding:10px 14px 14px}.rlb-res>.row:last-child .btn{flex:1;min-width:0;min-height:46px}.rlb-res h2{font-size:48px}
-.rlb-res .rl-ritems{align-self:stretch}.rlb-res .rl-ritem{width:calc((100% - 16px)/3)}.rlb-xps{display:grid;grid-template-columns:1fr 1fr;align-self:stretch}}
+.rlb-res .rl-ritems{align-self:stretch}.rlb-res .rl-ritem{width:calc((100% - 16px)/3)}.rlb-xps{width:auto;align-self:stretch}}
 @media(max-width:1000px){.tw-chips.off{opacity:0}.rlb-tag.signed .rlb-nm{visibility:hidden}}
 /* a short upright phone: the Tower's signs are small and side by side, above the boss's name */
 @media(max-width:700px) and (min-height:501px) and (max-height:700px){.rlb .tw-chips{top:137px;left:8px;display:flex;gap:4px}.tw-chips .tw-chip{font-size:12px;gap:4px;padding:1px 8px 1px 3px;white-space:nowrap}.tw-chips .tw-ic{width:20px;height:20px}.tw-chips .tw-pips{gap:2px}.tw-chips .tw-pips i{width:8px;height:8px}
@@ -486,7 +486,7 @@ html:has(#rlb){overflow:hidden}
 .rlb-res .rl-ritems{gap:6px;max-width:560px}.rlb-res .rl-ritem{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px;width:178px;padding:5px 12px 5px 6px;text-align:left;justify-content:start;align-content:center}.rlb-res .rl-ritem>:first-child{grid-row:1/3;width:36px;height:36px;margin:0}.rlb-res .rl-ritem b{align-self:end;font-size:14px}.rlb-res .rl-ritem .muted{align-self:start;font-size:12px}.rlb-res .rl-ritem .rl-glv{font-size:9px}
 /* ten rewards or more: four beside each other, so that the champions' experience stays in sight */
 .rlb-res .rl-ritems:has(>:nth-child(10)){max-width:none;align-self:stretch}.rlb-res .rl-ritems:has(>:nth-child(10))>.rl-ritem{width:calc((100% - 18px)/4);padding-right:6px}
-.rlb-xps{gap:6px}.rlb-xp{grid-template-columns:32px auto;padding:3px 10px 3px 4px}.rlb-xp .rl-pframe{width:32px}
+.rlb-xps{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,auto);width:fit-content;align-self:center;gap:6px}.rlb-xp:last-child:nth-child(odd){grid-column:auto}.rlb-xp{grid-template-columns:32px auto;padding:3px 10px 3px 4px}.rlb-xp .rl-pframe{width:32px}
 .rlb-res .rl-tips{width:min(620px,100%);gap:5px}.rlb-res .rl-tips h3{font-size:16px}.rlb-res .rl-lns{gap:4px}.rlb-res .rl-lns>*{min-height:36px;padding:2px 10px}.rlb-res .rl-lns>*>i:is(.rl-tipf,.rl-tipi){width:28px;height:28px}.rlb-res .rl-tipf .rl-pframe,.rlb-res .rl-tipi :is(svg,img){width:28px;height:28px}}
 /* a tablet held upright: the skills stand below the champion, so that all of them fit beside each other */
 @media(min-height:501px) and (min-width:701px) and (max-width:960px){.rlb .rlb-panel.skillbar{flex-direction:column;align-items:stretch;gap:8px}.rlb .rlb-panel.skillbar .rlb-who{flex:none;width:auto;max-width:none}.rlb .rlb-sk .tip{bottom:calc(100% + 88px)}}
