@@ -2,11 +2,11 @@
    Two classmates stand left and right and turn the ropes; the student jumps in the middle, facing the camera. Behind them a street, and the day goes by. Everything is made in code. */
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
-import {makeStudent} from './student3d.js?v=202612261153';
-import {early,programs,breath,fetchLooks,lighter,nextStep} from './arcade-fast.js?v=202612261153';
-import {shadowShapes,lightStudent} from './student-light.js?v=202612261153';
-import * as K from './rumble-pose.js?v=202612261153';
-import {newGame,ROUNDS,LAST,CLEAR} from './dutch-rules.js?v=202612261153';
+import {makeStudent} from './student3d.js?v=202612261212';
+import {early,programs,breath,fetchLooks,lighter,nextStep} from './arcade-fast.js?v=202612261212';
+import {shadowShapes,lightStudent} from './student-light.js?v=202612261212';
+import * as K from './rumble-pose.js?v=202612261212';
+import {newGame,ROUNDS,LAST,CLEAR} from './dutch-rules.js?v=202612261212';
 
 const QS=new URLSearchParams(location.search),HOST=(()=>{try{return parent!==window&&parent.__horde||null}catch(e){return null}})();
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*(3-2*t)},PI=Math.PI,TAU=PI*2;

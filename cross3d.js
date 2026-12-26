@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Crossing Guard. What drives where and what counts is decided in cross-rules.js; this draws it.
    One cell is 2 long: x goes right, and row r lies at z = -2r, so ahead is away from you. Everything is made in code. */
-import {kit,failed,THREE,K,PI,TAU,V,clamp,mix,ease,J,near,noise,turnTo,CALM,LOOK,HOST,part,join,ball,cube,rod,ring,box,orb,bar,slab,flat,star,shift,paint,solid,shiny,soft,glow,mesh,texture,FONT} from './arcade-kit.js?v=202612261153';
-import {newGame,at,tramAt,CARS,PLACES,SIDE,HOP,STOP,TRAM,VT,WARN,HEARTS} from './cross-rules.js?v=202612261153';
+import {kit,failed,THREE,K,PI,TAU,V,clamp,mix,ease,J,near,noise,turnTo,CALM,LOOK,HOST,part,join,ball,cube,rod,ring,box,orb,bar,slab,flat,star,shift,paint,solid,shiny,soft,glow,mesh,texture,FONT} from './arcade-kit.js?v=202612261212';
+import {newGame,at,tramAt,CARS,PLACES,SIDE,HOP,STOP,TRAM,VT,WARN,HEARTS} from './cross-rules.js?v=202612261212';
 const C=2,X=x=>x*C,Z=r=>-r*C,col=c=>new THREE.Color(c);
 
 /* ---------- pictures for the bar on top and the button ---------- */

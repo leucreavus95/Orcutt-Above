@@ -1,12 +1,12 @@
 /* The rules of Splash Maze: no picture, no sound, steps of 1/60 second. The yard is a grid of W by H squares, T metres each; square c,r has its middle at X(c),Z(r).
-   Water balloons burst in a cross. Water opens boxes, sets off other balloons, and whoever gets wet is out. The last dry student wins the round. */
+   Water balloons burst in a cross. Water opens boxes, sets off other balloons, and whoever gets wet is out. The last dry student wins the round. The first two keep their heart, in the last two yards only the winner does. */
 export const W=13,H=11,T=1.3,ROUNDS=5,LIVES=3,FUSE=2.35,SP=.27,WET=.5,WIN=[120,60,30,15,8,0];
 export const X=c=>(c-(W-1)/2)*T,Z=r=>(r-(H-1)/2)*T,C=x=>Math.round(x/T+(W-1)/2),R_=z=>Math.round(z/T+(H-1)/2);
 // yards: # is a planter; boxes: how many of the free squares hold one; dry: seconds until the sprinklers start at the edge
 export const YARDS=[{n:'The Courtyard',d:'Open the boxes and stay dry',boxes:.62,dry:32,map:(c,r)=>c%2&&r%2},{n:'The Garden',d:'More room, longer splashes',boxes:.5,dry:30,map:(c,r)=>c%4===1&&r%2&&r!==5||c===6&&(r===3||r===7)},{n:'The Alleys',d:'Long rows are dangerous',boxes:.55,dry:28,map:(c,r)=>r%2&&c%6!==0&&c!==3&&c!==9},{n:'The Fountain',d:'The middle is open. Watch all sides',boxes:.5,dry:27,map:(c,r)=>c%2&&r%2&&(Math.abs(c-6)>2||Math.abs(r-5)>1)||c===6&&r===5},{n:'The Last Yard',d:'Five rivals and hardly any time',boxes:.66,dry:25,map:(c,r)=>c%2&&r%2}];
 export const POWERS={kick:{n:'Kicker Shoes',d:'Walk into a balloon and it rolls away until it hits something'},coat:{n:'Raincoat',d:'The first splash in every round does not count'},walk:{n:'Box Hopper',d:'You climb right over the boxes'},pierce:{n:'Fire Hose',d:'Your water shoots through a whole row of boxes'},pockets:{n:'Full Pockets',d:'Every round starts with 2 more balloons and a longer splash'},star:{n:'Star Splash',d:'Your balloons also splash to all four corners'},juice:{n:'Juice Box',d:'One more heart'}};
 // slip: how often a rival overlooks a balloon, eager: how much they look for a fight
-export const roundAt=n=>({n,yard:YARDS[n],rivals:[3,3,4,4,5][n],v:[3.3,3.5,3.7,3.8,3.95][n],slip:[.34,.27,.21,.16,.12][n],eager:[.25,.4,.55,.7,.8][n],need:[2,2,2,2,2][n]});
+export const roundAt=n=>({n,yard:YARDS[n],rivals:[3,3,4,4,5][n],v:[3.3,3.5,3.7,3.8,3.95][n],slip:[.34,.27,.21,.16,.12][n],eager:[.25,.4,.55,.7,.8][n],need:[2,2,2,1,1][n]});
 export const DIR=[[1,0],[0,1],[-1,0],[0,-1]],DIAG=[[1,1],[-1,1],[-1,-1],[1,-1]];
 export function newGame(rnd=Math.random,o={}){const G={round:o.round||0,lives:o.lives||LIVES,full:LIVES,score:0,powers:new Set(o.powers||[]),phase:'intro',t:0,events:[],offer:[],ready:1,stats:{boxes:0,soaked:0,wins:0,balls:0},men:[],balls:[],wet:[],items:[]},has=k=>G.powers.has(k),ev=(k,d={})=>G.events.push({k,...d}),J=s=>(rnd()-.5)*2*s,I_=(c,r)=>r*W+c;let uid=0;
   const inside=(c,r)=>c>=0&&r>=0&&c<W&&r<H,ballAt=i=>G.balls.find(b=>b.i===i);
