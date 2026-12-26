@@ -307,7 +307,7 @@ const RL_ROSTER=[
   // Permafrost Ring freezes every enemy solid for 2 turns.
   {id:'frowl',col:{c:'#5aa8e8',l:'#e2f3ff',d:'#14243f'},vp:['#ffffff','#dff3ff','#8fcaf5','#2f5f9e'],
    hero:{n:'Kael',r:5,role:'sup',spd:110,it:'staff',o:'cloak',hg:'',lk:[4,9,1,4,1,2,1,1,3,4],ld:{s:'res',v:25},
-     ev:['Kael','Kael Frostplume','Kael, the Permafrost Sage'],
+     ev:['Kael','Kael Frostplume','Kael, the Permafrost King'],
      sk:[rlSk('Glacial Talon',{m:3.6,fx:[['chill',3,65]]}),
          rlSk('Shardstorm',{cd:3,tg:'eA',m:1.5,vsChill:.25,fx:[['chill',3,45]]}),
          rlSk('Permafrost Ring',{cd:5,tg:'eA',m:1.3,fx:[['freeze',2,100]]})]}},

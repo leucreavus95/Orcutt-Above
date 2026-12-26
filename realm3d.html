@@ -554,8 +554,8 @@ const TRIPO={
   corvin:{yaw:-Math.PI/2,grow:[.98,1,1.04],names:['pose','run','walk','charge','shot','flock','script','sigils','hit','down'],ready:1},
   // Aster: ready clips too. grow: his height without the ring
   aster:{yaw:-Math.PI/2,grow:[1,1.03,1.09],names:['pose','run','charge','walk','lance','step','volley','sweep','hit','down'],ready:1},
-  // Kael: ready clips too. grow: his raised saw counts as height
-  kael:{yaw:-Math.PI/2,grow:[1.015,1.112,1.272],names:['pose','run','charge','walk','talon','glide','shards','ring','hit','down'],ready:1},
+  // Kael: ready clips too. grow: in his rest pose the saw stands upright and counts as height. feet: it reaches below the floor there, so his feet are taken for the lowest place
+  kael:{yaw:-Math.PI/2,feet:1,grow:[1.143,1.217,1.428],names:['pose','run','charge','walk','talon','glide','shards','ring','hit','down'],ready:1},
   // the roaming bosses (realm-roamrules.js): each made for one land, their clips named in the file. pace as for the golem
   cinderwing:{yaw:-Math.PI/2,grow:[1],names:[],ready:1,pace:[2.29,0.375]},reefback:{yaw:-Math.PI/2,grow:[1],names:[],ready:1,pace:[2.92,0.566]},solstice:{yaw:-Math.PI/2,grow:[1],names:[],ready:1,pace:[2.46,0.573]},blotmaw:{yaw:-Math.PI/2,grow:[1],names:[],ready:1,pace:[2.66,1.01]},stillwinter:{yaw:-Math.PI/2,grow:[1],names:[],ready:1,pace:[1.49,0.215]},overdue:{yaw:-Math.PI/2,grow:[1],names:[],ready:1,pace:[2.84,0.422]},
   // sleep: [clip, how far into it, how deep he digs himself in, in parts of his height, how his bones turn from there] is how a monster without a sleep clip of its own lies there (sleepClip)
@@ -640,7 +640,7 @@ function loadModel(k,cb){let c=glbCache[k];
   if(c.g){c.g.scene.traverse(o=>{if(o.material)want(o.material.map)});cb(c.g)}else if(c.fail)cb(null);else c.cbs.push(cb)}
 function attachModel(g,k,height,dress){
   loadModel(k,gl=>{if(!gl)return lost(g,height);
-    const o=skelClone(gl.scene),b=new THREE.Box3().setFromObject(gl.scene),T=TRIPO[k.split('-')[0]],st=+k.split('-')[1]||1;
+    const o=skelClone(gl.scene),b=new THREE.Box3().setFromObject(gl.scene),T=TRIPO[k.split('-')[0]],st=+k.split('-')[1]||1;if(T&&T.feet)b.min.y=0;
     let s=height/MODEL_H;if(T)s*=MODEL_H*T.grow[st-1]/Math.max(.01,b.max.y-b.min.y);
     o.scale.setScalar(s);o.position.y=-b.min.y*s;if(T)o.rotation.y=T.yaw;o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.frustumCulled=false}});if(dress)dress(o);
     if(T&&T.flame)import('./renbattle/wick-flame.js').then(f=>f.addFlame(o,T.flame)).catch(()=>{});
