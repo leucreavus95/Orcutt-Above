@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Skyline Roll. What lies where and what counts is decided in skyline-rules.js; this draws it.
    What is s meters along the road lies at z = -s, and the whole road goes down by FALL for each meter. Everything is made in code. */
-import {kit,failed,THREE,K,PI,TAU,V,clamp,mix,ease,J,near,noise,turnTo,LOOK,HOST,part,rod,ring,box,orb,bar,slab,flat,star,solid,shiny,soft,mesh,texture,repeat} from './arcade-kit.js?v=202612260701';
-import {newGame,PLACES,PLACE,POWERS,RAD,topAt,crateX} from './skyline-rules.js?v=202612260701';
+import {kit,failed,THREE,K,PI,TAU,V,clamp,mix,ease,J,near,noise,turnTo,LOOK,HOST,part,rod,ring,box,orb,bar,slab,flat,star,solid,shiny,soft,mesh,texture,repeat} from './arcade-kit.js?v=202612260715';
+import {newGame,PLACES,PLACE,POWERS,RAD,topAt,crateX} from './skyline-rules.js?v=202612260715';
 const col=c=>new THREE.Color(c),FALL=.27,LEAN=-Math.atan(FALL),SEE=125,LONG=Math.hypot(1,FALL),SIZE=1.24,Y=(s,y)=>y-s*FALL;
 
 /* ---------- pictures for the bar on top ---------- */

@@ -18,7 +18,7 @@ import {ROUTES} from './realm-routes.js?v=0';
 const STEP=1.35,REST=6,LONG=200,BODY=84,LIVE=62,TRIPS=3;   // metres a second, seconds in a town; on ways longer than LONG metres there are three lanes, else two; where they get a body, and where it moves; on every so many trips a bandit waits
 const LOOM=1,GAP=1.24,DART=.28,BACK=.17,STICK=.35,FIRST=1.1,BLOW=1.5,BLOWS=30,LIFE=FIRST+(BLOWS-1)*BLOW;   // seconds for the bandit to come out of hiding; how far apart they fight; how far the bandit darts in for a blow, and how far the stick knocks him back; when in each beat the stick lands; when the first blow lands and how often, and how many the traveler can take
 const THANKS=4,LIES=180,FALL=.9,DROP=.3,LEFT=7,FIGHT=15*60;   // seconds: they get their breath back; how long the pack lies there; the fall, and when in it the pack slips off the back; when the body is gone; how long somebody's fight holds everything
-const LANE=.5,SIGHT=5.5,WIDE=1.3,APART=8,AFTER=240,TRIES=6,ENDS=3,BY=.95,TIGHT=.82,CORNER=.8,SHY=1.3,EASY=.8;   // metres: how far right of the middle they walk, from how far off they go round a monster or an attack, and how wide; two attacks closer together than APART are at least AFTER seconds apart; how many places are tried for that; over how many metres they turn off to their place in a town; how far round a student; how much closer to all of them where it is narrow; metres a second to the side at most, out and back; how far before and after a corner the lane turns
+const LANE=.5,SIGHT=5.5,WIDE=1.3,APART=8,AFTER=240,TRIES=6,ENDS=3,BY=.95,TIGHT=.82,NEXT=1.8,CORNER=.8,SHY=1.3,EASY=.8;   // metres: how far right of the middle they walk, from how far off they go round a monster or an attack, and how wide; two attacks closer together than APART are at least AFTER seconds apart; how many places are tried for that; over how many metres they turn off to their place in a town; how far round a student; how much closer to all of them where it is narrow; metres a second to the side at most, out and back; how far before and after a corner the lane turns; how near something has to be to be right beside them
 const ease=x=>x*x*(3-2*x),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,k)=>a+(b-a)*k;
 export function makeCaravan(A){
   const{me,people:P,kit}=A,near=new Map(),mod=(n,m)=>((n%m)+m)%m;let scan=0;
@@ -105,9 +105,11 @@ export function makeCaravan(A){
     // round everything on one side, the side it was begun on. Past the first one the next may be in the way: so again, until nothing is
     const round=s=>{let to=c,most=0;for(let n=0;n<3;n++){let more=false;for(let i=0;i<N;i++){const dx=OX[i]-p.x,dz=OZ[i]-p.z,a=dx*Math.sin(p.rot)+dz*Math.cos(p.rot),l=dx*rx+dz*rz;let r=OR[i];if(a<-1.6||a>SIGHT||Math.abs(to-l)>=r-.01)continue;
         const free=(r,b)=>fits(p.x+dx-rx*l,p.z+dz-rz*l,l+s*r,b);if(!free(r,.3)){r*=TIGHT;if(!free(r,.22))return null;by=true}const k=ease(clamp((SIGHT-Math.abs(a))/(SIGHT-2),0,1)),e=to+(l+s*r-to)*k;most=1;if((e-to)*s>.01){to=e;more=true}}if(!more)break}return most?to:c};
-    by=false;w.tight=false;const right=round(1);if(right===c){w.past=0;return c}const left=round(-1);
+    // something right beside them (a monster crosses the way): they stay on the side of it where they are, and never go back to the lane through it
+    const keep=to=>{for(let i=0;i<N;i++){const dx=OX[i]-p.x,dz=OZ[i]-p.z,a=dx*Math.sin(p.rot)+dz*Math.cos(p.rot),l=dx*rx+dz*rz,s=w.off<l?-1:1,e=l+s*OR[i];if(Math.abs(a)<NEXT&&Math.abs(w.off-l)<NEXT+1&&(to-e)*s<0&&fits(p.x,p.z,e,.3))to=e}return to};
+    by=false;w.tight=false;const right=round(1);if(right===c){w.past=0;return keep(c)}const left=round(-1);
     // the nearer side from where they are now, but no changing their mind for little; with no way round they keep to where they are
-    const far=(to,s)=>to===null?99:Math.abs(to-w.off)-(w.past===s?.5:0),s=far(right,1)<=far(left,-1)?1:-1,to=s>0?right:left;if(to===null||!fits(p.x,p.z,to,by?.22:.3)){w.tight=true;return fits(p.x,p.z,w.off,.22)?w.off:c}w.past=s;return to}
+    const far=(to,s)=>to===null?99:Math.abs(to-w.off)-(w.past===s?.5:0),s=far(right,1)<=far(left,-1)?1:-1,to=s>0?right:left;if(to===null||!fits(p.x,p.z,to,by?.22:.3)){w.tight=true;return keep(fits(p.x,p.z,w.off,.22)?w.off:c)}w.past=s;return keep(to)}
   function bend(w,p){const W=w.S.way,L=w.q.W.len,d=w.S.d,a=P.along(W,Math.max(0,d-CORNER)),x=a.x,z=a.z,b=P.along(W,Math.min(L,d+CORNER));return{x:p.x,z:p.z,rot:Math.atan2(b.x-x,b.z-z)}}
   function walk(w,p0,dt,go){const S=A.students(),ox0=w.sx,oz0=w.sz;let ox=0,oz=0;
     // beside a sharp corner the lane turns with them over a metre and a half, or it would swing them round it
@@ -168,6 +170,8 @@ export function makeCaravan(A){
     // the student is beside an attack or a pack: the monsters around leave them alone
     get safe(){for(const w of near.values()){const s=w.S.st;if((s==='fight'||s==='held'||s==='thanks')&&far2(w.x,w.z)<81||s==='dead'&&w.S.pack&&w.bag&&far2(w.bag.x,w.bag.z)<25)return true}return false},
     // does anybody stand or walk so close to (x,z) that a monster at (u,v), going there, would walk into them
+    // somebody who walks comes past right here: a monster waits for them, unless they are past it already
+    passes(x,z){for(const w of near.values()){if(!w.g||!w.g.visible||!w.placed||w.S.st!=='walk')continue;const a=x-w.x,b=z-w.z;if(a*a+b*b<2&&a*Math.sin(w.rot)+b*Math.cos(w.rot)>-.4)return true}return false},
     inWay(x,z,u,v){const hit=(q,r=1.44)=>{const n=(q.x-x)**2+(q.z-z)**2;return n<r&&n<(q.x-u)**2+(q.z-v)**2};for(const w of near.values()){if(!w.g||!w.placed)continue;if(w.g.visible&&!w.gone&&hit(w)||w.foe&&w.foe.g.visible&&hit(w.foe)||w.bag&&w.bag.g.visible&&hit(w.bag,.64))return true}return false},
     // attacks not far away, for the small map
     alarms(){const L=[];for(const w of near.values())if((w.S.st==='fight'||w.S.st==='held')&&w.g&&w.g.visible)L.push(w);return L},
