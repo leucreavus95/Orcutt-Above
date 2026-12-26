@@ -36,25 +36,52 @@ const rlStoneSay=k=>{const r=RL_STONES[k].r;return r===1?'Any rarity':r>=5?`Alwa
 function rlSummonView(s,p){
   // white is always there, so that a student without a stone sees what one looks like
   const c=rlCfg(),f=RL_H[rlFeatured()],have=rlStonesOf(p),L=have.includes('stones')?have:['stones',...have],on=L.includes(rlUI().stone)?rlUI().stone:have[0]||'stones',left=Math.max(1,c.pity-p.pity),next=rlStoneNext(s),
-    buy=(n,say)=>`<button class="btn pri sm-buy" data-a="rlSummonStone" data-v="${on}" data-n="${n}" ${p[on]>=n?'':'disabled'}><span><b>Summon ×${n}</b><small>${say}</small></span><span class="num">${RL_ICON[on]}${n}</span></button>`;
+    buy=(n,say)=>`<button class="btn pri sm-buy" data-a="rlSummonStone" data-v="${on}" data-n="${n}" ${p[on]>=n&&!RLPULL.busy?'':'disabled'}><span><b>Summon ×${n}</b><small>${say}</small></span><span class="num">${RL_ICON[on]}${n}</span></button>`;
   return`<div class="sm-win"><div class="sm-stage">${rlSumHall('sumF',f.id,1,`<button class="sm-tap" data-a="rlSumMove" title="Tap to see a move" aria-label="${esc(f.n)}: see a move"></button>`)}
     <div class="sm-name"><p class="rl-kicker">Featured this week</p><h3>${esc(f.n)}</h3>${rlStars(f.r)}<p>${RL_ROLE[f.role]} · ${esc(rlLeadText(f))}</p></div></div>
    <div class="sm-side"><div class="sm-pay" role="group" aria-label="Summon with">${L.map(k=>`<button data-a="rlSumPay" data-v="${k}" aria-pressed="${k===on}" aria-label="${rlGotName(k,p[k])}, ${p[k]}">${RL_ICON[k]}<b class="num">×${rlNum(p[k])}</b></button>`).join('')}${have.length||!next?'':`<p class="muted">Next stone in ${rlPlural(next,'class point')}</p>`}</div>
     ${buy(1,rlStoneSay(on))}${buy(10,RL_STONES[on].r<4?'At least one 4★ or 5★':rlStoneSay(on))}
+    <p class="sm-off">${RL_SUMOFF}</p>
     <div class="rates">${rlSumOdds(rlStoneRates(on)).map(([r,v])=>`<div style="--c:${RL_RAR[r][1]}"><b class="num">${v}%</b><span class="rl-stars">${'★'.repeat(r)}</span></div>`).join('')}</div>
     ${c.pity>0&&RL_STONES[on].r<5?`<div class="sm-pity"><div><span>5★ guaranteed</span><b class="num">${left===1?'next summon':`within ${left}`}</b></div><div class="bar"><i style="width:${Math.min(100,(c.pity-left)/c.pity*100)}%"></i></div></div>`:''}</div></div>`;
 }
+/* ---------- stones move in one safe step (rlSafe, realm-market.js) ----------
+   A summon and the stones from class points are stored first and shown afterwards. So no stone is lost or counted twice when the page
+   closes or the Realm is open in two tabs, and nobody can look at a summon without internet, load the page again and have the stone back. */
+const RL_SUMOFF='No internet connection. You can summon again when it’s back.',RLBANK={on:false,t:0};
+async function rlSummonNow(k,n){
+  const sid=ui.sId;let out=null,bad='';
+  if(rlMkCut()){rlReceipt({word:'Not this time',name:RL_SUMOFF,bad:true});return}
+  RLPULL.busy=true;render();
+  try{await rlSafe(sid,[],p=>{const x=rlStoneUse(p,k,n,out&&out.map(o=>o.id));if(!x)throw rlMkErr('short');out=x;return{}});rlQ(RLS.cache[sid],'summon',{n});rlSave(sid)}
+  catch(e){out=null;if(e.mk==='stale')await rlMkStale(sid);else{if(!e.mk)console.warn('Summon',e);bad=e.mk?'You no longer have this stone.':'That did not go through. Check your connection and try again. You still have your stones.'}}
+  RLPULL.busy=false;if(ui.sId!==sid||ui.sTab!=='realm')return;
+  render();if(bad)rlReceipt({word:'Not this time',name:bad,bad:true});
+  // the student went into a fight while the line was slow: the scene would lie over it
+  if(out){if(rlUI().b)toast(`Your summon: ${out.map(o=>crName(o.id,o.st)).join(', ')}`,null,5000);else rlPull(out)}}
+// class points fill s.gemBank, 100 for a white stone. What is taken out of it and the stones in the save change together
+async function rlBankTake(s){
+  const sid=s.id,full=d=>Math.floor((d&&d.gemBank||0)/100+.001),again=()=>{clearTimeout(RLBANK.t);RLBANK.t=setTimeout(()=>{const x=S(sid);if(x&&ui.sId===sid&&ui.sTab==='realm'&&RLS.cache[sid])rlBankTake(x)},3000)};
+  if(!full(s)||RLBANK.on)return;
+  const said=n=>{rlUI().flash=`+${n} ${rlGotName('stones',n).toLowerCase()}`};
+  if(!rlMkLive()){const n=full(s);RLS.cache[sid].stones+=n;s.gemBank=Math.max(0,s.gemBank-n*100);said(n);save();rlSave(sid);return}
+  if(rlMkCut())return again();
+  RLBANK.on=true;let n=0;const k='students/'+sid;
+  try{await rlSafe(sid,[k],(p,docs)=>{n=full(docs[k]);if(!n)throw rlMkErr('gone');p.stones+=n;return{[k]:{gemBank:Math.max(0,docs[k].gemBank-n*100)}}})}
+  catch(e){n=0;if(e.mk==='stale')await rlMkStale(sid);else if(!e.mk)console.warn('Stones from class points',e)}
+  RLBANK.on=false;again();   // the student's record arrives a moment later without the points that were taken
+  if(n&&ui.sId===sid&&ui.sTab==='realm'){said(n);if(!rlUI().b)render()}}
 let rlSumK=0;
 Object.assign(REALM_ACTIONS,{
   // which stone the next summon uses
   rlSumPay(d){rlUI().stone=d.v||null;render();const b=document.querySelector(`.sm-pay [data-v="${d.v}"]`);if(b)b.focus({preventScroll:true})},
-  rlSummonStone(d){const p=P_(),n=+d.n||1,out=RLPULL.el?null:rlStoneUse(p,d.v,n);if(!out)return;rlQ(p,'summon',{n});rlSave(ui.sId);render();rlPull(out)},
+  rlSummonStone(d){const n=+d.n||1;if(!RLPULL.el&&!RLPULL.busy&&rlStoneOn(d.v)&&P_()[d.v]>=n)return rlSummonNow(d.v,n)},
   // the featured champion shows his three moves, one after another
   rlSumMove(){const cv=document.querySelector('#rlu-sumF .rl-artcv');if(!cv||!window.RlFig3d||!RlFig3d.has('sumF'))return;RlFig3d.cast(cv,rlSumK++%3,.6)}
 });
 
 /* ---------- the scene after a summon ---------- */
-const RLPULL={el:null,t:[]};
+const RLPULL={el:null,t:[],busy:false};
 function rlPullEnd(){RLPULL.t.forEach(clearTimeout);RLPULL.t=[];if(RLPULL.el)RLPULL.el.remove();RLPULL.el=null;delete BH_AZ.pull}
 // then: what follows once it is closed (the first ten, realm-story.js); a card opens nothing there. out: what rlSummon returned. Champions who reached a new stage get their own scene afterwards (rlRise)
 function rlPull(out,then){rlPullEnd();const top=Math.max(...out.map(o=>RL_H[o.id].r)),one=out.length===1?out[0]:null,H=one&&RL_H[one.id],el=RLPULL.el=document.createElement('div'),sfx=n=>{if(typeof rlSfx==='function')rlSfx(n)},at=(ms,f)=>RLPULL.t.push(setTimeout(()=>{if(RLPULL.el===el)f()},ms));
@@ -96,6 +123,7 @@ function rlPull(out,then){rlPullEnd();const top=Math.max(...out.map(o=>RL_H[o.id
 .sm-name{position:absolute;left:24px;top:20px;max-width:230px;color:#fff;text-shadow:0 2px 10px #0b0918,0 0 3px #0b0918;pointer-events:none}.sm-name :is(p,h3){margin:0}.sm-name h3{font-size:44px;line-height:1.1;margin:4px 0 0}.sm-name .rl-stars{font-size:20px}.sm-name p:last-child{margin-top:6px;font-size:16px}
 .sm-side{position:absolute;right:20px;bottom:20px;width:330px;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:16px;background:rgba(14,11,28,.86);border:1px solid rgba(255,255,255,.16)}
 .sm-side>.row{gap:8px;flex-wrap:nowrap}.sm-side>.row .btn{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;padding:8px;white-space:nowrap}.sm-pay p{margin:0 0 0 7px;align-self:center;font-size:14px}
+.sm-off{display:none;margin:0;padding:14px;border-radius:10px;background:#8f1d2c;color:#fff;font-size:16px;line-height:1.35}.noline .sm-off{display:block}.noline .sm-buy{display:none!important}
 .sm-buy{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:60px;padding:8px 18px;text-align:left}.sm-buy>span{display:flex;align-items:center}.sm-buy>span:first-child{flex-direction:column;align-items:flex-start;gap:3px}.sm-buy b{font-size:19px;line-height:1}.sm-buy small{font-size:13px;line-height:1;text-transform:none;letter-spacing:0;font-weight:700;opacity:.8}.sm-buy .num{font-size:18px;gap:4px}.sm-buy svg,.sm-buy .num img{margin:0;position:static}
 .sm-side .rates{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.sm-side .rates>div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:10px;background:color-mix(in srgb,var(--c) 14%,transparent);box-shadow:inset 0 -3px var(--c)}.sm-side .rates b{font-size:19px;line-height:1.1}.sm-side .rates .rl-stars{font-size:12px;white-space:nowrap}
 .sm-pay{display:flex;gap:5px}.sm-pay button{flex:1 1 0;min-width:0;max-width:84px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0 6px;border-radius:10px;border:2px solid transparent;background:rgba(255,255,255,.08);color:#fff;font:inherit;cursor:pointer}.sm-pay button[aria-pressed=true]{border-color:#ffd60a;background:rgba(255,214,10,.14)}.sm-pay button:focus-visible{outline:3px solid #fff}.sm-pay .rl-sts{width:28px;height:28px;margin:0}.sm-pay b{font-size:14px;line-height:1}.sm-buy .rl-sts{width:40px;height:40px}
