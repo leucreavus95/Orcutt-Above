@@ -14,7 +14,7 @@
    kinds.js (project files, optimization/run-stutter) walks through a land and names those missing.
    ============================================================ */
 import * as THREE from './three.module.min.js';
-import {FOE_SKIN,foeSkin} from './realm-foeskin.js?v=202612260014';
+import {FOE_SKIN,foeSkin} from './realm-foeskin.js?v=202612260016';
 
 export function makeWarm({renderer,camera,scene,me,seeThrough,tiled,campMats,houses,cutMat}){
   // three points in one spot: nothing is painted
@@ -31,7 +31,7 @@ export function makeWarm({renderer,camera,scene,me,seeThrough,tiled,campMats,hou
     for(const k of['snow','wood','hay','glass','glow'])put(plain(campMats(k)));
     for(const m of houses(pic))put(plain(m));
     // monsters in the colors of every land, those of the great ones, and those who keep a place, which turn see-through
-    put(skin(S()),skin(seen(S())),skin(S({side:D,emissive:'#fff',emissiveMap:pic})));
+    put(skin(S()),skin(seen(S())),skin(S({side:D,emissive:'#fff',emissiveMap:pic})),skin(S({transparent:true})),skin(S({side:D,transparent:true})));   // the bandit of the roads comes out of thin air
     for(const k in FOE_SKIN)for(const r of[...Object.keys(FOE_SKIN[k].tint)])for(const name of FOE_SKIN[k].fire?['','fire']:k==='papergolem'?['','bookgolem']:[''])for(const see of FOE_SKIN[k].fire?[0]:[0,1]){
       const q=skin(S({name,side:FOE_SKIN[k].fire?D:THREE.FrontSide}));foeSkin(THREE.Color,q,k,r);if(see)seen(q.material);put(q)}
     const had=new Set();return out.filter(q=>{const m=q.material,k=[q.type,!!q.isInstancedMesh,!!q.instanceColor,m.flatShading,m.type,m.side,m.transparent,m.vertexColors,!!m.map,!!m.emissiveMap,m.customProgramCacheKey()].join();return!had.has(k)&&had.add(k)})}

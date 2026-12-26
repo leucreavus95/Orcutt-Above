@@ -345,7 +345,7 @@ const rlHardBoss=(id,enc)=>{const p=typeof P_==='function'?P_():null,up=p?rlUp(p
 const RL_HARD_WILD=[[1,3.6],[2,3.77],[3,3.91],[4,2.61],[6,2.66],[8,3.12],[11,2.31],[13,3.77],[14,3.2],[24,3.3],[25,3.6],[28,3.3],[32,3.5],[36,3.85],[41,3.35],[45,2.95]];
 function rlHardWild(lv){const T=RL_HARD_WILD;for(let i=1;i<T.length;i++)if(lv<T[i][0]){const[a,b]=[T[i-1],T[i]];return b[1]+(a[1]-b[1])*Math.max(0,b[0]-Math.max(lv,a[0]))/(b[0]-a[0])}return T[T.length-1][1]}
 // a monster met on the road, and the ones that join it
-function rlWildWave(reg,mon,lv,rnd){const w=[rlMonUnit(mon.id,mon.el,lv)],n=lv<4?1:2;for(let i=0;i<n;i++){const q=RL_REG[reg].pool[Math.floor(rnd()*RL_REG[reg].pool.length)];w.push(rlMonUnit(q[0],q[1],Math.max(1,lv-1)))}return rlHarden(w,rlHardWild(lv))}
+function rlWildWave(reg,mon,lv,rnd){const w=[mon.unit?mon.unit(mon.el,lv):rlMonUnit(mon.id,mon.el,lv)],n=lv<4?1:2;for(let i=0;i<n;i++){const q=RL_REG[reg].pool[Math.floor(rnd()*RL_REG[reg].pool.length)];w.push(rlMonUnit(q[0],q[1],Math.max(1,lv-1)))}return rlHarden(w,rlHardWild(lv))}
 function rlEncounter(nodeId,o){
   const n=RL_N[nodeId],reg=RL_REG[n?n.reg:'a'],rnd=rlSeed(nodeId+':'+(o&&o.seed||0)),pick=a=>a[Math.floor(rnd()*a.length)];
   let lv=n&&n.lv||1,waves=[],kind=n?n.t:'battle',pool=reg.pool;

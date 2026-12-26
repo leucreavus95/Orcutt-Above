@@ -16,7 +16,7 @@ const both=async t=>{for(const[i,j]of[[0,1],[1,0]]){const a=await mate(S[i]),b=a
 await both('standing, just arrived');
 await S[1].fr.evaluate(()=>{__rl3.me.yaw=2.6});await live(25);await both('turned on the spot');
 await S[1].fr.evaluate(()=>__rlKey('KeyW',true));await live(8);await S[1].fr.evaluate(()=>{__rlKey('KeyW',false);__rlKey('KeyD',true)});await live(4);await S[1].fr.evaluate(()=>__rlKey('KeyD',false));await live(30);await both('after a walk');
-const folk=s=>s.fr.evaluate(()=>[...__rl3.walkers.towns.flatMap(T=>(T.all||[]).map(w=>['v'+w.i,w])),...__rl3.workers.all.filter(w=>w.placed).map(w=>[w.town.id+w.job+w.i,w])].map(([k,w])=>[k,w.x,w.z,w.rot+(w.o?w.o.yaw:0),!!w.halt,!!w.g]));
+const folk=s=>s.fr.evaluate(()=>[...__rl3.walkers.towns.flatMap(T=>(T.all||[]).map(w=>['v'+w.i,w])),...__rl3.workers.all.filter(w=>w.placed).map(w=>[w.town.id+w.job+w.i,w]),...[...__rl3.caravan.all].filter(w=>w.placed).map(w=>['t'+w.key,w])].map(([k,w])=>[k,w.x,w.z,w.rot+(w.o?w.o.yaw:0),!!w.halt,!!w.g]));
 // someone who walks may be a step apart: the clocks are read while the page loads (up to half a second), and a student who stops them is seen a little late
 const cmp=async t=>{const[a,b]=await Promise.all(S.map(folk)),M=new Map(b.map(q=>[q[0],q]));let far=0,rot=0,c=0,who='';for(const p of a){const o=M.get(p[0]);if(!o){who+=p[0]+' missing ';continue}c++;const d=Math.hypot(o[1]-p[1],o[2]-p[2]);if(d>far){far=d;who=p[0]}if(p[5]&&o[5])rot=Math.max(rot,T(p[3],o[3]))}ok(`${t}: ${c} villagers, furthest apart ${far.toFixed(2)} m (${who}), turned ${rot.toFixed(0)}° apart, stopped for a student: ${a.filter(q=>q[4]).length}/${b.filter(q=>q[4]).length}`,c>=9&&far<.6&&c===a.length&&c===b.length);return a};
 await live(20);await cmp('villagers');

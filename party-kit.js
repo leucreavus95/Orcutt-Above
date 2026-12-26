@@ -2,10 +2,10 @@
    A game brings its rules (newGame, played in steps of 1/60 s) and what it looks like. Metres; the camera looks from +z. The parts for students and slow computers follow dodge3d.js. */
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
-import {makeStudent} from './student3d.js?v=202612260014';
-import {early,programs,breath,fetchLooks,lighter,nextStep} from './arcade-fast.js?v=202612260014';
-import {shadowShapes,lightStudent} from './student-light.js?v=202612260014';
-import * as K from './rumble-pose.js?v=202612260014';
+import {makeStudent} from './student3d.js?v=202612260016';
+import {early,programs,breath,fetchLooks,lighter,nextStep} from './arcade-fast.js?v=202612260016';
+import {shadowShapes,lightStudent} from './student-light.js?v=202612260016';
+import * as K from './rumble-pose.js?v=202612260016';
 export {THREE,K};
 export const QS=new URLSearchParams(location.search),HOST=(()=>{try{return parent!==window&&parent.__horde||null}catch(e){return null}})();
 if(HOST)void HOST.name;   // the site wants to see within 1.5 s that the page runs

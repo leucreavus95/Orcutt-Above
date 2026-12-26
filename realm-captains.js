@@ -29,7 +29,8 @@ for(const[id,n,sk,tall,view,run,beat]of[
   ['howler','The Howler',['Horn Ram','Blizzard Howl'],238,[800,580,400,380],[4.2,3.45],.9],
   ['overdue','Overdue',['Late Stamp','Closed Book'],250,[660,580,330,380],[2.8,1.73],.9],
   ['bookworm','The Bookworm',['Page Slam','Speed Read'],260,[760,600,380,390],[2.8],.95],
-  ['sentinel','The Sentinel',['Turn the Key','Lockdown'],242,[740,560,370,370],[2.4,.92],.84]]){
+  ['sentinel','The Sentinel',['Turn the Key','Lockdown'],242,[740,560,370,370],[2.4,.92],.84],
+  ['bandit','Bandit',['Twin Cut','Vanish'],212,[660,520,330,350],[2.6,1.53],.8]]){
   const art='cap_'+id;RL_CAP[n]={art,sk,beat};RL_MON3D[art]={tall,view};BH_RUN['m:'+art]=run}
 // His own way in and home, instead of a plain run. run: the clip he comes in with, [metres a second, how fast its steps go over the ground]. go, path, flow: how far his blow carries him on (fxRunIn).
 // home: what brings him back (renbattle/fx/capways.js). Whoever has no line runs both ways, or never leaves his place
@@ -52,11 +53,14 @@ const CAP_WAY={
   cap_howler:{run:['hunt',[5.4,4.28]],go:1.3,path:capPath(0,.74,.8),flow:true,home:'chase'},
   cap_overdue:{run:['stride',[3.1,1.97]],go:.9,path:capPath(0,.74,.8),flow:true,home:'book'},
   cap_bookworm:{run:['inch',[3.1]],go:.9,path:capPath(0,.78,.8),flow:true,home:'pages'},
-  cap_sentinel:{run:['joust',[2.1,1.3]],go:.7,path:capPath(0,.7,.8),flow:true,home:'plate'}};
+  cap_sentinel:{run:['joust',[2.1,1.3]],go:.7,path:capPath(0,.7,.8),flow:true,home:'plate'},
+  cap_bandit:{run:['run',[2.6,1.53]],go:.8,path:capPath(0,.5,.9),flow:true,home:'shade'}};
 for(const k in CAP_WAY)BH_RUN['m:'+k+':'+CAP_WAY[k].run[0]]=CAP_WAY[k].run[1];
 // which body a fighter has: his own, or that of his kind
 const rlMonArt=u=>u.art||u.id;
 {const _unit=rlMonUnit;rlMonUnit=function(type,el,lv,o){const u=_unit(type,el,lv,o),C=o&&o.elite&&RL_CAP[o.name];if(C){u.art=C.art;u.capBeat=C.beat;u.sk=u.sk.map((s,i)=>C.sk[i]?{...s,n:C.sk[i]}:s)}return u}}
+// the bandit who waits for travelers beside the road: a wolf's strength, with a body and skills of his own
+const rlBandit=(el,lv)=>{const u=rlMonUnit('wolf',el,lv),C=RL_CAP.Bandit;return Object.assign(u,{name:'Bandit',art:C.art,capBeat:C.beat,sk:[rlSk('Twin Cut',{m:3.4}),rlSk('Vanish',{cd:4,tg:'self',fx:[['shield',16,2],['atkUp',2]]})]})};
 
 /* ---------- tools ---------- */
 const capRun=(u,e,reach,lead,after,k=0)=>{const W=CAP_WAY[u.art];return fxRunIn(capU=u,e.t[0],k,{reach,own:true,lead,early:.05,after,...(W?{run:W.run[0],go:W.go,path:W.path,flow:W.flow,sets:time=>RlFig3d.wayIn(u.uid,W.run[0],rlFoeSkin(u),time)}:{})})};
@@ -65,10 +69,10 @@ function capHit(q,p,{crack=1.5,dust=.9,stones=6,ring=null,big=true}={}){const m=
 // something streams out of him over the whole team for `dur` seconds. from: where it leaves him; each(o, b, q, n): one bit of it, from o to b, on its way to q; n: any number from 0 to 41, to vary them
 function capStream(T,dur,rate,from,each){let owed=0,i=0;fxAdd(dur,0,(c,u,dt)=>{owed+=dt*rate;const p=from();if(!p)return;while(owed>1){owed--;const q=T[i++%T.length];each(p,{x:q.x+vR(-.5,.5)*q.m,y:q.y-vR(.05,1)*q.m},q,Math.random()*42|0)}})}
 // a second skill that he does on his own spot. Gives his place when it lands
-async function capCast(u,lead,k=1){capU=u;const a=fxSpot(u.uid),A=BH_AZ[u.uid];if(!a)return null;
+async function capCast(u,lead,k=1,mid=null){capU=u;const a=fxSpot(u.uid),A=BH_AZ[u.uid];if(!a)return null;
   // straight after a run home he still looks the way he ran: first he turns round to the other team
   if(A&&Math.cos(A.turn-bhHome(u.side))<.5){bhFace(u.uid,bhHome(u.side));await rlbDelay(420)}
-  RlFig3d.move(u.uid,k,lead);await rlbDelay(lead*1000);return a}
+  RlFig3d.move(u.uid,k,lead);if(mid)fxLater(mid[0],mid[1]);await rlbDelay(lead*1000);return a}
 
 const capSnow=(p,m,n,o)=>{for(let i=0;i<n;i++)foePuff({x:p.x+vR(-.5,.5)*m,y:p.y+vR(-.25,.1)*m},vR(.35,.7)*m,{vx:vR(-1,1)*m,vy:-vR(.1,.6)*m,life:vR(.5,.85),col:'#dff2ff',pale:.8,add:false,a:.6,...o})};
 // what a skill for the whole pack does to the ones it helps
@@ -258,6 +262,13 @@ const CAP_CATA={
   overdue:{live:'books',hit:.2,on(q){for(let k=1;k<4;k++)fxLater(k*.08,()=>RlFig3d.knock(q.uid));papFlutter({x:q.x,y:q.y-1.2*q.m},5,q.m,{floor:q.y})}},
   bookworm:{live:'snap',hit:.54,on(q){papFlutter({x:q.x,y:q.y-1*q.m},7,q.m,{out:1.5,up:1.5,floor:q.y})}},
   sentinel:{live:'keys',hit:.34,on(q){fxLater(.42,()=>{RlFig3d.knock(q.uid);fxSparks('gold',fxBody(q,.5),8,q.m,{speed:2.2})})}}};
+/* ---------- the roads ---------- */
+// Twin Cut: right dagger, left dagger, and a few coins jump out of the target's pockets
+async function capTwin(u,e){const R=await capRun(u,e,.95,.5,.85);if(!R)return false;const{q,d}=R,m=q.m,p=fxAt(q,d,-.05,.7),cut=(open,turn,flip)=>{foeTrail(u.uid,d,m,.16,'#f0e6ff',{w:.13,keep:.2,open});nyxCut(p.x,p.y,.95*m,{tilt:turn,flip});RlFig3d.knock(q.uid);rlbShake(open)};
+  cut(false,.6,d<0);fxLater(.24,()=>{cut(true,.35,d>0);cap3(u,[q],'coins@capways')});R.home();await rlbDelay(330);return true}
+// Vanish: he throws smoke, wraps himself in his cape and is gone for a moment; he comes back with his blades out
+async function capVanish(u){const a=await capCast(u,.8,1,[.42,()=>cap3(u,[],'vanish@capways')]);if(!a)return false;await rlbDelay(980);return true}
+
 async function capCata(u,e){capU=u;const T=foeAims(e),a=fxSpot(u.uid),S=CAP_CATA[u.art.slice(4)],lead=u.capBeat||.9;if(!T.length||!a)return false;RlFig3d.move(u.uid,2,lead);await rlbDelay(lead*1000);capCrack(a,1.5);rlbShake(false);
   T.forEach((q,i)=>fxLater(i*.09,()=>{if(S.at0)S.at0(q,i);if(S.live)cap3(u,[q],S.live);else if(S.go)S.go(q,i);else{fx3(S.fx,{x:q.x,y:q.y+.04*q.m},S.size*vR(.92,1.06)*q.m,{life:S.life,d:i%2?-1:1,a:S.a})}
     fxLater(S.hit,()=>{RlFig3d.knock(q.uid);S.on(q,i,u);if(!i)rlbShake(true)})}));
@@ -266,9 +277,10 @@ async function capCata(u,e){capU=u;const T=foeAims(e),a=fxSpot(u.uid),S=CAP_CATA
 const CAP_FX={puddle:[capFlop,capBucket],mossback:[capSwing,capSpores],briar:[capMace,capHide],cinderpaw:[capClaws,capForge],slagtooth:[capHook,capStoke],scorchwing:[capDive,capFurnace],
   pinchworth:[capAnchor,capBatten],tangle:[capNetCast,capRising],ness:[capTail,capStorm],glint:[capQuarry,capBedrock],shrill:[capStaccato,capCrescendo],vane:[capBlade,capHalo],
   drip:[capGlob,capSpill],nil:[capNotice,capDead],hollow:[capOath,capGrave],longtooth:[capTusk,capWhite],sleet:[capClap,capShell],howler:[capRam,capBlizzard],
-  overdue:[capStamp,capClosed],bookworm:[capPages,capRead],sentinel:[capKey,capLock]};
+  overdue:[capStamp,capClosed],bookworm:[capPages,capRead],sentinel:[capKey,capLock],bandit:[capTwin,capVanish]};
 for(const k in CAP_FX)RL_ARENA['m:cap_'+k]=[...CAP_FX[k],capCata];
 // the pictures they need besides those of their kind and element
 for(const k in CAP_CATA){const f=CAP_CATA[k];FX3_FOR['m:cap_'+k]=[...(f.fx?[f.fx]:[]),...({mossback:['spore'],cinderpaw:['heatwave','rip-fire','flame'],slagtooth:['flame'],
   scorchwing:['meteor','blast-soot','blast-fire','flame'],pinchworth:['dome','bead','crown-wide'],tangle:['bead'],ness:['wave','wave-volt'],shrill:['note','note-two'],
   nil:['letter','puff','slash'],hollow:['puff','slash','wave-dusk'],longtooth:['slash-ice','rip-ice','blast-frost'],sleet:['blast-frost'],howler:['blast-frost','wave-frost'],overdue:['stamp','page'],bookworm:['page']}[k]||[])]}
+FX3_FOR['m:cap_bandit']=['slash'];
