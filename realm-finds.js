@@ -21,10 +21,10 @@
    Only models of the camps, villages and labyrinths are used, and a shovel made in code. Everything stands in the same place for every student.
    What is found is saved by the page around the world (rl3dFind in realm-ui.js), which also pays for it, once.
    ================================================================ */
-import {MARKS,SIZE} from './realm-pieces.js?v=202612262100';
-import {chimeSign} from './realm-mazegale.js?v=202612262100';
-import {fireBowl} from './realm-cold.js?v=202612262100';
-import {shovel} from './realm-dig.js?v=202612262100';
+import {MARKS,SIZE} from './realm-pieces.js?v=202612262114';
+import {chimeSign} from './realm-mazegale.js?v=202612262114';
+import {fireBowl} from './realm-cold.js?v=202612262114';
+import {shovel} from './realm-dig.js?v=202612262114';
 
 // where: x and z in metres. room: how far trees and rocks stay away. from: where on a road its footsteps begin, if not at the nearest point (k1: between two meadows of the roaming boss)
 export const SPOTS={'pz-g':{x:-91,z:166,room:5.6},'sc-g':{x:-57,z:84,room:2.7},'pz-e':{x:25,z:83,room:7},'sc-e':{x:106,z:170,room:3.6},

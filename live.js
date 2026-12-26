@@ -11,7 +11,7 @@ const LIVE_CFG={
   // Google accounts allowed into the teacher panel (must match the list in firestore.rules)
   teachers:['aarguijo2@orcutt-schools.net'],
 };
-const LIVE={taken:new Set(),rr:{},
+const LIVE={taken:new Set(),rr:{},drift:{},healed:new Set(),undo:{},gap:false,again:0,
   on:false,role:null,uid:null,email:'',name:'',sess:null,owner:null,err:'',
   base:{},remote:{},hashes:{},unsub:[],ready:false,onChange:null,
 };
@@ -25,15 +25,22 @@ const LIVE={taken:new Set(),rr:{},
 })();
 const L_COLL=['classes','students','pins','bosses','arena','log','codes','logins'];
 const L_INC={students:['coins','points','xp','gemBank'],arena:['r','w','l']};
-// Table points are a list, and a list is written whole. So two windows giving points at the same moment don't undo each other,
-// this window's change is added to what the database has then. add: [field, before, after]. Like any other write, it waits for the connection.
-async function lAddList(p,ref,args,add,base){
+// Table points and behavior buttons are lists, and a list is written whole. So two windows changing one at the same moment don't undo each other,
+// this window's change is made to what the database has then. adds: [field, before, after]. Like any other write, it waits for the connection.
+// Table points add up. All of them at 0 is a reset, and stays 0 when two devices do it
+const lSumList=(now,a,b)=>Array.isArray(now)&&now.length===b.length&&b.some(v=>v)?b.map((v,i)=>now[i]+v-a[i]):b;
+// Things with an id: only those this window added, removed or changed are touched
+function lIdList(now,a,b){
+  if(!Array.isArray(now))return b;const by=l=>new Map(l.map(x=>[x.id,x])),A=by(a),B=by(b),N=by(now);
+  return[...now.filter(x=>B.has(x.id)||!A.has(x.id)).map(x=>{const o=A.get(x.id),n=B.get(x.id),r={...x};if(o&&n)for(const k in n)if(!lSame(o[k],n[k]))r[k]=n[k];return r}),...b.filter(x=>!A.has(x.id)&&!N.has(x.id))];
+}
+async function lAddList(p,ref,args,adds,base){
   const FP=firebase.firestore.FieldPath,db=LIVE.db;let had;
   for(;;){
     try{
       await db.runTransaction(async tx=>{
-        const d=await tx.get(ref),[f,a,b]=add,now=d.get(new FP(...f)),same=Array.isArray(now)&&now.length===b.length;
-        tx.update(ref,...args,new FP(...f),b.map((v,i)=>same?now[i]+v-a[i]:v));had=LIVE.remote[p]});
+        const d=await tx.get(ref);
+        tx.update(ref,...args,...adds.flatMap(([f,a,b])=>[new FP(...f),(typeof b[0]==='number'?lSumList:lIdList)(d.get(new FP(...f)),a,b)]));had=LIVE.remote[p]});
       break;
     }catch(e){if(!e||e.code!=='unavailable'||base!==LIVE.base)throw e;await wait(2000)}
   }
@@ -67,7 +74,7 @@ function lProject(st){
     st.classes.forEach((c,i)=>{put('classes/'+c.id,{...c,owner:own,ord:i});if(c.code&&!LIVE.taken.has('codes/'+String(c.code).toUpperCase()))put('codes/'+String(c.code).toUpperCase(),{cid:c.id,owner:own})});
     st.students.forEach((s,i)=>{
       put('students/'+s.id,{...lStrip(s,'pin'),owner:own,ord:i});
-      const pin=String(s.pin||''),h=LIVE.hashes[s.id+':'+pin];
+      const pin=String(s.pin||''),was=LIVE.base['pins/'+s.id],h=LIVE.hashes[s.id+':'+pin]||(was&&was.pin===pin?was.h:'');
       put('pins/'+s.id,{pin,h:h||'',cid:s.classId,owner:own});
       if(s.user)put('logins/'+s.classId+'~'+String(s.user).toLowerCase(),{sid:s.id,cid:s.classId,owner:own});
     });
@@ -100,7 +107,7 @@ async function lPrepHashes(st){
 /* ---------- documents -> state ---------- */
 function lAssemble(docs){
   const pick=pre=>Object.keys(docs).filter(p=>p.startsWith(pre+'/')).map(p=>({id:p.slice(pre.length+1),d:lDec(docs[p])}));
-  const byOrd=(a,b)=>(a.d.ord??0)-(b.d.ord??0);
+  const byOrd=(a,b)=>(a.d.ord??0)-(b.d.ord??0)||(a.id<b.id?-1:1);   // the same order on every device
   const st={};
   const cfg=docs['configs/'+LIVE.owner]?lDec(docs['configs/'+LIVE.owner]):null;
   const def=defaultState();
@@ -137,7 +144,9 @@ function lReconcile(changed){
   const cur=lProject(state),docs={},teacher=LIVE.role==='teacher';
   const all=new Set([...Object.keys(LIVE.base),...Object.keys(LIVE.remote),...Object.keys(cur)]);
   // Decide what has unsaved local edits before moving anything forward.
-  const dirty=new Set([...all].filter(p=>!(LIVE.forceClean&&LIVE.forceClean.has(p))&&(p in cur?!lSame(cur[p],LIVE.base[p]):(teacher&&p in LIVE.base))));
+  // What another device deleted stays deleted, whatever this page was about to save in it.
+  const gone=new Set(teacher?(changed||[]).filter(p=>p in LIVE.base&&!(p in LIVE.remote)):[]);
+  const dirty=new Set([...all].filter(p=>!(LIVE.forceClean&&LIVE.forceClean.has(p))&&!gone.has(p)&&!lDrifts(p,cur[p])&&(p in cur?!lSame(cur[p],LIVE.base[p]):(teacher&&p in LIVE.base))));
   // Only paths the server actually reported can move the saved copy forward.
   for(const p of (changed||[]))if(!dirty.has(p)){if(p in LIVE.remote)LIVE.base[p]=lClone(LIVE.remote[p]);else delete LIVE.base[p]}
   for(const p of all){
@@ -146,7 +155,57 @@ function lReconcile(changed){
   }
   const fresh=migrate(lAssemble(docs))||lAssemble(docs);
   state=lMergeInto(state,fresh);
+  if(teacher)lDrift(dirty);
   if(LIVE.onChange&&!quiet)LIVE.onChange();
+}
+// One change on another device arrives here in pieces: a new student first, their PIN and login a moment later. Until all of it is here, the page
+// would take the difference for a change of its own, hold back the rest, and save a new student without a PIN. LIVE.drift is that difference
+// ({path: what this page would write}). It is no change, and isn't saved. What is still there four seconds later is put right (lHeal).
+const lNoPin=(p,d)=>!!d&&p.startsWith('pins/')&&!d.pin;   // a PIN that hasn't arrived. A real one is never empty
+const lDrifts=(p,d)=>lNoPin(p,d)||p in LIVE.drift&&lSame(d,LIVE.drift[p]);
+function lDrift(dirty){
+  const now=lProject(state),D=LIVE.drift={};
+  for(const p of new Set([...Object.keys(now),...Object.keys(LIVE.base)]))if(!dirty.has(p)&&!/^(configs|arena)\//.test(p)&&!lSame(now[p],LIVE.base[p]))D[p]=now[p];
+  clearTimeout(LIVE.heal);LIVE.heal=setTimeout(lHeal,4000);
+}
+function lHeal(){
+  if(!LIVE.ready||LIVE.role!=='teacher'||LIVE.again)return;
+  if(store.writing||LIVE.gap){LIVE.heal=setTimeout(lHeal,4000);return}
+  // once for each, so two devices can never keep correcting each other
+  const left=Object.keys(LIVE.drift).filter(p=>!lNoPin(p,LIVE.drift[p])).map(p=>p+lStable(LIVE.drift[p])),fresh=left.filter(k=>!LIVE.healed.has(k));
+  fresh.forEach(k=>LIVE.healed.add(k));LIVE.drift={};
+  if(lTwins()||fresh.length)save();
+}
+// Two devices each added a student and made the same username: only one of them could sign in. The one nobody has used yet gets another.
+function lTwins(){
+  const by={};let n=0;
+  for(const s of state.students)(by[s.classId+'~'+String(s.user||'').toLowerCase()]=by[s.classId+'~'+String(s.user||'').toLowerCase()]||[]).push(s);
+  const used=s=>!!(s.seen||s.pwSet||s.xp||s.points);
+  for(const k in by){if(by[k].length<2)continue;const[,...more]=by[k].sort((a,b)=>used(b)-used(a)||(a.id<b.id?-1:1));
+    for(const s of more){if(used(s))continue;const was=s.user;s.user=mkUser(s.name,state.students.map(x=>x.user));n++;toast(`Two students had the username ${was}. ${s.name} now has ${s.user}.`)}}
+  return n;
+}
+/* A page that lost its connection, or slept, may come back after a backup was loaded or a fresh start was made on another device. What it still
+   wanted to save belongs to the old classes, so it asks first (settings.resetId), and then starts again instead. */
+async function lBack(base){
+  if(!LIVE.gap&&navigator.onLine!==false&&!TP.down)return true;
+  LIVE.gap=true;
+  for(;;){
+    try{
+      const d=await LIVE.db.doc('configs/'+LIVE.owner).get({source:'server'});if(base!==LIVE.base)return false;
+      LIVE.gap=false;if(d.exists&&lOther(d.data().settings)){lAgain();return false}return true;
+    }catch(e){if(base!==LIVE.base)return false;if(e&&e.code==='permission-denied')throw e;await wait(1500);if(base!==LIVE.base)return false}
+  }
+}
+const lOther=set=>((set||{}).resetId||'')!==(LIVE.bootReset||'');
+// Starts the page again once the other device is done: four seconds after the last change
+function lAgain(){
+  if(!LIVE.again)toast('Your classes were loaded again on another device. This page starts again in a moment.',null,8000);
+  clearTimeout(LIVE.again);LIVE.again=setTimeout(()=>{clearTimeout(store.timer);store.wait=store.writing=store.dirty=false;setStatus('saved');location.reload()},4000);
+}
+if(typeof window!=='undefined'&&window.addEventListener){
+  addEventListener('offline',()=>{LIVE.gap=true});
+  let at=Date.now();setInterval(()=>{const now=Date.now();if(now-at>9e4)LIVE.gap=true;at=now},1e4);   // it slept
 }
 // A classmate's login time moved and nothing else did: a student's page has nothing new to draw.
 function lOnlySeen(changed){
@@ -155,37 +214,52 @@ function lOnlySeen(changed){
 
 /* ---------- writing ---------- */
 async function lFlush(st){
-  if(!LIVE.ready||!LIVE.role)return;
+  if(!LIVE.ready||!LIVE.role||LIVE.again)return;
+  const base=LIVE.base;
+  if(LIVE.role==='teacher'&&!await lBack(base))return;
   await lPrepHashes(st);
-  const base=LIVE.base,cur=lProject(st),FV=firebase.firestore.FieldValue,FP=firebase.firestore.FieldPath;
+  if(base!==LIVE.base)return;
+  // An award taken back here while another device already did that: its points were given back once, so not again
+  const twice=[];
+  for(const id in LIVE.undo){const u=LIVE.undo[id],s=st.students.find(x=>x.id===u.sid);if(!u.saved||LIVE.base['log/'+id])continue;
+    delete LIVE.undo[id];if(s){for(const k in u.d)s[k]=(s[k]||0)-u.d[k];twice.push('students/'+u.sid)}}
+  const cur=lProject(st),FV=firebase.firestore.FieldValue,FP=firebase.firestore.FieldPath;
   const jobs=[];
-  const paths=new Set([...Object.keys(cur),...Object.keys(LIVE.base)]);
+  const paths=new Set([...Object.keys(cur),...Object.keys(LIVE.base)]),teacher=LIVE.role==='teacher';
+  // An award taken back leaves the log in one step with its points. If another device took it back first, the entry is gone and the step is refused.
+  const back={};
+  for(const id in LIVE.undo){const u=LIVE.undo[id],p='log/'+id;delete LIVE.undo[id];if(cur[p]||!LIVE.base[p]||!cur['students/'+u.sid]||!LIVE.base['students/'+u.sid])continue;
+    const t=back[u.sid]=back[u.sid]||{};for(const k in u.d)t[k]=(t[k]||0)+u.d[k];
+    const set=Object.keys(u.d).filter(k=>u.d[k]).flatMap(k=>[k,FV.increment(u.d[k])]);if(!set.length)continue;
+    paths.delete(p);jobs.push([p,undefined,()=>{const b=LIVE.db.batch();b.update(LIVE.db.doc('students/'+u.sid),...set);b.delete(LIVE.db.doc(p));return b.commit()}])}
   for(const p of paths){
     const n=cur[p],o=LIVE.base[p];
-    if(lSame(n,o))continue;
+    if(lSame(n,o)||teacher&&lDrifts(p,n))continue;
     const ref=LIVE.db.doc(p),coll=p.split('/')[0];
     if(n&&!o){jobs.push([p,n,()=>ref.set(n)]);continue}
     if(!n){if(LIVE.role==='teacher')jobs.push([p,undefined,()=>ref.delete()]);continue}
-    const args=[],inc=L_INC[coll]||[],from0=(a,b)=>Array.isArray(a)&&a.length===b.length?a:b.map(()=>0);let add=null;   // table points nobody gave yet count from 0
+    const args=[],inc=L_INC[coll]||[],from0=(a,b)=>Array.isArray(a)&&a.length===b.length?a:b.map(()=>0);const add=[],undone=coll==='students'&&back[p.slice(9)]||{};   // table points nobody gave yet count from 0
     for(const k of new Set([...Object.keys(o),...Object.keys(n)])){
       const a=o[k],b=n[k];if(lSame(a,b))continue;
       if(!(k in n)){args.push(new FP(k),FV.delete());continue}
-      if(inc.includes(k)&&typeof a==='number'&&typeof b==='number'){args.push(new FP(k),FV.increment(b-a));continue}
-      if(coll==='classes'&&k==='tpts'&&Array.isArray(b)){add=[[k],from0(a,b),b];continue}
+      if(inc.includes(k)&&typeof a==='number'&&typeof b==='number'){const by=b-a-(undone[k]||0);if(by)args.push(new FP(k),FV.increment(by));continue}
+      if(coll==='classes'&&k==='tpts'&&Array.isArray(b)){add.push([[k],from0(a,b),b]);continue}
+      if(coll==='configs'&&k==='behaviors'&&Array.isArray(a)&&Array.isArray(b)&&b.length){add.push([[k],a,b]);continue}
       // things bought on two devices at the same moment: each adds its own to the list
       if(coll==='students'&&k==='owned'&&Array.isArray(a)&&Array.isArray(b)&&a.every(x=>b.includes(x))){args.push(new FP(k),FV.arrayUnion(...b.filter(x=>!a.includes(x))));continue}
       const isMap=x=>x&&typeof x==='object'&&!Array.isArray(x)&&!('__j' in x);
       if(isMap(a)&&isMap(b)){for(const sk of new Set([...Object.keys(a),...Object.keys(b)])){if(lSame(a[sk],b[sk]))continue;
-        // homeroom keeps its table points in the settings
-        if(coll==='configs'&&sk==='homeroom'&&isMap(b[sk])&&Array.isArray(b[sk].tpts)){const h=a[sk]||{},m=b[sk];
-          for(const x of new Set([...Object.keys(h),...Object.keys(m)])){if(lSame(h[x],m[x]))continue;if(x==='tpts')add=[[k,sk,x],from0(h[x],m[x]),m[x]];else args.push(new FP(k,sk,x),x in m?m[x]:FV.delete())}continue}
+        // one group of settings, or one thing in the shop: only what changed in it, so its price can change here and its sale there
+        // (homeroom keeps its table points in the settings)
+        if(coll==='configs'&&isMap(b[sk])&&(isMap(a[sk])||Array.isArray(b[sk].tpts))){const h=a[sk]||{},m=b[sk];
+          for(const x of new Set([...Object.keys(h),...Object.keys(m)])){if(lSame(h[x],m[x]))continue;if(x==='tpts'&&Array.isArray(m[x]))add.push([[k,sk,x],from0(h[x],m[x]),m[x]]);else args.push(new FP(k,sk,x),x in m?m[x]:FV.delete())}continue}
         args.push(new FP(k,sk),sk in b?b[sk]:FV.delete())}continue}
       args.push(new FP(k),b);
     }
-    if(add)jobs.push([p,n,()=>lAddList(p,ref,args,add,base)]);
+    if(add.length)jobs.push([p,n,()=>lAddList(p,ref,args,add,base)]);
     else if(args.length)jobs.push([p,n,()=>ref.update(...args)]);
   }
-  if(!jobs.length)return;
+  if(!jobs.length){if(twice.length)lReconcile(twice);return}
   // New class codes go first and alone. One that belongs to another teacher is refused, and a refusal makes Firestore send again whatever
   // is on its way beside it, which would count points twice. It isn't tried again on this page, so everything else still saves.
   const isCode=j=>j[0].startsWith('codes/')&&j[1],early=await Promise.allSettled(jobs.filter(isCode).map(j=>j[2]().catch(e=>{
@@ -193,13 +267,20 @@ async function lFlush(st){
   jobs.sort((a,b)=>!!isCode(b)-!!isCode(a));
   const res=[...early,...await Promise.allSettled(jobs.slice(early.length).map(j=>j[2]()))];
   if(base!==LIVE.base)return;   // signed out meanwhile
-  let failed=0;const refused=new Set();
-  res.forEach((r,i)=>{const[p,n]=jobs[i];if(jobs[i].taken)return;if(r.status==='fulfilled'){if(n===undefined)delete LIVE.base[p];else LIVE.base[p]=lClone(n)}
+  let failed=0;const refused=new Set(),no=r=>r.status==='rejected'&&/permission-denied|not-found/.test(r.reason&&r.reason.code||'');
+  // Refused because another device deleted it: wait until this page has heard of that too
+  const lost=teacher?jobs.filter((j,i)=>j[1]&&no(res[i])):[];
+  for(let i=0;i<40&&lost.some(j=>j[0]in LIVE.remote);i++)await wait(50);
+  if(base!==LIVE.base)return;
+  res.forEach((r,i)=>{const[p,n]=jobs[i];if(jobs[i].taken)return;if(r.status==='fulfilled'){if(n===undefined||teacher&&!(p in LIVE.remote))delete LIVE.base[p];else LIVE.base[p]=lClone(n)}
+    else if(teacher&&no(r)&&(n===undefined||!(p in LIVE.remote))){delete LIVE.base[p];refused.add(p)}   // already deleted elsewhere: nothing is left to save
     else{failed++;const code=r.reason&&r.reason.code||'';console.warn('Save failed',p,code,r.reason&&r.reason.message);if(/permission-denied|not-found/.test(code))refused.add(p)}});
+  // Taken back, or refused because it already was: either way it is done here, and the points the server has are shown below
+  const undone=Object.keys(back).map(i=>'students/'+i);for(const p of undone)if(p in LIVE.base&&p in LIVE.remote)LIVE.base[p]=lClone(cur[p]);
   // A change the database refused will never succeed: put that record back the way the server has it.
   if(refused.size){LIVE.forceClean=refused;try{lReconcile([])}finally{LIVE.forceClean=null}}
   // What others changed in these records while this was on its way (points from the teacher) was left alone until now: show it.
-  const late=jobs.map(j=>j[0]).filter(p=>p in LIVE.remote&&p in LIVE.base&&!refused.has(p)&&!lSame(LIVE.remote[p],LIVE.base[p]));
+  const late=[...jobs.map(j=>j[0]),...undone,...twice].filter(p=>p in LIVE.remote&&p in LIVE.base&&!refused.has(p)&&!lSame(LIVE.remote[p],LIVE.base[p]));
   if(late.length)lReconcile(late);
   if(failed)throw new Error(failed+' change(s) were refused');
 }
@@ -222,13 +303,13 @@ function lListenDoc(path){
     LIVE.unsub.push(un);
   });
 }
-function lStop(){LIVE.unsub.forEach(u=>{try{u()}catch(e){}});LIVE.unsub=[];LIVE.base={};LIVE.remote={};LIVE.ready=false}
+function lStop(){LIVE.unsub.forEach(u=>{try{u()}catch(e){}});LIVE.unsub=[];clearTimeout(LIVE.heal);clearTimeout(LIVE.again);LIVE.again=0;LIVE.gap=false;LIVE.drift={};LIVE.undo={};LIVE.base={};LIVE.remote={};LIVE.ready=false}
 
 async function lStartTeacher(user){
   lStop();LIVE.role='teacher';LIVE.uid=user.uid;LIVE.owner=user.uid;LIVE.email=user.email||'';LIVE.name=user.displayName||'';
   const db=LIVE.db,w=c=>db.collection(c).where('owner','==',user.uid);
   await Promise.all([lListenDoc('configs/'+user.uid),...L_COLL.map(c=>lListen(w(c),c))]);
-  LIVE.base=lClone(LIVE.remote);LIVE.ready=true;
+  LIVE.base=lClone(LIVE.remote);LIVE.bootReset=((LIVE.remote['configs/'+user.uid]||{}).settings||{}).resetId||'';LIVE.ready=true;
   aucListen();
   const fresh=lAssemble(LIVE.remote);
   const first=!LIVE.remote['configs/'+user.uid]&&!fresh.classes.length;
