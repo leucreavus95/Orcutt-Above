@@ -229,7 +229,8 @@ const rlOwner=(p,gid)=>Object.keys(p.heroes).find(id=>p.heroes[id].g.includes(gi
 
 /* ---------- summoning ---------- */
 function rlFeatured(){const top=Math.max(...RL_HEROES.map(h=>h.r)),f=RL_HEROES.filter(h=>h.r===top);return f[rlWeek()%f.length].id}
-// Summon stones, one free summon each (Albert, Dec 26, 2026): the color is the lowest rarity a stone can bring. The key is where a student's own are counted (p.rares),
+// Summon stones, one free summon each (Albert, Dec 26, 2026): the color is the lowest rarity a stone can bring. Orange brings a legendary more
+// often than any other, but not always (Albert, Dec 26, 2026: "adjust orange chances to not 100%"), so its lowest is purple (least). The key is where a student's own are counted (p.rares),
 // and what a reward calls them: rlReward(p,{rares:1}). White has the teacher's chances (odds); from there every color
 // brings the higher rarities more often (Albert, Dec 26, 2026: "make it scale differently for the earlier tiers").
 // The red one brings mythical champions. There are none yet, so nobody gets or uses one before the first champion with r:6.
@@ -238,27 +239,30 @@ const RL_STONES={
  uncommons:{c:'Green',r:2,rates:{2:55,3:30,4:13,5:2}},
  rares:{c:'Blue',r:3,rates:{3:80,4:17,5:3}},
  epics:{c:'Purple',r:4,rates:{4:95,5:5}},
- legends:{c:'Orange',r:5,rates:{5:100}},
+ legends:{c:'Orange',r:5,least:4,rates:{4:80,5:20}},
  mythics:{c:'Red',r:6,rates:{5:100}}};
-const rlStoneRates=k=>({...(RL_STONES[k].rates||rlCfg().odds),least:RL_STONES[k].r}),rlStoneOn=k=>!!RL_STONES[k]&&RL_HEROES.some(h=>h.r>=RL_STONES[k].r),
+const rlStoneRates=k=>({...(RL_STONES[k].rates||rlCfg().odds),least:rlStoneMin(k),k}),rlStoneMin=k=>RL_STONES[k].least||RL_STONES[k].r,rlStoneOn=k=>!!RL_STONES[k]&&RL_HEROES.some(h=>h.r>=RL_STONES[k].r),
   rlStonesOf=p=>Object.keys(RL_STONES).filter(k=>p[k]>0&&rlStoneOn(k));
 // n summons (1 or 10), one stone each: ten at once cost no less (Albert, Dec 26, 2026). null: the student has too few
 // same: who came the first time, when the same summon is done again on another copy of the save (rlSafe)
 function rlStoneUse(p,k,n=1,same){if(!rlStoneOn(k)||!(p[k]>=n))return null;p[k]-=n;return rlSummon(p,n,rlStoneRates(k),false,same)}
-// rates: {rarity: chance}, without it the teacher's setting counts (odds). rates.least: the lowest rarity it can bring
+// rates: {rarity: chance}, without it the teacher's setting counts (odds). rates.least: the lowest rarity it can bring. rates.k: the stone, white without it
+// The promised legendary: every color has its own number (sure in realm-load.js: 50, 40, 30, 20, 10, Albert, Dec 26, 2026) and its own count, so that cheap
+// stones don't fill up the count of the better ones. White's count is p.pity, as before; the others are in p.sure
+const rlSureOf=(p,k)=>(k==='stones'?p.pity:(p.sure||{})[k])||0,rlSurePut=(p,k,n)=>{if(k==='stones')p.pity=n;else(p.sure||(p.sure={}))[k]=n};
 // fresh: the first one is a champion the student doesn't have yet, as long as there is one (the guided call, realm-lesson.js)
 function rlSummon(p,n,rates,fresh,same){
   const c=rlCfg(),out=[],R=rates||c.odds,tot=[1,2,3,4,5].reduce((a,r)=>a+(+R[r]||0),0),feat=rlFeatured(),from=RL_HEROES.filter(h=>h.r>=(R.least||0)),
-    sure=R.least>=5;   // a sure legendary leaves the count to the promised one as it is
+    k=R.k||'stones',most=c.sure[k]||0;
   for(let i=0;i<n;i++){
-    if(!sure)p.pity++;p.pulls++;
+    rlSurePut(p,k,rlSureOf(p,k)+1);p.pulls++;
     let all=fresh&&!i?from.filter(h=>!p.heroes[h.id]):from;if(!all.length)all=from;
     let x=Math.random()*tot,r=5;while(r>1&&x>=(+R[r]||0))x-=+R[r--]||0;
-    if(!sure&&c.pity>0&&p.pity>=c.pity)r=5;
+    if(most>0&&rlSureOf(p,k)>=most)r=5;
     if(n>=10&&i===n-1&&!out.some(o=>RL_H[o.id].r>=4)&&r<4)r=4;
     let pool=all.filter(h=>h.r===r);if(!pool.length){const rs=[...new Set(all.map(h=>h.r))].sort((a,b)=>Math.abs(a-r)-Math.abs(b-r)||b-a);pool=all.filter(h=>h.r===rs[0])}let id=(r===5&&Math.random()<.5&&all.some(h=>h.id===feat))?feat:rlRand(pool).id;
     if(same){id=same[i];r=RL_H[id].r}
-    if(r===5&&!sure)p.pity=0;
+    if(r===5)rlSurePut(p,k,0);
     const isNew=rlAddHero(p,id),note=isNew?'new':rlCopy(p,id);
     out.push({id,note,st:p.heroes[id].st});
   }
