@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Paint Takeover. What happens in the game is decided in paint-rules.js; this draws it. Shared parts: party-kit.js.
    Metres. The paper lies around 0,0; the camera looks from +z. */
-import {party,THREE,V,clamp,mix,ease,PI,TAU,J,$,SIZE,FONT,noise,COLORS,part,join,rod,box,bar,slab,ball,paint,solid,canvas,texture,tone,hiss} from './party-kit.js?v=202612260601';
-import {newGame,W,H,C,ALL,rim,POWERS,NAMES,ROUNDS,SLIP} from './paint-rules.js?v=202612260601';
+import {party,THREE,V,clamp,mix,ease,PI,TAU,J,$,SIZE,FONT,noise,COLORS,part,join,rod,box,bar,slab,ball,paint,solid,canvas,texture,tone,hiss} from './party-kit.js?v=202612260607';
+import {newGame,W,H,C,ALL,rim,POWERS,NAMES,ROUNDS,SLIP} from './paint-rules.js?v=202612260607';
 let k;const men=[],LIGHT=COLORS.map(c=>'#'+new THREE.Color(c).lerp(new THREE.Color('#ffffff'),.2).getHexString());
 
 /* ---------- the paper: which student's paint lies where comes in two small pictures, one channel for each student. Between two squares the picture is blended, so the edges come out round ---------- */
@@ -103,7 +103,7 @@ party({id:'paint3d',test:'PAINT',key:'paint',men:6,newGame,POWERS,ICON,HINT,SONG
     const l=G.rank(),kk=l.map(p=>p.id+':'+Math.round(G.pct(p)*4)).join();k.set('share',kk,()=>{const b=$('share');while(b.children.length<6)b.append(document.createElement('i'));[...b.children].forEach((e,i)=>{const p=l[i];e.hidden=!p;if(!p)return;const v=G.pct(p);e.style.width=v+'%';e.style.background=COLORS[p.id];e.textContent=p===G.me&&v>9?Math.round(v)+'%':'';e.className=p===G.me?'me':''});const r=l.indexOf(G.me);$('rank').textContent=place(r);$('rank').className=r<G.R.need?'good':'low';$('mine').textContent=Math.round(G.pct(G.me))+'%'});
     if(G.phase==='play'&&G.round===0){if(G.t>.2)k.teach('start',5);if(G.me.path.length>7)k.teach('home',5);if(G.stats.loops>1)k.teach('wet',5);if(G.stats.loops>3)k.teach('cut',5);if(G.stats.loops>5)k.teach('sprint',5)}},
   happened(e,G){const p=e.p,me=p===G.me;switch(e.k){
-    case'round':seenChange=-1;now.fill(0);A.fill(0);B.fill(0);k.men.forEach(k.soften);k.cut();k.say(G.round>=ROUNDS-1?'Last round':'Round '+(G.round+1),G.R.need>1?'Paint more than the others. The first two go on without losing a heart':'Now only first place keeps your heart',2.5);break;
+    case'round':seenChange=-1;now.fill(0);A.fill(0);B.fill(0);k.men.forEach(k.soften);k.cut();k.say(G.round>=ROUNDS-1?'Last round':'Round '+(G.round+1),G.R.need>1?'Paint more than the others. The first two are safe':'Now only first place is safe',2.5);break;
     case'go':k.sound('go');k.say('Paint!','',.8);break;
     case'claim':{if(me){k.sound('claim',30,e.pct);if(e.pct>=.8)k.pop('+'+(e.pct<10?e.pct.toFixed(1):Math.round(e.pct))+'%',p.x,2.1,p.z,'#ffe27a');k.shake(Math.min(.4,.1+e.pct*.03));k.burst('drop',p.x,.3,p.z,COLORS[0],Math.min(26,8+e.pct*2),3.2,.09,.9,2)}else{k.burst('drop',p.x,.2,p.z,COLORS[p.id],4,2,.07,.7,1.6)}break}
     case'slip':{k.burst('drop',p.x,.6,p.z,[COLORS[p.id],LIGHT[p.id]],me||e.mine?18:8,3,.1,.9,2);if(me){k.sound('slip');k.shake(.6);k.slow(.14);k.say(e.why==='self'?'You crossed your own line':(e.by?NAMES[e.by.id]:'Somebody')+' cut your line','Your loop is lost',1.5)}else if(e.mine){k.sound('cut');k.sound('good',200);k.shake(.25);k.pop('Cut! +40',p.x,2,p.z,'#7dffae')}else k.sound('far',300);break}

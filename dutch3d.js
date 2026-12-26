@@ -2,11 +2,11 @@
    Two classmates stand left and right and turn the ropes; the student jumps in the middle, facing the camera. Behind them a street, and the day goes by. Everything is made in code. */
 import * as THREE from './three.module.min.js';
 import {mergeGeometries} from './three-bgu.js';
-import {makeStudent} from './student3d.js?v=202612260601';
-import {early,programs,breath,fetchLooks,lighter,nextStep} from './arcade-fast.js?v=202612260601';
-import {shadowShapes,lightStudent} from './student-light.js?v=202612260601';
-import * as K from './rumble-pose.js?v=202612260601';
-import {newGame,ROUNDS,LAST,CLEAR} from './dutch-rules.js?v=202612260601';
+import {makeStudent} from './student3d.js?v=202612260607';
+import {early,programs,breath,fetchLooks,lighter,nextStep} from './arcade-fast.js?v=202612260607';
+import {shadowShapes,lightStudent} from './student-light.js?v=202612260607';
+import * as K from './rumble-pose.js?v=202612260607';
+import {newGame,ROUNDS,LAST,CLEAR} from './dutch-rules.js?v=202612260607';
 
 const QS=new URLSearchParams(location.search),HOST=(()=>{try{return parent!==window&&parent.__horde||null}catch(e){return null}})();
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>{t=clamp(t);return t*t*(3-2*t)},PI=Math.PI,TAU=PI*2;
@@ -198,7 +198,7 @@ let banner=0,beaten=false;
 function say(a,b='',long){$('banner').innerHTML='<b></b><span></span>';$('banner').firstChild.textContent=a;$('banner').lastChild.textContent=b;$('banner').classList.add('on');banner=long||(b.length>10?2.2:1)}
 const shown={},set=(k,v,f)=>{if(shown[k]!==v){shown[k]=v;f(v)}},touchy=()=>document.body.classList.contains('touch');
 function top(G,dt){set('points',G.score,v=>$('points').textContent=v.toLocaleString('en-US'));set('line',lineOf(G),v=>$('line').textContent=v);
-  set('hearts',G.hearts+'/'+Math.max(3,G.hearts),v=>{const[a,b]=v.split('/').map(Number);$('hearts').innerHTML=Array.from({length:b},(_,i)=>HEART.replace('<svg','<svg class="'+(i<a?'':'off')+'"')).join('');$('hearts').setAttribute('aria-label',a+(a===1?' heart':' hearts'))});
+  set('hearts',G.hearts+'/'+Math.max(2,G.hearts),v=>{const[a,b]=v.split('/').map(Number);$('hearts').innerHTML=Array.from({length:b},(_,i)=>HEART.replace('<svg','<svg class="'+(i<a?'':'off')+'"')).join('');$('hearts').setAttribute('aria-label',a+(a===1?' heart':' hearts'))});
   set('hint',hintOf(G),v=>{$('hint').hidden=!v;$('hint').textContent=v});
   if(best&&!beaten&&G.score>best){beaten=true;say('New best!');chord([659,784,988,1319])}if(banner>0&&(banner-=dt)<=0)$('banner').classList.remove('on')}
 function finish(G){const n=G.score,info=infoOf(G),better=n>best,mine=G,line=better&&best?'New best! '+info:best?`${info}. Your best: ${best.toLocaleString('en-US')}`:info;if(!HOST&&better)try{localStorage.dutchBest=n}catch(e){}

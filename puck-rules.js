@@ -1,16 +1,16 @@
 /* The rules of Glow Puck: no picture, no sound, steps of 1/60 second. A table of 2*TW by 2*TL metres, the student at +z and the rival at -z, each with a pusher on a long stick. First to GOALS wins the match.
    brain() plays for a rival, and in tools/puck for the test players too. */
-export const TW=1.5,TL=2.6,PR=.16,MR=.27,GOALS=3,LIVES=3,TAU=Math.PI*2;
+export const TW=1.5,TL=2.6,PR=.16,MR=.27,GOALS=3,LIVES=2,TAU=Math.PI*2;
 const hyp=Math.hypot,cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 // who: which classmate, v: top speed of their pusher, skill 0..1, posts: things on the table [x,z,r,how far it swings]
 export const TABLES=[
  {n:'Maya',d:'First to three goals',who:1,v:1.9,skill:.05},
  {n:'Leo',d:'Bounce the puck around the posts',who:2,v:2.4,skill:.24,posts:[[-.75,0,.14],[.75,0,.14]]},
- {n:'Priya',d:'Two pucks at once',who:3,v:2.8,skill:.42,pucks:2},
- {n:'Theo',d:'His goal slides to and fro',who:4,v:3.1,skill:.55,slide:.6},
- {n:'Zoe',d:'The post in the middle swings',who:5,v:3.4,skill:.66,posts:[[0,0,.17,.95]]},
- {n:'Leo and Priya',d:'Two pucks and swinging posts',who:2,v:4,skill:.85,pucks:2,posts:[[-.8,0,.12,.4],[.8,0,.12,.4]]},
- {n:'Zoe, the champion',d:'The last match',who:5,v:4.7,skill:.96,slide:.4}];
+ {n:'Priya',d:'Two pucks at once',who:3,v:3.4,skill:.6,pucks:2},
+ {n:'Theo',d:'His goal slides to and fro',who:4,v:4.4,skill:.8,slide:.6},
+ {n:'Zoe',d:'The post in the middle swings',who:5,v:5.2,skill:.92,posts:[[0,0,.17,.95]]},
+ {n:'Leo and Priya',d:'Two pucks and swinging posts',who:2,v:6,skill:1,pucks:2,posts:[[-.8,0,.12,.4],[.8,0,.12,.4]]},
+ {n:'Zoe, the champion',d:'The last match',who:5,v:7,skill:1.05,slide:.4}];
 export const ROUNDS=TABLES.length;
 export const POWERS={big:{n:'Big Pusher',d:'Yours is much wider'},wide:{n:'Wide Goal',d:'Their goal gets wider'},turbo:{n:'Turbo Hit',d:'Your shots fly much faster'},glue:{n:'Slow Side',d:'The puck slows down on your half'},guard:{n:'Goal Guard',d:'Saves the first shot of every match for you'},line:{n:'Laser Line',d:'You see where the puck will go'},juice:{n:'Juice Box',d:'One more heart'}};
 export function newGame(rnd=Math.random,o={}){const G={round:o.round||0,lives:o.lives||LIVES,full:LIVES,score:0,powers:new Set(o.powers||[]),phase:'intro',t:0,events:[],offer:[],ready:1,aim:null,stats:{wins:0,goals:0,saves:0,clean:0},pucks:[],posts:[],goals:[0,0],men:[]},has=k=>G.powers.has(k),ev=(k,d={})=>G.events.push({k,...d}),J=s=>(rnd()-.5)*2*s;

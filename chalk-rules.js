@@ -1,6 +1,6 @@
 /* The rules of Chalk Trails: no picture, no sound, steps of 1/60 second. Everybody skates all the time and leaves a chalk line; who touches a line, the frame or a thing on the board is out.
    The lines live in a fine grid (CELL metres), who drew it and when. Now and then everybody lifts the chalk for a moment, which leaves a gap to slip through. */
-export const EW=9.6,EH=6.2,CELL=.08,LIVES=5,R=.2,TAU=Math.PI*2,GW=Math.ceil(EW*2/CELL),GH=Math.ceil(EH*2/CELL);
+export const EW=9.6,EH=6.2,CELL=.08,LIVES=3,R=.2,TAU=Math.PI*2,GW=Math.ceil(EW*2/CELL),GH=Math.ceil(EH*2/CELL);
 export const YARDS=[
  {n:'First Break',d:'Don\'t touch any line, not even your own',n0:3,v:2.3,skill:.3,t:[]},
  {n:'Two Apples',d:'Mind the apples',n0:4,v:2.4,skill:.42,t:[[-4.4,-1.6,.55],[4.4,1.6,.55]]},
@@ -9,7 +9,7 @@ export const YARDS=[
  {n:'Slalom',d:'Left, right, left',n0:5,v:2.7,skill:.7,t:[[-6,0,.5],[-3,-2.4,.5],[-3,2.4,.5],[0,0,.5],[3,-2.4,.5],[3,2.4,.5],[6,0,.5]]},
  {n:'Big Erasers',d:'Everybody is quick now',n0:5,v:2.9,skill:.78,t:[[-3.4,0,.7],[3.4,0,.7]]}];
 // the second time around, in the evening: quicker, one more skater, the board mirrored
-for(const y of YARDS.slice(0,6))YARDS.push({...y,n:'Evening: '+y.n,d:'Quicker now',night:true,n0:Math.min(5,y.n0+1),v:y.v+.45,skill:Math.min(.97,y.skill+.12),t:y.t.map(t=>[-t[0],t[1],t[2]])});
+for(const y of YARDS.slice(0,6))YARDS.push({...y,n:'Evening: '+y.n,d:'Quicker now',night:true,n0:Math.min(5,y.n0+1),v:y.v+.5,skill:Math.min(.97,y.skill+.12),t:y.t.map(t=>[-t[0],t[1],t[2]])});
 export const ROUNDS=YARDS.length;
 export const POWERS={turn:{n:'Loose Wheels',d:'You turn much tighter'},hop:{n:'Spring Skates',d:'Your hop is ready twice as fast'},far:{n:'Long Hop',d:'You fly over two lines at once'},helmet:{n:'Helmet',d:'The first crash of every round only turns you around'},wipe:{n:'Wet Sponge',d:'Where you land, the chalk is gone'},wide:{n:'Fat Chalk',d:'Your line is twice as wide'},juice:{n:'Juice Box',d:'One more heart'}};
 export function newGame(rnd=Math.random,o={}){const G={round:o.round||0,lives:o.lives||LIVES,full:LIVES,score:0,powers:new Set(o.powers||[]),phase:'intro',t:0,events:[],offer:[],ready:1,stats:{wins:0,out:0,sticks:0,hops:0},men:[],segs:[],ver:0,gone:[],things:[],who:new Uint8Array(GW*GH),when:new Float32Array(GW*GH)},has=k=>G.powers.has(k),ev=(k,d={})=>G.events.push({k,...d}),J=s=>(rnd()-.5)*2*s;

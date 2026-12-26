@@ -2,11 +2,11 @@
    turn counts whole turns of the rope: it is under the feet at every whole number, and a second rope is there at every half. */
 export const ROUNDS=[
   {n:'Warm up',need:12,a:1.0,b:1.2},{n:'Star jumps',need:18,a:1.2,b:1.4,stars:.3},{n:'Fast and slow',need:22,a:1.1,b:1.5,wave:.24,stars:.15,gold:.12},{n:'Double Dutch',need:32,a:.74,b:.86,two:true},
-  {n:'Golden rope',need:26,a:1.45,b:1.75,gold:.24,stars:.1},{n:'Tricky double',need:38,a:.86,b:1.0,two:true,wave:.2},{n:'Speed run',need:34,a:1.68,b:2.02,gold:.12,wave:.12},{n:'The grand finale',need:54,a:.94,b:1.06,two:true,wave:.07}],LAST=ROUNDS.length;
+  {n:'Golden rope',need:26,a:1.5,b:1.85,gold:.24,stars:.1},{n:'Tricky double',need:44,a:.86,b:1.0,two:true,wave:.2},{n:'Speed run',need:34,a:1.72,b:2.08,gold:.12,wave:.12},{n:'The grand finale',need:64,a:.94,b:1.06,two:true,wave:.07}],LAST=ROUNDS.length;
 const mix=(a,b,t)=>a+(b-a)*t,clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 export const UP=6.3,DOWN=28,CLEAR=.13,STAR=1.02;
 export function newGame(rnd=Math.random,{teach=false}={}){
-  const g={phase:'run',mode:'ready',score:0,hearts:3,round:0,passed:0,jumps:0,streak:0,longest:0,perfects:0,stars:0,big:0,turn:.5,w:0,y:0,vy:0,air:0,T:0,t:0,events:[],teach,gold:null,star:null,friends:0,next:1};
+  const g={phase:'run',mode:'ready',score:0,hearts:2,round:0,passed:0,jumps:0,streak:0,longest:0,perfects:0,stars:0,big:0,turn:.5,w:0,y:0,vy:0,air:0,T:0,t:0,events:[],teach,gold:null,star:null,friends:0,next:1};
   const say=(k,o={})=>g.events.push({k,...o}),R=()=>ROUNDS[Math.min(g.round,LAST-1)];g.R=R;
   const step=()=>R().two?.5:1;g.step1=step;
   g.pace=()=>{const r=R(),k=clamp(g.passed/r.need),easy=g.teach&&g.round===0?.88:1;return mix(r.a,r.b,k)*(1+(r.wave||0)*Math.sin(g.passed*.9))*easy};
@@ -26,7 +26,7 @@ export function newGame(rnd=Math.random,{teach=false}={}){
     if(g.mode==='turn'){let w=g.pace();if(g.gold&&g.turn>g.gold.at-.45)w=Math.max(w*1.55,2.1);w*=clamp(.62+g.T*.3);g.w+=(w-g.w)*Math.min(1,dt*9);g.turn+=g.w*dt;while(g.turn>=g.next&&g.mode==='turn')pass();return}
     if(g.mode==='trip'){g.w=0;if(g.T>1.15){g.mode='ready';g.T=.5;g.y=g.vy=0}return}
     if(g.mode==='done'){g.w=Math.max(0,g.w-dt*1.2);if(g.w>.02&&Math.abs(((g.turn%1)+1)%1-.5)>.04)g.turn+=Math.max(.45,g.w)*dt;if(g.T<2.3)return;g.round++;g.passed=0;g.wasGold=false;if(g.round>=LAST){g.phase='over';g.won=true;g.round=LAST-1;g.score+=500+100*g.hearts;say('won');say('over');return}
-      g.friends=Math.min(LAST-1,g.round);const heart=g.hearts<3&&g.round%2===0;if(heart)g.hearts++;g.mode='ready';g.T=0;say('next',{r:g.round,heart})}};
+      g.friends=Math.min(LAST-1,g.round);const heart=g.hearts<2&&g.round<3;if(heart)g.hearts++;g.mode='ready';g.T=0;say('next',{r:g.round,heart})}};
   // seconds until the rope is under the feet
   g.soon=()=>g.mode==='turn'?(g.next-g.turn)/Math.max(.3,g.w):9;
   return g}

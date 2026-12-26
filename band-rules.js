@@ -1,6 +1,6 @@
 /* The rules of Band Room Battle: no picture, no sound. Time is the time of the song in seconds; whoever calls step() takes it from the sound clock. All tunes here were written for this game.
    A song is a row of phrases. The rival plays two bars, you answer with two bars. Good answers pull the crowd to your side; the song is won when more than half of it is yours at the end. */
-export const ROUNDS=4,LIVES=3,WIN=.5,OK=[.05,.1,.155],BAD=.09;
+export const ROUNDS=4,LIVES=2,WIN=.5,OK=[.05,.1,.155],BAD=.09;
 const MAJOR=[0,2,4,5,7,9,11],MINOR=[0,2,3,5,7,8,10],HARM=[0,2,3,5,7,8,11];
 /* chords: for each bar of a call and its answer the root (half tones above the key) and whether it is minor.
    lines: call and answer, two bars of 16 steps each: a number is a step of the scale, - holds the note, . is a rest */
@@ -19,7 +19,7 @@ export const SONGS=[
   ['4-------7.6.4.2.5-------7.5.4.2.','7-------a.9.7.5.8-------b.9.8.6.'],['0.4.2.4.7.4.2.4.0.5.2.5.7.5.2.5.','3.7.5.7.a.7.5.7.4.8.6.8.b.8.6.8.'],['7...7...9.7.4.7.9...9...7.5.7...','a...a...a.9.7.5.b...b...b.9.8.6.'],['0.2.4.5.7.7.7...9.7.5.4.5-------','3.5.7.9.a.a.a...8.9.a.b.e-------']]}];
 export const POWERS={ring:{n:'Ring Light',d:'A ring closes in on every note and shows the exact moment'},backup:{n:'Backup Band',d:'A classmate plays the first 5 notes you miss in every song'},gold:{n:'Golden Notes',d:'Some notes turn to gold: big points, and the crowd goes wild'},encore:{n:'Long Solo',d:'Your solo fills up faster and lasts twice as long'},fans:{n:'Fan Club',d:'Classmates with foam fingers are on your side from the start'},easy:{n:'Sticky Keys',d:'Long notes finish by themselves, just hit the start'},juice:{n:'Juice Box',d:'One more heart'}};
 // push: how far the rival pulls the crowd in a whole song, slow: seconds a note needs to fall down; tricks by phrase number
-export const roundAt=n=>({n,song:SONGS[n],push:[.3,.36,.42,.5][n],miss:[.026,.024,.02,.018][n],fall:[1.75,1.6,1.45,1.3][n],slips:[.16,.1,.06,.03][n],tricks:[{},{3:'fog',5:'fog'},{2:'bad',4:'fog',6:'bad'},{1:'bad',3:'fast',5:'fog',6:'bad',7:'fast'}][n]});
+export const roundAt=n=>({n,song:SONGS[n],push:[.3,.57,.77,.93][n],miss:[.026,.034,.034,.034][n],fall:[1.75,1.6,1.45,1.3][n],slips:[.16,.1,.06,.03][n],tricks:[{},{3:'fog',5:'fog'},{2:'bad',4:'fog',6:'bad'},{1:'bad',3:'fast',5:'fog',6:'bad',7:'fast'}][n]});
 const VAL=c=>c>='0'&&c<='9'?+c:c>='a'&&c<='z'?c.charCodeAt(0)-87:null;
 export const pitch=(s,d)=>s.key+12*Math.floor(d/7)+s.scale[d%7];
 // the keys follow the tune: high notes lie right, low notes left
