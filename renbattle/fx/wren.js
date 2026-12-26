@@ -5,7 +5,7 @@ export const GLOW=0xe6ffc8;
 // one line per skill: its clip and the moments when something happens, in seconds of the clip. at: it needs a target, run: the way there (reach: how close, go: the last bit
 // during the blow, along path), out: from here on the way home is the champion's own
 export const SKILLS=[{clip:'shot',beats:[.42,.86,1.12],at:1},
-  {clip:'triple',beats:[.36,.84],at:1},
+  {clip:'triple',beats:[.36,.84],at:1,gap:.18,each:1},
   {clip:'rain',beats:[.44,.86,1.06],at:1},
   {clip:'down',beats:[.62,.74]}];
 const INK=[0x4f8f4a,0xf4ffdc,.95,.80,.38];
@@ -36,7 +36,7 @@ export default E=>{const{FOES,TG,ROWX,ROWZ,add,later,bone,hitFoe,shake,halo}=E,{
       if(n===1){halo(pouch,.7,.28,0xe6ffc8);for(let i=0;i<2;i++)gather(pouch,7,.26)}
       if(n===2){const o=pouch().addScaledVector(f,.25),e=()=>F.at(.82),d=e().sub(o),L=d.length();d.setY(0).normalize();halo(o,.9,.16);dust(ME(),5,.30,.8);leaves(o,5,{sp:1});shake(.08);sling(o,e,.17,.125,()=>{hitStone(F,1);fling(F,.50,.18,.58);const p=F.at(.82).addScaledVector(d,-.2);bow(p.clone(),d,.62,.30,.28,.09,INK,{arc:1.3,tilt:90});bow(p.clone(),d,.62,.30,.28,.09,INK,{arc:1.3});shake(.28)},{W:.11});for(let i=0;i<5;i++)later(.032*i,()=>leaves(o.clone().lerp(e(),.18*i+.1),1,{size:.11,sp:.6,up:.4}))}}
     if(k==='triple'){if(n===0)gather(pouch,8,.44);
-      if(n===1){const o=pouch().addScaledVector(f,.25),i0=R.indexOf(F),L=[0,1,2].map(i=>R[((i0+i)%N+N)%N]);halo(o,.8,.16);dust(ME(),4,.28,.7);leaves(o,4,{sp:.9});shake(.06);L.forEach((E,i)=>sling(o,()=>E.at(.82),.20,.10,()=>{hitStone(E,0);fling(E,.30,.10,.48);shake(.16);if(!i){}},{i,wait:i*.11,arc:.10,W:.075}))}}
+      if(n===1){const o=pouch().addScaledVector(f,.25),i0=R.indexOf(F),L=E.HITS&&E.HITS.length?E.HITS:[0,1,2].map(i=>R[((i0+i)%N+N)%N]);halo(o,.8,.16);dust(ME(),4,.28,.7);leaves(o,4,{sp:.9});shake(.06);L.forEach((E,i)=>sling(o,()=>E.at(.82),.20,.10,()=>{hitStone(E,0);fling(E,.30,.10,.48);shake(.16)},{i:i%3,wait:i*.18,arc:.10,W:.075}))}}
     if(k==='rain'){if(n===0)gather(pouch,10,.55);if(n===1)halo(pouch,.6,.24,0xe6ffc8);
       if(n===2){const o=pouch(),up=V(f.x*.42,1,f.z*.42);halo(o,.9,.18);dust(ME(),5,.30,.8);leaves(o,6,{sp:1,up:1.4});shake(.06);for(let i=0;i<3;i++)sling(o,o.clone().addScaledVector(up,3.4).add(V(0,0,(i-1)*.7)),.34,.095,()=>{},{i,W:.08});
         R.forEach((E,j)=>{for(let i=0;i<4;i++){const w=.46+.055*j+.13*i,last=i===3,off=last?V():V(rnd(.34),0,rnd(.34)),to=()=>last||i===1?E.at(.95):E.at(0).setY(.06).add(off);later(w,()=>{const b=to();sling(b.clone().addScaledVector(f,-.75).add(V(0,3.0,0)),b,.22,last?.13:.09,()=>{if(last||i===1){hitStone(E,last?1:0);fling(E,last?.24:.08,last?.10:.03,last?.5:.12);if(!j&&last){shake(.24)}}else{chips(b,5,{speed:1.4,up:2});puff(b,2,.30,{life:.5})}},{i:(i+j)%3,W:.055})})}});

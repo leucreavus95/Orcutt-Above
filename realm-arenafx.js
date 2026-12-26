@@ -146,12 +146,16 @@ async function fxHome(u,a,{way,up,down,end,start,land}){fxClose(null);const F=Rl
    old: what is drawn instead while the battle has no 3D arena, or the effects are not here yet. The battle goes on when the blow lands. */
 const fxLive=(k,old)=>async(u,e,st,after)=>{const F=RlFig3d,uid=u.uid,S=F.liveSkill&&F.liveSkill(uid,k);if(!S)return old(u,e,st,after);
   const T=[...new Set(e.t)],foes=T.filter(t=>BH_AZ[t]&&BH_AZ[t].side!==u.side),team=T.filter(t=>BH_AZ[t]&&BH_AZ[t].side===u.side);if(S.others)foes.push(...fxOthers(e,after).map(q=>q.uid));const given=(t,f)=>after.some(x=>x.k==='fx'&&x.f===f&&x.u===t);
+  // who is struck, blow by blow, for skills whose blows jump about (S.each)
+  given.hits=after.filter(x=>x.k==='hit'&&!x.dot&&foes.includes(x.u)).map(x=>x.u);
   if(S.at&&!foes.length)return old(u,e,st,after);
   if(S.team)team.push(...rlUI().b.B.side[u.side].filter(x=>x.hp>0).map(x=>x.uid));
   if(S.run){const R=await fxRunIn(u,foes[0],k,{reach:S.run.reach,lead:S.beat,own:true,run:S.run.loop,mid:S.run.mid?foes:null,live:{run:S.run,start:wait=>F.live(uid,k,foes,team,given,wait)}});if(!R)return false;R.home();return true}
   const L=F.live(uid,k,foes,team,given);if(!L)return old(u,e,st,after);
   // S.gap: seconds from one blow to the next, so the numbers come up as each one lands
   if(S.gap)after.filter(x=>x.k==='hit'&&foes.includes(x.u)&&!x.dot).slice(0,-1).forEach(x=>x.gap=S.gap*1000);
+  // S.each: what else the blows bring does not hold up the next one
+  if(S.each)after.slice(0,after.findLastIndex(x=>x.k==='hit'&&!x.dot)).forEach(x=>{if(x.k==='fx')x.now=1});
   rlArenaBack[uid]=L.end;await Promise.race([L.hit,rlbDelay(4000)]);return true};
 const fxLives=l=>l.map((f,k)=>fxLive(k,f));
 
