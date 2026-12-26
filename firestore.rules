@@ -333,6 +333,95 @@ service cloud.firestore {
       allow create: if ownsNew();
     }
 
+    // Digital lessons. A class sees the titles of its lessons. The parts (the lesson itself and the voice) open at the
+    // time in open; 0 is hidden. The quiz answers are in lessonkeys, which only the teacher can read.
+    match /lessons/{lid} {
+      function lesson() { return get(/databases/$(database)/documents/lessons/$(lid)).data; }
+      allow read: if owns() || (hasSess() && sess().cid in resource.data.classes);
+      allow create: if ownsNew();
+      allow update: if owns() && ownsNew();
+      allow delete: if owns();
+      match /parts/{part} {
+        allow read: if owns()
+          || (hasSess() && sess().cid in lesson().classes && lesson().open > 0 && lesson().open <= request.time.toMillis());
+        allow create: if ownsNew() && lesson().owner == request.auth.uid;
+        allow update: if owns() && ownsNew();
+        allow delete: if owns();
+      }
+    }
+    match /lessonkeys/{lid} {
+      allow read, delete: if owns();
+      allow create: if ownsNew();
+      allow update: if owns() && ownsNew();
+    }
+
+    // A student's work in a lesson, named "{lesson}~{student}". Only that student and the teacher can read it.
+    // The student can't write marks, and can't change the quiz once it is sent.
+    match /lessonwork/{id} {
+      function mineNew() {
+        let d = request.resource.data;
+        return isMe(d.sid) && inClass(d.classId) && d.owner == classOwner(d.classId) && id == d.lid + '~' + d.sid
+          && d.keys().hasOnly(['owner', 'classId', 'sid', 'lid', 'json', 'quiz', 'sent', 't', 'marks'])
+          && d.json is string && d.json.size() < 60000
+          && (!('quiz' in d) || (d.quiz is string && d.quiz.size() < 20000));
+      }
+      allow read: if owns() || isMe(resource == null ? id.split('~')[1] : resource.data.sid);
+      allow create: if mineNew() && !('marks' in request.resource.data);
+      allow update: if (owns() && ownsNew())
+        || (mineNew() && !changed().hasAny(['marks'])
+            && (!('sent' in resource.data) || !changed().hasAny(['quiz', 'sent'])));
+      allow delete: if owns();
+    }
+
+    // Graded papers a student can open and fix, named "{set}~{student}". Only that student and the teacher can read one.
+    match /papers/{pid} {
+      allow read: if owns() || (resource != null && isMe(resource.data.sid));
+      allow create: if ownsNew() && pid == request.resource.data.set + '~' + request.resource.data.sid;
+      allow update: if owns() && ownsNew();
+      allow delete: if owns();
+      match /pages/{n} {
+        allow read: if owns() || (resource != null && isMe(resource.data.sid));
+        allow create: if ownsNew();
+        allow update: if owns() && ownsNew();
+        allow delete: if owns();
+      }
+    }
+    // The answers to a graded paper. a: {question: [every way to write the right answer]}. A student can never read them.
+    match /paperkeys/{pid} {
+      allow read, delete: if owns();
+      allow create: if ownsNew();
+      allow update: if owns() && ownsNew();
+    }
+    // A recorded explanation. It names nobody, so every class of that teacher may hear it.
+    match /fixclips/{id} {
+      allow read: if owns() || (hasSess() && resource != null && classOwner(sess().cid) == resource.data.owner);
+      allow create: if ownsNew();
+      allow update: if owns() && ownsNew();
+      allow delete: if owns();
+    }
+    // What a student heard, tried and fixed. ok: {question: answer}. An answer gets into ok only when it is right, one for
+    // each write (last says which), so a page finds out that a fix is wrong because the write is refused.
+    match /paperwork/{pid} {
+      function mineNew() {
+        let d = request.resource.data;
+        let p = get(/databases/$(database)/documents/papers/$(pid)).data;
+        return isMe(d.sid) && p.sid == d.sid && p.owner == d.owner && p.classId == d.classId
+          && d.keys().hasOnly(['owner', 'classId', 'sid', 'json', 'ok', 'last', 't'])
+          && d.json is string && d.json.size() < 60000 && d.t is number;
+      }
+      function fixes(old) {
+        let d = request.resource.data;
+        let now = d.get('ok', {});
+        return now == old
+          || (now is map && d.last is string && d.last in now && now.diff(old).affectedKeys().hasOnly([d.last])
+              && now[d.last] in get(/databases/$(database)/documents/paperkeys/$(pid)).data.a[d.last]);
+      }
+      allow read: if owns() || isMe(resource == null ? pid.split('~')[1] : resource.data.sid);
+      allow create: if mineNew() && fixes({});
+      allow update: if mineNew() && resource.data.sid == request.resource.data.sid && fixes(resource.data.get('ok', {}));
+      allow delete: if owns();
+    }
+
     // Points history: the teacher writes it; a student can read their own entries.
     match /log/{id} {
       allow read: if owns() || isMe(resource.data.sid);
