@@ -69,7 +69,7 @@ function aucDone(a){
 }
 function aucForm(n){
   return`<div class="aform"><label class="f">Prize<input type="text" id="an-title" value="${esc(n.title)}" maxlength="60" placeholder="$5 coffee gift card"></label>
-   <label class="f">Starting bid<input type="number" id="an-min" value="${n.min}" min="1" inputmode="numeric"></label>
+   <label class="f">Starting bid<input type="number" id="an-min" data-c="aucMin" value="${n.min}" min="1" inputmode="numeric"></label>
    <div class="f2"><span>Picture</span><div class="apics">${Object.entries(AUC_PICS).map(([k,[nm]])=>`<button data-a="aucPick" data-v="${k}" aria-pressed="${!n.photo&&n.pic===k}" aria-label="${nm}" title="${nm}">${aucPic({pic:k})}</button>`).join('')}<label class="aup${n.photo?' on':''}">${n.photo?aucPic(n):'Your photo'}<input type="file" id="an-photo" data-c="aucPhoto" accept="image/*" aria-label="Use your own photo"></label></div></div>
    <div class="f2"><span>Classes</span><div class="row">${state.classes.map(c=>`<button class="pill" data-a="aucCls" data-v="${c.id}" aria-pressed="${n.classes.includes(c.id)}">${esc(c.name)}</button>`).join('')}</div></div>
    <div class="row"><button class="btn pri" data-a="aucStart">Start auction</button><button class="btn" data-a="aucCancel">Cancel</button></div></div>`;
@@ -109,9 +109,10 @@ const AUC_ACTIONS={
   // one that closed because its class was deleted opens again for the classes there are now
   aucReopen(d){const a=aucGet(d.v);if(!a||!a.end)return;const g=a.end.g,here=a.classes.filter(C),classes=here.length?here:state.classes.map(c=>c.id);
     if(!classes.length)return toast('Add a class first');
-    aucDo(async()=>{await aucEdit(a.id,{st:'open',end:null,given:false,classes});if(g)undoGroup(g)},'Auction open again')},
+    aucDo(async()=>{await aucAgain(a.id,classes);if(g)undoGroup(g)},'Auction open again')},
 };
 const AUC_CHANGE={
+  aucMin(el){el.value=Math.max(1,parseInt(el.value,10)||1)},
   aucAmt(el,n){
     const a=aucGet(el.dataset.v),s=S(ui.sId);if(!a||!s)return;const v=n==null?(ui.bid=ui.bid||{})[a.id]=parseInt(el.value,10)||0:el.value=aucSetBid(a,s,n),b=el.parentElement.querySelectorAll('button');
     b[0].disabled=v<=aucNext(a);b[1].disabled=v>=aucHave(s,a).free;
@@ -186,6 +187,12 @@ async function aucFinish(id){
 }
 async function aucPut(a){if(aucLive())await LIVE.db.doc('auctions/'+a.id).set({...aucDoc(a),owner:LIVE.owner});else{aucAll().push(a);save()}}
 const aucEdit=(id,o)=>aucTx(id,[],a=>{Object.assign(a,o)});
+// open again with the bids that are still there: the winner may have been removed from the class since
+const aucAgain=(id,classes)=>aucTx(id,aucBids(aucGet(id)).map(x=>x[0]),(a,B)=>{
+  const left=Object.keys(B).filter(i=>B[i].amt[id]).sort((x,y)=>B[y].amt[id]-B[x].amt[id]);
+  Object.assign(a,{st:'open',end:null,given:false,classes,n:left.length,top:left[0]?B[left[0]].amt[id]:0});
+  if(left[0]&&B[left[0]].held[id]!==a.top)aucHold(B[left[0]],id,a.top);
+});
 async function aucDo(fn,msg,then){
   if(AUC.busy)return;AUC.busy=true;
   try{await fn();if(then)then();if(msg)toast(typeof msg==='function'?msg():msg)}catch(e){console.warn('Auction',e&&e.message);toast('That was not saved. Try again.')}
