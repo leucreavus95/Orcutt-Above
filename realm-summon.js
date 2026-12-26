@@ -32,18 +32,18 @@ addEventListener('resize',()=>{for(const k of['sumF','pull']){const u=document.g
 function rlSumOdds(R){const L=[1,2,3,4,5].filter(r=>+R[r]>0),tot=L.reduce((a,r)=>a+(+R[r]),0);
   return L.map(r=>{const v=R[r]/tot*100;return[r,v<10?Math.round(v*10)/10:Math.round(v)]})}
 // what a stone brings, in words
-const rlStoneSay=k=>{const r=RL_STONES[k].r;return r===1?'Any rarity':r>=5?`Always ${r===5?'legendary':'mythical'}`:`${RL_RAR[r][0]} or higher`};
+const rlStoneSay=k=>{const r=rlStoneMin(k);return r===1?'Any rarity':r>=5?`Always ${r===5?'legendary':'mythical'}`:`${RL_RAR[r][0]} or higher`};
 function rlSummonView(s,p){
   // white is always there, so that a student without a stone sees what one looks like
-  const c=rlCfg(),f=RL_H[rlFeatured()],have=rlStonesOf(p),L=have.includes('stones')?have:['stones',...have],on=L.includes(rlUI().stone)?rlUI().stone:have[0]||'stones',left=Math.max(1,c.pity-p.pity),next=rlStoneNext(s),
+  const c=rlCfg(),f=RL_H[rlFeatured()],have=rlStonesOf(p),L=have.includes('stones')?have:['stones',...have],on=L.includes(rlUI().stone)?rlUI().stone:have[0]||'stones',most=c.sure[on]||0,left=Math.max(1,most-rlSureOf(p,on)),next=rlStoneNext(s),
     buy=(n,say)=>`<button class="btn pri sm-buy" data-a="rlSummonStone" data-v="${on}" data-n="${n}" ${p[on]>=n&&!RLPULL.busy?'':'disabled'}><span><b>Summon ×${n}</b><small>${say}</small></span><span class="num">${RL_ICON[on]}${n}</span></button>`;
   return`<div class="sm-win"><div class="sm-stage">${rlSumHall('sumF',f.id,1,`<button class="sm-tap" data-a="rlSumMove" title="Tap to see a move" aria-label="${esc(f.n)}: see a move"></button>`)}
     <div class="sm-name"><p class="rl-kicker">Featured this week</p><h3>${esc(f.n)}</h3>${rlStars(f.r)}<p>${RL_ROLE[f.role]} · ${esc(rlLeadText(f))}</p></div></div>
    <div class="sm-side"><div class="sm-pay" role="group" aria-label="Summon with">${L.map(k=>`<button data-a="rlSumPay" data-v="${k}" aria-pressed="${k===on}" aria-label="${rlGotName(k,p[k])}, ${p[k]}">${RL_ICON[k]}<b class="num">×${rlNum(p[k])}</b></button>`).join('')}${have.length||!next?'':`<p class="muted">Next stone in ${rlPlural(next,'class point')}</p>`}</div>
-    ${buy(1,rlStoneSay(on))}${buy(10,RL_STONES[on].r<4?'At least one 4★ or 5★':rlStoneSay(on))}
+    ${buy(1,rlStoneSay(on))}${buy(10,most&&most<=10?'At least one 5★':RL_STONES[on].r<4?'At least one 4★ or 5★':rlStoneSay(on))}
     <p class="sm-off">${RL_SUMOFF}</p>
     <div class="rates">${rlSumOdds(rlStoneRates(on)).map(([r,v])=>`<div style="--c:${RL_RAR[r][1]}"><b class="num">${v}%</b><span class="rl-stars">${'★'.repeat(r)}</span></div>`).join('')}</div>
-    ${c.pity>0&&RL_STONES[on].r<5?`<div class="sm-pity"><div><span>5★ guaranteed</span><b class="num">${left===1?'next summon':`within ${left}`}</b></div><div class="bar"><i style="width:${Math.min(100,(c.pity-left)/c.pity*100)}%"></i></div></div>`:''}</div></div>`;
+    ${most>0?`<div class="sm-pity"><div><span>5★ guaranteed</span><b class="num">${left===1?'next summon':`within ${left}`}</b></div><div class="bar"><i style="width:${Math.min(100,(most-left)/most*100)}%"></i></div></div>`:''}</div></div>`;
 }
 /* ---------- stones move in one safe step (rlSafe, realm-market.js) ----------
    A summon and the stones from class points are stored first and shown afterwards. So no stone is lost or counted twice when the page
