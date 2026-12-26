@@ -60,6 +60,7 @@
   /* a phone held upright: a message stands where the bar is. While it is up, only the bar shows, thin, between the message and the yellow button */
   @media(max-width:600px) and (min-height:481px){body.touch:not(.roam) .msg.on~.stam{bottom:calc(var(--use) + 46px)}body.touch:not(.roam) .msg.on~.stam span{display:none}body.touch:not(.roam) .msg.on~.stam div{height:9px;margin:0}
     body.touch.working:not(.roam):has(#use:not(.on)) .msg{bottom:var(--use)}body.touch.working:not(.roam):has(#use:not(.on)) .msg.on~.stam{visibility:hidden}}   /* digging has no button, and the camera is close: the message takes the button's place, off the student */
+  body.held .stam{visibility:hidden}   /* a card stands here now, and nobody can run */
   body.touch .keys{display:none}.msg.on~.keys,body.held .keys,body:has(.emo-w.on) .keys{visibility:hidden}
   #gring{position:absolute;left:0;top:0;width:0;height:0;opacity:0}#gring.on{opacity:1}
   #gring i,#gring b{position:absolute;left:-23px;top:-23px;width:46px;height:46px;border-radius:50%;box-sizing:border-box}
