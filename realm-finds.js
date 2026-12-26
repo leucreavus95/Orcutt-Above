@@ -21,10 +21,10 @@
    Only models of the camps, villages and labyrinths are used, and a shovel made in code. Everything stands in the same place for every student.
    What is found is saved by the page around the world (rl3dFind in realm-ui.js), which also pays for it, once.
    ================================================================ */
-import {MARKS,SIZE} from './realm-pieces.js?v=202612260951';
-import {chimeSign} from './realm-mazegale.js?v=202612260951';
-import {fireBowl} from './realm-cold.js?v=202612260951';
-import {shovel} from './realm-dig.js?v=202612260951';
+import {MARKS,SIZE} from './realm-pieces.js?v=202612260954';
+import {chimeSign} from './realm-mazegale.js?v=202612260954';
+import {fireBowl} from './realm-cold.js?v=202612260954';
+import {shovel} from './realm-dig.js?v=202612260954';
 
 // where: x and z in metres. room: how far trees and rocks stay away. from: where on a road its footsteps begin, if not at the nearest point (k1: between two meadows of the roaming boss)
 export const SPOTS={'pz-g':{x:-91,z:166,room:5.6},'sc-g':{x:-57,z:84,room:2.7},'pz-e':{x:25,z:83,room:7},'sc-e':{x:106,z:170,room:3.6},
@@ -284,10 +284,13 @@ export function makeFinds(A){
     const q=S.spade=new THREE.Group(),s=shovel();s.scale.setScalar(1.65);s.rotation.set(Math.PI/2-.16,0,.12);s.position.y=.84;q.add(s);q.position.set(h[0],heightAt(...h),h[1]);q.rotation.y=yaw-.5;S.g.add(q);
     A.room(bx,bz,3);const c=S.chest=A.chestModel(.9);c.userData.secret=true;c.position.set(bx,heightAt(bx,bz)-DEEP,bz);c.visible=false;scene.add(c);const o=c.userData.solid=solidC(bx,bz,.5);o.lo=98;o.hi=99;S.up=0;S.last=null;S.miss=0}
   function digAt(S){const[bx,bz]=BURIED[S.id],d=Math.hypot(me.x-bx,me.z-bz),right=d<HIT,a=me.yaw||0,D=A.dig();
-    if(right)return D.start(bx,bz,{reg:S.reg,n:4,hit:true,keep:true,then:h=>{S.hole=h;S.up=.001;S.chest.rotation.set(.05,Math.atan2(me.x-bx,me.z-bz),.07);S.chest.userData.solid.lo=null;S.chest.userData.solid.hi=null;A.hear('chime',5)}});
+    if(right)return D.start(bx,bz,{reg:S.reg,n:4,hit:true,keep:true,then:h=>{S.hole=h;S.up=.001;S.chest.rotation.set(.05,Math.atan2(me.x-bx,me.z-bz),.07);S.chest.userData.solid.lo=null;S.chest.userData.solid.hi=null;A.hear('chime',5);aside(S)}});
     D.start(me.x+Math.sin(a)*.8,me.z+Math.cos(a)*.8,{reg:S.reg,n:2,then:()=>{const was=S.last;S.last=d;S.miss++;
       A.say(S.miss%3===0?A.B.tip(S.id):d<4.5?'Only earth, but it is loose here. You are very close!':was===null||Math.abs(was-d)<.7?d<10?'Only earth. But something tells you it is not far.':'Only earth, hard as stone. Nobody ever dug here.':d<was?'Only earth. But you are closer than last time!':'Only earth. The last hole was closer.',S.miss%3?3600:6400)}})}
-  function stepBuried(S,dt){const got=done(S.id),c=S.chest;S.spade.visible=!got&&!knows(S.id);if(!S.up){c.visible=false;return}
+  // the chest comes up in front of the student, who would hide it: the view goes round to the side, unless it stands there already or the student turns it
+  function aside(S){const a=Math.atan2(me.x-S.chest.position.x,me.z-S.chest.position.z),d=A.camYaw()-a,w=Math.atan2(Math.sin(d),Math.cos(d));S.view=Math.abs(w)<.95?{to:a+(w>.02?1.1:-1.1),t:1.6}:null}
+  function stepBuried(S,dt){if(S.view&&((S.view.t-=dt)<0||!A.turnCam(S.view.to,Math.min(1,dt*3.5))))S.view=null;
+    const got=done(S.id),c=S.chest;S.spade.visible=!got&&!knows(S.id);if(!S.up){c.visible=false;return}
     S.up=Math.min(1,S.up+dt*1.4);const k=1-(1-S.up)**3;c.visible=true;c.position.y=heightAt(c.position.x,c.position.z)-DEEP+k*(DEEP-.12);
     if(got&&c.userData.gone&&S.hole){S.hole.left=2.5;S.hole=null;S.up=0}}
 
