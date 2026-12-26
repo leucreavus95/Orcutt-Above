@@ -72,7 +72,9 @@ export function cast(F,k,foes,team,given,free){const M=mods[free?free[0]:F.ch];i
   // the middle of those he strikes: x how far away their row is, z halfway between the outermost two. One enemy left is his own middle
   const zs=FOES.map(q=>q.at(0).z);
   let ok,over,n=0;const hit=new Promise(r=>ok=r),end=new Promise(r=>over=r);
-  const E={HOME,HOMEZ,FOES,MATES,ROWX:FOES.length?FOES.reduce((a,q)=>a+q.at(0).x,0)/FOES.length:0,ROWZ:zs.length?(Math.min(...zs)+Math.max(...zs))/2:0,add,bone,hand,tipDir,stage:F.stage,own:(...a)=>ownPiece(api.root,...a),grip:G,
+  // where his own side stands, from one end to the other (also for a skill that is aimed at the enemies)
+  const OWNZ=Object.values(BH_AZ).filter(q=>q&&q.side===A.side).map(q=>X(q.x,q.z)[1]);
+  const E={HOME,HOMEZ,OWNZ,FOES,MATES,ROWX:FOES.length?FOES.reduce((a,q)=>a+q.at(0).x,0)/FOES.length:0,ROWZ:zs.length?(Math.min(...zs)+Math.max(...zs))/2:0,add,bone,hand,tipDir,stage:F.stage,own:(...a)=>ownPiece(api.root,...a),grip:G,
     later:(t,f)=>add(new THREE.Object3D(),q=>q.t<t||(f(),false)),TG:()=>FOES[0]||MATES[0],
     // which way someone is from where he stands now
     way(Q){const p=F.see.p,[x,z]=X(p.x,p.z);return Q.at(0).setY(0).sub(V(x,0,z)).normalize()},

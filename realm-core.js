@@ -140,7 +140,14 @@ const RL_ADDON={
   marsh:[{s:'Delays the target',fx:[['atbDown',25,100]]},{s:'40% DEF Break, 2 turns',fx:[['defBreak',2,40]]}],
   otter:[{s:'Heals the team 8%',fx:[['team','healT',8]]},{s:'Shields the team, 2 turns',fx:[['team','shield',10,2]]}],
   badger:[{s:'ATK Up for the team, 2 turns',fx:[['team','atkUp',2]]},{s:'Heals the team 8%',fx:[['team','healT',8]]}],
-  cham:[{s:'50% Blind, 2 turns',fx:[['blind',2,50]]},{s:'Next turn comes sooner',fx:[['self','atb',20]]}]};
+  cham:[{s:'50% Blind, 2 turns',fx:[['blind',2,50]]},{s:'Next turn comes sooner',fx:[['self','atb',20]]}],
+  chain:[{s:'ATK Up, 2 turns',fx:[['self','atkUp',2]]},{s:'40% DEF Break, 2 turns',fx:[['defBreak',2,40]]}],
+  boar:[{s:'Shields the team, 2 turns',fx:[['team','shield',10,2]]},{s:'DEF Up for the team, 2 turns',fx:[['team','defUp',2]]}],
+  sab:[{s:'Next turn comes sooner',fx:[['self','atb',25]]},{s:'Crit Up, 2 turns',fx:[['self','critUp',2]]}],
+  ray:[{s:'30% DEF Break, 2 turns',fx:[['defBreak',2,30]]},{s:'Heals the team 8%',fx:[['team','healT',8]]}],
+  drum:[{s:'Next turn comes sooner',fx:[['self','atb',20]]},{s:'ATK Up for the team, 2 turns',fx:[['team','atkUp',2]]}],
+  bow:[{s:'Crit Up, 2 turns',fx:[['self','critUp',2]]},{s:'40% chance: enemies take 25% more damage, 1 turn',fx:[['mark',1,40]]}],
+  panda:[{s:'Next turn comes sooner for the team',fx:[['team','atb',12]]},{s:'40% DEF Break, 1 turn',fx:[['defBreak',1,40]]}]};
 // a champion's skills at a stage, add-ons included
 function rlStageSk(id,st){const A=RL_ADDON[id],K=RL_H[id].sk;return!A||!(st>1)?K:K.map((k,i)=>i&&st>i&&A[i-1]?{...k,add:A[i-1]}:k)}
 

@@ -79,7 +79,7 @@ const RL_SKICON={
   'Soundwave':'soundwave','Ringing Shards':'shards','Resonance Burst':'bell',
   'Frost Cleave':'snow','Ice-Lance Burst':'icicle','Rune Ward':'shieldrune',
   'Rapid Lunge':'dash','Sonic Note Volley':'note','Rhythm Burst':'drum',
-  'Charged Arrow':'arrow','Triple-Shot':'arrows3','Arrow Rain':'rain',
+  'Charged Shot':'arrow','Triple-Shot':'arrows3','Stone Rain':'rain',
   'Quillshot':'feather','Binding Script':'sigil','Blackwing Sigils':'moon','Cinder Bolt':'fireball','Scorching Arc':'sweep','Ignition Burst':'flame','Jade Tailbreaker':'quake','Rain of Scales':'rain',
   'Scalding Steam':'swirl','Blossom Breeze':'bloom','Renewing Draught':'heal','Cap Wallop':'bash','Spore Puff':'spore','Spore Burst':'burst',
   'Shovel Jab':'shovel','Dirt-Clod Toss':'rock','Burrow Burst':'quake',
@@ -101,7 +101,7 @@ function rlGlyphFor(s){if(RL_SKICON[s.n])return RL_SKICON[s.n];const f=s.fx.map(
   if(f.includes('burn'))return'flame';if(f.includes('poison'))return'poison';if(f.includes('chill'))return'snow';if(s.tg==='eA')return'burst';return(s.h||1)>1?'blades':'sword'}
 /* the icon tile: glyph on the hero's colour. dim: greyed (on cooldown) */
 // drawn in 3D by code, see-through, on a tile in the champion's colour (tools: project files, icons-3d)
-const RL_ICON_3D=new Set('fox turtle ram moth lynx ice phx crane thun tree mole bell wick beav crab glass tort bug bas shroom herb stag lance med pan sal raven star frowl jack flag deer marsh otter badger cham'.split(' '));
+const RL_ICON_3D=new Set('fox turtle ram moth lynx ice phx crane thun tree mole bell wick beav crab glass tort bug bas shroom herb stag lance med pan sal raven star frowl jack flag deer marsh otter badger cham chain boar sab ray drum bow panda'.split(' '));
 function rlSkIcon(id,lv,i){const H=RL_H[id],s=H&&H.sk[i];if(!s||s.pas)return'';
   const E=RL_EL[H.el]||{c:'#888',d:'#222',l:'#fff'};
   if(RL_ICON_3D.has(id))return`<span class="rl-skic d3" style="--ic:${E.c};--icd:${E.d}"><img src="art/icons/${id}-${i+1}.webp" alt="" loading="lazy" decoding="async">${i===2?'<i class="ult"></i>':''}</span>`;
