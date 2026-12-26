@@ -52,7 +52,8 @@ export function goalsOf({A,at,local,depth,B,say,G,standUp,darkBy}){
   function bring(){const{c,i}=load,m=load.m;scene.remove(m);load=null;const r=B.campGoal(c.id,'in',i);A.hear(c.goal&&c.goal.t.to==='fire'?'quench':'lay');return r}
 
   /* ---------- the one that gets away ----------
-     Its way through the camp is looked for once, on a grid. It waits a moment, so the student sees it, and then it runs. With only a few steps to go it waits longer. */
+     Its way through the camp is looked for once, on a grid. A long picture is run in parts: it takes one step of the grid at a time, so on a slow
+     computer it would run much slower. It waits a moment, so the student sees it, and then it runs. With only a few steps to go it waits longer. */
   const alarmAt=(c)=>c.goal.t.at||c.tower;
   function way(c,x,z,u,v){const N=Math.ceil((c.r+2)/STEP),key=(i,j)=>(i+N)*(2*N+1)+j+N,I=Math.round(x/STEP),J=Math.round(z/STEP),from=new Map([[key(I,J),null]]),Q=[[I,J]];let end=null;
     for(let h=0;h<Q.length;h++){const[i,j]=Q[h];if(Math.hypot(i*STEP-u,j*STEP-v)<1.9){end=[i,j];break}
@@ -62,8 +63,8 @@ export function goalsOf({A,at,local,depth,B,say,G,standUp,darkBy}){
     const g=A.figure(1.5),D=c.D.packs[i],m=D.m.filter((q,j)=>j!==D.lead).pop();A.enemyModel(g,m,1.5,c.id[0]);const b=G.bang();b.position.y=2.7;g.add(b);scene.add(g);
     const P=way(c,x,z,u,v);q.run={g,x,z,P,n:0,w:1.6+Math.max(0,1.6-P.length*STEP/(q.t.pace||FLEE)),yaw:c.rot,i};say('One got away! Catch it before it reaches the '+q.t.alarm+'!',3400)}
   function run(c,dt,now,quiet){const q=c.goal,r=q.run,[x,z]=at(c,r.x,r.z);let v=0;
-    if(!quiet){if(r.w>0)r.w-=dt;else{const p=r.P[r.n];if(!r.P.length){r.w=.8;r.P=way(c,r.x,r.z,...alarmAt(c))}   // the tide or a shelf is in the way: it waits
-      else if(!p){r.end=1}else{const dx=p[0]-r.x,dz=p[1]-r.z,d=Math.hypot(dx,dz),pace=q.t.pace||FLEE,s=Math.min(d,pace*dt);v=pace;if(d<.05+pace*dt)r.n++;if(d>1e-4){r.x+=dx/d*s;r.z+=dz/d*s;r.want=c.rot+Math.atan2(dx,dz)}}}
+    if(!quiet){if(r.w>0)r.w-=dt;else for(let k=Math.max(1,Math.ceil(dt/.034)),h=dt/k;k--&&!r.end&&!(r.w>0);){const p=r.P[r.n];if(!r.P.length){r.w=.8;r.P=way(c,r.x,r.z,...alarmAt(c))}   // the tide or a shelf is in the way: it waits
+      else if(!p){r.end=1}else{const dx=p[0]-r.x,dz=p[1]-r.z,d=Math.hypot(dx,dz),pace=q.t.pace||FLEE,s=Math.min(d,pace*h);v=pace;if(d<.05+pace*h)r.n++;if(d>1e-4){r.x+=dx/d*s;r.z+=dz/d*s;r.want=c.rot+Math.atan2(dx,dz)}}}
       const caught=Math.hypot(x-me.x,z-me.z)<1.45&&r.w<=0;
       if(caught||r.end){scene.remove(r.g);q.run=null;const st=q.t.st;delete st.run;
         if(caught){A.hear('lay');B.campGoal(c.id,'caught');say('Caught! The '+q.t.alarm+' stays quiet.',2600)}

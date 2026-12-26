@@ -160,7 +160,9 @@ export function makeCamps(A,spots){
   const aim=(()=>{const g=new THREE.Group(),m=new THREE.MeshBasicMaterial({color:'#ffd96a',transparent:true,opacity:.75,depthWrite:false});for(let i=0;i<5;i++){const q=new THREE.Mesh(new THREE.CircleGeometry(.24-i*.02,3).rotateX(-Math.PI/2),m);q.rotation.y=-Math.PI/2;q.position.set(0,.14,1+i*.85);g.add(q)}g.visible=false;scene.add(g);return g})();
   const kickable=()=>{for(const c of camps)if(c.built&&c.barrels.length&&c.open&&!c.D.done&&!c.wait)for(const b of c.barrels)if(!b.gone&&!b.v){const[x,z]=at(c,b.x,b.z),d=Math.hypot(x-me.x,z-me.z);if(d<1.75)return{c,b,x,z,a:Math.atan2(x-me.x,z-me.z)}}return null};
   function kick(q){A.dropSolid(q.b.solid);q.b.solid=null;const[lx,lz]=local(q.c,q.x+Math.sin(q.a),q.z+Math.cos(q.a));q.b.v=[lx-q.b.x,lz-q.b.z];q.b.far=0;q.b.m.rotation.y=Math.atan2(...q.b.v);return null}
-  function roll(c,b,dt){const s=9.5*dt;b.x+=b.v[0]*s;b.z+=b.v[1]*s;b.far+=s;b.m.position.set(b.x,0,b.z);b.m.userData.b.rotation.set(b.far/.45,0,Math.PI/2);const[x,z]=at(c,b.x,b.z);let i=c.packs.findIndex(P=>!P.gone&&P.ms.some(q=>Math.hypot(q.x-x,q.z-z)<1.1+q.big*.3));
+  // a long picture is rolled in parts, or on a slow computer it jumps past what it should have met
+  function roll(c,b,dt){for(let n=Math.max(1,Math.ceil(dt/.034)),h=dt/n;n--&&b.v;)rollOn(c,b,h)}
+  function rollOn(c,b,dt){const s=9.5*dt;b.x+=b.v[0]*s;b.z+=b.v[1]*s;b.far+=s;b.m.position.set(b.x,0,b.z);b.m.userData.b.rotation.set(b.far/.45,0,Math.PI/2);const[x,z]=at(c,b.x,b.z);let i=c.packs.findIndex(P=>!P.gone&&P.ms.some(q=>Math.hypot(q.x-x,q.z-z)<1.1+q.big*.3));
     const p=i<0&&A.pushOut(x,z,.3);if(i<0&&b.far<17&&depth(c.k.poly,b.x,b.z)>1&&!(p&&Math.hypot(p[0]-x,p[1]-z)>.12))return;
     b.gone=true;b.v=null;b.m.visible=false;boom(x,c.h,z,i>=0);if(i<0)return;
     c.blast={P:c.packs[i],i,x,z,t:0,fire:[]};A.hold(true)}
