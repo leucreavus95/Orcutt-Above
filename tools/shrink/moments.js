@@ -1,0 +1,14 @@
+// What only Shrink Day can do, for tools/kit/play.js, site.js and card.js
+const kit='const R=await import("/grow-kit.js"),H=await import("/shrink-rules.js");T.A.bot=null;const bot=(k="perfect",s=5)=>{T.A.bot=H.mind(T.G,H.SKILL[k],R.seeded(s))},go=(s=3,o={})=>{const g=T.newGame(R.seeded(s),o);T.G=g;T.hold(true);return g},rich=f=>()=>{T.G.time=Math.max(T.G.time,40);if(T.G.phase==="pick")T.A.chosen(T.G.offer[0]);return f()};',
+ size=(n,name,pic)=>[name,kit+`go(${n+4},{n:${n}});run(1.8);bot();run(40,rich(()=>T.G.reached>5));return[T.G.n,T.G.reached,T.G.falls]`,`T.G.reached>5`,pic];
+module.exports={page:'shrink3d.html',test:'SHRINK',name:'Shrink Day',apart:'#sizes,#jump',fits:'#sizes,#jump',steer:{at:()=>[T.G.me.x,T.G.me.z,T.G.falls*2],wait:2.6},
+ list:[['a key or the button jumps',kit+'const g=go();run(2)','T.G.phase==="run"&&(!T.G.me.on||T.G.me.y>1)','ready',null,async({p,T})=>{await(T?p.tap('#jump'):p.keyboard.press('Space'));await p.evaluate(()=>{run(.15);window.up=window.T.G.me.y});if(!await p.evaluate(()=>up>window.T.G.T.pieces[0].y+.3))throw Error('no jump')}],
+ ['a fall floats back to the last flag',kit+'const g=go();run(2);T.A.bot=()=>({mx:0,mz:-1,jump:false,hold:false});run(6,()=>g.phase==="splash");const n=g.falls;run(1);return[n,g.phase]','T.G.falls===1&&T.G.phase==="run"&&!!T.G.me.on'],
+ size(0,'full size','size0'),size(1,'cat size','size1'),size(2,'mouse size','size2'),size(3,'thumb size','size3'),size(4,'penny size','size4'),
+ ['the bottle at the end offers three cards',kit+'const g=go(5);run(1.8);bot();run(90,()=>{g.time=40;return g.phase==="pick"});run(.3)','T.G.phase==="pick"&&document.querySelectorAll(".card").length===3','pick'],
+ ['the next size starts with it','window.k=T.G.offer[0];T.A.chosen(k);run(1)','T.G.n===1&&T.G.phase==="shrink"&&T.G.powers.has(k)','shrink'],
+ ['all five sizes, and back to full size',kit+'const g=go(6);run(1.8);bot();run(400,rich(()=>g.phase==="grow"));run(2.4);return[g.score,Math.round(g.t0)]','T.G.phase==="grow"&&T.G.n===4','grow'],
+ ['the second period is faster and starts its own clock',kit+'const g=T.G;run(9,()=>g.round===1&&g.phase==="run");run(.1);return g.time','T.G.round===1&&T.G.n===0&&T.G.time<12','second'],
+ ['doing nothing ends the game',kit+'const g=go(8);run(60,()=>g.phase==="over");return g.score','T.G.phase==="over"&&T.G.score===0']],
+ // the penny-sized student leaps past the class hamster
+ card:kit+'const g=go(41,{n:4});run(1.8);bot();const f=rich(()=>g.reached>2&&!g.me.on&&g.me.vy>2);for(let i=0;i<2400&&!f();i++)run(1/60);const c=g.me,x=c.x,z=c.z,l=Math.hypot(48.6-x,-21-z),mx=(x-48.6)/l,mz=(z+21)/l,turn=a=>[mx*Math.cos(a)+mz*Math.sin(a),mz*Math.cos(a)-mx*Math.sin(a)],r=turn(-.55),u=turn(-.16);T.A.bot=()=>({mx:r[0],mz:r[1],jump:false,hold:true});for(let i=0;i<9;i++)run(1/60);c.x=x;c.z=z;run(1/60);view([c.x+u[0]*5.6,2,c.z+u[1]*5.6],[c.x-u[1]*.9,c.y+.3,c.z+u[0]*.9],31)'};

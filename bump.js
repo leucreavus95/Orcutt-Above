@@ -226,7 +226,7 @@ for (const name of ['puzzle-kit.js', 'sling-rules.js', ...['roll', 'sling', 'boo
   fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(/(["']\.\/(?:student3d\.js|rumble-pose\.js|puzzle-kit\.(?:js|css)|[a-z]+-rules\.js|[a-z]+3d\.js))(\?v=\d+)?(?=["'])/g, `$1?v=${stamp}`));
 }
 // the games made with grow-kit.js: the page, then the kit, the rules and what the picture is made of
-for (const id of ['hole','busrush','route','snowball','crayon','bee','cup','leaf','brick','claw','wash','bake','sprout','dig','store','moon','conga','flap']) {
+for (const id of ['hole','busrush','route','snowball','crayon','bee','cup','leaf','brick','claw','wash','bake','sprout','dig','store','moon','conga','flap','shrink']) {
   for (const [name, re] of [[id + '3d.html', new RegExp(`(src="\\./${id}3d\\.js)(\\?v=\\d+)?`, 'g')], [id + '3d.js', new RegExp(`(from '\\./(?:grow-kit|${id}-rules)\\.js)(\\?v=\\d+)?`, 'g')], ['grow-kit.js', /(from '\.\/(?:student3d|student-light|rumble-pose)\.js)(\?v=\d+)?/g]]) {
     const file2 = path.join(__dirname, name);
     fs.writeFileSync(file2, fs.readFileSync(file2, 'utf8').replace(re, `$1?v=${stamp}`));
