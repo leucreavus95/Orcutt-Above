@@ -25,7 +25,7 @@ function rlTvHelp(key,o){const s=S(ui.sId),p=P_(),R=rlUI(),c=rlCfg();if(!p||!p.t
   const B=rlTvOf(key),now=rlTvNow();if(B.won||B.got||B.by&&now-B.f<RLTV_FIGHT)return{ok:false,msg:'Somebody is already helping.'};
   const lv=Math.max(1,o.lv|0),reg=RL_REG[o.reg]?o.reg:'g',wave=rlBanditWave(lv);
   if(c.energy)p.energy-=cost;rlSave(s.id);R.node=null;Object.assign(B,{by:rlTvMe(),f:now});RLTV.fight={key,by:B.by,reg,lv};rlLvSay({k:'tv',t:key,s:'on'});
-  rlStartBattle(s,p,{lv,kind:'battle',how:'sly',trav:key,reg,title:'Bandit',el:RL_REG[reg].el,loseNote:'The bandit is still there.'},p.team.map(id=>rlHeroUnit(p,id)),[wave]);return{ok:true}}
+  rlStartBattle(s,p,{lv,fee:c.energy?cost:0,kind:'battle',how:'sly',trav:key,reg,title:'Bandit',el:RL_REG[reg].el,loseNote:'The bandit is still there.'},p.team.map(id=>rlHeroUnit(p,id)),[wave]);return{ok:true}}
 // while a student chooses: how to hit someone who dodges
 const _rlbPanelTv=rlbPanel;rlbPanel=function(){_rlbPanelTv();const b=rlUI().b;if(!b||b.res||b.math||b.phase!=='pick'||!b.B.side[1].some(u=>u.alive&&u.dodge))return;const h=document.getElementById('rlb-hint'),u=b.B.find(b.actor);if(!h||!u)return;
   h.textContent=b.pick!=null?u.sk[b.pick].tg==='e1'?'He dodges this 3 times out of 4. Tap him to try.':h.textContent:'He dodges. Skills that hit all enemies never miss.'};
