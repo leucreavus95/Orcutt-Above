@@ -7,6 +7,7 @@
    Their places come from tools/place-pieces.js, which keeps them off
    roads and walkways and away from doors, chests, trees and rocks.
    ================================================================ */
+import {WICKS,wicks} from './realm-fire.js?v=0';
 // R: how much room a piece needs round it. solid: boxes nobody walks through, [x, z, width, depth] in metres
 export const SIZE={
   'ent-g':{solid:[[0.25,-2,3.9,2.4],[-2,0,0.4,5.4],[2.5,-0.25,0.4,4.9],[-2.5,-0.25,0.4,3.9],[3,-0.5,0.4,3.4],[-3,-0.25,0.4,2.9],[3.5,-0.5,0.4,2.4],[-3.5,-0.25,0.4,0.9],[-1,0.75,1.4,2.9],[1.25,0.5,1.9,2.4],[1.5,2,1.4,0.4]]},
@@ -47,6 +48,8 @@ const SUNK={t:1.1,d:.34,a:.55};
    and a half ring behind the boss. Only camp and maze models are used.
    way: the direction of its back, in degrees (0 is +z), straight away from where the roads meet.
    parts: [piece, x, z, turn, size, more], seen from the boss, which looks along +z. solid: a box, or the two posts of an arch */
+// what of the boss itself nobody walks through, seen from the middle of the place, where a student's card opens: [x, z, radius] or [x, z, width, depth]. Its front stays behind the middle
+const BODY={g:[[0,-2.2,4.8,1.6]],e:[[0,-1.95,7.3,2.3]],t:[[-.4,-3,2.75],[2.6,-1.9,1.1],[-.6,-.9,1.35]],l:[[0,-2.2,2.4]],d:[[0,-2.3,2.65]],s:[[0,-1.6,6.4,2],[.2,-3.6,1.2]],a:[[0,-2.1,6.2,1.8],[0,-2.9,1.1],[-2.5,-.6,.95],[2.5,-.6,.95]]};
 export const LAIRS={
   g:{way:192,parts:[['shrine',0,-6.3,0,5.4],['root-living',-4.1,-5.2,.5,5.6],['root-living',4.1,-5.2,2.4,5.2],['camp-stone',-6.9,-1.6,1.25,1],['camp-stone',6.9,-1.6,-1.25,1],['maze-tablet',-5.9,3.2,.9,1.25],['maze-tablet',5.9,3.2,-.9,1.25],
     ['maze-s-firebowl',-3.7,5.6,0,1,{fire:1.12}],['maze-s-firebowl',3.7,5.6,0,1,{fire:1.12}],['root-living',-3.6,8.9,.2,5.2],['root-living',3.6,8.9,3,5.6]]},
@@ -103,7 +106,8 @@ export function makePieces(A){
         // a gate goes down until the outer edge of the lower pillar stands on the ground too, anything else at most half a metre
         let y=1e9;const R=(B?Math.max(...B)/2:3)*size,W=(o.arch+.55)*size,D=(o.deep||1.4)*size/2;if(o.arch)for(const u of[-W,W])for(const v of[-D,D])y=Math.min(y,heightAt(x+wx+u*Math.cos(a)+v*Math.sin(a),z+wz-u*Math.sin(a)+v*Math.cos(a)));
         else for(let i=0;i<6;i++)y=Math.min(y,heightAt(x+wx+Math.sin(i*1.05)*R*.8,z+wz+Math.cos(i*1.05)*R*.8));
-        q.position.set(wx,Math.max(y,heightAt(x+wx,z+wz)-(o.arch?1:.5))-g.position.y-.05-(o.sink||0),wz);q.rotation.y=a;q.scale.setScalar(size);g.add(q);later(x,z,()=>{if(k==='camp-watchlamp'){const t=bit('camp-watchlamptop',{glow:.5});t.position.y=2;q.add(t)}q.add(bit(k,{tint:TINT[reg]===undefined||reg==='d'||reg==='e'?null:TINT[reg],glow:o.glow||0}));if(o.fire){const f=A.makeFire(.42,1.2);f.position.y=o.fire/size;q.add(f)}})}
+        q.position.set(wx,Math.max(y,heightAt(x+wx,z+wz)-(o.arch?1:.5))-g.position.y-.05-(o.sink||0),wz);q.rotation.y=a;q.scale.setScalar(size);g.add(q);later(x,z,()=>{if(k==='camp-watchlamp'){const t=bit('camp-watchlamptop',{glow:.5});t.position.y=2;q.add(t)}q.add(bit(k,{tint:TINT[reg]===undefined||reg==='d'||reg==='e'?null:TINT[reg],glow:o.glow||0}));if(k==='maze-l-candles')q.add(wicks(WICKS.map(([a,b,h])=>[a,h-.05,b]),.3));if(o.fire){const f=A.makeFire(.42,1.2);f.position.y=o.fire/size;q.add(f)}})}
+      for(const[u,v,w,d]of BODY[reg]){const X=x+u*c+v*s,Z=z+v*c-u*s;d?solidB(X,Z,w,d,rot):A.solidC(X,Z,w)}
       return rot},
     // two banners in the color of the land's element, one on each side of a stronghold's gate
     banners(c,color){const ux=Math.sin(c.rot),uz=Math.cos(c.rot),gx=c.x+ux*c.r,gz=c.z+uz*c.r;

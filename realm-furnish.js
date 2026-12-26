@@ -6,8 +6,9 @@
    ================================================================ */
 const PI=Math.PI,clamp=(v,a,b)=>v<a?a:v>b?b:v,snap=v=>Math.round(v*20)/20;
 /* A: {THREE, P, HOUSES, STOREY, windowsOf, model(file, name), scene, camera, canvas, addSolid, dropSolid, push, me, mine, step(kind,k), save(text), wallet(), home(), res(k),
-   push(x,z,up): the free spot nearest to there, here(): the house the student is in, mates(): the classmates in sight} */
-import {sample,rig} from './realm-moves.js?v=202612260944';
+   push(x,z,up): the free spot nearest to there, here(): the house the student is in, mates(): the classmates in sight,
+   houseAt(o): the house somebody is in} */
+import {sample,rig} from './realm-moves.js?v=202612261040';
 export function makeFurnish(A){
   const{THREE,P,HOUSES,STOREY,me}=A,load=k=>A.model(...P.modelOf(k)),box=new THREE.PlaneGeometry(1,1).rotateX(-PI/2);
   const size=o=>{const F=P.FURN[o.k];return o.r%2?[F.d,F.w]:[F.w,F.d]};   // the ground it takes, along the house's own axes
@@ -60,7 +61,7 @@ export function makeFurnish(A){
     if(F.flat)return'';const[mx,mz]=inHouse(b,me.x,me.z);if(hit(mx-.45,mx+.45,mz-.45,mz+.45))return'You are standing there.';
     for(const m of A.mates()){if(Math.abs((m.up||0)-o.f*STOREY)>1.5)continue;const[x,z]=inHouse(b,m.x,m.z);if(hit(x-.45,x+.45,z-.45,z+.45))return m.name.split(' ')[0].replace(/[<&]/g,'')+' is standing there.'}return''}
   /* ---------- decorating ---------- */
-  const D={on:false,bar:0,b:null,f:0,L:[],held:null,g:null,bad:'',with:[],cat:'Living',sel:'chair',busy:false,was:'',drag:null,note:'',look:0};
+  const D={on:false,bar:0,b:null,f:0,L:[],held:null,g:null,bad:'',with:[],cat:'Living',sel:'chair',busy:false,was:'',drag:null,note:'',look:0,made:[]};
   const ui=document.createElement('div');ui.id='deco';document.body.append(ui);
   const pad=new THREE.Mesh(box,new THREE.MeshBasicMaterial({color:'#4fe08a',transparent:true,opacity:.55,depthWrite:false}));
   const st=document.createElement('style');st.textContent=`
@@ -94,7 +95,7 @@ export function makeFurnish(A){
     D.drawn=D.cat;D.bar=ui.offsetHeight;const l=ui.querySelector('.list');if(at)l.scrollLeft=at;if(cx)ui.querySelector('.cats').scrollLeft=cx;
     // the list is new, such as after a piece was set down: what is chosen comes into sight
     if(!was)for(const q of ui.querySelectorAll('.tile.on,.cats .on')){const p=q.parentNode,a=q.getBoundingClientRect(),c=p.getBoundingClientRect();if(a.right>c.right||a.left<c.left)p.scrollLeft+=a.left-c.left-(c.width-a.width)/2}}
-  function open(b,f){D.was=P.writeRoom(P.readRoom(b.furn));Object.assign(D,{on:true,b,f,L:P.readRoom(b.furn),held:null,g:null,bad:'',note:'',drag:null});draw()}
+  function open(b,f){D.was=P.writeRoom(P.readRoom(b.furn));Object.assign(D,{on:true,b,f,L:P.readRoom(b.furn),held:null,g:null,bad:'',note:'',drag:null,made:[]});draw()}
   function close(){built();hold(null);D.on=false;const b=D.b;D.b=null;draw();return b}
   function hold(o){if(D.g&&!o){pad.removeFromParent();D.g=null}D.held=o;D.bad='';if(o){D.g=D.b.pieces.find(g=>g.userData.o===o);D.g.add(pad);D.with=ride(o);check()}}
   // what stands on a table goes where the table goes
@@ -108,24 +109,27 @@ export function makeFurnish(A){
   function face(r){const n=D.b.q.rot+r*PI/2,w=A.yaw()-n,a=Math.atan2(Math.sin(w),Math.cos(w));if(Math.abs(a)>1.05)A.look(n+(a<0?-.75:.75))}
   function take(k){if(D.L.length>=P.ROOM){D.note=`A house holds up to ${P.ROOM} pieces.`;return draw()}hold(bring(k)[0]);draw()}
   /* ---------- building: the student hammers three times, and a third of the piece stands after every blow ---------- */
-  const WIND=.36,DROP=.17,LOOP=.72,HITS=3,chips=[],chipG=new THREE.BoxGeometry(.09,.03,.05),CHIP=['#c79d66','#9a6b3c','#7fae4a'].map(c=>new THREE.MeshLambertMaterial({color:c}));let ham=null,R=null,w=0,last=null;
-  function hammer(){if(ham)return;ham=new THREE.Group();const m=(geo,c,x,y,z)=>{const q=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:c}));q.position.set(x,y,z);ham.add(q)};m(new THREE.CylinderGeometry(.0115,.0125,.36,8).rotateX(PI/2),'#a87440',0,0,.13);m(new THREE.BoxGeometry(.05,.075,.056),'#8d979e',0,.012,.285);m(new THREE.BoxGeometry(.056,.026,.062),'#c9d2d8',0,-.037,.285);ham.visible=false;A.scene.add(ham)}   // the workbench's hammer (realm-forge.js)
-  function burst(o,y){const[w,d]=size(o),[x,z]=inWorld(D.b,o.x,o.z);for(let i=0;i<14;i++){const q=new THREE.Mesh(chipG,CHIP[i%3]),a=Math.random()*6.3;q.position.set(x+(Math.random()-.5)*w*.8,D.b.y+D.f*STOREY+y,z+(Math.random()-.5)*d*.8);q.rotation.set(a,a*2,0);A.scene.add(q);chips.push({q,v:new THREE.Vector3(Math.cos(a)*1.6,1.6+Math.random()*1.6,Math.sin(a)*1.6),t:.75})}}
-  async function raise(k){hammer();const[o,g]=bring(k),B=D.build={o,g,t:0,hit:0,y:0,top:.5,ms:[]};draw();
+  const WIND=.36,DROP=.17,LOOP=.72,HITS=3,chips=[],chipG=new THREE.BoxGeometry(.09,.03,.05),CHIP=['#c79d66','#9a6b3c','#7fae4a'].map(c=>new THREE.MeshLambertMaterial({color:c}));let ham=null,R=null,w=0,last=null,count=0;
+  function hammer(){const ham=new THREE.Group();const m=(geo,c,x,y,z)=>{const q=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:c}));q.position.set(x,y,z);ham.add(q)};m(new THREE.CylinderGeometry(.0115,.0125,.36,8).rotateX(PI/2),'#a87440',0,0,.13);m(new THREE.BoxGeometry(.05,.075,.056),'#8d979e',0,.012,.285);m(new THREE.BoxGeometry(.056,.026,.062),'#c9d2d8',0,-.037,.285);ham.visible=false;A.scene.add(ham);return ham}   // the workbench's hammer (realm-forge.js)
+  function burst(b,o,y){const[w,d]=size(o),[x,z]=inWorld(b,o.x,o.z);for(let i=0;i<14;i++){const q=new THREE.Mesh(chipG,CHIP[i%3]),a=Math.random()*6.3;q.position.set(x+(Math.random()-.5)*w*.8,b.y+o.f*STOREY+y,z+(Math.random()-.5)*d*.8);q.rotation.set(a,a*2,0);A.scene.add(q);chips.push({q,v:new THREE.Vector3(Math.cos(a)*1.6,1.6+Math.random()*1.6,Math.sin(a)*1.6),t:.75})}}
+  // only what is below a rising line is drawn. b: the house, L: all that stands in it
+  function rising(b,L,o,g){const up=base(L,o),B={b,o,g,t:0,hit:0,y:up,up,top:up+.5,cut:new THREE.Plane(new THREE.Vector3(0,-1,0),0)};load(o.k).then(({geo})=>{geo.computeBoundingBox();B.top=up+geo.boundingBox.max.y});A.cuts();
+    B.fit=()=>g.traverse(m=>{if(!m.isMesh||m.userData.cut||m.material===glowM)return;const c=m.material.clone();c.userData={key:m.material.userData.key};c.onBeforeCompile=m.material.onBeforeCompile;c.customProgramCacheKey=m.material.customProgramCacheKey;c.clippingPlanes=[B.cut];c.side=THREE.DoubleSide;m.userData.cut=m.material;m.material=c});B.fit();return B}
+  const whole=B=>B.g.traverse(m=>{if(m.userData.cut){m.material.dispose();m.material=m.userData.cut;delete m.userData.cut}});
+  // the next moment of it: the piece grows with every blow. Returns the arms' move
+  function blow(B,dt){B.t+=dt;const n=Math.min(HITS,Math.max(0,Math.floor((B.t-WIND-DROP)/LOOP)+1));if(n>B.hit){B.hit=n;burst(B.b,B.o,B.up+(B.top-B.up)*n/HITS*.7)}B.y+=(B.up+B.hit/HITS*(B.top-B.up+.05)-B.y)*Math.min(1,dt*11);B.cut.constant=B.b.y+B.o.f*STOREY+.05+B.y;B.fit();
+    const u=B.t%LOOP;B.over=B.t>WIND+DROP+(HITS-1)*LOOP+.6;return sample('hammer',B.hit>=HITS?Math.max(0,2-(B.t-WIND-DROP-(HITS-1)*LOOP)*4):u<WIND?u/WIND:u<WIND+DROP?1+(u-WIND)/DROP:Math.max(0,2-(u-WIND-DROP)/(LOOP-WIND-DROP)*2))}
+  async function raise(k){ham??=hammer();const[o,g]=bring(k),B=D.build=rising(D.b,D.L,o,g);D.made.push({o,n:count=(count+1)%10});draw();
     // beside the piece, facing it: the first side with room to stand. With none the student stays where they are
     const[w0,d0]=size(o),b=D.b;for(const[x,z]of[[0,d0/2+.62],[w0/2+.62,0],[-w0/2-.62,0],[0,-d0/2-.62]]){const lx=o.x+x,lz=o.z+z,H=HOUSES[b.k];if(Math.abs(lx)>H.room[0]*b.s-.5||Math.abs(lz-H.room[2]*b.s)>H.room[1]*b.s-.5||kept(b,o.f).some(([a,c,e,f])=>lx>a-.4&&lx<c+.4&&lz>e-.4&&lz<f+.4)||D.L.some(q=>q!==o&&q.f===o.f&&!P.FURN[q.k].flat&&Math.abs(q.x-lx)<size(q)[0]/2+.45&&Math.abs(q.z-lz)<size(q)[1]/2+.45))continue;[me.x,me.z]=inWorld(b,lx,lz);me.vx=me.vz=0;B.by=true;break}
-    {const[x,z]=inWorld(b,o.x,o.z);me.yaw=Math.atan2(x-me.x,z-me.z)}
-    // only what is below a rising line is drawn
-    const up=B.y=B.up=base(D.L,o);B.top=up+.5;load(k).then(({geo})=>{geo.computeBoundingBox();B.top=up+geo.boundingBox.max.y});B.cut=new THREE.Plane(new THREE.Vector3(0,-1,0),0);A.cuts();
-    B.fit=()=>g.traverse(m=>{if(!m.isMesh||m.userData.cut||m.material===glowM)return;const c=m.material.clone();c.userData={key:m.material.userData.key};c.onBeforeCompile=m.material.onBeforeCompile;c.customProgramCacheKey=m.material.customProgramCacheKey;c.clippingPlanes=[B.cut];c.side=THREE.DoubleSide;m.userData.cut=m.material;m.material=c});B.fit()}
-  function built(){const B=D.build;if(!B)return;B.g.traverse(m=>{if(m.userData.cut){m.material.dispose();m.material=m.userData.cut;delete m.userData.cut}});D.build=null;if(D.on&&D.L.includes(B.o)){hold(B.o);draw()}}
+    {const[x,z]=inWorld(b,o.x,o.z);me.yaw=Math.atan2(x-me.x,z-me.z)}}
+  function built(){const B=D.build;if(!B)return;whole(B);D.build=null;if(D.on&&D.L.includes(B.o)){hold(B.o);draw()}}
   // every frame, in place of the plain stand: mix() moves the body the usual way, then the hammer blows go on top
   function body(dt,mix){for(let i=chips.length;i--;){const c=chips[i];c.t-=dt;c.v.y-=8*dt;c.q.position.addScaledVector(c.v,dt);c.q.rotation.x+=dt*9;c.q.scale.setScalar(Math.max(.01,Math.min(1,c.t*3)));if(c.t<=0){A.scene.remove(c.q);chips.splice(i,1)}}
     if(D.held&&(D.look-=dt)<0){D.look=.3;check()}   // classmates walk about, so a spot can become free or taken
     const B=D.build;if(!B&&w<.02){if(ham)ham.visible=false;if(R){R.before();R=null}mix();return}
     R??=rig(A.mine.root,1);R.before();mix();R.after();
-    if(B){B.t+=dt;const n=Math.min(HITS,Math.max(0,Math.floor((B.t-WIND-DROP)/LOOP)+1));if(n>B.hit){B.hit=n;burst(B.o,B.up+(B.top-B.up)*n/HITS*.7)}B.y+=(B.up+B.hit/HITS*(B.top-B.up+.05)-B.y)*Math.min(1,dt*11);B.cut.constant=D.b.y+D.f*STOREY+.05+B.y;B.fit();
-      const u=B.t%LOOP;last=sample('hammer',B.hit>=HITS?Math.max(0,2-(B.t-WIND-DROP-(HITS-1)*LOOP)*4):u<WIND?u/WIND:u<WIND+DROP?1+(u-WIND)/DROP:Math.max(0,2-(u-WIND-DROP)/(LOOP-WIND-DROP)*2));w+=((B.by?1:0)-w)*Math.min(1,dt*11);if(B.t>WIND+DROP+(HITS-1)*LOOP+.6)built()}
+    if(B){last=blow(B,dt);w+=((B.by?1:0)-w)*Math.min(1,dt*11);if(B.over)built()}
     else w+=(0-w)*Math.min(1,dt*9);
     ham.visible=w>.3&&!!B;if(last&&w>.02)R.pose(last,w,ham,0)}
   function put(){if(D.held)check();if(!D.held||D.bad)return;D.note='';hold(null);draw()}
@@ -138,6 +142,25 @@ export function makeFurnish(A){
     return at((o.r+1)%4,0)}
   async function buy(kind,k){if(D.busy||D.build)return;if(kind==='make'&&D.L.length>=P.ROOM)return;D.busy=true;draw();const bad=await A.step(kind,k);D.busy=false;if(!D.on)return;D.note=bad;const F=P.FURN[k];if(bad)return draw();
     if(kind==='make')return raise(k);D.note=kind==='plan'?`The ${F.n.toLowerCase()} blueprint is yours.`:A.home().want===k?`Tracking the ${F.n.toLowerCase()} in the Realm.`:'';draw()}
+  /* ---------- what classmates in the house see of it: H and the piece, its place as in the saved text, which one it is (0 to 9), and 1 or 2 while it is hammered together (2: with no room to stand beside it).
+     The last two pieces built are told until Done has saved the house. One in hand is told where it stood last, or every step of a finger would be a message. A classmate's page draws them and swings the hammer ---------- */
+  const telling=()=>D.on?D.made.filter(e=>D.L.includes(e.o)).slice(-2).map(e=>{const{o,n}=e;if(!e.at||D.held!==o)e.at=[Math.round(o.x*20),Math.round(o.z*20),o.r];return'H'+[o.k,...e.at,o.f,n,D.build&&D.build.o===o?D.build.by?1:2:0].join('_')}):[];
+  // plays that for classmate o, as crowd.work of realm-crowd.js
+  function mate(o){const L=new Map();let R=null,ham=null,w=0,last=null,dirty=false;
+    const off=(n,q)=>{if(q.B)whole(q.B);if(q.g)q.g.removeFromParent();L.delete(n)};
+    // now: the piece they hammer at this moment
+    function tend(dt){let now=null;for(const[n,q]of L){if(q.left!=null&&(q.left-=dt)<=0){off(n,q);continue}   // the saved house shows it by now
+        const b=q.b??=A.houseAt(o),to=b&&b.room&&floorOf(b,q.o.f);if(!to)continue;const all=()=>[...P.readRoom(b.furn),q.o];
+        if(!q.g){to.add(q.g=piece(b,all(),q.o));if(q.on)q.B=rising(b,all(),q.o,q.g)}else if(q.moved)pose(b,all(),q.g,q.o);q.moved=false;
+        if(q.B){const s=blow(q.B,dt);if(q.on===1){last=s;now=q}if(q.B.over){whole(q.B);q.B=null}}}return now}
+    return{loaded:false,round:0,goal:null,place(){},carry(){},get on(){return w>.02},
+      told(k){const has=new Set();for(const e of k.split(',')){const m=/^H([a-z-]{1,14})_(-?\d{1,3})_(-?\d{1,3})_([0-3])_([0-2])_(\d)_([0-2])$/.exec(e);if(!m||!Object.hasOwn(P.FURN,m[1]))continue;const n=m[6],q=L.get(n)||{},v={k:m[1],x:m[2]/20,z:m[3]/20,r:+m[4],f:+m[5]};has.add(n);
+          if(q.o&&(q.o.k!==v.k||q.o.f!==v.f)){off(n,q);q.o=q.g=q.B=q.b=null}if(!q.g)q.on=+m[7];q.o=Object.assign(q.o||{},v);q.moved=true;q.left=null;L.set(n,q)}
+        for(const[n,q]of L)if(!has.has(n)&&q.left==null)q.left=1.5},
+      before(){if(dirty){R.before();dirty=false}},
+      step(dt){const now=tend(dt);if(now&&!R){R=rig(o.turn,1);ham=hammer()}w+=((now?1:0)-w)*Math.min(1,dt*(now?11:9));if(!R)return;ham.visible=w>.3&&!!now;if(last&&w>.02){R.after();dirty=true;R.pose(last,w,ham,0)}},
+      hide(dt){tend(dt);if(ham)ham.visible=false},
+      drop(){for(const[n,q]of L)off(n,q);if(ham)A.scene.remove(ham)}}}
   // everything is solid again and saved. If that fails the student stays here, with nothing lost
   async function done(){if(D.busy||D.build)return;if(D.held){if(D.bad)away();else put()}const t=P.writeRoom(D.L),b=D.b;if(t!==D.was){D.busy=true;draw();const bad=await A.save(t);D.busy=false;if(!D.on||D.b!==b)return;if(bad){D.note=bad;draw();return}}
     b.furn=t;solids(b,D.L);close()}
@@ -166,4 +189,4 @@ export function makeFurnish(A){
     for(let n=0;n<40&&out1();n++){d*=1.03;place()}out.set(x+s*far,y+d*Math.cos(tilt),z+c*far);at.set(x+s*down,y+(wall?.8:0),z+c*down)}
   // the internet is back: what was said about the connection goes away
   const lineBack=()=>{if(/connection/.test(D.note||'')){D.note='';draw()}};
-  return{lineBack,body,draw,dress,clear,open,close,down,key,view,why,kept,get on(){return D.on},D}}
+  return{get telling(){return telling()},mate,lineBack,body,draw,dress,clear,open,close,down,key,view,why,kept,get on(){return D.on},D}}

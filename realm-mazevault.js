@@ -5,6 +5,7 @@
    realm-maze.js builds everything a labyrinth shares and calls in
    here; the rules and the saves are in realm-lumen.js.
    ================================================================ */
+import {WICKS} from './realm-fire.js?v=0';
 const T=2,N=8;
 const LAY={in:[18,0,'round',3.8,3.6],store:[39,0,'cloud'],shade:[-3,-2,'hall'],guard:[-24,0,'six',4.3],twin:[-24,19,'glass'],fire:[-4,20,'round',4.1,3.7],red:[17,19,'soft',4.5,4.2,4.6],
   blue:[-4,38,'round',4.7,4.2],green:[18,38,'clover'],cut:[38,37,'soft',4.6,4.4,5],chest:[-24,37,'round',3.6,3.7],gate:[18,57,'six',4.5],warden:[39,58,'flower'],nook:[38,48,'round',3.1,2.5],under:[40,12,'round',3.1,2.6]};
@@ -24,7 +25,6 @@ const SHADE=[[6.5,1.3,.9],[2.6,.8,.88],[-.3,1.6,.84],[-2.6,2.4,.91],[-6.4,3.1,1.
    pair of plates takes 34 steps, the second 35. */
 const CELL=1.6,MINE=[[0,2],[3,4],[3,5]],ITS=[[2,0],[4,1],[1,3],[4,5]],PLATES=[[[0,0],[3,5]],[[3,6],[0,5]]],BEGIN=[2,6],FAR=-9.8,EDGE=[3.55,5.15];
 const RING=Array.from({length:8},(_,i)=>(i+.5)/8*6.28);   // the benches of the last hall stand in a ring
-const WICKS=[[.17,-.12,.83],[-.12,-.17,.7],[-.15,.16,.62],[.09,.17,.51]];   // the candles' tips: across, back, up
 const spot=([c,r])=>[(c-2)*CELL,(r-3)*CELL];
 
 export const VAULT={X0:4000,real:{door:'maze-l-askdoor',tablet:'maze-l-tablet'},LAY,NICHES,MAPS,look:{stone:'#efe3c6',floor:'#d9cba8',slab:'#8a7a9a',cut:[2.5,2.05,1.9],top:'models/realm/gilt.webp',tint:[1.25,1.2,1.1],under:'#120f2e',sky:'#262052',base:-3},

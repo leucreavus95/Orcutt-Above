@@ -318,8 +318,8 @@ function rlCoEnd(c,m){const b=rlUI().b,p=P_(),s=S(ui.sId);if(c.done||!b)return;c
   let items=[],why='';if(m.end==='lost')why='The connection to the class was lost, so the fight ended. It cost you nothing.';
   else if(!won)why=c.K.N+' was too strong this time. It cost you nothing, so you can try again right away.';
   else if(out)why='You were out before the end, so there is no chest this time.';else if(!ok)why='A chest needs at least one right answer of your own.';
-  else if(ok*2>=tot&&!W[rlCoBig()]){W[rlCoBig()]=1;why='This week’s big chest, for your own right answers.';items=rlReward(p,{gems:60,gold:4000,tomes:2,sk4:1,core:[RLCO.b[0],2],find:[RLCO.b[0],12*Math.random()|0]})}
-  else if(W.small<3){W.small++;why=W[rlCoBig()]?'You already opened this week’s big chest, so this is a small one.':'A small chest. Answer at least half of your questions right to win the big one this week.';items=rlReward(p,{gems:10,gold:800})}
+  else if(ok*2>=tot&&!W[rlCoBig()]){W[rlCoBig()]=1;why='This week’s big chest, for your own right answers.';items=rlReward(p,{stones:1,gold:4000,tomes:2,sk4:1,core:[RLCO.b[0],2],find:[RLCO.b[0],12*Math.random()|0]})}
+  else if(W.small<3){W.small++;why=W[rlCoBig()]?'You already opened this week’s big chest, so this is a small one.':'A small chest. Answer at least half of your questions right to win the big one this week.';items=rlReward(p,{gold:800})}
   else why='You have opened all of this week’s chests. Thank you for helping.';
   if(typeof rlSfxEnd==='function')rlSfxEnd(won);if(won&&!out){rlQ(p,'winAny',{})}
   b.math=null;b.phase='go';b.actor=null;b.res={won,items,xp:{},ups:{},co:{P:m.P||[],why,ok,tot}};rlSave(s.id);rlbSync();rlCoMark();rlbPanel();const q=document.querySelector('.rlb-top [data-a="rlbQuit"]');if(q)q.textContent='Leave'}
