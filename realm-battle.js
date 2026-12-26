@@ -237,7 +237,11 @@ const RL_SAYMIN=1500;
 function rlbHush(uid,now){document.querySelectorAll('.rlb-say,.rlb-ult').forEach(f=>{if(uid&&f.dataset.u!==uid||f.__bye)return;f.__bye=1;const sp=(rlUI().b||{}).speed||1;
   const go=()=>{f.classList.add('bye');const el=document.getElementById('rlu-'+f.dataset.u);if(el&&!document.querySelector(`.rlb-say:not(.bye)[data-u="${f.dataset.u}"]`))el.classList.remove('saying');setTimeout(()=>f.remove(),220)};
   if(now)go();else setTimeout(go,Math.max(0,RL_SAYMIN/Math.sqrt(sp)-(performance.now()-f.__t)))})}
-function rlbFloat(uid,text,cls){const box=document.getElementById('rlb-floats'),p=rlbPt(uid,'head');if(!box||!p)return;const f=document.createElement('span');f.className='rlb-float '+(cls||'');f.textContent=text;const at=document.getElementById('rlu-'+uid).__pt;f.style.left=((at?at[0]:p.x)+vR(-14,14))+'px';f.style.top=(at?at[1]+p.h*.1:p.y)+'px';box.appendChild(f);setTimeout(()=>f.remove(),1200)}
+function rlbFloat(uid,text,cls){const box=document.getElementById('rlb-floats'),p=rlbPt(uid,'head');if(!box||!p)return;const f=document.createElement('span');f.className='rlb-float '+(cls||'');f.textContent=text;const at=document.getElementById('rlu-'+uid).__pt;f.style.left=((at?at[0]:p.x)+vR(-14,14))+'px';f.style.top=(at?at[1]+p.h*.1:p.y)+'px';
+  // several texts at once for one fighter stand below each other; after four or so the first places are free again
+  const top=[...box.querySelectorAll('.rlb-float')].filter(o=>o.__u===uid&&performance.now()-o.__t<900);f.__u=uid;f.__t=performance.now();box.appendChild(f);
+  if(top.length){const low=Math.max(...top.map(o=>o.offsetTop+o.offsetHeight*.82)),gap=low-f.offsetTop;if(gap>0&&gap<120)f.style.top=parseFloat(f.style.top)+gap+'px'}
+  setTimeout(()=>f.remove(),1200)}
 function rlbShake(big){const c=document.getElementById('rlb-cam');if(!c||STILL)return;c.classList.remove('shake','shake2');void c.offsetWidth;c.classList.add(big?'shake2':'shake')}
 function rlbBanner(uid,text,note,col){const box=document.getElementById('rlb-floats');if(!box)return;const w=document.createElement('div');const u=rlUI().b&&rlUI().b.B.find(uid);w.className='rlb-ult'+(u&&u.side?' foe':'');w.dataset.u=uid;w.__t=performance.now();w.style.setProperty('--uc',col);w.innerHTML=`<span>${esc(text)}${note?`<small>${esc(note)}</small>`:''}</span>`;box.appendChild(w)}
 // whose turn it is, without showing what his skill will do yet: health, effects and falls change when the blow lands
