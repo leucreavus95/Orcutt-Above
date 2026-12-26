@@ -14,19 +14,22 @@
      n1 to n4-d  things somebody forgot, each with one letter. With all four the student writes the lost name on the letterbox at ch-d, and its chest opens
      prints      footsteps from the nearest road to every puzzle and scene not found yet
      near a hidden chest: a glint and a soft hum, never a mark on the map
-   Only models of the camps, villages and labyrinths are used. Everything stands in the same place for every student.
+     bu-g to bu-d  a stone with a riddle and a shovel beside it. The chest it tells about lies in the earth somewhere else (BURIED), and nothing shows where
+   Only models of the camps, villages and labyrinths are used, and a shovel made in code. Everything stands in the same place for every student.
    What is found is saved by the page around the world (rl3dFind in realm-ui.js), which also pays for it, once.
    ================================================================ */
 import {MARKS,SIZE} from './realm-pieces.js?v=202612260046';
 import {chimeSign} from './realm-mazegale.js?v=202612260046';
 import {fireBowl} from './realm-cold.js?v=202612260046';
+import {shovel} from './realm-dig.js?v=202612260046';
 
 // where: x and z in metres. room: how far trees and rocks stay away. from: where on a road its footsteps begin, if not at the nearest point (k1: between two meadows of the roaming boss)
 export const SPOTS={'pz-g':{x:-91,z:166,room:5.6},'sc-g':{x:-57,z:84,room:2.7},'pz-e':{x:25,z:83,room:7},'sc-e':{x:106,z:170,room:3.6},
   'pz-t':{x:-165.5,z:61.5,room:6.3},'ch-t':{x:-169.4,z:3.5,room:2.2},'k1-t':{x:-179,z:-53,room:3.2,from:[-157,-28]},'k2-t':{x:-208.5,z:12,room:3.2},'k3-t':{x:-103,z:11,room:3},
   'pz-l':{x:175,z:-42.5,room:6.3},'r1-l':{x:155,z:15,room:2.2},'r2-l':{x:167,z:61,room:2.6},'r3-l':{x:195,z:21,room:2.6},'r4-l':{x:205,z:-80,room:2.6},'ch-l':{x:70,z:-27,room:3.2},
   'pz-d':{x:-150,z:-101,room:5.6},'n1-d':{x:-195,z:-141,room:2.4},'n2-d':{x:-214,z:-105,room:2.4},'n3-d':{x:-116,z:-136,room:2.4},'n4-d':{x:-34,z:-108,room:2.4},'ch-d':{x:-159,z:-129,room:2.8},
-  'up-g':{x:-144,z:166,room:4.6},'up-e':{x:98,z:68,room:4.6},'up-t':{x:-72,z:-44,room:4.6},'up-l':{x:94,z:10,room:4.6},'up-d':{x:-80,z:-78,room:4.6}};
+  'up-g':{x:-144,z:166,room:4.6},'up-e':{x:98,z:68,room:4.6},'up-t':{x:-72,z:-44,room:4.6},'up-l':{x:94,z:10,room:4.6},'up-d':{x:-80,z:-78,room:4.6},
+  'bu-g':{x:-70.5,z:124.5,room:1.9},'bu-e':{x:107.5,z:123.5,room:1.9},'bu-t':{x:-145.5,z:25.5,room:1.9},'bu-l':{x:122,z:-.5,room:1.9},'bu-d':{x:-162,z:-147,room:1.9}};
 const LANDMARKS={'lm-g':'g','lm-e':'e','lm-t':'t','lm-l':'l','lm-d':'d'},CHIMES=['sun','leaf','moon','star'];
 // how long each bowl burns, in seconds, round the ring. The big ones burn longest, so whoever lights the biggest first and goes down in size gets all five
 const BURN=[13,5,10,3,7.5],RING=6;
@@ -44,6 +47,10 @@ const RULES=[['Only one of the four lies.',3],['Two of the four lie.',2],['Only 
    A jump goes 1.1 m up and, at a walk, 2.7 m far before it comes down through .75 m, so every step can be reached without running */
 const CLIMBS={'up-g':{n:5,rise:.7,gap:2.1,side:1},'up-e':{n:6,rise:.75,gap:2.3,side:-1},'up-t':{n:7,rise:.78,gap:2.4,side:1},'up-l':{n:8,rise:.82,gap:2.5,side:-1},'up-d':{n:9,rise:.85,gap:2.6,side:1}};
 const WAY=3.4,TREAD=.95,TOP=1.9,EDGE=.35,FLOAT=2.6;   // how far the steps stand from the middle, how wide one is, the last one under the chest, how much farther it holds whoever stands on it (a jump starts with bent knees), and how fast the wind carries a student down
+/* Chests in the earth (Albert, Dec 25: "chests buried underground", "not visible - only by clues"). Where each lies, in metres. Its riddle in RL_FINDS counts big steps
+   of 1 m from something the student can see: the boat, the egg, the giant shell, the giant sundial, the chair by the sea. Whoever moves one of those moves its chest too */
+export const BURIED={'bu-g':[-67,84],'bu-e':[106,156],'bu-t':[-192.5,12],'bu-l':[147.5,-5],'bu-d':[-195,-155]};
+const NEAR=18,HIT=2.2,DEEP=.95;   // how near a student who read the riddle can dig, how near is right, and how deep the chest lies
 const VISTA=5.6,EASE=1.1;   // the look over the land, and how much of it goes to rising and to coming back
 
 /* What the four stones say, so that the key can lie under one of them only: drawn again until just one place makes the right number of them tell the truth.
@@ -178,6 +185,20 @@ export function makeFinds(A){
     if(!S.told&&floor===null&&D<WAY+3.4){S.told=true;A.say('The footsteps stop here, in front of nothing. As if somebody had walked up into the air.',6000)}
     if(S.at<last&&D<WAY+7&&!me.rides){spark.visible=true;spark.position.set(q.x,q.y+.22,q.z);spark.rotation.y=Math.atan2(A.camera.position.x-q.x,A.camera.position.z-q.z);const w=Math.max(0,Math.sin(now*.0026));spark.scale.setScalar(Math.max(.01,w*w*.95))}}
 
+  // the stone with the riddle, the shovel somebody left beside it, and the chest, far away in the earth
+  const knows=id=>!!(A.data().finds||{})['cl'+id.slice(2)];
+  function buildBuried(S){const{x,z,yaw,reg}=S,at=(u,v)=>[x+u*Math.cos(yaw)+v*Math.sin(yaw),z-u*Math.sin(yaw)+v*Math.cos(yaw)],[bx,bz]=BURIED[S.id],t=at(-.35,0),h=at(.75,.25);
+    S.tab=t;stand(S.g,'maze-'+(reg==='g'?'':reg+'-')+'tablet',...t,yaw,{y:-.05,s:.85});solidC(...t,.55);
+    const q=S.spade=new THREE.Group(),s=shovel();s.scale.setScalar(1.65);s.rotation.set(Math.PI/2-.16,0,.12);s.position.y=.84;q.add(s);q.position.set(h[0],heightAt(...h),h[1]);q.rotation.y=yaw-.5;S.g.add(q);
+    A.room(bx,bz,3);const c=S.chest=A.chestModel(.9);c.userData.secret=true;c.position.set(bx,heightAt(bx,bz)-DEEP,bz);c.visible=false;scene.add(c);const o=c.userData.solid=solidC(bx,bz,.5);o.lo=98;o.hi=99;S.up=0;S.last=null;S.miss=0}
+  function digAt(S){const[bx,bz]=BURIED[S.id],d=Math.hypot(me.x-bx,me.z-bz),right=d<HIT,a=me.yaw||0,D=A.dig();
+    if(right)return D.start(bx,bz,{reg:S.reg,n:4,hit:true,keep:true,then:h=>{S.hole=h;S.up=.001;S.chest.rotation.set(.05,Math.atan2(me.x-bx,me.z-bz),.07);S.chest.userData.solid.lo=null;S.chest.userData.solid.hi=null;A.hear('chime',5)}});
+    D.start(me.x+Math.sin(a)*.8,me.z+Math.cos(a)*.8,{reg:S.reg,n:2,then:()=>{const was=S.last;S.last=d;S.miss++;
+      A.say(S.miss%3===0?A.B.tip(S.id):d<4.5?'Only earth, but it is loose here. You are very close!':was===null||Math.abs(was-d)<.7?d<10?'Only earth. But something tells you it is not far.':'Only earth, hard as stone. Nobody ever dug here.':d<was?'Only earth. But you are closer than last time!':'Only earth. The last hole was closer.',S.miss%3?3600:6400)}})}
+  function stepBuried(S,dt){const got=done(S.id),c=S.chest;S.spade.visible=!got&&!knows(S.id);if(!S.up){c.visible=false;return}
+    S.up=Math.min(1,S.up+dt*1.4);const k=1-(1-S.up)**3;c.visible=true;c.position.y=heightAt(c.position.x,c.position.z)-DEEP+k*(DEEP-.12);
+    if(got&&c.userData.gone&&S.hole){S.hole.left=2.5;S.hole=null;S.up=0}}
+
   // a shoe's print, toes to +z: the sole and the heel
   const PRINT=(()=>{const s=new THREE.Shape(),h=new THREE.Shape();s.absellipse(0,-.07,.085,.14,0,Math.PI*2);h.absellipse(0,.15,.062,.065,0,Math.PI*2);return new THREE.ShapeGeometry([s,h],7).rotateX(-Math.PI/2)})(),SPARK=new THREE.CircleGeometry(.13,4).rotateX(-Math.PI/2),o3=new THREE.Object3D();
   // footsteps, left and right, one mesh for each trail. Trees and rocks keep off it
@@ -223,14 +244,16 @@ export function makeFinds(A){
   return{
     SPOTS,
     build(){for(const id in SPOTS){const S=spots[id]={...SPOTS[id],id,reg:id.slice(-1),g:new THREE.Group()},R=S.road=S.from?{x:S.from[0],z:S.from[1],d:Math.hypot(S.from[0]-S.x,S.from[1]-S.z)}:roadTo(S.x,S.z,S.room);S.yaw=Math.atan2(R.x-S.x,R.z-S.z);scene.add(S.g);A.room(S.x,S.z,S.room+1.3);
-        id==='pz-g'?buildChimes(S):id==='pz-e'?buildBowls(S):id==='pz-t'?buildShells(S):id==='ch-t'?buildCaptain(S):id==='pz-l'?buildMirrors(S):id===HOME?buildHome(S):id==='pz-d'?buildStones(S):id==='ch-d'?buildNameless(S):CLIMBS[id]?buildClimb(S):LETTERS.includes(id)?buildThing(id,S):STRAY.includes(id)?buildStray(id,S):buildScene(id,S);buildTrail(id,S)}
+        id==='pz-g'?buildChimes(S):id==='pz-e'?buildBowls(S):id==='pz-t'?buildShells(S):id==='ch-t'?buildCaptain(S):id==='pz-l'?buildMirrors(S):id===HOME?buildHome(S):id==='pz-d'?buildStones(S):id==='ch-d'?buildNameless(S):CLIMBS[id]?buildClimb(S):BURIED[id]?buildBuried(S):LETTERS.includes(id)?buildThing(id,S):STRAY.includes(id)?buildStray(id,S):buildScene(id,S);buildTrail(id,S)}
       for(const id in trails)layTrail(trails[id]);this.sync()},
     // after something was saved
     sync(){for(const id in trails)trails[id].off=done(id)||STRAY.includes(id)&&stray()!==id;for(const id in spots){const S=spots[id];if(S.chest&&done(id)){S.solved=true;S.chest.userData.open=true}}},
     // the F button: [what it says, what it does]
     use(){if(vista)return null;const d=A.data();
+      for(const id in BURIED){const S=spots[id];if(S.up>=1&&!done(id)&&Math.hypot(me.x-S.chest.position.x,me.z-S.chest.position.z)<1.9)return['Open the chest',()=>{S.chest.userData.open=true;A.B.find(id)}]}
       for(const id in LANDMARKS){const r=LANDMARKS[id],[x,z]=MARKS[r];if(d.regs[r].open&&Math.hypot(me.x-x,me.z-z)<SIZE[id].R+1.7)return['Look over the land',()=>look(id,r)]}
       for(const id in spots){const S=spots[id];if(!d.regs[S.reg].open||Math.hypot(me.x-S.x,me.z-S.z)>S.room+2.5)continue;
+        if(BURIED[id]){if(!done(id)&&Math.hypot(me.x-S.tab[0],me.z-S.tab[1])<1.9)return['Read the stone',()=>A.B.read(id)];continue}
         // the nearest of them all has the button
         const c=S.chest&&!done(id)&&(!S.steps||S.at===S.steps.length-1)&&S.chest.position,all=[...c?[c]:[],...S.tab&&!S.solved?[{x:S.tab[0],z:S.tab[1]}]:[],...S.bells||[],...S.bowls||[],...S.shells||[],...S.mirrors||[],...S.stones||[],...S.box&&!done(id)?[{x:S.box[0],z:S.box[1]}]:[]].sort((p,q)=>Math.hypot(me.x-p.x,me.z-p.z)-Math.hypot(me.x-q.x,me.z-q.z)),by=(p,r)=>p===all[0]&&Math.hypot(me.x-p.x,me.z-p.z)<r;
         if(id==='ch-t'&&c&&by(c,1.9)){const n=keys();return n<KEYS.length?['Try the chest',()=>({msg:n?`Three locks. You have ${n} of the 3 keys.`:'Three locks, and no key. The stone beside it knows where they went.',ms:3400})]:['Open the three locks',()=>{S.chest.userData.open=true;A.B.find(id)}]}
@@ -246,16 +269,18 @@ export function makeFinds(A){
         if(S.bowls&&!S.solved)for(const b of S.bowls)if(!b.left&&by(b,1.9))return['Light the bowl',()=>light(S,b)];
         if(!S.chest&&!done(id)&&Math.hypot(me.x-S.x,me.z-S.z)<3.4)return[id==='k3-t'?'Dig here':'Look closer',()=>{A.B.find(id)}]}
       return null},
+    // the same, when nothing else is there to do: a hole in the ground, for whoever has read the riddle
+    digs(){if(vista||me.jy||floor!==null)return null;for(const id in BURIED){const S=spots[id],[x,z]=BURIED[id];if(!S.up&&!done(id)&&knows(id)&&A.data().regs[S.reg].open&&Math.hypot(me.x-x,me.z-z)<NEAR)return['Dig here',()=>digAt(S)]}return null},
     // no monster comes for a student who is at a puzzle
-    get safe(){for(const id in spots){const S=spots[id];if(S.chest&&!S.gone&&Math.hypot(me.x-S.x,me.z-S.z)<S.room+1.5)return true}return!!vista},
+    get safe(){for(const id in spots){const S=spots[id];if(S.chest&&!S.gone&&Math.hypot(me.x-S.x,me.z-S.z)<S.room+1.5||S.up&&!done(id)&&Math.hypot(me.x-S.chest.position.x,me.z-S.chest.position.z)<5)return true}return!!vista},
     // is a spot at a puzzle? No monster has its home there
-    at:(x,z,pad)=>Object.values(spots).some(S=>S.chest&&Math.hypot(x-S.x,z-S.z)<S.room+pad),
+    at:(x,z,pad)=>Object.values(spots).some(S=>S.chest&&Math.hypot(x-S.x,z-S.z)<S.room+pad)||Object.values(BURIED).some(b=>Math.hypot(x-b[0],z-b[1])<2+pad),
     // a spot next to any of these places: no hidden chest there, or a student takes it for theirs
-    by:(x,z,pad)=>Object.values(spots).some(S=>Math.hypot(x-S.x,z-S.z)<S.room+pad),
+    by:(x,z,pad)=>Object.values(spots).some(S=>Math.hypot(x-S.x,z-S.z)<S.room+pad)||Object.values(BURIED).some(b=>Math.hypot(x-b[0],z-b[1])<2+pad),
     fires:()=>spots['pz-e']?spots['pz-e'].bowls.filter(b=>b.left>0).map(b=>[b.x,b.z]):[],
     // hidden: the chests of realm3d.html. free: whether the student walks about outside
     step(dt,now,hidden,free){spark.visible=false;
-      for(const id in spots){const S=spots[id],D=Math.hypot(me.x-S.x,me.z-S.z);S.g.visible=D<95;if(D>70)continue;
+      for(const id in spots){const S=spots[id],D=Math.hypot(me.x-S.x,me.z-S.z);S.g.visible=D<95;if(S.spade)stepBuried(S,dt);if(D>70)continue;
         if(S.bells)for(let i=0;i<4;i++){const b=S.bells[i];b.t=Math.max(0,b.t-dt*.55);b.h.rotation.z=Math.sin(now*.011)*.3*b.t+Math.sin(now*.0013+i)*.02;if(b.m){const on=b.t>.35||!S.solved&&(A.data().song||[]).indexOf(b.k)<S.rung;b.m.material=b.mats[+on]}}
         if(S.steps)stepClimb(S,D,now);if(S.shells)stepShells(S,dt,D);if(S.mirrors)stepMirrors(S,dt);if(S.ball)stepStray(id,S,dt,now);if(S.lamp)S.lamp.visible=!stray();if(S.stones)for(const b of S.stones){b.light.visible=!S.solved&&!b.heard;b.light.position.y=2.65+Math.sin(now*.002+b.i*1.7)*.08}
         if(S.bowls){let lit=0;for(const b of S.bowls){const u=b.b.userData;if(S.solved){if(!u.f.visible)u.lit(true);b.left=b.s}else if(b.left){b.left=Math.max(0,b.left-dt);if(!b.left){u.lit(false);S.out=(S.out||0)+1}}

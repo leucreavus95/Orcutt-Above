@@ -23,6 +23,17 @@ export const MOVES={
         {p:1.35,hand:[-0.084,0.578,0.245],slide:0.084,az:0,el:87, side:-.32,tilt:90,hips:-6,chest:-10,lean:-0.12,dip:.03,shift:0},
         {p:1.65,hand:[0.005,0.432,0.276],slide:0.093,az:0,el:58, side:-.14,tilt:90,hips:2, chest:0,  lean:-0.008,dip:.07,shift:.05},
         {p:2,  hand:[-0.089,0.347,0.209],slide:0.091,az:0,el:9,side:0,  tilt:90,hips:4, chest:4,  lean:0.377, dip:.12,shift:.07}],
+  // a shovel: into the ground in front, a push, the lever, round to the right, a turn of the wrists, and back
+  dig:[{p:0,  hand:[-.05,.581,.11],slide:.169,az:0, el:-48,side:0,tilt:90,hips:0,  chest:2,  lean:.12,dip:.03,shift:-.02},
+        {p:1,  hand:[-.044,.503,.191],slide:.159,az:0,el:-61,side:0,tilt:90,hips:3,  chest:4,  lean:.36,dip:.08,shift:.05},
+        {p:1.5,hand:[-.048,.446,.184],slide:.153,az:0,el:-61,side:0,tilt:90,hips:3,  chest:4,  lean:.42,dip:.11,shift:.06},
+        {p:2,  hand:[.047,.467,.092],slide:.169,az:-4,el:-32,side:0,tilt:90,hips:0,  chest:0,  lean:.36,dip:.1, shift:.01},
+        {p:2.55,hand:[.017,.545,.076],slide:.152,az:-31,el:-19,side:0,tilt:90,hips:-9,chest:-12,lean:.28,dip:.075,shift:0},
+        {p:3,  hand:[.094,.474,.095],slide:.185,az:-52,el:-8,side:0,tilt:90,hips:-16,chest:-20,lean:.2, dip:.05,shift:-.01},
+        {p:3.5,hand:[.049,.46,.14], slide:.21,az:-76,el:4,  side:0,tilt:50,hips:-22,chest:-28,lean:.16,dip:.04,shift:0},
+        {p:4,  hand:[.111,.48,.14], slide:.205,az:-68,el:-4,side:0,tilt:60,hips:-18,chest:-22,lean:.14,dip:.04,shift:0},
+        {p:4.5,hand:[.03,.546,.08],slide:.185,az:-33,el:-29,side:0,tilt:77,hips:-9,chest:-10,lean:.13,dip:.035,shift:-.01},
+        {p:5,  hand:[-.05,.581,.11],slide:.169,az:0, el:-48,side:0,tilt:90,hips:0,  chest:2,  lean:.12,dip:.03,shift:-.02}],
   // a short hammer at the workbench: up beside the head, then straight down onto the anvil. The handle still points up a little at the blow: held level,
   // it would lie along the forearms, and to hold it so the hands turn so far round that the arms come through the sleeves
   hammer:[{p:0,  hand:[-.03,.52,.18],slide:.085,az:-12,el:38,side:0,   tilt:90,hips:-3, chest:-5, lean:.12,dip:.02,shift:0},
