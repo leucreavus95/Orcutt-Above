@@ -3061,7 +3061,7 @@ const A={
   tChart(){const c=tCur(),go=()=>{const n=seatFromChart(c);if(!n)return toast('No names in this class match the room chart.');save();render();toast(n+' students seated from your room chart')};
     if(c.seats.some(Boolean))confirmBox('Use your room chart?','Seats in '+c.name+' are replaced with the ones from your room chart, matched by first name.','Use room chart',go);else go()},
   tPts(d){const c=tCur(),[p,n]=d.v.split(':').map(Number);c.tpts[p]+=n;save();render()},
-  tReset(){const c=tCur();confirmBox('Reset table points?','Every pod in '+c.name+' goes back to 0. Students\' own points aren\'t touched.','Reset',()=>{c.tpts=Array(POD_N).fill(0);VOICE.done.forEach(d=>{if(d.kind==='table'&&d.cls===(c.hr?'hr':c.id))d.undone=true});save();render()})},
+  tReset(){const c=tCur();confirmBox('Reset table points?','Every pod in '+c.name+' goes back to 0. Students\' own points aren\'t touched.','Reset',()=>{c.tpts=Array(POD_N).fill(0);if(store.kind==='live')LIVE.zero.add(c.hr?'hr':c.id);VOICE.done.forEach(d=>{if(d.kind==='table'&&d.cls===(c.hr?'hr':c.id))d.undone=true});save();render()})},
 
   multi(){ui.multi=!ui.multi;ui.sel=[];render()},
   tile(d){if(ui.multi){const i=ui.sel.indexOf(d.v);i<0?ui.sel.push(d.v):ui.sel.splice(i,1);render()}else{ui.modal={type:'award',ids:[d.v]};renderModal()}},
