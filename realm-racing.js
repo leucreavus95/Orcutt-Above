@@ -21,7 +21,7 @@ const REACH=4.2,TALLEST=240,ROCK=5,REACHES=3.6,ASIDE=3.9,MINE=2.4;   // how near
 const tenths=ms=>Math.round(Math.max(0,ms)/100);
 export const raceTime=ms=>{const t=tenths(ms);return`${Math.floor(t/600)}:${(t%600/10).toFixed(1).padStart(4,'0')}`};
 const LANES=[0,1.7,-1.7,3.4,-3.4],JUMP=12;   // where racers stand on the start line, in metres to the side, so several can start at once. JUMP: nobody rides this far in one picture, so they traveled
-/* A: {THREE, scene, me, heightAt, pushOut, works: the trees, rocks and bushes, which use F too [{x, z}], labelTex, shy, ride, person, others(): classmates nearby [{id, x, z, ride}], myId(): this student among them, racers(): classmates in a race, also far away (racing() in realm-friends.js), clock(): the live server's time in ms, data(), raced(reg, ms, mount) -> what to say, say, hold(on), camYaw (get and set)} */
+/* A: {THREE, scene, me, heightAt, pushOut, works: the trees, rocks and bushes, which use F too [{x, z}], labelTex, shy, ride, person, others(): classmates nearby [{id, x, z, ride}], myId(): this student among them, racers(): classmates in a race, also far away (racing() in realm-friends.js), clock(): the live server's time in ms, data(), raced(reg, ms, mount) -> what to say, or a promise of it, say, hold(on), camYaw (get and set)} */
 export function makeRace(A){
   const{THREE,scene,me,ride}=A,keepers=new Map();let R=null,near=null,ours=false,look=0,over=null,ask=0;const told=new Map(),news=[];
   const box=document.createElement('div');box.id='race';box.setAttribute('role','status');document.querySelector('.hud').append(box);
@@ -61,7 +61,7 @@ export function makeRace(A){
     R={reg:k.reg,i:1,t:0,wait:0,go:3.2,x:me.x,z:me.z,came:false,with:new Map(),place:'',at:null};A.hold(true);put(next,1);put(after,2)}
   function end(why){if(!R)return;next.visible=after.visible=false;if(R.go>0)A.hold(false);R=null;show('');if(why)A.say(why,3600)}
   function ring(){R.i++;const C=COURSES[R.reg];A.ding&&A.ding();if(R.i<C.length){put(next,R.i);put(after,R.i+1);return}
-    const{reg,t}=R,ms=Math.round(t*1000),b=best(reg).top[0];over={w:`E${reg}-${tenths(ms)}-${!b||tenths(ms)<tenths(b[1])?1:0}`,till:Date.now()+6000};with0={reg,ids:new Set(R.with.keys()),till:Date.now()+3e4};end('');A.say(A.raced(reg,ms,ride.has)||`You finished in ${raceTime(ms)}.`,6000)}
+    const{reg,t}=R,ms=Math.round(t*1000),b=best(reg).top[0];over={w:`E${reg}-${tenths(ms)}-${!b||tenths(ms)<tenths(b[1])?1:0}`,till:Date.now()+6000};with0={reg,ids:new Set(R.with.keys()),till:Date.now()+3e4};end('');Promise.resolve(A.raced(reg,ms,ride.has)).then(t=>A.say(t||`You finished in ${raceTime(ms)}.`,6000))}
   const best=reg=>{const B=(A.data().race||{}).best||{};return B[reg]||{me:0,top:[]}};
   /* ---------- classmates in a race ----------
      Everybody rides against their own clock, so only those who set off within TOGETHER seconds of each other are in one race: the card says who is ahead there, in two words.

@@ -41,7 +41,7 @@ function rlStepSay(t){let e=document.getElementById('rl-stepw');if(!t){if(e)e.re
 /* ---------- while a trade or a step is on its way ----------
    What it takes is still in the save on this page. If something else used up the same gold or the same piece meanwhile, the page could not follow
    what was stored, and everything done since would be gone. So these buttons wait for it: a moment, or they say why not. */
-const RL_STEPWAIT=['rlEquipG','rlUnequip','rlWho','rlBest','rlSetOn','rlOldGo','rlSktSell','rlMountGet','rlShopGet','rlOrdGive','rlCookGo','rlEat','rlSkt','rlTome'];
+const RL_STEPWAIT=['rlEquipG','rlUnequip','rlWho','rlBest','rlSetOn','rlCookGo','rlEat','rlSkt','rlTome'];
 for(const k of RL_STEPWAIT){const f=REALM_ACTIONS[k];if(!f)continue;REALM_ACTIONS[k]=function(...a){const sid=ui.sId;if(!RLS.held[sid])return f.apply(this,a);
   const t0=Date.now(),go=()=>{if(ui.sId!==sid||ui.sTab!=='realm')return;if(!RLS.held[sid])return f.apply(this,a);
     if(Date.now()-t0>3000)return rlReceipt({word:'Not this time',name:'Your last trade is still on its way. Try again in a moment.',bad:true});setTimeout(go,50)};go()}}
