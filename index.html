@@ -1333,14 +1333,17 @@ function applyPoints(ids,name,pts,note){
     if(go.size)state.log=state.log.filter((l,i)=>i<n||keep(l)||!go.has(l.g))}
   save();return g;
 }
+const UNDO=['points','coins','xp','gemBank'];
 function undoGroup(g){
-  state.log.filter(l=>l.g===g).forEach(l=>{const s=S(l.sid);if(s){s.points-=l.pts;s.coins=Math.max(0,s.coins-l.coins);s.xp=Math.max(0,(s.xp||0)-(l.xp||0));s.gemBank=Math.max(0,(s.gemBank||0)-(l.gm||0))}});
+  state.log.filter(l=>l.g===g).forEach(l=>{const s=S(l.sid);if(s){const was=UNDO.map(k=>s[k]||0);s.points-=l.pts;s.coins=Math.max(0,s.coins-l.coins);s.xp=Math.max(0,(s.xp||0)-(l.xp||0));s.gemBank=Math.max(0,(s.gemBank||0)-(l.gm||0));
+    if(store.kind==='live')LIVE.undo[l.id]={sid:l.sid,saved:('log/'+l.id)in LIVE.remote,d:Object.fromEntries(UNDO.map((k,i)=>[k,(s[k]||0)-was[i]]))}}});   // saved together with the entry (lFlush), so two devices can't take it back twice
   state.log=state.log.filter(l=>l.g!==g);save();
 }
 // What removed students leave outside their own record: bids, Realm save, plot, stamps, race times, player card and trading offers.
 async function forget(ids){
   await flush();   // first the students themselves, so their open pages stop saving
-  if(store.kind==='live'){for(let i=0;store.writing&&i<600;i++)await wait(50);if(ids.some(i=>LIVE.base['students/'+i])){console.warn('Removed students: not saved yet, so their other records stay');return}}
+  if(store.kind==='live'){const base=LIVE.base;while(store.writing&&base===LIVE.base)await wait(100);   // without a connection this waits until it is back
+    if(base!==LIVE.base)return;if(ids.some(i=>LIVE.base['students/'+i])){console.warn('Removed students: not saved yet, so their other records stay');return}}
   for(const i of ids)await aucForget(i);
   if(store.kind!=='live'){realmLate(async()=>{for(const i of ids)await rlHmForget(i)});return}
   (await wipeOf(ids,['realm','plots','stamps','races','cards','market'])).forEach(r=>console.warn('Removed students',r.reason&&r.reason.message));
@@ -1672,7 +1675,7 @@ async function freshStart(){
   // wipe
   state.students=state.students.map(freshStudent);
   state.log=[];state.bosses=[];state.arena={};ST.saves=null;
-  state.settings.resetId=uid();   // open student pages see this and reload, so nothing old gets saved back
+  state.settings.resetId=uid();if(store.kind==='live')LIVE.bootReset=state.settings.resetId;   // open student pages see this and reload, so nothing old gets saved back
   if(RLUP.on)ids.forEach(id=>{delete RLS.cache[id];clearTimeout(RLS.timers[id])});
   if(store.kind==='live'&&typeof lWipeRealm==='function')await lWipeRealm(ids);
   else{ids.forEach(id=>{try{localStorage.removeItem('clutch-realm-'+id)}catch(e){}});try{localStorage.removeItem('clutch-plots')}catch(e){}}
@@ -3078,12 +3081,12 @@ const A={
     if(!name)return err('Enter the student\'s name.');
     const old=m.id&&S(m.id);if(m.id&&!old)return err('This student was removed.');
     // what the window showed when it opened. Only what you changed is saved: the student may have earned coins or picked a password since
-    const was=id=>document.getElementById(id).defaultValue,num=id=>(parseInt(val(id),10)||0)-(parseInt(was(id),10)||0),same=old&&pin===was('st-pin');
+    const was=id=>{const e=document.getElementById(id);return e.options?([...e.options].find(o=>o.defaultSelected)||e.options[0]).value:e.defaultValue},num=id=>(parseInt(val(id),10)||0)-(parseInt(was(id),10)||0),same=old&&pin===was('st-pin');
     // (a student's own password stays as it is; any new code from you is a PIN, and they'll make a new password next time)
     if(!same&&!/^\d{4,8}$/.test(pin))return err('The PIN needs 4 to 8 digits.');
     const taken=state.students.filter(s=>s.id!==m.id).map(s=>s.user);
-    if(m.id){const s=S(m.id),u=val('st-user').toLowerCase();if(!u)return err('Enter a username.');if(badId(u))return err('A username can\'t have a / in it.');if(taken.includes(u))return err('That username is taken. Pick another.');
-      if(!same){s.pwSet=false;s.pin=pin}s.name=name;s.user=u;s.classId=val('st-class');s.points+=num('st-pts');s.coins=Math.max(0,s.coins+num('st-coins'))}
+    if(m.id){const s=S(m.id),mine=(id,now)=>val(id)===was(id).trim()?now:val(id),u=mine('st-user',s.user).toLowerCase();if(!u)return err('Enter a username.');if(badId(u))return err('A username can\'t have a / in it.');if(taken.includes(u))return err('That username is taken. Pick another.');
+      if(!same){s.pwSet=false;s.pin=pin}s.name=mine('st-name',s.name);s.user=u;s.classId=mine('st-class',s.classId);s.points+=num('st-pts');s.coins=Math.max(0,s.coins+num('st-coins'))}
     else state.students.push({id:uid(),classId:val('st-class'),name,user:mkUser(name,taken),pin,points:0,coins:0,xp:0,owned:[],equip:{banner:'ban-slate',frame:'fr-basic',title:'ti-rookie',...randLook(nameGender(name))},pity:0,gDay:'',gCoins:0,wins:0,correct:0,answered:0});
     ui.modal=null;save();render();
   },
@@ -3104,7 +3107,7 @@ const A={
     try{await freshStart()}catch(e){console.error(e);ui.modal={type:'fresh',err:'Something went wrong: '+(e&&e.message||e)+'. Nothing was reset.'};renderModal();return}
     ui.modal=null;render();toast('Fresh start done. Every student has 100 coins.')},
   askSeason(){confirmBox('Reset everyone\'s points?','All students in every class go back to 0 points. Levels, ranks, coins, items and avatars stay.','Reset points',()=>bkFirst('points',()=>{state.students.forEach(s=>s.points=0);state.log=[];save()}))},
-  askDemo(){confirmBox('Restore the demo classes?','Everything you have set up is replaced with the two demo classes.','Restore demo',()=>bkFirst('demo',()=>{state=store.kind==='live'?demoFresh():defaultState();ui.classId=null;ui.sId=null;save()}))},
+  askDemo(){confirmBox('Restore the demo classes?','Everything you have set up is replaced with the two demo classes.','Restore demo',()=>bkFirst('demo',()=>{state=store.kind==='live'?demoFresh():defaultState();if(store.kind==='live')LIVE.bootReset=state.settings.resetId=uid();ui.classId=null;ui.sId=null;save()}))},
   // student
   login(){const code=val('li-code').toUpperCase(),u=val('li-user').toLowerCase(),pin=val('li-pin');
     const c=state.classes.find(x=>x.code.toUpperCase()===code),s=c&&state.students.find(x=>x.classId===c.id&&x.user===u&&x.pin===pin);
@@ -3288,7 +3291,7 @@ function liveSoon(){clearTimeout(store.rt);if(liveBusy()){store.rt=setTimeout(li
 async function liveBoot(){
   store.kind='live';store.status='saved';ui.live={phase:'loading'};wire();render();
   if(lRemGet())av3d().catch(()=>{});   // a student who is still signed in: the avatar's files come while the database answers
-  LIVE.onChange=()=>{if(LIVE.role==='student'&&(((state.settings||{}).resetId||'')!==(LIVE.bootReset||'')||S(LIVE.sess.sid)&&lReset(LIVE.sess.sid)!==LIVE.bootRl)){location.reload();return}try{annSync()}catch(e){console.warn(e)}try{chessTopSync()}catch(e){console.warn(e)}liveSoon()};LIVE.onError=()=>setStatus('error');
+  LIVE.onChange=()=>{if(LIVE.role==='teacher'&&(LIVE.again||lOther(state.settings))){lAgain();return}if(LIVE.role==='student'&&(((state.settings||{}).resetId||'')!==(LIVE.bootReset||'')||S(LIVE.sess.sid)&&lReset(LIVE.sess.sid)!==LIVE.bootRl)){location.reload();return}try{annSync()}catch(e){console.warn(e)}try{chessTopSync()}catch(e){console.warn(e)}liveSoon()};LIVE.onError=()=>setStatus('error');
   let who=null;try{who=await lWhoAmI()}catch(e){}
   if(who&&who.role==='teacher')return liveEnterTeacher(who.user);
   if(who&&who.role==='student')return liveEnterStudent(who.sess);
