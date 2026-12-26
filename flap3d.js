@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Paper Route. How the plane flies and what stands in its way is decided in flap-rules.js; this draws it.
    Seen from the side: x goes along the flight, y up, z toward the camera. A tiny student sits on a paper plane over a giant desk. Everything is made in code. */
-import {THREE,K,V,clamp,mix,ease,near,PI,TAU,J,any,seeded,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,canvas,texture,matte,solid,shiny,myLook,arcade} from './grow-kit.js?v=202612260623';
-import {newGame,DAYS,FOLDS,H} from './flap-rules.js?v=202612260623';
+import {THREE,K,V,clamp,mix,ease,near,PI,TAU,J,any,seeded,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,canvas,texture,matte,solid,shiny,myLook,arcade} from './grow-kit.js?v=202612260630';
+import {newGame,DAYS,FOLDS,H} from './flap-rules.js?v=202612260630';
 
 const HEART='<svg viewBox="0 0 24 22" width="26" height="24" style="margin-right:-3px"><path d="M12 21C5 15 1 11.500 1 7a5.700 5.700 0 0 1 11-2.200A5.700 5.700 0 0 1 23 7c0 4.500-4 8-11 14z" fill="FILL" stroke="#fff" stroke-width="1.800"/></svg>',heart=on=>HEART.replace('FILL',on?'#ff4d5e':'rgba(20,24,50,.45)');
 const A=await arcade({id:'flap3d',test:'FLAP',name:'Paper Route',intro:'Ride a paper plane over giant desks and bring the mail through the whole week. One button: every tap is a gust of wind under your wings.',go:'Take off',dark:'20,30,72',sky:'#a9dcf0',fog:[44,120],light:['#ffffff','#d9c4a4',1.75,'#fff1d6',2.5],shade:13,music:{speed:122,seed:5,calm:.28,chords:[[0,4,7,12],[9,12,16,21],[5,9,12,17],[7,11,14,19]]},
