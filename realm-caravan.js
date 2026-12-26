@@ -125,6 +125,9 @@ export function makeCaravan(A){
     if(!w.placed){w.rot=p.rot;w.spin=0;w.placed=true;w.speed=0}else turnTo(w,v>.4?Math.atan2(dx,dz):p.rot,5,dt)}
   // in a town each of them has a place of their own to wait (R.wait), and turns off to it over the last steps
   function town(w,p){const W=w.q.W,S=w.S,d=S.d,far=d>W.len/2,k=1-clamp((far?W.len-d:d)/ENDS,0,1);if(!k||!W.wait)return;const e=W.wait[far===(S.way===W.p)?1:0][w.q.l*2+mod(w.q.first/TRIPS,2)],s=ease(k),end=far?S.way[S.way.length-1]:S.way[0];p.x+=(e[0]-end[0])*s;p.z+=(e[1]-end[1])*s}
+  // a slow computer draws the second lane only close by: further off they walk on by the clock, without a body. Whoever has one keeps it to 45 m while they are in sight. True: nothing more to do for them now
+  function rests(w,t){const S=state(w.q,t,T0);if(S.st!=='walk'||S.foe)return false;const p=P.along(S.way,S.d),r=w.g&&!unseen(p.x,p.z)?45:30;if(far2(p.x,p.z)<r*r)return false;
+    if(w.g)P.bare(w);if(w.foe){A.swords(w.foe,false);w.foe.g.visible=false;w.foe.placed=false}if(w.bar)w.bar.s.visible=false;Object.assign(w.S,S);w.was=S.st;w.at=t;w.x=p.x;w.z=p.z;w.placed=false;w.speed=0;return true}
   function step(w,dt,now,t){const late=t-w.at;w.at=late>30||late<-5?t:Math.min(t,w.at+(w.shut?0:dt*(late>dt*1.5?1.35:1)));if(w.at===t&&late>30)w.placed=false;
     // in a fight nobody walks, so there is nothing to catch up with: the health is the same on every screen at once
     if(late>.3&&w.S.foe&&w.at<t){const d=w.S.d;if(state(w.q,t,w.S).d===d)w.at=t}
@@ -171,11 +174,11 @@ export function makeCaravan(A){
     // the student is beside an attack or a pack: the monsters around leave them alone
     get safe(){for(const w of near.values()){const s=w.S.st;if((s==='fight'||s==='held'||s==='thanks')&&far2(w.x,w.z)<81||s==='dead'&&w.S.pack&&w.bag&&far2(w.bag.x,w.bag.z)<25)return true}return false},
     // does anybody stand or walk so close to (x,z) that a monster at (u,v), going there, would walk into them
-    // somebody who walks comes past right here: a monster waits for them, unless they are past it already
-    passes(x,z){for(const w of near.values()){if(!w.g||!w.g.visible||!w.placed||w.S.st!=='walk')continue;const a=x-w.x,b=z-w.z;if(a*a+b*b<2&&a*Math.sin(w.rot)+b*Math.cos(w.rot)>-.4)return true}return false},
+    // somebody who walks comes past right here: a monster waits for them, unless they are past it already. q: the one it waits for now; it goes on only when they are 1.6 m away, or it would stop and start behind them
+    passes(x,z,q){for(const w of near.values()){if(!w.g||!w.g.visible||!w.placed||w.S.st!=='walk')continue;const a=x-w.x,b=z-w.z,n=a*a+b*b;if(n<2&&a*Math.sin(w.rot)+b*Math.cos(w.rot)>-.4||w===q&&n<2.56)return w}return null},
     inWay(x,z,u,v){const hit=(q,r=1.44)=>{const n=(q.x-x)**2+(q.z-z)**2;return n<r&&n<(q.x-u)**2+(q.z-v)**2};for(const w of near.values()){if(!w.g||!w.placed)continue;if(w.g.visible&&!w.gone&&hit(w)||w.foe&&w.foe.g.visible&&hit(w.foe)||w.bag&&w.bag.g.visible&&hit(w.bag,.64))return true}return false},
     // attacks not far away, for the small map
     alarms(){const L=[];for(const w of near.values())if((w.S.st==='fight'||w.S.st==='held')&&w.g&&w.g.visible)L.push(w);return L},
     step(dt,{away,hide,weak}){const t=A.now(),now=performance.now();if((scan-=dt)<0||away!==this.away){scan=.5;this.away=away;if(away)for(const w of[...near.values()])drop(w);else look(t)}
-      dt=Math.max(dt,Math.min(.25,t-(this.t||t)));this.t=t;for(const w of[...near.values()]){if(weak&&w.q.l===1&&w.S.st==='walk'&&!w.S.foe&&w.g&&far2(w.x,w.z)>30*30){P.bare(w);w.placed=false;continue}step(w,dt,now,t);if(hide&&w.g)w.g.visible=false}
+      dt=Math.max(dt,Math.min(.25,t-(this.t||t)));this.t=t;for(const w of[...near.values()]){if(weak&&w.q.l===1&&rests(w,t))continue;step(w,dt,now,t);if(hide&&w.g)w.g.visible=false}
       if(!away)carried();else for(const g of packs.values())g.visible=false;hud(!away&&!!A.door&&!!A.door.pack()&&!A.heavy())}}}

@@ -1,6 +1,6 @@
 /* The look, the sound and the controls of Bus Rush. Who gets on, what is in the way and who wins is decided in busrush-rules.js; this draws it. Everything is made in code. */
-import {THREE,K,V,clamp,mix,near,PI,TAU,J,seeded,FEET,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,matte,solid,wave,myLook,classmate,arcade,turnTo} from './grow-kit.js?v=202612260805';
-import {newGame,DAYS,SHOP,RX,RZ,HALF,BLOCKS,RING} from './busrush-rules.js?v=202612260805';
+import {THREE,K,V,clamp,mix,near,PI,TAU,J,seeded,FEET,part,join,ball,cube,rod,cone,ring,tube,slab,flatSlab,matte,solid,wave,myLook,classmate,arcade,turnTo} from './grow-kit.js?v=202612260818';
+import {newGame,DAYS,SHOP,RX,RZ,HALF,BLOCKS,RING} from './busrush-rules.js?v=202612260818';
 
 const A=await arcade({id:'busrush3d',stick:true,test:'BUSRUSH',name:'Bus Rush',intro:'The bell rings soon! Race the school bus through town, pick up your classmates and bring them to school in time.',go:'Start the bus',dark:'70,38,16',sky:'#8fc76a',fog:[60,120],light:['#fffaf0','#a89a80',1.8,'#fff0d0',2.3],shade:15,music:{speed:140,seed:31,calm:.18,chords:[[0,4,7,12],[9,12,16,21],[5,9,12,17],[7,11,14,19]]},
   html:`<div id="goal" class="hud"><i></i><b></b></div><div id="seat" class="hud"></div>`,css:`#goal{position:fixed;left:14px;top:62px;width:290px;height:29px;border-radius:9px;border:3px solid #fff;background:rgba(70,38,16,.75);overflow:hidden;z-index:2;pointer-events:none}#goal i{position:absolute;inset:0;background:#e08a00;transform-origin:0 50%;transform:scaleX(0)}#goal.full i{background:#2f9a4a}#goal b{position:absolute;inset:0;text-align:center;font:400 17px/23px Anton,Impact,sans-serif;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.8)}
