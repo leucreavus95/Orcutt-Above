@@ -357,7 +357,7 @@ const L_REALM_DB={doc(path){
 }};
 
 /* ============================================================
-   LAST LOGIN: students/{sid}.seen = {in: when this visit started, on: when they were last active}
+   LAST LOGIN: students/{sid}.seen = {in: when this visit started, on: when they were last active, sec and w: time used, see TIME below}
    The student's own page writes it, and the teacher's "online" window shows it. Opening the site while
    still signed in counts as a login too. A reload, or a break under 30 minutes, is the same visit.
    ============================================================ */
@@ -367,18 +367,33 @@ function seenMark(login){
   const path='students/'+LIVE.sess.sid,v=(LIVE.remote[path]||{}).seen||{},now=Date.now();
   SEEN.at=now;
   const set={'seen.on':now};if(login||!v.in||!v.on||now-v.on>SEEN.gap)set['seen.in']=now;
+  const n=Math.floor(USE.sec),k=useWeek(),add=firebase.firestore.FieldValue.increment(n);
+  if(n){USE.sec-=n;set['seen.sec']=add;if(USE.wk===k||v.w&&v.w.k===k)set['seen.w.s']=add;else set['seen.w']={k,s:n};USE.wk=k}
   return LIVE.db.doc(path).update(set).catch(e=>console.warn('Login time not saved',e&&e.message));
 }
 function seenStart(login){
   clearInterval(SEEN.tick);if(SEEN.vis)document.removeEventListener('visibilitychange',SEEN.vis);
+  clearInterval(USE.tick);Object.assign(USE,{act:Date.now(),at:Date.now(),sec:0,wk:'',tick:setInterval(useTick,USE.every)});
   seenMark(login);
   SEEN.tick=setInterval(()=>{if(!document.hidden)seenMark()},SEEN.every);
-  // leaving the tab or coming back to it, at most once a minute
-  SEEN.vis=()=>{if(Date.now()-SEEN.at>6e4)seenMark()};document.addEventListener('visibilitychange',SEEN.vis);
+  // leaving the tab or coming back to it, at most once a minute, or once 20 seconds of use would be lost if it is closed now
+  SEEN.vis=()=>{if(Date.now()-SEEN.at>6e4||document.hidden&&USE.sec>20)seenMark()};document.addEventListener('visibilitychange',SEEN.vis);
+}
+/* TIME: how long a student really uses the site. seen.sec is all of it in seconds, seen.w = {k: a week's Monday, s: seconds in it}.
+   A moment counts while the page is on the screen and was touched, clicked or typed on in the last two minutes, games in frames
+   included, or while a video plays. A closed Chromebook adds nothing: its page sleeps, and a step is never longer than two ticks.
+   It is saved together with the last login, so it costs no writes of its own. */
+const USE={idle:12e4,every:4000,act:0,at:0,sec:0,tick:0,wk:''};
+const useWeek=()=>{const d=new Date(duelNow());d.setDate(d.getDate()-(d.getDay()+6)%7);return d.toLocaleDateString('en-CA')};
+function useTick(){
+  const now=Date.now(),step=Math.max(0,Math.min(now-USE.at,USE.every*2));USE.at=now;if(document.hidden)return;
+  const A=navigator.userActivation,film=typeof VD!=='undefined'&&VD.player&&VD.player.getPlayerState&&VD.player.getPlayerState()===1;
+  if(!A||A.isActive||film)USE.act=now;   // isActive: within the last five seconds, in this page or a frame of it
+  if(now-USE.act<USE.idle)USE.sec+=step/1000;
 }
 // Never holds up signing out: with no connection the save would wait forever.
 async function seenStop(){
-  if(!SEEN.tick)return;clearInterval(SEEN.tick);SEEN.tick=0;document.removeEventListener('visibilitychange',SEEN.vis);SEEN.vis=null;
+  if(!SEEN.tick)return;clearInterval(SEEN.tick);SEEN.tick=0;clearInterval(USE.tick);document.removeEventListener('visibilitychange',SEEN.vis);SEEN.vis=null;
   await Promise.race([seenMark(),new Promise(r=>setTimeout(r,1500))]);
 }
 
@@ -740,3 +755,11 @@ function tpList(cid){const out={},P=TP.online[cid]||{},now=Date.now()+(TP.toff||
     if(!prev)out[p.sid]={sid:p.sid,busy:!!p.busy,away:!!p.away,since,at:p.at||''};
     else{if(p.at&&(prev.away||!prev.at)&&!p.away)prev.at=p.at;prev.busy=prev.busy||!!p.busy;prev.away=prev.away&&!!p.away;if(since&&(!prev.since||since<prev.since))prev.since=since}}
   return Object.values(out)}
+// Every student's save at once, for the teacher's statistics (stats.js): {sid: save}. Copies to look at, never kept in RLS.cache or saved back
+async function lRealmAll(){
+  const out={},add=(sid,d)=>{const p=d&&rlMigrate(d);if(p)out[sid]=p};await realmUp();
+  if(LIVE.role==='teacher'){const q=await LIVE.db.collection('realm').where('owner','==',LIVE.owner).get({source:'server'});
+    q.docs.forEach(d=>{if(!lRealmOld(d.id,d.data()))add(d.id,JSON.parse(d.data().json||'null'))})}
+  else state.students.forEach(s=>{const j=localStorage.getItem('clutch-realm-'+s.id);if(j)add(s.id,JSON.parse(j))});
+  return out;
+}

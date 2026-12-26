@@ -692,6 +692,13 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 .ctools{margin-bottom:14px}.cstat{font-size:14px}.cstat b{font-size:16px}
 .mgo{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.mgo .btn{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px;font-size:11px;white-space:normal;line-height:1.15}.mgo .btn span{font-size:20px}
 .crail .vh{padding:8px 10px;gap:8px}.crail .vh>b{min-width:30px;font-size:18px}.crail .vh span{font-size:14px;overflow-wrap:anywhere}
+.st-re{margin-left:auto}.st-tab small,.st-who small{display:block;font-size:13px;color:var(--muted);font-weight:500}.st-tab b{font-size:17px}.st-tab .bar{display:block;height:6px;max-width:150px;margin:4px 0 3px}.st-tab td{padding:7px 10px}.st-tab th{padding:4px 2px}.st-tab th button{background:none;border:0;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;padding:8px;cursor:pointer}.st-tab th button:hover,.st-tab th[aria-sort] button{color:var(--text)}.st-tab th i{font-style:normal;font-size:10px;margin-left:5px}.st-tab tbody tr{cursor:pointer}.st-tab+p{margin-top:12px}
+.st-who{display:flex;align-items:center;gap:10px;background:none;border:0;color:inherit;font:inherit;text-align:left;padding:0;cursor:pointer}.st-who .miniav{width:42px;height:42px}
+.st-hd{display:flex;align-items:center;gap:14px}.st-hd>div{flex:1;min-width:0}.st-hd .miniav{width:64px;height:64px}.st-sheet section{display:flex;flex-direction:column;gap:10px}
+.st-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}.st-n{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}.st-n b{font-size:22px;line-height:1.1}.st-n em{font-style:normal;color:var(--muted);font-size:16px}.st-n span{font-size:14px;color:var(--muted)}
+.st-story{display:flex;flex-direction:column;gap:6px}.st-lands{display:flex;flex-wrap:wrap;gap:6px}.st-lands span{border:1px solid var(--line);border-radius:99px;padding:3px 11px;font-size:14px;color:var(--muted)}.st-lands .done{color:var(--good);border-color:currentColor}.st-lands .now{color:var(--text);border-color:var(--accent)}
+.st-ch{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:12px 10px}.st-ch>div{display:flex;flex-direction:column;min-width:0}.st-ch svg{width:100%;height:auto;border-radius:10px;margin-bottom:5px}.st-ch b{line-height:1.15;overflow-wrap:anywhere}.st-ch span{font-size:14px}
+@media(max-width:760px){.st-tab,.st-tab tbody{display:block}.st-tab thead tr{display:flex;flex-wrap:wrap;margin-bottom:8px}.st-tab th{border:0}.st-tab thead,.st-tab tr{display:block}.st-tab tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}.st-tab td{border:0;padding:0}.st-tab td:first-child{grid-column:1/-1}.st-tab td::before{content:attr(data-l);display:block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}}
 .modal.wide{width:min(980px,100%)}.modal>.spread{margin:0;align-items:center}
 .folds{display:flex;flex-direction:column;gap:8px}
 .fold{border:1px solid rgba(255,255,255,.08);border-radius:14px;background:#1a1721}.fold.open{border-color:color-mix(in srgb,var(--c) 45%,transparent)}
@@ -880,6 +887,7 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background-im
 <script src="realm-drill.js?v=202612260046" type="text/realm"></script>
 <script src="realm-admin.js?v=202612260046" type="text/realm"></script>
 <script src="meter.js?v=202612260046"></script>
+<script src="stats.js?v=202612260046"></script>
 <script src="steady.js?v=202612260046"></script>
 <script src="game-fps.js?v=202612260046"></script>
 <script src="voice.js?v=202612260046"></script>
@@ -1442,15 +1450,15 @@ const chev='<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6
 function fold(k,icon,color,name,info,body,sw){const open=ui.tOpen===k;
   return`<section class="fold${open?' open':''}" style="--c:${color}"><div class="fhd"><button class="fbtn" data-a="tFold" data-v="${k}" aria-expanded="${open}">${navIcon(icon)}<b>${name}</b><span class="muted" data-fi="${k}">${info}</span>${chev}</button>${sw||''}</div>${open?`<div class="fbody">${body()}</div>`:''}</section>`}
 const onOff=(id,attrs,on,label)=>`<label class="onoff"><input type="checkbox" role="switch" id="${id}" ${attrs} data-t="bool"${on?' checked':''} aria-label="${label}"><i></i></label>`;
-/* ---------- Class: students or tables, with the mic, the noise meter and the latest points beside them ---------- */
+/* ---------- Class: students or tables, with the mic, the noise meter and the latest points beside them, or statistics (stats.js) ---------- */
 function tClassPage(){
   const c=tCur();if(!c)return`<div class="panel stack"><h3>No classes yet</h3><div class="row"><button class="btn pri" data-a="addClass">Add class</button></div></div>`;
-  const tables=ui.tView==='tables';
+  const tables=ui.tView==='tables',stats=ui.tView==='stats';
   return`<div class="cbar"><div class="row">${state.classes.map(k=>`<button class="pill" data-a="tClass" data-v="${k.id}" aria-pressed="${!ui.tHR&&ui.classId===k.id}">${esc(k.name)}</button>`).join('')}<button class="pill" data-a="tHome" aria-pressed="${!!ui.tHR}">Homeroom</button></div>
-    <div class="seg" role="group" aria-label="Show"><button data-a="tView" data-v="students" aria-pressed="${!tables}">Students</button><button data-a="tView" data-v="tables" aria-pressed="${tables}">Tables</button></div></div>
-   <div class="cgrid"><div class="cmain">${tables?tTables():tRoster()}</div><aside class="crail">${tVoice()}
+    <div class="seg" role="group" aria-label="Show"><button data-a="tView" data-v="students" aria-pressed="${!tables&&!stats}">Students</button><button data-a="tView" data-v="tables" aria-pressed="${tables}">Tables</button><button data-a="tView" data-v="stats" aria-pressed="${stats}">Statistics</button></div></div>
+   ${stats?tStats():`<div class="cgrid"><div class="cmain">${tables?tTables():tRoster()}</div><aside class="crail">${tVoice()}
      <div class="panel rmeter"><div class="spread"><h3>Noise meter</h3><button class="btn sm" data-a="tWin" data-v="meter">Settings</button></div><div class="mgo">${MT_PRESETS.map(p=>{const no=p.k==='teacher'&&!mtCfg().voice;return`<button class="btn" data-a="${no?'tWin':'mtStart'}" data-v="${no?'meter':p.k}" title="${esc(p.d)}"><span>${p.ic}</span>${esc(p.n)}</button>`}).join('')}</div></div>
-     <div class="panel"><div class="spread"><h3>Just now</h3><button class="btn sm" data-a="tWin" data-v="log">All activity</button></div>${tJustNow(c)}</div></aside></div>`;
+     <div class="panel"><div class="spread"><h3>Just now</h3><button class="btn sm" data-a="tWin" data-v="log">All activity</button></div>${tJustNow(c)}</div></aside></div>`}`;
 }
 // the latest points in this class: student points from the log, table points given by voice
 function tJustNow(c){
@@ -3142,6 +3150,7 @@ function renderSheet(){
       <p id="ann-err" class="bad" role="alert"></p>
       <div class="row" style="justify-content:flex-end"><button class="btn" data-a="close">Close</button><button class="btn pri" data-a="annSend">Send to all students</button></div></div></div>`;
     setTimeout(()=>{const t=document.getElementById('ann-txt');if(t)t.focus()},50);return}
+  if(m.type==='stats'){el.innerHTML=`<div class="scrim" data-a="scrim"><div class="modal wide st-sheet" role="dialog" aria-modal="true" aria-label="Statistics">${stSheet(m.id)}</div></div>`;return}
   if(m.type==='online'){el.innerHTML=`<div class="scrim" data-a="scrim"><div class="modal duelm" role="dialog" aria-modal="true" aria-label="Students online">${tpSheet()}</div></div>`;return}
   if(m.type==='back'){el.innerHTML=`<div class="scrim" data-a="scrim"><div class="modal" role="dialog" aria-modal="true" aria-label="Coins back"><h3>${m.pets?'Coins back':'Your avatar is 3D now'}</h3><p>${m.pets?'Sidekicks are gone, so you got their full price back:':'The old flat clothes, hats and accessories are gone, so you got their full price back:'} <b class="coin num">${m.coins}</b> for ${m.n} ${m.n===1?'item':'items'}.</p><p class="muted">${m.pets?'Spend it on something new in the Locker.':'Pick your new look in the Locker.'}</p><div class="row"><button class="btn pri" data-a="backLocker">Open the Locker</button><button class="btn" data-a="close">Later</button></div></div></div>`;return}
   if(m.type==='drops'){el.innerHTML=`<div class="scrim" data-a="scrim"><div class="modal shopm" role="dialog" aria-modal="true" aria-label="Drops"><div class="spread"><h3>Drops</h3><span class="row"><span class="coin num">${S(ui.sId).coins}</span><button class="btn sm" data-a="close">Close</button></span></div>${sDrops(S(ui.sId))}</div></div>`;return}
@@ -3400,7 +3409,7 @@ const CH={
 if(!document.querySelector('script[type="text/realm"]')){RLUP.on=true;realmBind()}   // a copy of the site that starts with the Realm's files already in it
 if(typeof VIDEO_ACTIONS!=='undefined')Object.assign(A,VIDEO_ACTIONS);
 if(typeof VOICE_ACTIONS!=='undefined')Object.assign(A,VOICE_ACTIONS);
-Object.assign(A,AUC_ACTIONS);Object.assign(CH,AUC_CHANGE);Object.assign(A,RB_ACTIONS);
+Object.assign(A,STATS_ACTIONS);Object.assign(A,AUC_ACTIONS);Object.assign(CH,AUC_CHANGE);Object.assign(A,RB_ACTIONS);
 if(typeof BK_A!=='undefined'){Object.assign(A,BK_A);Object.assign(CH,BK_C)}
 if(typeof METER_ACTIONS!=='undefined'){Object.assign(A,METER_ACTIONS);Object.assign(CH,METER_CHANGE)}
 if(typeof VIDEO_CHANGE!=='undefined')Object.assign(CH,VIDEO_CHANGE);
