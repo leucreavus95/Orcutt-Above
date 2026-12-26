@@ -1,7 +1,7 @@
 /* The look, the sound and the controls of Penalty Party. What happens in the game is decided in penalty-rules.js; this draws it. Shared parts: party-kit.js.
    Metres. The goal stands at z=0 and opens to +z, the ball lies at z=BZ. When the student kicks, the camera is behind the ball; when the student keeps the goal, it is behind the net. */
-import {party,THREE,K,V,clamp,mix,ease,PI,TAU,J,$,SIZE,noise,part,rod,bar,ball,cube,paint,canvas,texture,tone,hiss} from './party-kit.js?v=202612260755';
-import {newGame,GW,GH,BZ,BR,KICKS,ROUNDS,POWERS} from './penalty-rules.js?v=202612260755';
+import {party,THREE,K,V,clamp,mix,ease,PI,TAU,J,$,SIZE,noise,part,rod,bar,ball,cube,paint,canvas,texture,tone,hiss} from './party-kit.js?v=202612260804';
+import {newGame,GW,GH,BZ,BR,KICKS,ROUNDS,POWERS} from './penalty-rules.js?v=202612260804';
 let k,net,netAt,ballG,ring,dot,reach,star,spotM,flag,gloves=[],shade;
 
 /* ---------- the field ---------- */
